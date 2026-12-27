@@ -241,3 +241,15 @@ body.hasban #notes{top:calc(var(--top) + 72px)}
 .view .seg.full>button{flex:1 1 auto;min-width:0;padding:0 4px;font-size:14px;white-space:nowrap}
 .sw.nav .go{flex:none;color:var(--mute)}
 #side #bspin{color:var(--mute)}
+
+/* iPhone, vom Home-Bildschirm gestartet (html.app)
+   Höhe: iOS meldet die Seite mit durchsichtiger Statusleiste um deren Höhe zu kurz, der Rest unten bliebe leer.
+   Kopf: iOS legt sonst eine Unschärfe über den oberen Rand. Sie verschwindet nur mit einem deckenden, festen Streifen in voller Breite, der höher als 10 px ist. */
+#kopf{display:none}
+html.app,html.app body,html.app #ui,html.app #world,html.app #glow,html.app #load,html.app #lt{height:max(100%,min(100lvh,calc(100% + var(--st))))}
+html.app body,html.app #ui,html.app #world,html.app #glow,html.app #load,html.app #lt{bottom:auto}
+@media(max-width:599px) and (orientation:portrait){
+  html.app #kopf{display:block;position:fixed;top:0;left:0;right:0;height:calc(var(--st) + 12px);z-index:100;background-color:#1d1420;pointer-events:none}
+  html.app #top{padding-top:0}
+  html.app #money{height:calc(var(--st) + 56px);margin:0 -8px;padding:calc(var(--st) + 7px) 10px 1px 20px;border-radius:0 0 18px 18px;background:#1d1420}
+}

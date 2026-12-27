@@ -274,6 +274,7 @@
     const h1 = UI.clientHeight || innerHeight, dh = dock.offsetHeight, b = money.getBoundingClientRect().bottom, th = top.offsetHeight; if (h1 == H && dh == dockH && Math.abs(b - moneyB) < 1 && th == topH) return;
     const big = Math.abs(h1 - H) > 1 || dh != dockH || b != moneyB; H = h1; dockH = dh; topH = th; moneyB = b; root.style.setProperty('--dock', dh + 'px'); root.style.setProperty('--top', th + 'px'); if (big && !drag) setSheet(sheet); chips.fades(); subs.fades();
   }
+  if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(UI); // iOS vergrößert die Seite beim Start ohne resize-Ereignis
   addEventListener('resize', () => { measure(); if (wide()) { if (!V[sub] || sheet == 'closed') openTab(tab, sub); } setSheet(sheet); ui(true); });
   let drag = null;
   const dragOn = (cy, t) => { drag = { y0: cy, s: y, t, y: cy, v: 0, m: 0 }; sheetEl.classList.add('drag'); };

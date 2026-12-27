@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#1d1420">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>if (navigator.standalone === true) document.documentElement.classList.add('app');</script>
 <meta name="apple-mobile-web-app-title" content="Crypto Miner">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-32.png">
@@ -33,6 +34,7 @@ html,body{margin:0;height:100%;background:#1d1420;overflow:hidden}
 </head>
 <body>
 <div id="load"><b>Crypto Miner</b><i></i><span id="loadtext">Lüfter laufen warm</span><small>© FDStudios</small></div>
+<div id="kopf" aria-hidden="true"></div>
 <canvas id="world" aria-label="3D-Karte"></canvas>
 <div id="glow" aria-hidden="true"></div>
 <div id="ui"></div>
