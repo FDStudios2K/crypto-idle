@@ -1,0 +1,584 @@
+/* Oberfläche: baut das DOM einmal auf und schreibt danach nur geänderte Werte. Regeln und Zahlen kommen aus E. */
+(() => {
+  'use strict';
+  // ================= Kleine Helfer =================
+  const $ = id => document.getElementById(id), root = document.documentElement, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const F = E.fmt, eur = n => F(Math.abs(n) < 100 && Math.abs(n - Math.round(n)) < .005 ? Math.round(n) : n) + ' €', eurs = n => (n >= 0 ? '+' : '') + F(Math.abs(n) < 1e-9 ? 0 : n) + ' €/s', pct = x => Math.round(x * 100) + ' %', nf = x => F(+x.toFixed(2));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur = s => { s = Math.max(0, Math.ceil(s)); if (s < 60) return s + ' s'; if (s < 3600) return Math.round(s / 60) + ' min'; if (s < 172800) { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h + ' h' + (m ? ' ' + m + ' min' : ''); } return s < 864e5 ? Math.round(s / 86400) + ' Tage' : 'sehr lange'; };
+  const store = { get(k, f) { try { const v = JSON.parse(localStorage.getItem('cm-ui-' + k)); return v ?? f; } catch (e) { return f; } }, set(k, v) { try { localStorage.setItem('cm-ui-' + k, JSON.stringify(v)); } catch (e) { } } };
+  // Aufrufe in Nachbarmodule: fehlt eins, läuft das Spiel still weiter
+  const warned = {};
+  const wrap = (name, get) => (m, ...a) => { try { const o = get(); return typeof o?.[m] == 'function' ? o[m](...a) : undefined; } catch (e) { const k = name + m; if (!warned[k]) { warned[k] = 1; console.warn(name + '.' + m, e); } } };
+  const mod = { World: () => typeof World != 'undefined' ? World : null, Sfx: () => typeof Sfx != 'undefined' ? Sfx : null, Save: () => typeof Save != 'undefined' ? Save : null, Exchange: () => typeof Exchange != 'undefined' ? Exchange : null, Dev: () => typeof Dev != 'undefined' ? Dev : null };
+  const W = wrap('World', mod.World), SV = wrap('Save', mod.Save), X = wrap('Exchange', mod.Exchange), DV = wrap('Dev', mod.Dev), SF = wrap('Sfx', mod.Sfx);
+  const free = () => !!mod.Dev()?.free; // Sandbox: alles kostenlos
+  const sfx = (n, x) => SF('play', n, x), buzz = ms => SF('buzz', ms);
+
+  // ================= Icons =================
+  const P = {
+    card: '<rect x="2.5" y="6" width="19" height="11" rx="2"/><circle cx="8.5" cy="11.5" r="2.7"/><circle cx="15.5" cy="11.5" r="2.7"/><path d="M6 17v2.5M10 17v2.5"/>',
+    up: '<path d="M12 3l8 8h-4.5v5h-7v-5H4z"/><path d="M8.5 20h7"/>', house: '<path d="M4 21V9l8-6 8 6v12zM9.5 21v-6h5v6"/>',
+    team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.300 3.300 0 010 6.300M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>', chart: '<path d="M3 20h18M4 15l5-5 4 3 7-8M15.500 5H20v4.500"/>',
+    more: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><path d="M16.800 13.500v6.500M13.500 16.800h6.500"/>',
+    gear: '<circle cx="12" cy="12" r="3.200"/><path d="M12 2.800v3M12 18.200v3M2.800 12h3M18.200 12h3M5.500 5.500l2.100 2.100M16.400 16.400l2.100 2.100M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100"/>',
+    map: '<path d="M3 6l6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500zM9 3.500V18M15 6v14.500"/>', pin: '<path d="M12 21.500c4.500-5 7-8.300 7-11.700a7 7 0 10-14 0c0 3.400 2.500 6.700 7 11.700z"/><circle cx="12" cy="9.700" r="2.500"/>',
+    bolt: '<path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/>', flame: '<path d="M12 2.500c.5 4 5.500 5.500 5.500 11a5.500 5.500 0 01-11 0c0-2.500 1.300-4 2.500-5 .3 1.800 1 2.500 2 3 .8-3-.2-6 1-9z"/>',
+    snow: '<path d="M12 2.500v19M3.800 7.200l16.400 9.600M20.200 7.200L3.800 16.800M9.500 4L12 6.500 14.500 4M9.500 20l2.500-2.500 2.500 2.500"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 018 0v3"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', pick: '<path d="M4 8.500C8.500 3 15.500 3 20 8.500c-4.500-2.300-11.500-2.300-16 0zM12 6.800V21.500"/>', gem: '<path d="M7 4h10l4 5.500L12 21 3 9.500zM3 9.500h18M9 9.500L12 21l3-11.500"/>',
+    wrench: '<path d="M20 6.500a5 5 0 01-6.700 5.900L6.500 19.200a2 2 0 01-2.800-2.800l6.800-6.800A5 5 0 0116.500 3l-2.700 3 1 3 3 1z"/>', cup: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 5.500H3.500C3.500 9 5 10.500 7.300 10.500M17 5.500h3.500c0 3.500-1.500 5-3.800 5M12 14v4M8 20.500h8"/>',
+    check: '<path d="M4.500 12.500l5 5 10-11"/>', chev: '<path d="M9 5l7 7-7 7"/>', back: '<path d="M15 5l-7 7 7 7"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>', news: '<path d="M3.500 10v4l3 .5L15 19V5L6.500 9.500zM18 9a4 4 0 010 6M7 15l1.500 5h2.500L9.700 15.800"/>',
+    solar: '<path d="M5 13h14l2.500 7h-19zM12 13v7M4 16.500h16"/><circle cx="12" cy="6" r="2.500"/><path d="M12 1.500v.5M7 6h.5M16.500 6h.5"/>', wind: '<path d="M12 10v11.500M12 9V2.500M12 9l6 3.500M12 9l-6 3.500"/><circle cx="12" cy="9" r="1.500"/>', gas: '<path d="M3 21V12l5 3v-3l5 3V4h4l1 17z"/><path d="M15 1.500v0"/>',
+    wasser: '<path d="M12 2.500c4 5 6 7.500 6 10.500a6 6 0 01-12 0c0-3 2-5.500 6-10.500z"/><path d="M9.500 14a2.700 2.700 0 002.500 2.500"/>', atom: '<circle cx="12" cy="12" r="1.500"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
+    fusion: '<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', halle: '<path d="M2.500 21V9L12 4l9.500 5v12zM6.500 21v-8h11v8M6.500 17h11"/>', turm: '<path d="M7 21c2-5 2-9 0-13h10c-2 4-2 8 0 13zM9 5c0-1.500 1.500-1.500 1.500-3M14 5c0-1.500 1.500-1.500 1.500-3"/>',
+    labor: '<path d="M9.500 3h5M10.500 3v6L4.500 19a1.500 1.500 0 001.300 2.300h12.400a1.500 1.500 0 001.300-2.300L13.500 9V3M7.500 15h9"/>', boerse: '<path d="M8 21V7l4-4.500L16 7v14M4 21v-8h4M20 21v-8h-4M3 21h18M12 9v2M12 14v2"/>', umspann: '<path d="M8 21l4-18 4 18M5 8h14M6.500 12.500h11M9.500 14.500l5 6M14.500 14.500l-5 6"/>', campus: '<path d="M3 21V10h8v11M11 21V5h10v16M6 14h2M6 17.500h2M14.500 9h3M14.500 13h3M14.500 17h3"/>',
+    crane: '<path d="M7 21V4M4 21h6M3 7.500h18L7 3M17 7.500V13h-2.500v3h5v-3H17"/>', moon: '<path d="M20 14.500A8.500 8.500 0 119.500 4a7 7 0 0010.500 10.500z"/>', merge: '<path d="M4 4l5 5v3l3 3 3-3V9l5-5M12 15v6M9 18.500l3 3 3-3"/>', spin: '<path d="M4.500 9.500A8 8 0 0119 8.500M19.500 14.500A8 8 0 015 15.500"/><path d="M19.800 4v4.800H15M4.200 20v-4.800H9"/>', sliders: '<path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15.200" cy="7" r="2.200"/><circle cx="8.700" cy="17" r="2.200"/>', reset: '<path d="M4 12a8 8 0 108-8c-2.500 0-4.500 1-6 2.700M5.500 2.500v4.500H10"/>', deco: '<path d="M12 21v-8M12 13C7 13 5 10 5 6c4 0 7 2 7 7zM12 15c0-4 2.500-6 7-6 0 4-2.500 6-7 6zM7.500 21h9"/>',
+  };
+  const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.info}</svg>`;
+
+  // ================= DOM =================
+  function h(tag, a, ...kids) { // h('div.klasse', {on.., html, ...}, Kinder)
+    const [t, ...c] = tag.split('.'), e = document.createElement(t || 'div'); if (c.length) e.className = c.join(' '); if (t == 'button') e.type = 'button';
+    for (const k in a || {}) if (k == 'html') e.innerHTML = a[k]; else if (k == 'on') e.addEventListener('click', a[k]); else if (a[k] != null) e.setAttribute(k, a[k]);
+    for (const x of kids.flat()) if (x != null) e.append(x); return e;
+  }
+  const tx = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } }, ht = (e, v) => { if (e._h !== v) { e._h = v; e.innerHTML = v; } };
+  const cl = (e, c, on) => { const k = '_c' + c; on = !!on; if (e[k] !== on) { e[k] = on; e.classList.toggle(c, on); } }, show = (e, on) => cl(e, 'hide', !on);
+  const sx = (e, v) => { v = clamp(isFinite(v) ? v : 0, 0, 1).toFixed(3); if (e._s !== v) { e._s = v; e.style.transform = `scaleX(${v})`; } }, st = (e, k, v) => { if (e['_y' + k] !== v) { e['_y' + k] = v; e.style.setProperty(k, v); } };
+  const at = (e, k, v) => { if (e['_a' + k] !== v) { e['_a' + k] = v; e.setAttribute(k, v); } };
+  const ptr = { x: innerWidth / 2, y: innerHeight * .7 };
+  // Tippen kauft einmal (erst beim Loslassen, damit Scrollen nie kauft), Halten kauft immer schneller weiter
+  function press(b, fn, hold) {
+    let t, held = false, x0, y0; const stop = () => { clearTimeout(t); t = 0; b.classList.remove('down'); };
+    b.addEventListener('pointerdown', e => { held = false; x0 = e.clientX; y0 = e.clientY; b.classList.add('down'); if (!hold) return; let ms = 230; const go = () => { held = true; if (!b.isConnected || fn(true) === false) return stop(); ms = Math.max(55, ms * .88); t = setTimeout(go, ms); }; t = setTimeout(go, 400); });
+    b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) stop(); });
+    for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, stop);
+    b.addEventListener('click', () => { if (held) { held = false; return; } if (fn(false) === false) shake(b); }); return b;
+  }
+  const anim = (e, k, o) => { if (!still && e.animate) return e.animate(k, o); };
+  const shake = b => { sfx('error'); anim(b, [{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 180 }); };
+  const pop = b => anim(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.09)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' });
+  // Kaufknopf mit Füllstand. set(preis, unterzeile, zustand): zustand 'no' = gerade nicht möglich
+  function buyBtn(fn, { hold, flat, label } = {}) {
+    const f = h('i.f'), b = h('b'), s = h('small'), el = h('button.btn.buy' + (flat ? '.flat' : ''), label ? { 'aria-label': label } : {}, f, b, s); press(el, fn, hold);
+    el.set = (cost, sub, no) => { const can = !no && (S.eur >= cost || free()); cl(el, 'can', can); cl(el, 'no', no); sx(f, no ? 0 : S.eur / cost); tx(b, typeof cost == 'string' ? cost : eur(cost)); const w = !no && !can ? eta(cost) : ''; tx(s, w ? 'in ' + w : sub || ' '); const n = b._t.length; cl(el, 'mid', n > 10); cl(el, 'm2', n > 13); cl(el, 'long', n > 15); if (!flat) { const it = el._it || (el._it = el.closest('.item')); if (it) cl(it, 'lp', n > 15); } };
+    return el;
+  }
+  const eta = c => { const n = netNow; return n > 0 && S.eur < c ? dur((c - S.eur) / n) : ''; };
+  const pic = (src, icon, alt) => { const i = h('img.pic', { alt: alt || '', width: 64, height: 64, decoding: 'async', draggable: 'false' }); i.onerror = () => { i.onerror = null; const u = typeof icon == 'function' && icon(); if (u) i.src = u; else i.replaceWith(h('span.pic', { html: ic(typeof icon == 'string' ? icon : 'card') })); }; i.src = src; return i; };
+  const sw = (title, sub, fn) => { const t = h('small', {}, sub), b = h('button.sw', { role: 'switch', 'aria-checked': 'false', on: () => { fn(); sfx('tabs'); ui(true); } }, h('span', {}, h('b', {}, title), t), h('i')); b.sub = t; b.set = (on, dis, text) => { at(b, 'aria-checked', String(!!on)); cl(b, 'dis', dis); if (text) tx(t, text); }; return b; };
+  const seg = (opts, fn, full) => { const bs = opts.map(([v, t]) => { const b = h('button', { on: () => { fn(v); sfx('tabs'); ui(true); } }, t); b.v = v; return b; }), e = h('div.seg' + (full ? '.full' : ''), { role: 'group' }, bs); e.set = v => bs.forEach(b => { cl(b, 'on', b.v === v); at(b, 'aria-pressed', String(b.v === v)); }); return e; };
+  const fades = e => { const f = () => { cl(e, 'fl', e.scrollLeft > 6); cl(e, 'fr', e.scrollLeft + e.clientWidth < e.scrollWidth - 6); }; e.addEventListener('scroll', f, { passive: true }); e.fades = f; return e; }; // Rand-Verlauf, wo es noch weitergeht
+  const fit = (e, base, avail, k = .56) => { const n = Math.min(base, avail / Math.max(1, (e._t || e.textContent).length * k)).toFixed(1) + 'px'; if (e._fs !== n) e.style.fontSize = e._fs = n; }; // lange Beträge: Schrift passt sich an, statt überzulaufen
+  const secret = text => { const s = h('p.sub', {}, text || ''), e = h('div.item.slim.secret', {}, h('span.pic', {}, '?'), h('div', {}, h('h3', {}, '???'), s)); e.say = v => tx(s, v); return e; }; // höchstens ein Vorgeschmack je Liste
+  const kv = (k, cls) => { const b = h('b' + (cls ? '.' + cls : '')), s = h('span', {}, k), e = h('div.kv', {}, s, b); e.set = (v, c) => { tx(b, v); if (c != null && b.className != c) b.className = c; }; e.key = v => tx(s, v); return e; };
+
+  // ================= Zustand =================
+  let S = E.fresh(), D = E.derive(S), dirty = false, speed = 1, running = false, netNow = 0, curSite = 0, viewMode = 'site', faultSite = 0;
+  let amount = store.get('amt', 1), devOn = store.get('dev', false), saveText = '';
+  // Grafik: gilt je Gerät, nicht je Spielstand. Voreinstellungen füllen die Regler, jede Handänderung macht daraus 'eigene'
+  const GFX = {
+    niedrig: { res: 1, shadows: 'aus', plants: 'wenig', fps: 30, weather: false, crowd: false, sway: false, particles: false },
+    mittel: { res: 1.5, shadows: 'einfach', plants: 'mittel', fps: 60, weather: true, crowd: true, sway: false, particles: true },
+    hoch: { res: 2, shadows: 'schoen', plants: 'viel', fps: 60, weather: true, crowd: true, sway: true, particles: true },
+  }, STEPS = ['niedrig', 'mittel', 'hoch'], OPT = { res: [.75, 1, 1.5, 2], shadows: ['aus', 'einfach', 'schoen'], plants: ['wenig', 'mittel', 'viel'], fps: [30, 60], textures: ['klassisch', 'leonardo'] };
+  const weak = () => (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+  let gfx = (() => { // Unbekanntes oder Kaputtes aus dem Speicher fällt auf die Voreinstellung zurück
+    const o = store.get('gfx', null) || {}, base = { ...GFX.hoch, textures: 'leonardo' }, g = { preset: GFX[o.preset] || o.preset == 'eigene' ? o.preset : 'auto', auto: GFX[o.auto] ? o.auto : weak() ? 'mittel' : 'hoch', showFps: !!o.showFps, tv: 1 }; if (!o.tv) delete o.textures; // vor der Freigabe gespeichert, also keine Wahl des Spielers
+    if (!store.get('gfx', null) && store.get('quality', '') == 'low') g.preset = 'niedrig'; // früherer Schalter "Sparsam"
+    for (const k in base) g[k] = OPT[k] ? OPT[k].includes(o[k]) ? o[k] : base[k] : typeof o[k] == 'boolean' ? o[k] : base[k]; return g;
+  })();
+  const art = () => typeof MapArt != 'undefined' ? MapArt : null, texReady = () => Object.values(art()?.TEX_READY || {}).some(Boolean);
+  function gfxNow() { const { auto, showFps, tv, ...g } = gfx; Object.assign(g, GFX[g.preset == 'auto' ? auto : g.preset]); g.textures = art()?.preview ? 'leonardo' : texReady() ? g.textures : 'klassisch'; return g; } // so wie es an die Welt geht
+  function applyGfx() { const g = gfxNow(); if (typeof mod.World()?.setGfx == 'function') W('setGfx', g); else W('quality', g.res <= 1 ? 'low' : 'high'); }
+  function setGfx(o) { if (o.preset) { Object.assign(gfx, GFX[o.preset], o); if (o.preset == 'auto') gfx.auto = weak() ? 'mittel' : 'hoch'; } else { if (Object.keys(o).some(k => k in GFX.hoch)) { const { preset, textures, ...g } = gfxNow(); Object.assign(gfx, g, { preset: 'eigene' }); } Object.assign(gfx, o); } slowT = 0; store.set('gfx', gfx); applyGfx(); ui(true); }
+  let slowT = 0; function watchFps() { // 1x/s: Anzeige, und Automatik schaltet auf langsamen Geräten eine Stufe zurück
+    const n = W('info')?.fps, g = gfxNow(); show(cFps, gfx.showFps && n != null); tx(cFps.t, `${n} Bilder/s`);
+    if (gfx.preset != 'auto' || typeof mod.World()?.setGfx == 'function' ||  !(n >= 0) || S.play < 8) return; slowT = n < g.fps * .6 ? slowT + 1 : Math.max(0, slowT - 2); const i = STEPS.indexOf(gfx.auto); if (slowT >= 12 && i > 0) { slowT = 0; gfx.auto = STEPS[i - 1]; store.set('gfx', gfx); applyGfx(); }
+  }
+  const genG = (s = S) => Math.floor(E.genGain(s) * (D.genM || 1)), pMax = i => E.plantMax(i), energy = w => w > 1e14 ? 'unendlich' : E.watt(w);
+  const rentRaw = () => S.sites.reduce((a, x, i) => a + (x.own == 1 ? E.SITES[i].rent || E.SITES[i].cost * E.B.rent : 0), 0), rentK = () => { const r = rentRaw(); return r > 0 ? D.rent / r : 1; }; // tatsächliche Miete nach Kappung und Nachlässen
+  // Spoiler-Regel: beim Namen genannt wird nur, was bezogen ist, und genau der nächste Standort. In der Sandbox zeigt "Alles zeigen" alles
+  const reveal = () => !!mod.Dev()?.reveal, known = i => reveal() || S.sites[i]?.own > 0 || E.siteOpen(S, i), atSite = i => known(i) ? `Ab Standort ${E.SITES[i].name}` : 'Kommt nach ein paar Umzügen';
+  const act = fn => { const r = fn(S, D); D = E.derive(S); ui(true); return r; };
+  const api = { s: () => S, d: () => D, act, toast: (t, k) => note(t, k), sfx: Object.assign((n, x) => sfx(n, x), { play: (n, x) => sfx(n, x) }), speed: x => { if (x != null && isFinite(x)) speed = Math.max(0, +x); return speed; }, setState: s => setState(s), emit: (n, x) => emit(n, x), fmt: E.fmt, free, reveal, known, dialog: o => apiDialog(o), banner: o => banner(o), chip: (id, o) => modChip(id, o), open: (t, id, focus) => openTab(ALIAS[t] || t || tab, id, false, focus), textures: on => { const a = art(); if (!a) return false; if (on != null && !!a.preview != on) { a.preview = !!on; applyGfx(); ui(true); } return !!a.preview; }, refresh: () => { D = E.derive(S); worldSet(); ui(true); }, get World() { return mod.World(); } };
+  window.App = { api, open: (t, s) => openTab(ALIAS[t] || t, s) };
+  // Oberflächenmodule (js/ui-*.js): Unterreiter, Ereignisse, Punkte. Ein Fehler in einem Modul darf das Spiel nie anhalten
+  const ALIAS = { upgrades: 'ups', gebaeude: 'bau' }, MODS = (window.MODUI || []).filter(m => m && m.id).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const mcall = (m, k, ...a) => { if (typeof m[k] == 'function') try { return m[k](...a); } catch (e) { const w = m.id + '.' + k; if (!warned[w]) { warned[w] = 1; console.error('Modul ' + w, e); } } };
+  const mlock = m => mcall(m, 'locked', S) || false, tell = (n, x) => { for (const m of MODS) mcall(m, 'onEvent', n, x, api); };
+
+  // ================= Gerüst =================
+  const UI = $('ui'), mqW = matchMedia('(min-width:900px),(min-width:600px) and (max-height:500px) and (orientation:landscape)'), wide = () => mqW.matches, sideW = () => wide() ? sheetEl.offsetWidth : 0;
+  const eurEl = h('span', { id: 'eur' }, '0 €'), netEl = h('span', { id: 'net' });
+  const cash = h('button', { id: 'cash', 'aria-label': 'Aufschlüsselung der Einnahmen', on: () => breakdown() }, eurEl, netEl), mini = h('div', { id: 'mini' }), money = h('div', { id: 'money' }, cash, mini, h('button.round', { 'aria-label': 'Einstellungen', html: ic('gear'), on: () => openTab('mehr', 'set') }));
+  const chip = (cls, icon, fn, label) => { const t = h('span'), e = h('button.chip' + cls, { on: fn, 'aria-label': label, html: icon ? ic(icon) : '' }, t); e.t = t; return e; };
+  const cFix = chip('.fix', 'wrench', () => fixFault(), 'Störung beheben'), cBull = chip('.boost', 'chart', () => { }, 'Bullrun'), cFev = chip('.boost', 'flame', () => { }, 'Fieber'), cBox = chip('.boost', 'gear', () => openTab('mehr', 'dev'), 'Sandbox');
+  const cCoin = chip('', '', () => openTab('boerse', 'coin'), 'Gewählte Währung'), cSym = h('i.sym', { style: 'font-style:normal' }); cCoin.prepend(cSym); cCoin.className = 'minib'; cCoin.t.remove(); mini.append(cCoin);
+  const cHeat = chip('', 'flame', () => openTab('bau', 'loc'), 'Hitze'); tx(cFix.t, 'Störung beheben'); tx(cBox.t, 'Sandbox');
+  const cFps = chip('.hide', '', () => openTab('mehr', 'gfx'), 'Bildrate, zu den Grafikeinstellungen');
+  const chips = fades(h('div', { id: 'chips' }, cFix, cHeat, cBull, cFev, cBox, cFps));
+  const gF = h('i.f'), gI = h('i', { html: ic('pin') }), gT = h('span'), gB = h('b'), goalEl = h('button', { id: 'goal', on: () => goalFn && goalFn() }, gF, gI, gT, gB); let goalFn = null;
+  const tick1 = h('span'), ticker = h('button.hide', { id: 'ticker', on: () => openTab('boerse', 'handel') }, tick1);
+  const top = h('div', { id: 'top' }, money, chips, ticker), tip = h('div.hide', { id: 'tip', role: 'status' });
+  const bMap = h('button', { id: 'bview', 'aria-label': 'Ganze Karte zeigen', on: () => viewMode == 'map' ? goSite(S.sites[curSite].own ? curSite : D.top) : goMap() }); // ein Knopf: Karte oder zurück ins Zimmer
+  // Zoom ohne Zwei-Finger-Geste: in der Claude-App schließt das Zusammenziehen der Finger das Fenster
+  const zoomBtn = (name, path, f) => { const b = h('button', { 'aria-label': name, html: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">${path}</svg>` }); let iv = 0; const stop = () => { clearInterval(iv); iv = 0; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); W('zoomBy', f ** 3); iv = setInterval(() => W('zoomBy', f), 40); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, stop); b.addEventListener('keydown', e => { if (e.key == 'Enter') W('zoomBy', f ** 6); }); return b; };
+  let spinDir = 1, spinning = 0; const bSpin = h('button.hide', { id: 'bspin', 'aria-label': 'Karte drehen', html: ic('spin'), on: () => { // dreht weich ein Stück weiter und am Anschlag wieder zurück
+    const yaw = () => mod.World()?._?.cur?.yaw ?? 0, a = yaw(), id = ++spinning; sfx('tabs');
+    const turn = end => { let t0 = 0, done = 0; const go = t => { if (id != spinning) return; t0 = t0 || t; const k = still ? 1 : clamp((t - t0) / 380, 0, 1), v = k * k * (3 - 2 * k); W('rotateBy', spinDir * .44 * (v - done)); done = v; if (k < 1) requestAnimationFrame(go); else end?.(); }; requestAnimationFrame(go); };
+    turn(() => { const d = Math.abs(yaw() - a); if (d < .4) spinDir = -spinDir; if (d < .05) turn(); }); } });
+  const side = h('div', { id: 'side' }, bSpin, h('div', { class: 'zoom' }, zoomBtn('Hineinzoomen', '<path d="M12 5v14M5 12h14"/>', 1.05), zoomBtn('Herauszoomen', '<path d="M5 12h14"/>', 1 / 1.05)), bMap), whereT = h('span'), where = h('div', { id: 'where' }, h('button', { 'aria-label': 'Voriger Standort', html: ic('back'), on: () => stepSite(-1) }), whereT, h('button', { 'aria-label': 'Nächster Standort', html: ic('chev'), on: () => stepSite(1) }));
+  // Mine-Button: äußerer Ring = Multiplikator, innerer Ring = Combo, dazu zwei kleine Zahlen
+  const R1 = 2 * Math.PI * 45.5, R2 = 2 * Math.PI * 40, mB = h('b'), cB = h('em.hide'), mine = h('button', { id: 'mine', 'aria-label': 'Minen', html: `<svg class="ring" viewBox="0 0 96 96"><circle class="r0" cx="48" cy="48" r="45.5"/><circle class="r0" cx="48" cy="48" r="40"/><circle class="r1" cx="48" cy="48" r="45.5" stroke-dasharray="${R1}" stroke-dashoffset="${R1}"/><circle class="r2" cx="48" cy="48" r="40" stroke-dasharray="${R2}" stroke-dashoffset="${R2}"/></svg><span class="face">${ic('pick')}</span>` }), ring = mine.querySelector('.r1'), ring2 = mine.querySelector('.r2'), face = mine.querySelector('.face'); face.append(mB); mine.append(cB);
+  const arc = (e, len, v) => { const o = (len * (1 - clamp(v, 0, 1))).toFixed(1); if (e._o !== o) { e._o = o; e.style.strokeDashoffset = o; e.style.opacity = v > .01 ? 1 : 0; } };
+  const TABS = [['karten', 'Karten', 'card'], ['ups', 'Upgrades', 'up'], ['bau', 'Gebäude', 'house'], ['team', 'Team', 'team'], ['boerse', 'Börse', 'chart'], ['mehr', 'Mehr', 'more']], tabB = {};
+  const RG = 2 * Math.PI * 17, tabL = TABS.map(([id, t, i]) => { const dot = h('i.dot'), b = tabB[id] = h('button', { html: ic(i), on: () => { if (sheet == 'closed' || tab != id || wide()) openTab(id, null, true); else setSheet('closed'); } }, h('span', {}, t), dot); b.dot = dot; return b; });
+  tabB.bau.insertAdjacentHTML('afterbegin', `<svg class="gr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17"/><circle class="g1" cx="19" cy="19" r="17" stroke-dasharray="${RG}" stroke-dashoffset="${RG}"/></svg>`); const goalRing = tabB.bau.querySelector('.g1');
+  const tabs = h('nav', { id: 'tabs', 'aria-label': 'Bereiche' }, h('div.tg', {}, tabL.slice(0, 3)), h('i.gap'), h('div.tg', {}, tabL.slice(3))), tg = [tabs.firstChild, tabs.lastChild], dock = h('div', { id: 'dock' }, tabs, mine);
+  // Sichtbare Symbole gleichmäßig links und rechts vom Mine-Button verteilen, auch solange Bereiche noch fehlen
+  function spread() { const v = tabL.filter(b => !b._chide), n = Math.ceil(v.length / 2), l = [v.slice(0, n), v.slice(n)]; tg.forEach((g, i) => { l[i].forEach((b, k) => { if (g.children[k] != b) g.insertBefore(b, g.children[k] || null); }); st(g, '--n', String(Math.max(1, l[i].length))); cl(g, 'few', v.length < 5); }); }
+  const shT = h('h2'), shI = h('span.info'), subs = fades(h('div', { id: 'subs' })), grip = h('div', { id: 'grip' }, shT, subs, shI, h('button.round', { 'aria-label': 'Schließen', html: ic('x'), on: () => setSheet('closed') })), views = h('div', { id: 'views' }), sheetEl = h('section', { id: 'sheet', 'aria-label': 'Menü' }, grip, views);
+  const notes = h('div', { id: 'notes', 'aria-live': 'polite' }), fx = h('div', { id: 'fx', 'aria-hidden': 'true' }), dlgEl = h('div', { id: 'dlg' });
+  UI.append(top, side, where, sheetEl, dock, tip, notes, fx, dlgEl);
+  { // Karte ziehen: Nebenelemente treten kurz zurück
+    const c = $('world'); let p = null, t = 0; c.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; }); c.addEventListener('pointermove', e => { if (p && Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 12) { clearTimeout(t); cl(document.body, 'pan', true); } });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(n, () => { if (!p) return; p = null; clearTimeout(t); t = setTimeout(() => cl(document.body, 'pan', false), 420); });
+  }
+
+  // ================= Zahlen am Finger, Meldungen =================
+  const pool = Array.from({ length: 22 }, () => fx.appendChild(h('span.fly'))); let pi = 0;
+  function fly(x, y, text, cls = '') {
+    const e = pool[pi = (pi + 1) % pool.length]; e.className = 'fly ' + cls; e.textContent = text; const fs = Math.min(cls.includes('crit') ? 32 : cls == 'soft' ? 15 : 20, (innerWidth - 24) / (text.length * .56)), w = text.length * fs * .56; e.style.fontSize = fs + 'px'; const dx = (Math.random() - .5) * 60;
+    x = clamp(x - w / 2, 4, innerWidth - w - 4); y -= 34; if (!e.animate) return;
+    e.animate([{ transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x + dx * .3}px,${y - 26}px) scale(1.12)`, opacity: 1, offset: .16 }, { transform: `translate(${x + dx * .7}px,${y - 74}px) scale(1)`, opacity: 1, offset: .65 }, { transform: `translate(${x + dx}px,${y - 112}px) scale(.9)`, opacity: 0 }], { duration: cls == 'crit' ? 1150 : 850, easing: 'cubic-bezier(.2,.7,.4,1)' });
+  }
+  function note(text, kind = '', sub, ms) { // kleine Meldung unter der Kopfleiste, fängt nie Berührungen ab
+    text = String(text); const old = [...notes.children].find(n => n._k == text); if (old) old.remove(); while (notes.children.length > (sheet == 'full' && !wide() ? 0 : 1)) notes.firstChild.remove();
+    const n = h('div.note' + (kind ? '.' + kind : ''), {}, text, sub ? h('small', {}, sub) : null); n._k = text; notes.append(n); setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 260); }, ms || 2400);
+  }
+
+  // ================= Dialog =================
+  let dlg = null, dlgAt = 0; const dq = []; // keep: wartet, bis der offene Dialog zu ist
+  function dialog(o) {
+    if (dlg && dlg != o) { if (o.keep) { dq.push(o); return; } closeDlg(true); }
+    dlg = o; dlgAt = performance.now(); allUp(); hideBan(); const list = o.acts || [['Schließen', '']];
+    const acts = list.map(([t, c, fn]) => h('button.btn' + (c ? '.' + c : ''), { on: () => { if (dlg != o || performance.now() - dlgAt < 320) return; if (!fn || fn() !== false) closeDlg(false, o); } }, t)); // kurze Sperre gegen Tippen im Eifer
+    dlgEl.replaceChildren(h('div.box' + (o.big ? '.big' : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title || 'Hinweis' }, o.title ? h('h2', {}, o.title) : null, h('div.cont', {}, o.body || null), acts.length ? h('div.acts' + (acts.length > 2 ? '.col' : ''), {}, acts) : null)); dlgEl.getBoundingClientRect(); dlgEl.classList.add('on'); o.upd && o.upd();
+  }
+  function closeDlg(now, only) {
+    const o = dlg; if (only && only != o) { const i = dq.indexOf(only); if (i >= 0) dq.splice(i, 1); return; } if (!o) return;
+    dlg = null; if (dlgEl.contains(document.activeElement)) document.activeElement.blur(); dlgEl.classList.remove('on'); o.done && o.done(); if (!now) setTimeout(() => { if (dlg) return; const n = dq.shift(); if (n) dialog(n); else nextBan(); }, 220);
+  }
+  dlgEl.addEventListener('click', e => { if (e.target == dlgEl && !dlg?.lock && performance.now() - dlgAt > 320) closeDlg(); });
+  function apiDialog(o) { // { title, el | text, buttons: [{ label, kind, run }], big, lock, onClose, update } -> close()
+    const bs = o.buttons, d = { keep: 1, title: o.title, big: o.big, lock: o.lock ?? (bs?.length > 1), body: o.el || (o.text != null ? h('p', { style: 'white-space:pre-line' }, o.text) : null), acts: bs ? bs.map(b => [b.label, b.kind == 'primary' ? 'gold' : b.kind || '', b.run]) : undefined, done: o.onClose, upd: o.update };
+    dialog(d); return () => closeDlg(false, d);
+  }
+
+  // ================= Banner (immer nur eins) und Statuschips der Module =================
+  const banEl = h('div', { id: 'ban' }), bq = []; let ban = null; UI.append(banEl);
+  function banner(o) { if (!o || !o.title && !o.text || bq.some(q => q.title == o.title && q.text == o.text)) return; bq.push(o); if (bq.length > 4) bq.shift(); nextBan(); }
+  function nextBan() {
+    if (ban || dlg || !bq.length) return; const o = bq.shift(), off = () => { if (ban?.o == o) hideBan(true); };
+    const e = h('button.ban' + (o.kind ? '.' + o.kind : ''), {}, h('span.bi', { html: icon(o.icon || (o.kind == 'bad' ? 'bolt' : 'news')) }), h('span', {}, h('b', {}, o.title || ''), o.text ? h('small', {}, o.text) : null));
+    let y0 = null; e.addEventListener('pointerdown', q => { y0 = q.clientY; }); e.addEventListener('pointermove', q => { if (y0 != null && y0 - q.clientY > 16) { y0 = null; off(); } });
+    e.addEventListener('click', () => { off(); try { o.onTap && o.onTap(api); } catch (x) { console.error(x); } }); banEl.replaceChildren(e); cl(document.body, 'hasban', true); ban = { o, at: performance.now(), t: setTimeout(off, o.ms || 4500) };
+  }
+  function hideBan(next) { if (!ban) return; clearTimeout(ban.t); const { o, at } = ban; ban = null; cl(document.body, 'hasban', false); banEl.replaceChildren(); if (!next && performance.now() - at < 1500) bq.unshift(o); else if (next) setTimeout(nextBan, 350); }
+  const icon = i => !i ? '' : P[i] ? ic(i) : String(i).includes('<svg') ? i : `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${i}</svg>`;
+  const mchips = {};
+  function modChip(id, o) {
+    let c = mchips[id]; if (!o) { if (c) show(c, false); return; }
+    if (o.mini) { if (!c) { c = mchips[id] = h('button.minib', { on: () => c.fn && c.fn(api) }); mini.prepend(c); } c.fn = o.onTap; ht(c, icon(o.icon)); at(c, 'aria-label', o.text || id); return show(c, true); }
+    if (!c) { c = mchips[id] = chip('', '', () => { try { c.fn && c.fn(api); } catch (e) { console.error(e); } }, ''); c.i = h('i.ci'); c.prepend(c.i); chips.insertBefore(c, cBox); }
+    c.fn = o.onTap; ht(c.i, icon(o.icon)); show(c.i, o.icon); tx(c.t, o.text ?? ''); at(c, 'aria-label', o.text || id); for (const k of ['good', 'bad', 'info', 'warn', 'boost']) cl(c, k, o.kind == k); show(c, true);
+  }
+  const ask = (title, text, yes, fn, cls = 'hot') => dialog({ title, body: h('p', {}, text), acts: [['Abbrechen', ''], [yes, cls, fn]] });
+
+  function breakdown() {
+    const r = { g: kv('Ertrag der Karten'), b: kv('Boosts gerade'), s: kv('Strom'), m: kv('Miete'), n: kv('Bleibt übrig'), d: kv('Netzwerk-Schwierigkeit'), h: kv('Drosselung durch Hitze'), w: kv('Strombedarf'), x: kv('Je Klick') }, t = h('p.small.mute');
+    dialog({ title: 'Deine Einnahmen', body: h('div', {}, Object.values(r), t), upd() {
+      const f = E.boost(S, D); r.g.set(eurs(D.gross), 'good'); r.b.set('×' + nf(f), f > 1 ? 'goldt' : 'mute'); r.s.set('−' + eur(D.stromCost) + '/s', 'bad'); r.m.set('−' + eur(D.rent) + '/s', 'bad'); r.n.set(eurs(D.gross * f - D.cost), D.gross * f >= D.cost ? 'good' : 'bad'); r.d.set('÷' + nf(D.diff), D.diff > 1.5 ? 'bad' : ''); r.h.set(D.eff < 1 ? 'auf ' + pct(D.eff) : 'keine', D.eff < 1 ? 'bad' : 'good'); r.w.set(E.watt(D.watt)); r.x.set(eur(E.tapVal(S, D)));
+      tx(t, `${D.rent < rentRaw() * .98 ? `Miete kostet nie mehr als ${pct(E.B.rentMax * (D.rentM || 1))} vom Ertrag. ` : ''}${S.auto ? '' : 'Du hältst deine Coins, das Geld kommt erst beim Verkauf. '}${D.gen ? `Eigener Strom deckt ${pct(D.autark)}. ` : ''}Gekaufte Gebäude kosten keine Miete. Die Schwierigkeit steigt mit deinem Verdienst${avail('boni') ? ', ein Neustart mit Genesis-Coins setzt sie zurück' : ''}.`); } });
+  }
+
+  // ================= Mine-Button =================
+  let comboFlash = 0; const holdT = new Map();
+  function doTap(x, y, quiet) {
+    const r = E.tap(S, D), c = clamp(S.combo / 100, 0, 1); fly(x, y, '+' + eur(r.v), r.crit ? 'crit' : ''); W('tap', x, y, r.crit, c); sfx(r.crit ? 'crit' : 'tap', S.fever > 0 ? 1 : c); if (!quiet) buzz(r.crit ? 22 : 8);
+    if (r.crit) pulse(); if (r.fever) { sfx('fever'); buzz(60); W('party'); note('Fieber! Alles ×' + E.B.fever, 'big', dur(D.feverT) + ' lang'); }
+  }
+  let lastPulse = 0; function pulse() { const n = performance.now(); if (n - lastPulse < 160) return; lastPulse = n; anim(eurEl, [{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 190 }); }
+  function mineDown(id, x, y) { if (holdT.has(id)) return; doTap(x, y); mine.classList.add('down'); holdT.set(id, setInterval(() => running && doTap(x + Math.random() * 30 - 15, y, true), 330)); }
+  function mineUp(id) { clearInterval(holdT.get(id)); holdT.delete(id); if (!holdT.size) mine.classList.remove('down'); }
+  mine.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { mine.setPointerCapture(e.pointerId); } catch (_) { } mineDown(e.pointerId, e.clientX, e.clientY); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) mine.addEventListener(n, e => mineUp(e.pointerId));
+  const allUp = () => [...holdT.keys()].forEach(mineUp);
+  const mid = () => { const r = mine.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+  // ================= Karte und Standorte =================
+  const owned = () => S.sites.map((x, i) => x.own ? i : -1).filter(i => i >= 0);
+  function goMap() { viewMode = 'map'; W('showMap'); if (!wide() && sheet == 'full') setSheet('half'); S.seen.zoom = 1; sfx('tabs'); ui(true); }
+  function goSite(i) { curSite = i; viewMode = 'site'; worldSet(); W('focusSite', i); if (!wide() && sheet == 'full') setSheet('half'); sfx('tabs'); ui(true); }
+  function stepSite(n) { const o = owned(); goSite(o[(o.indexOf(curSite) + n + o.length) % o.length] ?? D.top); }
+  function onSite(i) { if (S.sites[i].own) return goSite(i); if (E.siteOpen(S, i)) return openTab('bau', 'loc', false, 'loc' + i); note('Hier ist noch alles ruhig'); }
+  function goPlant(i) { if (E.PLANTS[i].inf) { curSite = E.PLANTS[i].loc; viewMode = 'site'; worldSet(); } else viewMode = 'map'; if (!wide()) setSheet('half'); W('focusPlant', i); ui(true); } // Fusion steht im Raum, alles andere auf der Karte
+  function onPlant(i) { if (E.plantOpen(S, i) || S.plants[i]) openTab('bau', 'plant', false, 'plant' + i); else note('Hier ist noch alles ruhig'); }
+  function onPlot(i) { if (E.buildOpen(S)) openTab('bau', 'plot', false, 'plot' + i); else note('Hier ist noch alles ruhig'); }
+  function fixFault(x = ptr.x, y = ptr.y) { if (!(S.fault > 0)) return; const v = act((s, d) => E.repair(s, d)); fly(x, y, '+' + eur(v), 'crit'); sfx('fix'); buzz(20); pulse(); worldSet(); }
+  const plantCond = i => { const p = E.PLANTS[i]; return !S.sites[p.loc].own ? atSite(p.loc) : `Ab ${p.forks} Neustarts`; };
+
+  // ================= Reiter =================
+  const SUBS = {
+    karten: [['shop', 'Karten']], ups: [['ups', 'Upgrades']], bau: [['loc', 'Standorte'], ['plant', 'Kraftwerke'], ['plot', 'Bauplätze']], team: [['team', 'Team']], boerse: [['handel', 'Handel'], ['coin', 'Währung']],
+    mehr: [['boni', 'Neustart'], ['ach', 'Erfolge'], ['stat', 'Statistik'], ['set', 'Einstellungen'], ['gfx', 'Grafik'], ['dev', 'Sandbox']],
+  };
+  for (const m of MODS) { // Module einsortieren: hinter die eigenen Ansichten, in Mehr vor Statistik
+    const t = ALIAS[m.tab] || (SUBS[m.tab] ? m.tab : 'mehr'), at0 = t == 'mehr' ? SUBS.mehr.findIndex(q => q[0] == 'stat') : SUBS[t].length; m.key = 'mod-' + m.id; m.t = t; SUBS[t].splice(at0, 0, [m.key, m.title || m.id]);
+  }
+  const subId = (t, s) => !s ? s : SUBS[t].some(q => q[0] == 'mod-' + s) ? 'mod-' + s : SUBS[t].some(q => q[0] == s) ? s : null;
+  // Welche Bereiche es schon gibt. Alles andere fehlt ganz und meldet sich beim Freischalten mit "Neu: ..."
+  const market = () => S.forks || S.maxLoc > 0 || S.tradeSum || S.wallet.some(Boolean);
+  const AVAIL = { handel: market, coin: market, team: () => S.forks || E.STAFF.some((_, i) => S.staff[i] || E.staffOpen(S, i)), plant: () => E.PLANTS.some((_, i) => S.plants[i] || E.plantOpen(S, i)), plot: () => E.buildOpen(S), boni: () => S.forks || S.genAll || S.maxLoc >= 2, ach: () => Object.keys(S.ach).length, stat: () => S.buys > 0 };
+  const avail = id => { if (id == 'dev') return devOn; if (reveal()) return true; const m = MODS.find(q => q.key == id); return !!(m ? !mlock(m) : !AVAIL[id] || AVAIL[id]()); }, subsOf = t => SUBS[t].filter(q => avail(q[0]));
+  const NEW = { handel: ['Börse', 'chart'], team: ['Team', 'team'], plant: ['Kraftwerke', 'bolt'], plot: ['Bauplätze', 'crane'], boni: ['Neustart', 'gem'] }; for (const m of MODS) if (!m.quiet) NEW[m.key] = [m.title, m.icon];
+  let visKey = ''; function sight() {
+    const f = S.seen.f, now = Object.values(SUBS).flat().map(q => q[0]).filter(avail), k = now.join(); if (k != visKey) { visKey = k; for (const t in SUBS) show(tabB[t], subsOf(t).length); spread(); if (sheet != 'closed' || wide()) drawSubs(); requestAnimationFrame(measure); }
+    if (reveal()) return; if (!f) { S.seen.f = Object.fromEntries(now.map(n => [n, 1])); return; } const neu = now.filter(n => !f[n]); if (!neu.length) return; for (const n of neu) f[n] = 1; const l = neu.filter(n => NEW[n]); if (!l.length) return;
+    const t = Object.keys(SUBS).find(t => SUBS[t].some(q => q[0] == l[0])); sfx('level'); buzz([20, 40, 30]); W('party'); banner({ title: 'Neu: ' + l.map(n => NEW[n][0]).join(', '), text: 'Antippen und ansehen', kind: 'gold', icon: NEW[l[0]][1], ms: 6000, onTap: () => openTab(t, l[0]) }); const b = tabB[t]; b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh');
+  }
+  const V = {}, last = {}, scroll = {}; let tab = 'karten', sub = 'shop', sheet = 'closed', y = 0;
+  const subB = {}; for (const t in SUBS) for (const [id, n] of SUBS[t]) subB[id] = h('button', { on: () => openTab(t, id, true) }, n);
+  function openTab(t, s, user, focus) {
+    if (user && t == tab && !s && sheet != 'closed' && !wide()) return; if (!SUBS[t]) t = tab; const from = sub, ok = subsOf(t).map(q => q[0]); s = [subId(t, s), last[t], ...ok].find(q => q && ok.includes(q)); if (!s) return note('Das kommt später');
+    if (V[from]) { if (!V[from].el.classList.contains('hide')) scroll[from] = V[from].el.scrollTop; if (from != s) { V[from].el.classList.add('hide'); V[from].hide?.(); } }
+    tab = t; sub = s; last[t] = s == 'gfx' ? 'set' : s; if (!V[s]) { const el = h('div.view'); views.append(el); V[s] = { el, ...(VIEWS[s] || modView)(el, s) }; } const v = V[s]; v.el.classList.remove('hide'); v.show && v.show();
+    drawSubs();
+    for (const k in tabB) { cl(tabB[k], 'on', k == t); at(tabB[k], 'aria-current', String(k == t)); }
+    if (sheet == 'closed' || wide()) setSheet(wide() ? 'half' : 'half'); else sizeSheet(); sfx('tabs'); ui(true); measure(); v.el.scrollTop = scroll[s] || 0; if (scroll[s] && !focus) requestAnimationFrame(() => { if (sub == s) v.el.scrollTop = scroll[s]; }); if (ok.length > 1) { const b = subB[s == 'gfx' ? 'set' : s]; subs.scrollLeft = b.offsetLeft - (subs.clientWidth - b.offsetWidth) / 2; subs.fades(); }
+    const f = focus && v.el.querySelector(`[data-k="${focus}"]`); if (f) { f.click0?.(); v.el.scrollTop = f.offsetTop - 58; scroll[s] = v.el.scrollTop; f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
+  }
+  function drawSubs() { const l = subsOf(tab).filter(q => q[0] != 'gfx'), many = l.length > 1; subs.replaceChildren(...(many ? l.map(q => subB[q[0]]) : [])); show(subs, many); show(shT, !many); show(shI, !many); for (const k in subB) cl(subB[k], 'on', k == (sub == 'gfx' ? 'set' : sub)); tx(shT, TABS.find(q => q[0] == tab)[1]); subs.fades(); }
+  let H = innerHeight, dockH = 94, topH = 60, moneyB = 56;
+  const stops = () => ({ full: moneyB + 8, half: Math.max(moneyB + 8, H - dockH - Math.max(364, Math.round(H * .49))), closed: H + 30 });
+  let kb = 0; function sizeSheet() { if (wide()) return; const top = kb ? Math.min(y, moneyB + 8) : y; st(sheetEl, 'transform', `translateY(${top}px)`); st(sheetEl, 'height', Math.max(160, H - (kb ? top + kb : Math.min(top, stops().half) + dockH)) + 'px'); }
+  function setSheet(m) {
+    const was = sheet; sheet = m; y = stops()[m]; cl(document.body, 'wide', wide()); cl(document.body, 'open', m != 'closed' || wide()); cl(document.body, 'full', m == 'full' && !wide()); sizeSheet(); if (m == 'closed' && was != m) sfx('tabs');
+    if (was != m) measure(); y = stops()[m]; sizeSheet(); if (was == 'closed' && m != 'closed') V[sub]?.show?.();
+    for (const k in tabB) cl(tabB[k], 'on', k == tab && (m != 'closed' || wide())); const cover = wide() || m == 'closed' ? dockH : H - y; root.style.setProperty('--cover', cover - (m == 'closed' && !wide() ? 36 : 0) + 'px');
+    if (m != 'full') W('setInsets', { top: Math.round(moneyB) + 6, bottom: Math.round(cover), left: 0, right: sideW() });
+  }
+  function measure() {
+    const h1 = UI.clientHeight || innerHeight, dh = dock.offsetHeight, b = money.getBoundingClientRect().bottom, th = top.offsetHeight; if (h1 == H && dh == dockH && Math.abs(b - moneyB) < 1 && th == topH) return;
+    const big = Math.abs(h1 - H) > 1 || dh != dockH || b != moneyB; H = h1; dockH = dh; topH = th; moneyB = b; root.style.setProperty('--dock', dh + 'px'); root.style.setProperty('--top', th + 'px'); if (big && !drag) setSheet(sheet); chips.fades(); subs.fades();
+  }
+  addEventListener('resize', () => { measure(); if (wide()) { if (!V[sub] || sheet == 'closed') openTab(tab, sub); } setSheet(sheet); ui(true); });
+  let drag = null;
+  const dragOn = (cy, t) => { drag = { y0: cy, s: y, t, y: cy, v: 0, m: 0 }; sheetEl.classList.add('drag'); };
+  const dragTo = (cy, t) => { const dt = Math.max(1, t - drag.t); drag.v = drag.v * .6 + (cy - drag.y) / dt * .4; drag.t = t; drag.y = cy; drag.m = Math.max(drag.m, Math.abs(cy - drag.y0)); const f = stops().full, n = drag.s + cy - drag.y0; y = n < f ? f - (f - n) * .2 : n; sizeSheet(); };
+  const dragEnd = t => {
+    if (!drag) return; const g = drag; drag = null; sheetEl.classList.remove('drag'); const p = stops(); if (t - g.t > 90) g.v = 0; // vor dem Loslassen angehalten: kein Schwung
+    const near = ['full', 'half', 'closed'].sort((a, b) => Math.abs(p[a] - (y + g.v * 180)) - Math.abs(p[b] - (y + g.v * 180)))[0]; setSheet(g.v > .9 && y > p.half - 20 ? 'closed' : y > p.half + (H - p.half) * .3 && g.v > -.3 ? 'closed' : near == 'closed' && y < p.half + 70 && g.v < .5 ? 'half' : near);
+  };
+  let gp = null; // Griff: erst ab 7 px senkrecht wird gezogen, sonst bleibt es ein Tipp (auch auf Unterreitern)
+  grip.addEventListener('pointerdown', e => { if (wide() || e.button || gp) return; gp = { id: e.pointerId, x: e.clientX, y: e.clientY, btn: e.target.closest('button') }; });
+  grip.addEventListener('pointermove', e => { if (!gp || e.pointerId != gp.id) return; if (!drag) { const dx = Math.abs(e.clientX - gp.x), dy = Math.abs(e.clientY - gp.y); if (dy < 7 || dy < dx) return; dragOn(gp.y, e.timeStamp); try { grip.setPointerCapture(e.pointerId); } catch (_) { } } dragTo(e.clientY, e.timeStamp); });
+  const gEnd = e => { if (!gp || e.pointerId != gp.id) return; const g = gp; gp = null; if (drag) dragEnd(e.timeStamp); else if (e.type == 'pointerup' && !g.btn && !wide() && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 7) setSheet(sheet == 'half' ? 'full' : 'half'); };
+  grip.addEventListener('pointerup', gEnd); grip.addEventListener('pointercancel', gEnd);
+  // Liste steht ganz oben und der Finger zieht nach unten: das Blatt kommt mit
+  let pull = null;
+  views.addEventListener('touchstart', e => { pull = null; if (wide() || kb || e.touches.length > 1 || e.target.closest('input,textarea,select,[data-noswipe]')) return; let n = e.target; while (n && n != views) { if (n.scrollTop > 0) return; n = n.parentElement; } pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: 0 }; }, { passive: true });
+  views.addEventListener('touchmove', e => { if (!pull) return; const q = e.touches[0], dx = q.clientX - pull.x, dy = q.clientY - pull.y; if (!pull.on) { if (Math.hypot(dx, dy) < 4) return; if (dy <= Math.abs(dx) || !e.cancelable) { pull = null; return; } pull.on = 1; dragOn(q.clientY, e.timeStamp); } if (e.cancelable) e.preventDefault(); dragTo(q.clientY, e.timeStamp); }, { passive: false });
+  for (const n of ['touchend', 'touchcancel']) views.addEventListener(n, e => { if (pull?.on) dragEnd(e.timeStamp); pull = null; }, { passive: true });
+  // Ein Tipp, der nur den Schwung der Liste anhält, darf nichts kaufen
+  let lastScroll = 0, dead = false; views.addEventListener('scroll', () => { lastScroll = performance.now(); }, { capture: true, passive: true });
+  views.addEventListener('pointerdown', e => { dead = e.pointerType != 'mouse' && performance.now() - lastScroll < 70; lastTouch = performance.now(); if (dead) e.stopPropagation(); }, true);
+  views.addEventListener('click', e => { if (dead) { dead = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  let lastTouch = 0;
+  // Bildschirmtastatur: Blatt und Dialog rutschen darüber, das Eingabefeld bleibt sichtbar
+  const vv = window.visualViewport;
+  function keyboard() {
+    const f = document.activeElement, typing = f && f.matches('textarea,select,input:not([type=range]):not([type=checkbox])') && UI.contains(f), n = typing && vv ? Math.max(0, Math.round((UI.clientHeight || innerHeight) - vv.height * vv.scale)) : 0, k = n > 110 ? n : 0;
+    if (k == kb) return; kb = k; root.style.setProperty('--kb', k + 'px'); cl(document.body, 'kb', k); setSheet(sheet); if (k) { scrollTo(0, 0); setTimeout(() => f.scrollIntoView({ block: 'center' }), 60); } else scrollTo(0, 0);
+  }
+  vv?.addEventListener('resize', keyboard); document.addEventListener('focusin', () => setTimeout(keyboard, 350)); document.addEventListener('focusout', () => setTimeout(keyboard, 80));
+
+  // ================= Ansichten =================
+  // Eintrag antippen zeigt weitere Knöpfe; so bleiben Listen kurz
+  function foldable(e, more, start) { let on = !!start; cl(more, 'shut', !on); cl(e, 'exp', on); const set = v => { on = v; cl(more, 'shut', !on); cl(e, 'exp', on); }; e.click0 = () => set(true); e.classList.add('fo'); e.addEventListener('click', q => { if (q.target.closest('button') || e._clock) return; set(!on); sfx('tabs'); }); return set; }
+  const VIEWS = {
+    shop(el) {
+      const sg = seg([[1, '×1'], [10, '×10'], [0, 'Max']], v => { amount = v; store.set('amt', v); }), all = h('button.btn.merge', { html: ic('merge') }, 'Alle'); all.setAttribute('aria-label', 'Alle verschmelzen');
+      press(all, () => { const n = act((s, d) => E.mergeAll(s, d)); if (!n) return false; sfx('merge', 1); buzz(30); W('party'); worldSet(); note(`${n} Mal verschmolzen`, 'b2'); });
+      const list = h('div.list'), hint = h('p.small.mute', { style: 'padding:10px 4px' }), rows = E.CARDS.map((c, i) => cardRow(c, i)); const more = secret(); st(more, 'order', '99'); list.append(...rows.map(r => r.el), more); const pl = h('span.small.mute', { style: 'flex:1;text-align:center;font-weight:600;white-space:nowrap' }); el.append(h('div.tools', {}, sg, pl, all), list, hint);
+      // € je zusätzlichem €/s; ersetzt der Kauf eine alte Karte, zählt nur der Unterschied
+      let lastN = -1; const worth = i => { if (!E.cardOpen(S, i) || E.room(S, D, i) < 1) return Infinity; let g = E.unit(S, D, i); const b = S.bought[i]; if (E.MILE.includes(b + 1)) g += S.cards[i].reduce((a, n, k) => a + n * E.unit(S, D, i, k), 0) + g; if (D.used >= D.slots) { let w = Infinity; S.cards.forEach((c, a) => c.forEach((n, k) => { if (n) w = Math.min(w, E.unit(S, D, a, k)); })); g -= w; } return g > 0 ? (E.cardCost(S, D, i) + S.eur * .03 + Math.max(0, netNow) * 5) / g : Infinity; }; // Zuschlag: wer reich ist, soll keine Plätze mit Kleinkram füllen
+      const can = i => S.eur + Math.max(0, netNow) * 20 >= E.cardCost(S, D, i);
+      function sortNow() { const a = rows.map((_, i) => i).filter(i => E.cardOpen(S, i)).map(i => [i, worth(i), can(i)]).sort((x, y) => y[2] - x[2] || (x[1] == y[1] ? y[0] - x[0] : x[1] - y[1])); a.forEach(([i], k) => rows[i].place(k)); lastN = a.length; } // nur beim Öffnen, damit beim Tippen nichts verrutscht
+      function mark() { let b = -1, w = Infinity, bc = false; rows.forEach((_, i) => { const x = worth(i), c = x < Infinity && can(i); if (x < Infinity && (c && !bc || c == bc && x < w)) { b = i; w = x; bc = c; } }); rows.forEach((r, i) => r.best(i == b)); }
+      return { show: sortNow, info: () => '', upd() { tx(pl, `${F(D.used)}/${F(D.slots)}${all.classList.contains('hide') ? ' Plätze' : ''}`); cl(pl, 'bad', D.used >= D.slots); at(pl, 'aria-label', 'Belegte Plätze');
+        if (rows.filter((_, i) => E.cardOpen(S, i)).length != lastN) sortNow();
+        sg.set(amount); show(all, D.merge && S.cards.some(c => c.some((n, k) => k < E.STARS && n >= 3))); let nx = -1;
+        rows.forEach((r, i) => { const o = E.cardOpen(S, i), v = o || reveal(); if (!o && nx < 0) nx = i; show(r.el, v); if (v) r.upd(o); }); show(more, nx >= 0 && !reveal()); if (nx >= 0) { const c = E.CARDS[nx]; more.say(!S.sites[c.loc].own ? E.siteOpen(S, c.loc) ? 'Eine stärkere Karte wartet nach dem nächsten Umzug' : 'Da kommt noch was, aber nicht heute' : c.build ? 'Dafür fehlt dir noch etwas Besonderes' : 'Noch streng geheim'); }
+        mark(); tx(hint, !D.merge && S.sites[0].own && E.UPS.find(u => u.eff.merge) ? 'Mit dem Lötkolben (Upgrades) verschmilzt du drei gleiche Karten zu einer stärkeren.' : D.used >= D.slots && E.CARDS.some((_, i) => E.cardOpen(S, i) && E.room(S, D, i) > 0) ? 'Alles voll: Neue Karten ersetzen automatisch deine schwächsten.' : ''); } };
+    },
+    ups(el) {
+      const KN = { alle: 'Alle', karte: 'Karten', technik: 'Technik', strom: 'Strom', button: 'Button', boerse: 'Börse', offline: 'Offline', deko: 'Deko' }, KI = { karte: 'card', technik: 'gear', strom: 'bolt', button: 'pick', boerse: 'chart', offline: 'moon', deko: 'deco' }; let kind = 'alle', open = false;
+      const fb = Object.keys(KN).map(k => { const b = h('button.btn', { on: () => { kind = k; el.scrollTop = 0; sfx('tabs'); ui(true); }, style: 'flex:none;min-height:44px;padding:6px 13px' }, KN[k]); b.k = k; return b; }), fbar = fades(h('div.hscroll', {}, fb));
+      const list = h('div.list'), empty = h('p.empty'), done = h('div'), fold = h('button.fold', { on: () => { open = !open; ui(true); } }, h('span'), h('span', { html: ic('chev') }));
+      const allB = h('button.btn.gold.wide', { style: 'margin-bottom:10px' }); press(allB, () => { let n = 0; act(s => { for (const u of sorted) if (E.open(s, u) && (kind == 'alle' || kind == u.kind) && E.buyUp(s, u, free())) n++; }); if (!n) return false; sfx('buyBig'); buzz(30); worldSet(); note(`${n} Upgrades gekauft`, 'good'); });
+      const sorted = [...E.UPS].sort((a, b) => a.cost - b.cost), rows = sorted.map(u => { const b = buyBtn(() => { if (!act(s => E.buyUp(s, u, free()))) return false; sfx(u.cost > 1e5 ? 'buyBig' : 'buy'); buzz(16); worldSet(); note(u.name, 'good', u.text); }, { label: u.name + ' kaufen' }), e = h('div.item.slim', { 'data-k': u.id }, h('span.pic', { html: ic(KI[u.kind]) }), h('div', {}, h('h3', {}, u.name), h('p.sub', {}, u.text)), b), dn = h('div.done', { html: ic('check') }, h('span', {}, u.name)); list.append(e); done.append(dn); return { u, e, b, dn }; });
+      el.append(h('div.tools', {}, fbar), allB, list, empty, fold, done); fbar.style.minWidth = 0; fbar.parentNode.style.display = 'block';
+      return { info: () => `${Object.keys(S.ups).length} gekauft`, upd() {
+        let n = 0, m = 0, can = 0, sum = 0; const has = {}; fb.forEach(b => cl(b, 'gold', b.k == kind));
+        for (const r of rows) { const f = kind == 'alle' || r.u.kind == kind, o = E.open(S, r.u), g = !!S.ups[r.u.id]; if (o) has[r.u.kind] = 1; show(r.e, f && o); show(r.dn, f && g && open); if (f && o) { n++; r.b.set(r.u.cost, 'Kaufen'); if (free() || S.eur >= sum + r.u.cost) { can++; sum += r.u.cost; } } if (f && g) m++; }
+        show(allB, can > 1); tx(allB, `Alle ${can} kaufen: ${eur(sum)}`); show(empty, !n); tx(empty, 'Gerade nichts Neues hier. Mehr gibt es mit neuen Standorten und mehr Karten.'); show(fold, m); tx(fold.firstChild, `Gekauft (${m})`); cl(fold, 'on', open);
+        fb.forEach(b => show(b, b.k == 'alle' || has[b.k] || b.k == kind || rows.some(r => r.u.kind == b.k && S.ups[r.u.id]))); } };
+    },
+    loc(el) {
+      const list = h('div.list'), rows = E.SITES.map((l, i) => {
+        const sb = h('p.sub'), tag = h('p.sub'), rent = buyBtn(() => { if (!act((s, d) => E.rentSite(s, d, i, free()))) return false; moved(i); }, { label: l.name + ' mieten' });
+        const buyIt = () => { if (!act((s, d) => E.buySite(s, d, i, free()))) return false; sfx('buyBig'); buzz(40); goSite(i); W('celebrate', 'own', i); note(l.name + ' gehört dir', 'big', `Keine Miete mehr und alles +${pct(E.B.own)}`); }, coolIt = () => { if (!act(s => E.buyCool(s, i, free()))) return false; sfx('buy'); buzz(16); worldSet(); note(E.COOL[S.sites[i].cool - 1], 'good', 'Kühlung verbessert'); };
+        const own = buyBtn(buyIt, { flat: 1, label: l.name + ' kaufen' }), cool = buyBtn(coolIt, { flat: 1, label: l.name + ' kühlen' }), setCool = b => { const c = S.sites[i].cool; if (c < E.COOL.length) b.set(E.coolCost(S, i), `Kühlung ${c}/${E.COOL.length}`); else b.set('Eiskalt', 'Kühlung voll', 1); };
+        const go = h('button.btn.goto', { on: () => { if (!wide()) setSheet('half'); goSite(i); }, 'aria-label': 'Zu ' + l.name, html: ic('pin') }), more = h('div.more', {}, cool, own), e = h('div.item', { 'data-k': 'loc' + i }, pic(`img/loc-${i}.webp`, 'house'), h('div', {}, h('h3', {}, l.name), sb, tag), h('div.act', {}, rent, go), more); foldable(e, more);
+        return { e, upd(o, op, k) {
+          cl(e, 'lock', !o && !op); cl(e, 'fo', o); e._clock = !o; show(rent, !o && op); if (!op) cl(e, 'lp', false); show(go, o); show(more, o); st(e, 'order', String(o ? 50 - i : op ? 0 : 60 + i)); tx(sb, `Alles ×${nf(l.mult)}, ${l.slots} Plätze`);
+          tx(tag, o == 2 ? `Gehört dir, Kühlung ${S.sites[i].cool}/${E.COOL.length}` : o ? `Miete ${eur((l.rent || l.cost * E.B.rent) * k)}/s, Kühlung ${S.sites[i].cool}/${E.COOL.length}` : op ? l.text : `Erst ${E.SITES[i - 1].name} mieten`); if (op) rent.set(E.siteCost(S, D, i), 'Einziehen');
+          if (o) { setCool(cool); show(own, o == 1); if (o == 1) own.set(E.siteBuyCost(S, D, i), 'Kaufen'); cl(go, 'gold', viewMode == 'site' && curSite == i); cl(e, 'due', S.sites[i].cool < E.COOL.length && D.eff < 1 && S.eur >= E.coolCost(S, i) || o == 1 && S.eur >= E.siteBuyCost(S, D, i)); } } };
+      }); list.append(...rows.map(r => r.e)); const heat = h('p.small.lead'); const more = secret('Zieh um, dann zeigt sich die nächste Adresse'); st(more, 'order', '55'); list.append(more); el.append(goalEl, heat, list);
+      return { info: () => '', upd() { let nx = 0; const k = rentK(); tx(heat, D.eff < .995 ? `Zu heiß, Karten laufen nur mit ${pct(D.eff)}. Tippe einen Standort an und kühle ihn.` : `Kühlung reicht: ${E.watt(D.watt)} von ${E.watt(D.coolCap)}.`); cl(heat, 'bad', D.eff < .995); cl(heat, 'mute', D.eff >= .995); rows.forEach((r, i) => { const o = S.sites[i].own, op = E.siteOpen(S, i), v = o || op || reveal(); if (!v) nx++; show(r.e, v); if (v) r.upd(o, op, k); }); show(more, nx); } };
+    },
+    plant(el) {
+      const list = h('div.list'), head = h('p.small.mute', { style: 'padding:0 4px 8px' }), rows = E.PLANTS.map((p, i) => {
+        const sb = h('p.sub'), lv = h('p.sub'), bar = h('i'), barW = h('div.mile', {}, h('div.bar', {}, bar)), go = h('button.btn', { on: () => goPlant(i) }, 'Hingehen'), b = buyBtn(() => { if (!act(s => E.buyPlant(s, i, free()))) return false; sfx('build'); buzz(35); worldSet(); goPlant(i); W('celebrate', 'plant', i); note(S.plants[i] == 1 ? p.name + ' gebaut' : `${p.name}: Stufe ${S.plants[i]}`, 'big', p.text); }, { label: p.name + ' bauen' });
+        const e = h('div.item', { 'data-k': 'plant' + i }, pic(`img/plant-${i}.webp`, p.id), h('div', {}, h('h3', {}, p.name), sb, lv, barW), h('div.act', {}, b, go)); list.append(e);
+        return () => { const o = E.plantOpen(S, i), l = S.plants[i], v = o || l || reveal(); show(e, v); if (!v) return; cl(e, 'lock', !o && !l); const mx = pMax(i), w = p.watt * (D.plantW?.[i] || 1); tx(sb, p.inf ? 'Unendlich Energie, nie wieder Stromkosten' : `${E.watt(w)} je Stufe`); tx(lv, !o && !l ? plantCond(i) : p.inf ? (l ? 'Läuft mitten im Alpenbunker' : p.text) : l ? `Stufe ${l}/${mx}, liefert ${E.watt(w * l)}` : p.text); show(b, (o || l) && !(p.inf && l)); show(go, p.inf && l); sx(bar, l / mx); show(barW, l && !p.inf); if (l >= mx) b.set('Fertig', 'Maximum', 1); else b.set(E.plantCost(S, i), l ? 'Ausbauen' : 'Bauen'); };
+      }); const more = secret('Größere Anlagen kommen mit neuen Standorten'); list.append(more); el.append(head, list); return { info: () => '', upd() { show(more, !reveal() && E.PLANTS.some((_, i) => !E.plantOpen(S, i) && !S.plants[i])); tx(head, D.gen > 1e14 ? `Du brauchst ${E.watt(D.watt)} und hast unendlich Energie. Strom kostet dich nichts mehr.` : `Du brauchst ${E.watt(D.watt)}, eigener Strom deckt ${pct(D.autark)}. Den Rest kaufst du für ${eur(D.stromCost)}/s.`); rows.forEach(f => f()); } };
+    },
+    plot(el) {
+      const list = h('div.list'), head = h('p.small.mute', { style: 'padding:0 4px 8px' }), rows = Array.from({ length: E.PLOTS }, (_, i) => {
+        const p = h('span.pic'), t = h('h3'), sb = h('p.sub'), lv = h('p.sub'), nb = h('button.btn.gold', { on: () => pickBuild(i) }, 'Bauen'), b = buyBtn(() => { const q = S.plots[i]; if (!q || !act(s => E.upgradeBuild(s, i, free()))) return false; built(i); }, { label: 'Ausbauen' });
+        const raze = h('button.btn.ghost', { on: () => { const q = S.plots[i], B = q && E.BUILDS[q.b]; if (B) ask(B.name + ' abreißen?', `Der Bauplatz wird frei, das Geld für Stufe ${q.l} bekommst du nicht zurück.${B.id == 'halle' ? ' Karten ohne Platz gehen verloren.' : ''}`, 'Abreißen', () => { act(s => E.razeBuild(s, i)); sfx('loss'); worldSet(); }, 'bad'); } }, 'Abreißen'), go = h('button.btn', { on: () => { viewMode = 'map'; if (!wide()) setSheet('half'); W('focusPlot', i); ui(true); } }, 'Ansehen'), more = h('div.more', {}, go, raze);
+        const e = h('div.item', { 'data-k': 'plot' + i }, p, h('div', {}, t, sb, lv), h('div.act', {}, nb, b), more); list.append(e); foldable(e, more);
+        return () => { const q = S.plots[i], B = q && E.BUILDS[q.b]; e._clock = !B; cl(e, 'fo', B); ht(p, ic(B ? B.id : 'crane')); tx(t, B ? B.name : `Bauplatz ${i + 1}`); tx(sb, B ? B.eff : 'Frei für dein eigenes Gebäude'); tx(lv, B ? `Stufe ${q.l}/${E.BUILD_MAX}` : ''); show(nb, !B); if (!B) cl(e, 'lp', false); show(b, B); show(more, B); if (B) { if (q.l >= E.BUILD_MAX) b.set('Fertig', 'Maximum', 1); else b.set(E.buildCost(S, q.b, i), 'Ausbauen'); } };
+      }); el.append(head, list);
+      return { info: () => `${S.plots.filter(Boolean).length}/${E.PLOTS}`, upd() { const o = E.buildOpen(S); tx(head, o ? 'Acht freie Flächen auf der Karte. Jedes weitere Gebäude wird teurer.' : `Hier baust du später eigene Gebäude. Bis dahin: weiter umziehen.`); show(list, o); if (o) rows.forEach(f => f()); } };
+    },
+    team(el) {
+      const buy = sw('Auto-Einkauf', '', () => { if (S.staff[7]) S.autoBuy = !S.autoBuy; }), mer = sw('Auto-Verschmelzen', '', () => { if (D.autoMerge) S.autoMerge = !S.autoMerge; }), trd = sw('Auto-Handel', '', () => { if (D.bot) S.autoTrade = !S.autoTrade; }), list = h('div.list');
+      const rows = E.STAFF.map((p, i) => { const sb = h('p.sub'), lv = h('p.sub'), b = buyBtn(() => { if (!act(s => E.hire(s, i, free()))) return false; sfx(S.staff[i] == 1 ? 'hire' : 'level'); buzz(20); worldSet(); if (S.staff[i] == 1) note(p.name + ' ist im Team', 'big', p.text); }, { hold: 1, label: p.name });
+        const tr = buyBtn(() => { if (!act(s => E.trainStaff(s, i, free()))) return false; sfx('level'); buzz(30); note(p.name + ' geschult', 'good', 'Wirkt jetzt deutlich stärker'); }, { flat: 1, label: p.name + ' schulen' }), tn = h('p.sub', { style: 'flex:1' }), more = h('div.more', {}, tn, tr);
+        const e = h('div.item', { 'data-k': 'staff' + i }, pic(`img/staff-${p.img}.webp`, 'team'), h('div', {}, h('h3', {}, p.name), sb, lv), b, more); list.append(e);
+        return { e, upd() { const o = E.staffOpen(S, i), l = S.staff[i], t = S.train[i]; cl(e, 'lock', !o && !l); tx(sb, o || l ? p.eff : atSite(p.loc)); tx(lv, l ? `Stufe ${l}/${E.STAFF_MAX}, geschult ${t}/${E.TRAIN_MAX}` : o ? p.text : ''); show(b, o); if (l >= E.STAFF_MAX) b.set('Meister', 'Volle Stufe', 1); else b.set(E.staffCost(S, i), l ? 'Befördern' : 'Einstellen');
+          const to = l && E.trainOpen(S, i); show(more, to); if (to) { tx(tn, 'Bereit für die Schulung'); tr.set(E.trainCost(S, i), 'Schulen: +50 %'); } } }; });
+      const autos = h('div.card', { style: 'padding:6px 14px;margin-top:10px' }, h('h3', { style: 'padding:8px 0 2px' }, 'Läuft von allein'), buy, mer, trd), more = secret('Neue Leute melden sich nach dem Umzug'); list.append(more); el.append(list, h('p.small.mute', { style: 'padding:8px 4px 0' }, 'Jede Stufe verstärkt die Wirkung, jede Schulung bringt 50 % dazu.'), autos);
+      return { info: () => `${S.staff.filter(Boolean).length} im Team`, upd() { const all = reveal(); show(buy, all || S.staff[7]); show(mer, all || D.autoMerge); show(trd, all || D.bot); show(autos, all || S.staff[7] || D.autoMerge || D.bot);
+        buy.set(S.autoBuy && S.staff[7], !S.staff[7], S.staff[7] ? 'Die Managerin kauft Karten, wenn Platz ist' : `Dafür brauchst du die ${E.STAFF[7].name}`); mer.set(S.autoMerge && D.autoMerge, !D.autoMerge, D.autoMerge ? 'Drei gleiche werden sofort eine bessere' : 'Dafür brauchst du den Verschmelz-Automaten'); trd.set(S.autoTrade && D.bot, !D.bot, D.bot ? 'Kauft günstig, verkauft teuer' : `Dafür brauchst du die ${E.STAFF[4].name} oder den Trading-Bot`); let nx = 0; rows.forEach((r, i) => { const v = E.staffOpen(S, i) || S.staff[i] || all; if (!v) nx++; show(r.e, v); if (v) r.upd(); }); show(more, nx); } };
+    },
+    handel(el) { const box = h('div', { style: '--panel:#392a40;--ex-pad:0px' }); el.append(box); return { on: false, info: () => '', hide() { if (V.handel.on) { X('unmount'); V.handel.on = false; } }, show() { if (!V.handel.on) { V.handel.on = true; box.replaceChildren(); if (!mod.Exchange()) box.append(h('p.empty', {}, 'Die Börse öffnet gleich.')); else X('mount', box, api); } }, upd() { X('update'); } }; },
+    coin(el) {
+      const sg = seg([[true, 'Auto-Verkauf'], [false, 'Halten']], v => { S.auto = v; }, 1), ex = h('p.small.mute', { style: 'padding:8px 4px 12px' }), list = h('div.list'), rows = E.COINS.map((c, i) => {
+        const sb = h('p.sub'), sc = h('p.sub'), b = h('button.btn'); press(b, () => { if (S.coin == i) return; if (!act(s => E.setCoin(s, i))) return false; sfx('coin'); worldSet(); note(`Du schürfst jetzt ${c.name}`, 'good'); });
+        const e = h('div.item', { style: 'grid-template-columns:48px minmax(0,1fr) auto' }, h('i.sym.big', { style: `background:${c.color};font-style:normal` }, c.sym), h('div', {}, h('h3', {}, c.name), sb, sc), b); list.append(e);
+        return best => { const o = E.coinOpen(S, i), m = S.market[i]; show(e, o || reveal()); if (!o && !reveal()) return; const q = m.p / (m.a || 1), u = q >= 1; st(e, 'opacity', o ? '1' : '.6'); tx(sb, o ? `${eur(E.price(S, i))}  ${u ? '▲' : '▼'} ${Math.round(Math.abs(q - 1) * 100)} %` : atSite(c.loc)); cl(sb, 'good', o && u); cl(sb, 'bad', o && !u); tx(sc, `Ertrag ×${nf(c.yield)}${o ? `, mit Kurs ×${nf(E.mineRate(S, i))}` : ''}${best ? ', gerade am besten' : ''}`); cl(sc, 'goldt', best); show(b, o); cl(b, 'gold', S.coin == i); tx(b, S.coin == i ? 'Aktiv' : 'Schürfen'); };
+      }); const more = secret('Mit jedem Umzug wird die Auswahl größer'); list.append(more); el.append(sg, ex, list); return { info: () => S.auto ? '' : 'Du hältst', upd() { sg.set(S.auto); tx(ex, S.auto ? 'Jeder geschürfte Coin wird sofort zu Geld. Bequem und sicher.' : 'Geschürfte Coins landen im Wallet. Verkaufe sie im Handel, wenn der Kurs hoch steht. Miete und Strom laufen weiter.'); let b = -1, x = 0; E.COINS.forEach((c, i) => { const v = E.mineRate(S, i); if (E.coinOpen(S, i) && v > x) { x = v; b = i; } }); rows.forEach((f, i) => f(i == b)); show(more, !reveal() && E.COINS.some((_, i) => !E.coinOpen(S, i))); } };
+    },
+    boni(el) {
+      const g = h('p.huge.num', { style: 'font-size:38px;color:var(--epic);text-align:center' }), gt = h('p.small.mute', { style: 'text-align:center' }), nb = h('i', { style: 'background:var(--epic)' }), nt = h('p.small.mute', { style: 'margin:6px 0 12px;text-align:center' }), fk = h('button.btn.wide.hot'); press(fk, () => genG() ? askFork() : false);
+      const df = h('b.num', { style: 'font-size:18px' }), db = h('i', { style: 'background:var(--bad)' }), dt = h('p.small.mute', { style: 'margin-top:8px' }), list = h('div.list'), have = h('h3', { style: 'padding:12px 4px 8px' }), pmore = secret('Dauerhafte Boni zeigen sich nach dem ersten Verkauf'), perks = h('div', {}, have, list, pmore); el.style.cssText = 'display:flex;flex-direction:column';
+      const rows = E.PERKS.map(p => { const f = h('p.sub'), b = h('button.btn.buy'), x = h('b'), s = h('small'); b.append(x, s); press(b, () => { if (!act(q => E.buyPerk(q, p, free()))) return false; sfx('level'); buzz(25); note(p.name, 'b2', p.info(S.perks[p.id])); }, 1); list.append(h('div.item', { style: 'grid-template-columns:minmax(0,1fr) auto', 'data-k': p.id }, h('div', {}, h('h3', {}, p.name), h('p.sub', {}, p.text), f), b));
+        return () => { const l = S.perks[p.id] || 0, m = l >= p.max, c = E.perkCost(S, p); tx(f, `${p.info(l)} (${l}/${p.max})`); cl(f, 'goldt', l); tx(x, m ? 'Voll' : F(c)); tx(s, m ? 'Maximum' : 'Genesis'); cl(b, 'can', !m && (S.gen >= c || free())); cl(b, 'no', m); }; });
+      el.append(h('div.card', {}, h('h3', {}, 'Imperium verkaufen'), h('p.small.mute', { style: 'margin:4px 0 8px' }, `Du fängst neu an und bekommst Genesis-Coins. Jeder bringt für immer +${pct(E.B.genBonus)} Ertrag, dazu kaufst du damit dauerhafte Boni.`), g, gt, h('div.bar', { style: 'margin-top:10px' }, nb), nt, fk,
+        h('div.small', { style: 'margin-top:12px;line-height:1.5' }, h('p', {}, h('b.good', {}, 'Bleibt: '), 'Genesis-Coins, Boni, Erfolge, Kurse, Statistik'), h('p', {}, h('b.bad', {}, 'Weg: '), 'Geld, Coins im Wallet, Karten, Standorte, Kraftwerke, Gebäude, Upgrades, Team'))),
+        h('div.card', { style: 'margin-top:8px' }, h('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px' }, h('h3', {}, 'Netzwerk-Schwierigkeit'), df), h('div.bar', {}, db), dt), perks);
+      let nextAt = 0, forG = -1; return { info: () => S.genAll ? `Ertrag +${Math.round(S.genAll * E.B.genBonus * 100)} %` : '', upd() {
+        const n = genG(), open = E.topSite(S) >= E.FORK_LOC; if (n != forG && open) { forG = n; let hi = Math.max(1, S.run), k = 0; while (genG({ ...S, run: hi }) <= n && k++ < 400) hi *= 2; let lo = 0; for (k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (genG({ ...S, run: m }) > n) hi = m; else lo = m; } nextAt = hi; }
+        tx(g, '+' + F(n)); tx(gt, n ? 'Genesis-Coins bei Verkauf' : open ? 'Verdiene noch etwas mehr' : known(E.FORK_LOC) ? `Möglich ab Standort ${E.SITES[E.FORK_LOC].name}` : 'Dafür ist dein Imperium noch zu klein'); sx(nb, open ? S.run / nextAt : owned().length / (E.FORK_LOC + 1)); tx(nt, open ? `Nächster Coin bei ${eur(nextAt)} Verdienst` : `${owned().length} von ${E.FORK_LOC + 1} Standorten`); cl(fk, 'off', !n); tx(fk, n ? 'Verkaufen und neu starten' : 'Noch nicht möglich');
+        tx(df, '÷' + nf(D.diff)); cl(df, 'bad', D.diff > 1.5); sx(db, Math.log10(D.diff) / 3); tx(dt, S.run < D.diffAt ? `Bremst spürbar ab ${eur(D.diffAt)} Verdienst in diesem Durchlauf, du bist bei ${eur(S.run)}. Genesis-Coins und die Schwierigkeits-Bremse verschieben diese Grenze.` : `Dein Ertrag wird gerade durch ${nf(D.diff)} geteilt. Je mehr du verdienst, desto stärker. Irgendwann hilft nur ein Neustart mit mehr Genesis-Coins.`);
+        { const v = S.genAll > 0 || reveal(); show(list, v); show(pmore, !v); show(have, v); } tx(have, `Dauerhafte Boni: ${F(S.gen)} Genesis frei`); st(perks, 'order', S.gen > 0 ? '-1' : '0'); st(perks, 'margin-bottom', S.gen > 0 ? '12px' : '0'); rows.forEach(f => f()); } };
+    },
+    ach(el) { const list = h('div.list'), rows = E.ACH.map(a => { const e = h('div.ach', { html: ic('cup') }, h('div', {}, h('b', {}, a.name), a.text)); list.append(e); return [a, e]; }), more = secret(), hd = h('p.small.mute', { style: 'padding:0 4px 8px' }); list.append(more); el.append(hd, list); return { info: () => '', upd() { const n = E.ACH.length - D.achN; more.say(n == 1 ? 'Einer ist noch geheim' : `Noch ${n} geheime Erfolge. Einfach weiterspielen.`); show(more, n && !reveal()); tx(hd, `Jeder Erfolg bringt für immer +2 % Ertrag. Zusammen gerade +${D.achN * 2} %.`); for (const [a, e] of rows) { cl(e, 'on', S.ach[a.id]); show(e, S.ach[a.id] || reveal()); } } }; },
+    stat(el) {
+      const R = [['Insgesamt verdient', () => eur(S.life)], ['In diesem Durchlauf', () => eur(S.run)], ['Spielzeit', () => dur(S.play)], ['Klicks', () => F(S.taps)], ['Karten gekauft', () => F(S.buys)], ['Verschmolzen', () => F(S.merges)], ['Blöcke gefunden', () => F(S.blocks)], ['Davon legendär', () => F(S.legs)], ['Goldene Coins', () => F(S.golds)], ['Fieber', () => F(S.fevers)], ['Störungen behoben', () => F(S.fixes)], ['Gewinn an der Börse', () => eur(S.tradeSum)], ['Neustarts', () => F(S.forks)], ['Genesis insgesamt', () => F(S.genAll)], ['Offline-Ertrag', () => pct(D.off)], ['Rechnet offline weiter', () => dur(D.offH * 3600)], ['Kritische Klicks', () => pct(D.crit)]].map(([k, f]) => { const e = kv(k); e.f = f; return e; });
+      el.append(h('div.card', {}, R)); return { info: () => '', upd() { R.forEach(e => { const v = e.f(); e.set(v); show(e, reveal() || !/^0( |$)/.test(v)); }); } }; // was noch bei null steht, wird nicht verraten
+    },
+    set(el) {
+      const S1 = () => mod.Sfx(), snd = sw('Ton', 'Klicks, Käufe, Blöcke', () => { const s = S1(); if (s) s.enabled = !s.enabled; }), mus = sw('Musik', 'Leise und wächst mit dir', () => { const s = S1(); if (s) s.music = !s.music; }), gs = h('small'), gb = h('button.sw.nav', { on: () => openTab('mehr', 'gfx') }, h('span', {}, h('b', {}, 'Grafik'), gs), h('span.go', { html: ic('chev') })), dev = sw('Entwicklermodus', 'Zeigt den Reiter Sandbox zum Ausprobieren', () => { devOn = !devOn; store.set('dev', devOn); openTab('mehr', 'set'); }), sv = h('p.small.mute');
+      // Vollbild: vom Home-Bildschirm aus ist es schon da, sonst per Knopf, wo der Browser es kann; am iPhone bleibt nur der Hinweis
+      const rootEl = document.documentElement, inApp = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches, fsNow = () => document.fullscreenElement || document.webkitFullscreenElement;
+      const fsCan = !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen)); let top1 = false; try { top1 = self === top; } catch (e) { }
+      const fsb = h('button.btn.wide', { on: async () => { try { if (fsNow()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen).call(rootEl); } catch (e) { } ui(true); } }, 'Vollbild');
+      const fsCard = fsCan && !inApp ? h('div.card', {}, h('h3', {}, 'Anzeige'), h('div', { style: 'height:8px' }), fsb) : top1 && !inApp && /iPhone|iPad|iPod/.test(navigator.userAgent) ? h('div.card', {}, h('h3', {}, 'Vollbild'), h('p.small.mute', { style: 'margin:4px 0 0' }, 'In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“ wählen und das Spiel über das Symbol starten.')) : null;
+      const ex = h('button.btn', { on: exportDlg }, 'Sichern'), im = h('button.btn', { on: importDlg }, 'Laden'), rs = h('button.btn.ghost.bad.wide', { style: 'background:none;color:var(--bad)', on: () => ask('Alles zurücksetzen?', 'Dein ganzer Fortschritt geht verloren, auch Genesis-Coins und Erfolge. Sichere vorher deinen Spielstand, wenn du unsicher bist.', 'Zurücksetzen', () => { const old = S; SV('reset'); if (S === old) setState(E.fresh()); SV('now'); note('Neues Spiel gestartet'); }, 'bad') }, 'Fortschritt zurücksetzen');
+      el.append(h('div.list', {}, h('div.card', { style: 'padding:6px 14px' }, snd, mus), h('div.card', { style: 'padding:6px 14px' }, gb), h('div.card', {}, h('h3', {}, 'Spielstand'), h('p.small.mute', { style: 'margin:4px 0 10px' }, 'Wird von selbst gespeichert. Als Text kannst du ihn auf ein anderes Gerät mitnehmen.'), h('div.grid2', {}, ex, im), sv, h('div', { style: 'height:10px' }), rs), fsCard, h('div.card', { style: 'padding:6px 14px' }, dev), h('p.copy', {}, '© FDStudios')));
+      return { info: () => '', upd() { const s = S1(); snd.set(s?.enabled, !s); mus.set(s?.music, !s); tx(gs, `${{ auto: 'Automatisch', niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch', eigene: 'Eigene Einstellungen' }[gfx.preset]}. Schärfe, Schatten, Bildrate, Akku`); dev.set(devOn); tx(sv, saveText); tx(fsb, fsNow() ? 'Vollbild beenden' : 'Vollbild'); } };
+    },
+    gfx(el) { // Unterseite von Einstellungen, das Blatt bleibt halb offen: jede Änderung ist sofort in der Welt zu sehen
+      const pre = seg([['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch']], v => setGfx({ preset: v }), 1), pt = h('p.small.mute', { style: 'margin-top:8px' });
+      const line = (k, name, hint, opts) => { const s = seg(opts, v => setGfx({ [k]: v }), 1), e = h('div.gl', {}, h('b', {}, name), h('small', {}, hint), s); s.setAttribute('aria-label', name); e.k = k; e.set = s.set; return e; }, tog = (k, name, hint) => { const e = sw(name, hint, () => setGfx({ [k]: !gfxNow()[k] })); e.k = k; return e; };
+      const tex = line('textures', 'Texturen', 'Aussehen von Landschaft, Autos, Häusern und Räumen', [['klassisch', 'Klassisch'], ['leonardo', 'Neu']]);
+      const L = [line('fps', 'Bildrate', '30 spart am meisten Akku, 60 läuft flüssiger', [[30, '30 Bilder/s'], [60, '60 Bilder/s']]), line('res', 'Bildschärfe', 'Weniger Schärfe hält das Handy kühl und spart viel Akku', [[.75, 'Weich'], [1, 'Normal'], [1.5, 'Scharf'], [2, 'Maximal']]), line('shadows', 'Schatten', 'Ohne Schatten spart spürbar Akku', [['aus', 'Aus'], ['einfach', 'Einfach'], ['schoen', 'Schön']]), line('plants', 'Bäume und Pflanzen', 'Weniger hilft älteren Handys auf der Karte', [['wenig', 'Wenig'], ['mittel', 'Mittel'], ['viel', 'Viel']]), tex];
+      const B = [tog('crowd', 'Passanten und Verkehr', 'Leben auf den Straßen. Aus spart Akku'), tog('weather', 'Wettereffekte', 'Regen, Schnee und Nebel. Nur die Optik, das Wetter wirkt trotzdem'), tog('sway', 'Wind in den Bäumen', 'Bäume und Gräser wiegen sich'), tog('particles', 'Funken und Teilchen', 'Kleine Effekte beim Tippen und Feiern')], fs = sw('Bildrate anzeigen', 'Kleine Anzeige oben im Bild', () => { setGfx({ showFps: !gfx.showFps }); watchFps(); });
+      const rs = h('button.btn.wide', { on: () => { setGfx({ preset: 'auto', textures: 'leonardo', showFps: false }); watchFps(); sfx('tabs'); note('Grafik zurückgesetzt', 'good'); } }, 'Grafik zurücksetzen');
+      el.append(h('div.gh', {}, h('button.round', { 'aria-label': 'Zurück zu den Einstellungen', html: ic('back'), on: () => openTab('mehr', 'set') }), h('h3', {}, 'Grafik')), h('div.list', {}, h('div.card', {}, pre, pt), h('div.card.gls', {}, L), h('div.card', { style: 'padding:6px 14px' }, B, fs), rs, h('p.small.mute', { style: 'padding:0 4px' }, 'Gilt nur für dieses Gerät und bleibt auch bei einem neuen Spiel erhalten.')));
+      return { info: () => '', show() { if (!wide() && sheet == 'full') setSheet('half'); }, upd() { const g = gfxNow(); pre.set(gfx.preset); tx(pt, { auto: `Passt sich deinem Gerät an, gerade: ${{ niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch' }[gfx.auto]}.`, niedrig: 'Längste Akkulaufzeit, schlichteres Bild.', mittel: 'Guter Mittelweg aus Optik und Akku.', hoch: 'Alles an. Braucht am meisten Akku.', eigene: 'Deine eigene Mischung.' }[gfx.preset]); show(tex, texReady()); for (const e of [...L, ...B]) e.set(g[e.k]); fs.set(gfx.showFps); } };
+    },
+    dev(el) { let on = false; return { info: () => '', show() { if (on) return; on = true; if (!mod.Dev()) el.append(h('p.empty', {}, 'Die Sandbox ist noch nicht da.')); else DV('mount', el, api); }, upd() { DV('update'); } }; },
+  };
+
+  function modView(el, key) { // Ansicht eines Moduls; gesperrte zeigen nur ihre Bedingung
+    const m = MODS.find(q => q.key == key), lt = h('p.mute'), lock = h('div.empty', {}, h('span', { html: icon(m.icon) || ic('lock'), style: 'display:block;width:24px;transform:scale(2);margin:10px auto 26px' }), h('h3', { style: 'margin-bottom:8px;color:var(--ink)' }, m.title), lt); let on = false, box = null;
+    const off = () => { if (on) { on = false; mcall(m, 'unmount'); box.remove(); box = null; } };
+    const go = () => { const l = mlock(m); if (l) { off(); if (!lock.isConnected) el.append(lock); tx(lt, String(l)); return false; } if (!on) { lock.remove(); el.append(box = h('div')); on = true; mcall(m, 'mount', box, api); } return true; };
+    return { info: () => '', show: go, hide: off, upd() { if (go()) mcall(m, 'update'); }, redo() { off(); go(); } };
+  }
+
+  const sold = i => S.bought[i] >= (E.cardMax?.[i] ?? Infinity);
+  function cardRow(c, i) {
+    const rate = h('b.good'), meta = h('span'), line = h('p.sub', {}, rate, meta), badge = h('em.lohnt', {}, 'Lohnt sich'), cnt = h('i.cnt');
+    const bar = h('i'), mt = h('span'), mile = h('div.mile', {}, h('div.bar', {}, bar), mt), mg = h('button.mgb', { 'aria-label': c.name + ' verschmelzen' }), mgT = h('span'); mg.append(mgT); // das Bild selbst wird zum Verschmelz-Knopf
+    const cond = h('p.cond', { html: ic('lock') }), condT = h('span'); cond.append(condT);
+    const buy = buyBtn(held => buyCards(i, buy, held), { hold: 1, label: c.name + ' kaufen' }), pw = h('div.pw', {}, pic(`img/card-${i}.webp`, () => W('cardIcon', i, 128, 128)), cnt, mg);
+    press(mg, held => { const k = S.cards[i].findIndex((n, k) => k < E.STARS && n >= 3); if (k < 0) return false; if (!act((s, d) => E.merge(s, d, i, k))) return false; sfx('merge', (k + 1) / E.STARS); buzz(18); pop(pw); fly(ptr.x, ptr.y, '★'.repeat(k + 1), 'crit'); worldSet(); }, 1);
+    const el = h('div.item.cardrow', { 'data-k': 'card' + i }, pw, h('div', {}, h('h3', {}, c.name), line, mile, cond), buy, badge); let ord = 50 - i;
+    return { el, place(k) { ord = k; }, best(on) { show(badge, on); cl(el, 'top1', on); }, upd(open) {
+      cl(el, 'lock', !open); st(el, 'order', String(open ? ord : 60 + i)); show(cond, !open); show(buy, open); show(rate, open); const all = S.cards[i].reduce((a, n) => a + n, 0), star = S.cards[i].map((n, k) => k && n ? `${k}★ ${F(n)}` : '').filter(Boolean).reverse().slice(0, 2).join(', '), next = E.MILE.find(m => m > S.bought[i]), k = D.merge ? S.cards[i].findIndex((n, k) => k < E.STARS && n >= 3) : -1; show(cnt, all); tx(cnt, F(all)); show(mile, open); tx(meta, open && star ? star : (open ? '' : c.vram ? c.vram + ' GB, ' : '') + E.watt(c.watt * D.cw[i])); cl(meta, 'goldt', open && star); show(mg, open && k >= 0); cl(pw, 'up', open && k >= 0); if (k >= 0) tx(mgT, `3 zu ${k + 1}★`);
+      if (!open) { tx(condT, !S.sites[c.loc].own ? atSite(c.loc) : c.forks && S.forks < c.forks ? `Ab ${c.forks} Neustarts` : c.build ? `Braucht ${E.BUILDS.find(b => b.id == c.build)?.name}` : 'Noch gesperrt'); return; }
+      tx(rate, eurs(E.unit(S, D, i)));
+      const prev = [...E.MILE].reverse().find(m => m <= S.bought[i]) || 0; sx(bar, next ? (S.bought[i] - prev) / (next - prev) : 1); tx(mt, next ? `${S.bought[i]}/${next} für ×2` : `${S.bought[i]} gekauft`);
+      const r = E.room(S, D, i), n = Math.max(1, amount ? Math.min(amount, r) : E.maxBuy(S, D, i, free())); if (sold(i)) buy.set('Ausverkauft', 'Alle gekauft', 1); else if (r < 1) buy.set('Voll', 'Kein Platz', 1); else buy.set(E.cardCost(S, D, i, n), n > 1 ? `${n} kaufen` : 'Kaufen');
+    } };
+  }
+  function buyCards(i, btn, held) {
+    const top0 = S.tops, b0 = S.bought[i], n = act((s, d) => { const r = E.room(s, d, i); return E.buyCard(s, d, i, Math.max(1, amount ? Math.min(amount, r) : E.maxBuy(s, d, i, free())), free()); }); if (!n) return false;
+    W('bought', i, n); worldSet(); sfx(n >= 10 ? 'buyBig' : 'buy'); buzz(12); pop(btn); fly(ptr.x, ptr.y, '+' + n, 'soft'); const m = E.MILE.filter(q => q > b0 && q <= S.bought[i]).pop();
+    if (m) { note(`${E.CARDS[i].name}: ${m} Stück`, 'big', 'Meilenstein, alle davon schürfen ×2'); sfx('level'); W('party'); buzz(40); return held ? false : undefined; } if (S.tops > top0) { note('Neu: ' + E.CARDS[i].name, 'b1', E.CARDS[i].text); if (top0 >= 0) W('party'); }
+  }
+  function moved(i) { sfx('move'); buzz([30, 40, 60]); curSite = i; viewMode = 'site'; worldSet(); if (!wide()) setSheet('closed'); W('focusSite', i); W('celebrate', 'site', i); W('party'); SF('level', i); const l = E.SITES[i], c = E.CARDS.filter((x, k) => x.loc == i && E.cardOpen(S, k)).map(x => x.name).join(', '); note('Willkommen: ' + l.name, 'b3', `Alles ×${nf(l.mult)}, ${l.slots} neue Plätze${c ? ', neu: ' + c : ''}`, 4200); ui(true); }
+  function built(i) { const q = S.plots[i], B = E.BUILDS[q.b]; sfx('build'); buzz(35); worldSet(); viewMode = 'map'; if (!wide()) setSheet('half'); W('focusPlot', i); W('celebrate', 'plot', i); note(q.l == 1 ? B.name + ' gebaut' : `${B.name}: Stufe ${q.l}`, 'big', B.eff); ui(true); }
+  function pickBuild(i) {
+    const bs = E.BUILDS.map((B, b) => { const x = buyBtn(() => { if (!act(s => E.build(s, i, b, free()))) return false; closeDlg(); built(i); }, { label: B.name + ' bauen' }); x.b = b; return [B, x]; });
+    dialog({ title: `Bauplatz ${i + 1}: Was soll hier hin?`, body: h('div.list', {}, bs.map(([B, x]) => h('div.item.slim', {}, h('span.pic', { html: ic(B.id) }), h('div', {}, h('h3', {}, B.name), h('p.sub', {}, B.eff)), x))), acts: [['Abbrechen', '']], upd() { bs.forEach(([, x]) => x.set(E.buildCost(S, x.b, i), 'Bauen')); } });
+  }
+  function askFork() {
+    const n = genG(), t = h('p'); dialog({ title: 'Imperium verkaufen?', body: h('div', {}, h('p.huge', { style: 'color:var(--epic)' }, '+' + F(n)), h('p', { style: 'text-align:center;margin-bottom:12px' }, `Genesis-Coins, also +${Math.round(n * E.B.genBonus * 100)} % Ertrag für immer.`), h('p.mute', {}, 'Karten, Standorte, Gebäude, Upgrades, Team und Geld sind danach weg. Boni, Erfolge und Genesis-Coins bleiben.')), acts: [['Noch nicht', ''], ['Neu starten', 'hot', () => {
+      const f = E.fork(S); if (!f) return false; setState(f); sfx('fork'); buzz([40, 60, 90]); W('party'); note(`+${F(n)} Genesis-Coins`, 'b3', 'Such dir jetzt dauerhafte Boni aus', 4500); openTab('mehr', 'boni'); V.boni.el.scrollTop = 0; SV('now'); }]] });
+  }
+  function exportDlg() {
+    const v = SV('export') || JSON.stringify(S), ta = h('textarea', { readonly: '', 'aria-label': 'Spielstand' }); ta.value = v;
+    dialog({ title: 'Spielstand sichern', body: h('div', {}, h('p.small.mute', { style: 'margin-bottom:10px' }, 'Kopiere den Text und bewahre ihn auf, zum Beispiel in deinen Notizen.'), ta), acts: [['Schließen', ''], ['Kopieren', 'gold', () => { const ok = () => note('Kopiert', 'good'), old = () => { ta.focus(); ta.select(); let r = false; try { r = document.execCommand('copy'); } catch (e) { } r ? ok() : note('Bitte Text markieren und kopieren'); }; try { navigator.clipboard.writeText(v).then(ok, old); } catch (e) { old(); } return false; }]] });
+  }
+  function importDlg() { const ta = h('textarea', { 'aria-label': 'Spielstand einfügen', placeholder: 'Text hier einfügen' }), er = h('p.small.bad'); dialog({ title: 'Spielstand laden', body: h('div', {}, h('p.small.mute', { style: 'margin-bottom:10px' }, 'Dein jetziger Fortschritt wird dabei ersetzt.'), ta, er), acts: [['Abbrechen', ''], ['Laden', 'gold', () => { if (ta.value.trim() && SV('import', ta.value.trim())) { note('Spielstand geladen', 'good'); return; } tx(er, mod.Save()?.why || 'Das ist kein gültiger Spielstand.'); sfx('error'); return false; }]] }); }
+  function offlineDlg(o) {
+    if (!o || o.sec < 60) return; const n = h('p.huge'), t0 = performance.now(), e = Math.max(0, o.e || 0); shown = Math.max(0, S.eur - e); let live = true;
+    const run = () => { if (!live) return; const k = still ? 1 : clamp((performance.now() - t0 - 250) / 1500, 0, 1), v = e * (1 - (1 - k) ** 3); tx(n, '+' + eur(v < 100 ? Math.floor(v * 10) / 10 : v)); fit(n, 42, Math.min(innerWidth - 60, 390)); if (k < 1) requestAnimationFrame(run); else if (e) { sfx('coin'); anim(n, [{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 260 }); } };
+    holdShown = true; dialog({ keep: 1, offline: 1, title: 'Schön, dass du da bist', body: h('div', {}, h('p', {}, `Du warst ${dur(o.sec)} weg. Deine Karten haben weitergeschürft:`), n, h('p.small.mute', { style: 'text-align:center' }, o.capped ? `Nach ${dur(o.t)} war der Speicher voll. Offline-Upgrades verlängern das.` : e ? `Offline-Ertrag gerade ${pct(D.off)}` : 'Strom und Miete haben diesmal alles aufgebraucht.')), acts: [[e ? 'Einsammeln' : 'Weiter', 'gold']], upd() { }, done() { live = false; holdShown = false; if (e) { sfx('gold'); buzz(30); W('party'); pulse(); const [x, y] = [innerWidth / 2, innerHeight / 2]; for (let i = 0; i < 6; i++) setTimeout(() => fly(x + (Math.random() - .5) * 200, y + (Math.random() - .5) * 80, '+' + eur(e / 6), ''), i * 70); } } }); run();
+  }
+
+  // ================= Nächstes Ziel und Einstieg =================
+  // Eine kleine Sprechblase zeigt auf das Element, um das es gerade geht, und verschwindet danach
+  const inView = (v, q) => sub == v && (sheet != 'closed' || wide()) && V[v]?.el.querySelector(q);
+  const TUT = [
+    { ok: () => S.eur >= E.cardCost(S, D, 0) || S.buys > 0, at: () => sheet == 'closed' || wide() ? mine : null, t: () => S.taps < 3 ? 'Tippe auf den goldenen Knopf' : `Noch ${F(Math.max(1, Math.ceil(E.cardCost(S, D, 0) - S.eur - .01)))} € bis zur ersten Karte` },
+    { ok: () => S.buys > 0, at: () => inView('shop', '[data-k=card0] .buy') || tabB.karten, t: () => 'Kauf hier deine erste Karte', hint: 'karten' },
+    { ok: () => S.seen.zoom, at: () => bMap, t: () => 'Schau mal von oben', side: 1 },
+    { ok: () => S.upsN > 0, at: () => { const u = E.UPS.filter(u => E.open(S, u)).sort((a, b) => a.cost - b.cost)[0]; return !u || S.eur < u.cost ? null : inView('ups', `[data-k="${u.id}"] .buy`) || tabB.ups; }, t: () => 'Zeit für dein erstes Upgrade', hint: 'ups' },
+  ];
+  function bubble(u) {
+    const e = u && !dlg && !ban && sheet != 'full' && u.at(), r = e && e.getBoundingClientRect(), on = r && r.width > 0 && r.top > moneyB && r.bottom <= H + 2; show(tip, on); if (!on) return; tx(tip, u.t()); cl(tip, 'l', u.side);
+    const w = tip.offsetWidth, th = tip.offsetHeight, m = r.left + r.width / 2, x = u.side ? r.left - w - 12 : clamp(m - w / 2, 8, innerWidth - w - 8), y = u.side ? r.top + r.height / 2 - th / 2 : r.top - th - 10; st(tip, 'left', Math.round(x) + 'px'); st(tip, 'top', Math.round(y) + 'px'); st(tip, '--ax', Math.round(clamp(m - x, 14, w - 14)) + 'px');
+  }
+  function goal() {
+    let t = S.seen.tut || 0; if (S.forks || S.maxLoc > 0) t = 4; while (t < 4 && TUT[t].ok()) { t++; if (S.play > 3) sfx('ach'); if (t == 4) note('Du hast den Dreh raus', 'good', 'Ab jetzt: Geld sparen und umziehen'); } if (S.seen.tut !== t) S.seen.tut = t; const u = TUT[t];
+    bubble(u); for (const k in tabB) cl(tabB[k], 'hint', u?.hint == k && u.at() == tabB[k]);
+    const i = E.SITES.findIndex((_, i) => E.siteOpen(S, i)), g = genG(); let icon = 'pin', name, p = 0, val, fn;
+    if (i > 0) { const c = E.siteCost(S, D, i); name = E.SITES[i].name; p = S.eur / c; const w = eta(c); fn = () => openTab('bau', 'loc', false, 'loc' + i); val = p >= 1 ? 'Umziehen' : Math.floor(p * 100) + ' %'; if (p < 1 && w) name += ` in ${w}`;
+      if (avail('boni') && g >= Math.max(3, S.genAll * .4) && (c - S.eur) / Math.max(1e-9, netNow) > 5400) { icon = 'gem'; name = 'Neustart lohnt sich'; p = 1; val = '+' + F(g); fn = () => openTab('mehr', 'boni'); } }
+    else { const pl = E.PLANTS.findIndex((_, i) => E.plantOpen(S, i) && S.plants[i] < pMax(i)), q = E.CARDS.findIndex((c, k) => E.cardOpen(S, k) && !S.bought[k]); if (q >= 0) { const c = E.cardCost(S, D, q); icon = 'card'; name = E.CARDS[q].name; p = S.eur / c; val = pct(Math.min(1, p)); fn = () => openTab('karten', 'shop', false, 'card' + q); } else { icon = 'gem'; name = g ? 'Imperium verkaufen' : 'Weiter so'; p = g ? 1 : 0; val = g ? '+' + F(g) : ''; fn = () => openTab('mehr', 'boni'); } if (q < 0 && pl >= 0 && D.autark < 1) { const c = E.plantCost(S, pl); icon = 'bolt'; name = E.PLANTS[pl].name; p = S.eur / c; val = pct(Math.min(1, p)); fn = () => openTab('bau', 'plant', false, 'plant' + pl); } }
+    ht(gI, ic(icon)); tx(gT, name); tx(gB, val); sx(gF, p); cl(goalEl, 'ready', p >= 1); goalFn = fn; arc(goalRing, RG, t < 3 ? 0 : p); cl(tabB.bau, 'ready', t > 2 && p >= 1);
+  }
+  function dots() {
+    sight();
+    const m = S.eur, up = E.UPS.some(u => u.cost <= m && E.open(S, u)), loc = E.SITES.some((_, i) => E.siteOpen(S, i) && E.siteCost(S, D, i) <= m || S.sites[i].own && S.sites[i].cool < E.COOL.length && D.eff < 1 && E.coolCost(S, i) <= m || S.sites[i].own == 1 && E.siteBuyCost(S, D, i) <= m), plant = E.PLANTS.some((_, i) => D.autark < 1 && E.plantOpen(S, i) && S.plants[i] < pMax(i) && E.plantCost(S, i) <= m);
+    const plot = E.buildOpen(S) && S.plots.some((x, i) => x ? x.l < E.BUILD_MAX && E.buildCost(S, x.b, i) <= m : E.BUILDS.some((_, b) => E.buildCost(S, b, i) <= m)), boni = E.PERKS.some(p => S.gen >= E.perkCost(S, p) && (S.perks[p.id] || 0) < p.max) || genG() >= Math.max(3, S.genAll);
+    const d = { karten: E.CARDS.some((_, i) => E.cardOpen(S, i) && !sold(i) && (D.used < D.slots || !S.bought[i]) && E.cardCost(S, D, i) <= m) || D.merge && S.cards.some(c => c.some((n, k) => k < E.STARS && n >= 3)), ups: up, bau: loc || plant || plot, team: E.STAFF.some((_, i) => E.staffOpen(S, i) && S.staff[i] < E.STAFF_MAX && E.staffCost(S, i) <= m || E.trainOpen(S, i) && E.trainCost(S, i) <= m), boerse: false, mehr: boni };
+    for (const k in d) cl(tabB[k].dot, 'on', d[k]); cl(subB.loc, 'has', loc); cl(subB.plant, 'has', plant); cl(subB.plot, 'has', plot); cl(subB.boni, 'has', boni);
+    for (const m of MODS) { const l = !avail(m.key), b = !l && !!mcall(m, 'badge', S, D); cl(subB[m.key], 'has', b); if (b) cl(tabB[m.t].dot, 'on', true); }
+  }
+
+  // ================= Ereignisse aus der Engine =================
+  let autoV = 0, tickT = 0, coinEl = null;
+  function emit(n, x) {
+    if (n == 'block') { W('block', x.r); sfx('block', x.r); if (x.v) { if (!x.r) { if (sheet != 'full' || wide()) note(`Block gefunden +${eur(x.v)}`, 'b0', null, 1300); } else { note(E.RAR[x.r].name, 'b' + x.r, '+' + eur(x.v), 1600 + x.r * 900); buzz(20 * x.r); if (x.r == 3) W('party'); } } pulse(); }
+    else if (n == 'gold') goldCoin(); else if (n == 'fault') { const o = owned(); faultSite = viewMode == 'site' && S.sites[curSite].own ? curSite : o[Math.random() * o.length | 0]; sfx('fault'); buzz(40); chips.scrollLeft = 0; worldSet(); } else if (n == 'fixed') { sfx('fix'); note('Dein Team hat die Störung behoben', 'good'); }
+    else if (n == 'news' || n == 'insider') { if (avail('handel')) { sfx('news'); say(x, n == 'insider'); } }
+    else if (n == 'alarm') { if (!avail('handel')) return; sfx('alarm'); note(`${E.COINS[x.c].name} steht ${x.dir > 0 ? 'sehr hoch' : 'sehr niedrig'}`, x.dir > 0 ? 'good' : '', x.dir > 0 ? 'Guter Moment zum Verkaufen' : 'Guter Moment zum Kaufen'); }
+    else if (n == 'bot') { X('log', x); const c = E.COINS[x.c].name; if (x.sell) { sfx('sell'); note(`${c} verkauft`, x.win >= 0 ? 'good' : 'bad', `${x.win >= 0 ? '+' : ''}${eur(x.win)} für dich`); } }
+    else if (n == 'auto') autoV += x.v;
+    tell(n, x);
+  }
+  function say(n, ins) { tick1.className = n.dir > 0 ? 'good' : 'bad'; tx(tick1, `${n.dir > 0 ? '▲' : '▼'} ${ins ? 'Insider: ' : ''}${n.text}`); show(ticker, true); tickT = ins ? 12 : 16; measure(); }
+  function goldCoin() {
+    if (coinEl || document.hidden) return; const e = coinEl = h('button', { id: 'goldcoin', 'aria-label': 'Goldener Coin', html: '<i>₿</i>' }), t0 = performance.now(), dir = Math.random() < .5, off = Math.random() * 9; fx.after(e); sfx('gold', 0);
+    const w = innerWidth - sideW(), step = () => { if (coinEl != e) return; const t = (performance.now() - t0) / 12000; if (t >= 1) return kill(); const k = dir ? t : 1 - t, y0 = topH + 16, y1 = Math.max(y0 + 60, H - dockH - 200); e.style.transform = `translate(${-76 + k * (w + 76)}px,${y0 + (y1 - y0) * (.5 + .5 * Math.sin(t * 9 + off))}px)`; requestAnimationFrame(step); }, kill = () => { e.remove(); if (coinEl == e) coinEl = null; };
+    e.addEventListener('pointerdown', ev => { ev.preventDefault(); if (coinEl != e) return; kill(); const r = act((s, d) => E.gold(s, d)); sfx('gold', 1); buzz([20, 30, 50]); W('party'); note(r.name, 'big', r.text, 3000); fly(ev.clientX, ev.clientY, r.name, 'crit'); pulse(); }); step();
+  }
+
+  // ================= Werte schreiben =================
+  let shown = 0, holdShown = false, cashW = 200, eurK = '';
+  function worldSet() {
+    const c = E.COINS[S.coin], site = S.sites[curSite]?.own ? curSite : D.top;
+    W('set', { sites: S.sites.map(x => x.own), cool: S.sites.map(x => x.cool), site, cards: E.siteCards(S, site), plants: S.plants, plots: S.plots.map(x => x && { id: E.BUILDS[x.b].id, l: x.l }), deco: E.UPS.filter(u => u.kind == 'deko' && S.ups[u.id]).map(u => u.id), staff: S.staff, eff: D.eff, oc: S.turbo > .5, bull: S.bull > 0, frenzy: S.fever > 0, fault: S.fault > 0, faultSite, cps: D.cps * E.boost(S, D), coinColor: c.color, coinSym: c.sym, buildOpen: E.buildOpen(S), reveal: reveal(), price: { sites: E.SITES.map((_, i) => E.siteCost(S, D, i)), plants: E.PLANTS.map((_, i) => E.plantCost(S, i)) } });
+  }
+  function ui() { // ca. 5x/s und nach jeder Aktion
+    const f = E.boost(S, D), c = E.COINS[S.coin], m = S.market[S.coin]; netNow = D.gross * f - D.cost; if (!S.auto) netNow = -D.cost;
+    tx(netEl, S.auto ? eurs(netNow) : `${eurs(netNow)}, Coins gehalten`); st(netEl, 'color', netNow >= 0 ? 'var(--good)' : 'var(--bad)'); cashW = cash.clientWidth;
+    tx(cSym, c.sym); st(cSym, 'background', c.color); show(cCoin, avail('handel')); const mq = m.p / (m.a || 1); cl(cCoin, 'dn', mq < 1); at(cCoin, 'aria-label', `${c.name}: ${eur(E.price(S, S.coin))}, ${mq >= 1 ? 'plus' : 'minus'} ${Math.round(Math.abs(mq - 1) * 100)} %`); const hot = D.eff < .995; show(cHeat, hot || D.watt > D.coolCap * .9); tx(cHeat.t, hot ? `Zu heiß, ${pct(D.eff)}` : ''); at(cHeat, 'aria-label', hot ? 'Zu heiß, zur Kühlung' : 'Bald zu warm'); cl(cHeat, 'warn', hot);
+    show(cFix, S.fault > 0); show(cBull, S.bull > 0); show(cFev, S.fever > 0); if (S.bull > 0) tx(cBull.t, `×3 ${dur(S.bull)}`); if (S.fever > 0) tx(cFev.t, `×${E.B.fever} ${dur(S.fever)}`); show(cBox, mod.Save()?.slot == 'sandbox');
+    cl(document.body, 'fever', S.fever > 0); cl(document.body, 'bull', S.bull > 0);
+    show(bSpin, viewMode == 'map' && typeof mod.World()?.rotateBy == 'function'); ht(bMap, ic(viewMode == 'map' ? 'house' : 'map')); at(bMap, 'aria-label', viewMode == 'map' ? 'Zum Standort' : 'Ganze Karte zeigen'); show(where, viewMode == 'site' && (sheet == 'closed' || wide())); tx(whereT, E.SITES[curSite].name); cl(where, 'solo', owned().length < 2);
+    chips.fades(); goal(); if (V[sub] && (sheet != 'closed' || wide())) { V[sub].upd(); tx(shI, V[sub].info()); } dlg?.upd?.();
+  }
+  function frame(dt) { // jedes Bild: nur Zähler und Mine-Button
+    if (!holdShown) { const g = S.eur - shown; shown = Math.abs(g) < .005 || Math.abs(g) > 1e6 * Math.max(1, shown) ? S.eur : shown + g * (1 - Math.exp(-dt * 11)); if (Math.abs(S.eur - shown) < S.eur * 1e-5) shown = S.eur; }
+    tx(eurEl, eur(shown < 100 ? Math.floor(shown * 10 + 1e-6) / 10 : shown)); const L = eurEl._t.length, ek = L + '|' + cashW; if (ek != eurK) { eurK = ek; let em = 0; for (const c of eurEl._t) em += c == '.' || c == ',' || c == ' ' ? .29 : c == '€' ? .8 : .665; const f = Math.min(24, cashW * .97 / em).toFixed(1) + 'px'; eurEl.style.fontSize = f; } // feste Ziffernbreite: Schrift ändert sich nur, wenn eine Stelle dazukommt
+    const t = S.turbo; arc(ring, R1, t); cl(mine, 'hold', S.hold > 0 && t > 0); tx(mB, '×' + E.turboMult(S, D).toFixed(1).replace('.', ','));
+    const fv = S.fever > 0; arc(ring2, R2, fv ? S.fever / Math.max(D.feverT, S.fever) : S.combo / 100); show(cB, fv || S.combo >= 1); tx(cB, fv ? '×' + E.B.fever : Math.floor(S.combo) + ' %');
+  }
+
+  // ================= Spielschleife =================
+  let prev = 0, tD = 0, tU = 0, tS = 0;
+  function away(sec) { const o = E.offline(S); D = E.derive(S); shown = S.eur; worldSet(); ui(true); offlineDlg(o); return sec; }
+  function loop(now) {
+    requestAnimationFrame(loop); if (!running) { prev = now; return; } let dt = Math.max(0, (now - prev) / 1000); prev = now; const gap = Math.max(dt, (Date.now() - S.t) / 1000); if (gap > 5) { S.t = Date.now() - gap * 1000; away(gap); return; } S.t = Date.now();
+    const real = Math.min(dt, 1); let left = Math.min(dt * speed, 600), n = 0; while (left > 1e-6) { const q = Math.min(.5, left); E.tick(S, D, q, emit); left -= q; if (++n % 8 == 0) D = E.derive(S); }
+    tD += real; tU += real; tS += real; if (tD > .2) { tD = 0; D = E.derive(S); } if (tU > .2) { tU = 0; worldSet(); ui(); } frame(real);
+    if (tS > 1) { tS = 0; dots(); measure(); watchFps(); if (autoV > 0) { const [x, yy] = mid(); if (!holdT.size && (sheet == 'closed' || wide())) fly(x, yy - 20, '+' + eur(autoV), 'soft'); autoV = 0; } if (tickT > 0 && --tickT <= 0) { show(ticker, false); measure(); } const a = E.newAch(S); if (a.length) { D = E.derive(S); sfx('ach'); note(a.length > 2 ? `${a.length} Erfolge geschafft` : a.map(q => q.name).join(', '), 'big', `Erfolg: Ertrag +${a.length * 2} %`); } }
+  }
+  function setState(s, info) { dq.length = bq.length = 0; hideBan(true); if (!dlg?.offline) holdShown = false; S = s; S.seen = S.seen || {}; D = E.derive(S); shown = S.eur; curSite = D.top; viewMode = 'site'; autoV = 0; prev = performance.now(); coinEl?.remove(); coinEl = null; SF('level', D.top); worldSet(); W('focusSite', curSite); if (running) { sight(); ui(true); dots(); } tell('state', null); V[sub]?.redo?.(); if (info) offlineDlg(info); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { allUp(); SV('now'); running = false; W('pause', true); } else if (started) { running = true; prev = performance.now(); W('pause', false); const g = (Date.now() - S.t) / 1000; if (g > 5) away(g); else { E.tick(S, D, Math.max(0, g), emit); S.t = Date.now(); } } });
+  addEventListener('pagehide', () => SV('now')); addEventListener('blur', allUp);
+
+  // ================= Eingaben =================
+  addEventListener('pointerdown', e => { ptr.x = e.clientX; ptr.y = e.clientY; }, true); for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, () => SF('unlock'), { capture: true, once: true });
+  for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'dragstart']) document.addEventListener(n, e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); }, { passive: false });
+  addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key == 'Escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!wide()) setSheet('closed'); return; } if (dlg) return; if (e.code == 'Space') { e.preventDefault(); if (!e.repeat) mineDown('key', ...mid()); } else if (/^[1-6]$/.test(e.key)) { const t = TABS[e.key - 1][0]; if (subsOf(t).length) openTab(t); } else if (e.key == 'm' || e.key == 'M') viewMode == 'map' ? goSite(S.sites[curSite].own ? curSite : D.top) : goMap(); });
+  addEventListener('keyup', e => { if (e.code == 'Space') { mineUp('key'); if (!e.target.closest?.('input,textarea')) e.preventDefault(); } });
+
+  // ================= Start =================
+  let started = false;
+  function start() {
+    // Hatte dieses Gerät noch einen Stand von vor dem Umbau der Preise? Den räumt save.js weg, hier gibt es nur den Hinweis
+    const V4 = E.fresh().v >= 4; let was = false; if (V4 && !store.get('neu4', false)) { try { const o = JSON.parse(localStorage.getItem('cryptominer.main')); was = !!o && typeof o == 'object' && !(o.v >= 4); } catch (e) { } was = was || !!(mod.Save()?.wiped); }
+    applyGfx(); W('init', $('world'), { onTap: (x, y) => doTap(x, y), onCat(x, y) { act(s => s.cat++); fly(x, y, '♥', 'crit heart'); sfx('coin'); }, onFault: (x, y) => fixFault(x, y), onSite, onPlant, onPlot, onView(m, i) { viewMode = m; if (m == 'map') { S.seen.zoom = 1; } else if (i != null && S.sites[i]?.own && i != curSite) { curSite = i; worldSet(); } if (started) ui(true); } });
+    applyGfx(); measure();
+    SV('start', { get: () => S, put: (s, info) => { if (!s || V4 && s.v != null && !(s.v >= 4)) { s = E.fresh(); info = null; } s = s && s.cards && s.market ? s : E.load(s); if (!info) info = E.offline(s); s.t = Date.now(); setState(s, info); }, onStatus: t => { saveText = String(t || ''); } });
+    curSite = D.top; worldSet(); W('focusSite', curSite); started = true; for (const m of MODS) mcall(m, 'init', api); tell('start', null); running = !document.hidden; prev = performance.now(); S.t = Math.max(S.t, Date.now() - 4000); y = stops().closed; sight(); if (wide()) openTab('karten'); else setSheet('closed'); ui(true); dots(); frame(0); measure(); requestAnimationFrame(loop); if (!running) W('pause', true);
+    if (V4) store.set('neu4', true); if (was) dialog({ keep: 1, title: 'Neues Update, neuer Start', body: h('div', {}, h('p', {}, 'Preise und Verdienste sind jetzt realistisch, in ganz normalen Zahlen. Damit das für alle passt, beginnt jedes Spiel noch einmal im Studentenzimmer.'), h('p.mute', { style: 'margin-top:8px' }, 'Viel Spaß beim neuen Imperium!')), acts: [['Los geht’s', 'gold']] });
+    const l = $('load'); setTimeout(() => { l.classList.add('off'); setTimeout(() => l.remove(), 600); }, 350);
+    try { const hot = window.claude?.hot; hot?.snapshot?.(() => { SV('now'); return null; }); hot?.ready?.(() => { }); } catch (e) { }
+  }
+  setTimeout(start, 40);
+})();
