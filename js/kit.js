@@ -54,7 +54,7 @@ const K = (() => {
   const pars = Array.from({ length: 20 }, (_, i) => new T.Vector2(par[i * 2], par[i * 2 + 1])), geos = new Set(), TIMG = {}, KDIR = 'img/neu/';
   const kimg = n => TIMG[n] || (TIMG[n] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete TIMG[n]; ok(null); }; i.src = KDIR + n + '.webp'; }));
   // Räume: Flächen mit Bildtextur verlieren die grelle Farbe und behalten Ton und Helligkeit
-  const NATUR = 'vec3 dc=diffuseColor.rgb;float dl=dot(dc,vec3(.3,.59,.11)),ds=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));diffuseColor.rgb=mix(dc,dl*vec3(1.03,1.,.95),smoothstep(.04,.42,ds)*.62)*mix(vec3(1.),kt*2.,kF.w);';
+  const NATUR = 'vec3 dc=diffuseColor.rgb;float dl=dot(dc,vec3(.3,.59,.11)),ds=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));diffuseColor.rgb=mix(dc,dl*vec3(1.03,1.,.95),smoothstep(.06,.5,ds)*.45)*mix(vec3(1.),kt*2.,kF.w);';
   const inject = (s, g, o) => {
     s.uniforms.kT = g.u; s.uniforms.kP = { value: pars }; s.uniforms.kL = g.lay;
     s.vertexShader = 'attribute vec4 mat;uniform vec2 kP[20];uniform float kL[20];flat varying vec4 kF;varying vec3 kW;varying vec3 kN;varying vec2 kU;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
