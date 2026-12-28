@@ -49,11 +49,6 @@
   // Häuser: K.skin kennt Art (kF.x), Achse und Maß jeder Fläche. Reihenfolge der Bilder: Dach, vier Fassaden, Putz, Ziegel, Blech
   U.FASSADE = ECHT ? 'gK=kF;gU=kU;if(kF.y<3.5){gQ=q/kF.z;gA=a/kF.z;gB=b/kF.z;}else{gA=ux;gB=uy;}' : '';
   const HAUS = `if(uDa>.5){ float s;vec2 q,a,b;vec3 k,n; vec3 v0=vc;v0.g+=clamp(min(v0.r,v0.b)-v0.g,0.,1.)*.8;float g0=lu(v0),sat=max(v0.r,max(v0.g,v0.b))-min(v0.r,min(v0.g,v0.b));
-      #ifdef FELSBERG
-      if(v0.r>v0.g&&v0.g>v0.b&&max(abs(vNn.x),abs(vNn.z))<.995){ // Berg am Bunker: Fels statt Dach
-        vec3 w=abs(normalize(vNn));q=(w.y>.6?vW.xz:w.x>w.z?vW.zy:vW.xy)*.12;a=dFdx(q);b=dFdy(q);k=bl(5.,q,a,b);n=re(5.,q,a,b);diffuseColor.rgb=k*mix(vec3(.8,.78,.76),v0*1.6,.35)*(.8+.4*nn(vW.xz*.35+vW.y*.2));oN=n;oNk=1.4;oR=n.z;gK.x=1.;gA=a;gB=b; }
-      else
-      #endif
       if(kl>.5&&kl<6.5||kl>14.5||wf>.5&&wf<4.5){ // Glas: spiegelt den Himmel, dahinter mal heller, mal dunkler Raum
         vec2 h=floor(vec2(vW.x+vW.z,vW.y)*.55);float z=hh(h+.5);diffuseColor.rgb=mix(vec3(.16,.19,.22),vec3(.5,.49,.45),step(.72,z)*.8);oR=.08;oB=mix(.16,.34,fract(z*7.)); }
       else if(gK.x>.5){

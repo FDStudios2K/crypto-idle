@@ -386,11 +386,11 @@ window.BuildArt = (() => {
   };
   const Q = new T.Quaternion(), AX = new T.Vector3(1, 0, 0);
 
-  const PL = [solar, wind, gas, hydro, atom, fusion];
+  const PL = [solar, wind, gas, hydro, atom, fusion], W = window.Ultra && Ultra.werk; // Ultra baut die gleichen Stufen neu (js/ultra/werke.js)
   return {
-    plant: (i, lvl) => PL[i](clamp(lvl, 10)),
-    building: (id, lvl) => (BLD[id] || BLD.halle)(clamp(lvl, 5)),
-    site, scaffold,
+    plant: (i, lvl) => W && W.plant(i, lvl) || PL[i](clamp(lvl, 10)),
+    building: (id, lvl) => W && W.building(id, lvl) || (BLD[id] || BLD.halle)(clamp(lvl, 5)),
+    site: W ? W.site : site, scaffold: W ? W.scaffold : scaffold,
     deco: id => { const b = make(); (DECO[id] || DECO.d2)(b); return b.done({ d2: 2 }[id]); }
   };
 })();

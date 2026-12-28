@@ -134,6 +134,7 @@
   // Einstieg für js/world.js: liefert statt des Raums die Ultra-Fassung (Lüfter, Staub und Bewegung kommen aus dem Original)
   U.raum = (i, def) => {
     const q = NEU[i]; if (!q || !def || U.O.raeume === false) return def; if (fertig[i]) return fertig[i];
-    return fertig[i] = { ...def, ...q.licht, build() { const alt = def.build(), g = buendeln(q.bau(def, alt)); [...alt.group.children].forEach(c => { if (q.weg && q.weg(c)) return; if (q.behalte && q.behalte(c)) g.add(c); else if (c.isInstancedMesh) { matt(c.geometry); g.add(c); } else if (c.isPoints) g.add(c); else c.traverse(m => m.geometry && m.geometry.dispose()); }); return { group: g, tick: alt.tick }; } };
+    return fertig[i] = { ...def, ...q.licht, build() { const alt = def.build(), g = buendeln(q.bau(def, alt)); [...alt.group.children].forEach(c => { if (q.weg && q.weg(c) || c.isInstancedMesh && c.geometry.type == 'PlaneGeometry' && c.geometry.parameters.width > .9) return; // alte Bodenplatten liegen genau auf dem neuen Boden
+      if (q.behalte && q.behalte(c)) g.add(c); else if (c.isInstancedMesh) { matt(c.geometry); g.add(c); } else if (c.isPoints) g.add(c); else c.traverse(m => m.geometry && m.geometry.dispose()); }); return { group: g, tick: alt.tick }; } };
   };
 })();

@@ -5,7 +5,7 @@
   if (!window.Ultra) return; const T = THREE, U = Ultra, PI = Math.PI, ECHT = U.O.stil == 'echt', V = (x, y, z) => new T.Vector3(x, y, z);
   // Stoff: [Bild im Stapel von stadt.js oder -1, Wiederholungen je Meter, Rauheit, Metall, Leuchten bei Nacht]
   const ST = { lack: [-1, 1, .38, .05, 0], matt: [-1, 1, .85, 0, 0], metall: [-1, 1, .42, .75, 0], chrom: [-1, 1, .16, .95, 0], glas: [30, 1, .07, 0, 0], licht: [-1, 1, .4, 0, 1], fenster: [30, 1, .1, 0, 1], holz: [18, .55, .8, 0, 0], bretter: [19, .42, .8, 0, 0], stein: [12, .4, .9, 0, 0], mauer: [20, .42, .92, 0, 0], putz: [9, .3, .9, 0, 0], ziegel: [8, .5, .9, 0, 0],
-    dach: [10, .36, .85, 0, 0], schiefer: [11, .4, .8, 0, 0], beton: [12, .22, .9, 0, 0], blech: [13, .4, .5, .25, 0], kies: [14, .3, .95, 0, 0], fels: [5, .12, .95, 0, 0], erde: [3, .3, .95, 0, 0], stroh: [31, 1, .95, 0, 0], tuch: [32, 1, .9, 0, 0], schnee: [33, 1, .9, 0, 0], gummi: [-1, 1, .9, 0, 0], netz: [34, 1, .8, 0, 0], wasser: [35, 1, .08, 0, 0] };
+    dach: [10, .36, .85, 0, 0], schiefer: [11, .4, .8, 0, 0], beton: [12, .22, .9, 0, 0], blech: [13, .4, .5, .25, 0], kies: [14, .3, .95, 0, 0], fels: [5, .12, .95, 0, 0], erde: [3, .3, .95, 0, 0], stroh: [31, 1, .95, 0, 0], tuch: [32, 1, .9, 0, 0], schnee: [33, 1, .9, 0, 0], gummi: [-1, 1, .9, 0, 0], netz: [34, 1, .8, 0, 0], wasser: [35, 1, .08, 0, 0], fall: [36, 1, .2, 0, 0], led: [37, 1, .5, 0, 0], gras: [0, .2, .95, 0, 0] };
   const X1 = V(1, 0, 0), M0 = new T.Matrix4(), Q0 = new T.Quaternion(), E0 = new T.Euler();
   class Form {
     constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.d = []; this.i = []; this.lage = new T.Matrix4(); }
@@ -68,10 +68,10 @@
   const RAUSCH = 'float hh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}\n';
   const stoff = U.dingstoff = () => mat || (mat = U.dingstoffNeu());
   U.dingstoffNeu = weiss => {
-    const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); mat.shadowSide = T.DoubleSide; mat.customProgramCacheKey = () => 'ding' + (weiss ? 1 : 0);
+    const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); mat.shadowSide = T.DoubleSide; mat.customProgramCacheKey = () => 'ding' + (weiss || 0);
     mat.onBeforeCompile = s => { Object.assign(s.uniforms, SE, U.un, { uT: zt });
-      s.vertexShader = VK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD4=aD;vQ=uv;vT4=vec4(1.,1.,1.,' + (weiss ? '1.' : '0.') + ');\n#ifdef USE_INSTANCING\nvT4=iT;\n#endif\nif(aD.w>1.005){float z=aD.w;\n#ifdef USE_INSTANCING\nz+=dot(floor(instanceMatrix[3].xz),vec2(.37,.73));\n#endif\nz=fract(z);vD4.w=step(.42,z)*(.3+.5*z);}\n').replace('#include <project_vertex>', WEG);
-      let f = s.fragmentShader; f = 'uniform mediump sampler2DArray uC,uN;uniform float uDa,uSnow,uNight,uT;varying vec4 vD4,vT4;varying vec2 vQ;varying vec3 vW5,vN5;float oR,oM,oB=0.,oL=0.;\n' + RAUSCH + U.LICHTKEGEL + `
+      s.vertexShader = VK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD4=aD;vQ=uv;vT4=vec4(1.,1.,1.,' + (+(weiss || 0)).toFixed(1) + ');\n#ifdef USE_INSTANCING\nvT4=iT;\n#endif\nif(aD.w>1.005){float z=aD.w;\n#ifdef USE_INSTANCING\nz+=dot(floor(instanceMatrix[3].xz),vec2(.37,.73));\n#endif\nz=fract(z);vD4.w=step(.42,z)*(.3+.5*z);}\n').replace('#include <project_vertex>', WEG);
+      let f = s.fragmentShader; f = 'uniform mediump sampler2DArray uC,uN;uniform float uDa,uSnow,uNight,uT;varying vec4 vD4,vT4;varying vec2 vQ;varying vec3 vW5,vN5;float oR,oM,oB=0.,oL=0.,oE=0.;\n' + RAUSCH + U.LICHTKEGEL + `
         vec3 umf(vec2 xy,vec2 a,vec2 b,vec3 N,vec3 P){vec3 px=dFdx(P),py=dFdy(P),q1=cross(py,N),q0=cross(N,px);vec3 t=q1*a.x+q0*b.x,u=q1*a.y+q0*b.y;float d=max(dot(t,t),dot(u,u));if(d<1e-20)return N;float k=inversesqrt(d);return normalize(N+t*k*xy.x+u*k*xy.y);}\n` + f;
       f = f.replace('#include <color_fragment>', `float kl=vD4.x,ti=step(50.,kl);kl-=100.*ti;vec3 k=vColor*mix(vec3(1.),vT4.rgb,ti);oR=vD4.y;oM=vD4.z;oL=vD4.w;vec2 qa=dFdx(vQ),qb=dFdy(vQ),oN=vec2(0.);float up=normalize(vN5).y,g0=dot(k,vec3(.3,.59,.11));
         ${ECHT ? 'k=mix(vec3(g0),k,.84);' : 'k=mix(vec3(g0),k,1.25);k*=1.06;'}
@@ -80,16 +80,18 @@
         else if(kl>30.5&&kl<31.5){float s=nn(vQ*vec2(5.,70.)),r=nn(vQ*vec2(9.,130.)+7.);k*=.62+.5*s+.28*r;oN=vec2(0.,(s-.5)*1.6);}
         else if(kl>31.5&&kl<32.5){vec2 w=sin(vQ*420.);float fw=1.-smoothstep(.002,.008,fwidth(vQ.x)+fwidth(vQ.y));k*=1.+.07*w.x*w.y*fw;k*=.93+.12*nn(vQ*3.);}
         else if(kl>32.5&&kl<33.5){k*=.94+.08*nn(vQ*4.);oN=vec2(nn(vQ*7.),nn(vQ*7.+9.))-.5;}
-        else if(kl>33.5&&kl<34.5){vec2 w=abs(fract(vQ*8.)-.5);float fw=fwidth(vQ.x)+fwidth(vQ.y);if(fw<.06&&max(w.x,w.y)<.42)discard;if(fw>=.06&&hh(floor(gl_FragCoord.xy))>.35)discard;}
+        else if(kl>33.5&&kl<34.5){vec2 w=abs(fract(vQ*8.)-.5);float fw=fwidth(vQ.x)+fwidth(vQ.y);if(fw<.06&&max(w.x,w.y)<.42)discard;if(fw>=.06){if(hh(floor(gl_FragCoord.xy))>.2)discard;k*=.6;}}
+        else if(kl>36.5)oE=1.;
+        else if(kl>35.5){float s=nn(vec2(vQ.x*7.,vQ.y*1.1+uT*2.6)),r=nn(vec2(vQ.x*24.,vQ.y*2.6+uT*4.4));k=mix(k,vec3(.9,.95,.98),smoothstep(.3,.95,s*.55+r*.6));oB=.1;}
         else if(kl>34.5){vec2 p=vW5.xz*2.6;oN=vec2(nn(p+uT*.5)-nn(p+vec2(.2,0.)+uT*.5),nn(p+uT*.5)-nn(p+vec2(0.,.2)+uT*.5))*1.4;oB=.12;}
         else k*=.95+.08*nn(vW5.xz*1.3+vW5.y);
-        float sn=max(vT4.a,uSnow);if(sn>.01&&kl<33.5&&(kl<29.||kl>30.5)){float r=nn(vW5.xz*1.1)*.7+nn(vW5.xz*4.)*.3,w=smoothstep(r*.6,r*.6+.25,sn)*smoothstep(.45,.72,up);k=mix(k,vec3(.82,.865,.93)*(.95+.07*nn(vW5.xz*1.7)),w);oR=mix(oR,.85,w);oM*=1.-w;oB*=1.-w;oN*=1.-w;}
+        float sn=vT4.a<-.5?0.:max(vT4.a,uSnow);if(sn>.01&&kl<33.5&&(kl<29.||kl>30.5)){float r=nn(vW5.xz*1.1)*.7+nn(vW5.xz*4.)*.3,w=smoothstep(r*.6,r*.6+.25,sn)*smoothstep(.45,.72,up);k=mix(k,vec3(.82,.865,.93)*(.95+.07*nn(vW5.xz*1.7)),w);oR=mix(oR,.85,w);oM*=1.-w;oB*=1.-w;oN*=1.-w;}
         diffuseColor.rgb=k;`)
         .replace('#include <lights_physical_fragment>', `if(dot(oN,oN)>0.)normal=umf(oN*vec2(1.,-1.),qa,qb,normal,-vViewPosition);roughnessFactor=clamp(oR,.05,1.);metalnessFactor=oM;
         #if NUM_HEMI_LIGHTS > 0
         if(oB>0.)totalEmissiveRadiance+=pow(hemisphereLights[0].skyColor/3.14159*vec3(.78,.9,1.05),vec3(1./2.2))*oB;
         #endif
-        #include <lights_physical_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*kegel(vW5,normalize(vN5))*3.2+mix(vec3(1.,.56,.2),vec3(1.,.72,.38),oL)*oL*uNight*1.7;`); s.fragmentShader = f; };
+        #include <lights_physical_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*kegel(vW5,normalize(vN5))*3.2+diffuseColor.rgb*oE*1.3+mix(vec3(1.,.56,.2),vec3(1.,.72,.38),oL)*oL*uNight*1.7;`); s.fragmentShader = f; };
     return mat;
   };
   // Echte Modelle (GLB) bekommen Schnee und Laternenlicht dazu
@@ -106,7 +108,7 @@
   const geos = {}, geo = n => { if (!geos[n]) { const f = new Form(); ART[n](f); geos[n] = f.fertig(); } return geos[n]; }; U.dinggeo = geo;
   const tint = L => { const a = new Float32Array(L.length * 4), c = new T.Color(); L.forEach(([, o], i) => { c.set(o.farbe || '#ffffff'); a.set([c.r, c.g, c.b, o.sn || 0], i * 4); }); return new T.InstancedBufferAttribute(a, 4); };
   const inst = (g, m, L, root, vor) => { const q = new T.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); q.setAttribute('iT', tint(L)); const o = new T.InstancedMesh(q, m, L.length), M = new T.Matrix4(); L.forEach(([w, p], i) => { M.copy(w); if (vor) M.multiply(vor); if (p.ort) { (orte[p.ort.key] = orte[p.ort.key] || []).push([o, i, vor ? M.clone() : w, p.ort]); M.scale(V(1e-4, 1e-4, 1e-4)); } o.setMatrixAt(i, M); }); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; root.add(o); return o; };
-  U.baue = (root, u) => { if (!SE) { SE = u.SE; zt = u.U; }
+  U.baue = (root, u) => { if (!SE) { SE = u.SE; zt = u.U; } U.SE = SE; U.zeit = zt;
     for (const [n, l] of L) { wo[n] = l; if (ART[n]) inst(geo(n), stoff(), l, root); else if (GLB[n]) { const [datei, vor, knoten] = GLB[n]; U.warte.push(U.holGlb(datei).then(q => { const sz = q.scene; sz.updateMatrixWorld(true); sz.traverse(k => { if (!k.isMesh) return; if (knoten && k.name != knoten && k.parent.name != knoten) return; inst(k.geometry, glbStoff(k.material), l, root, (vor || new T.Matrix4()).clone().multiply(k.matrixWorld)); }); for (const k of new Set(l.map(([, p]) => p.ort && p.ort.key))) if (k in stand) U.deckung(k, stand[k]); U.neu = true; }).catch(e => console.error('Ultra-Ding', n, e))); } else console.error('Ultra: Ding fehlt', n); }
     L.clear(); const alt = U.deckung, M = new T.Matrix4(), O = new T.Matrix4(); U.deckung = (k, s) => { alt && alt(k, s); stand[k] = s; s = Math.max(1e-4, s); for (const [o, i, w, p] of orte[k] || []) { M.makeTranslation(p.x, p.y, p.z).multiply(O.makeScale(s, s, s)).multiply(w); o.setMatrixAt(i, M); o.instanceMatrix.needsUpdate = true; } U.neu = true; }; };
   const lade = {}; let GL = null; U.holGlb = n => lade[n] || (GL || (GL = new U.L.GLTFLoader(), GL.setMeshoptDecoder(U.L.MeshoptDecoder)), lade[n] = GL.loadAsync(U.DIR + n + '.glb'));
