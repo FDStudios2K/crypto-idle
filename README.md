@@ -83,6 +83,9 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - Das Ladebild bleibt stehen, bis Möbel, Bäume und Oberflächen da sind (`Ultra.laden`, höchstens 45 Sekunden).
 - Neues auf der Karte immer in beiden Städten ansehen, dazu Nacht, Regen, Schnee und Herbst. Shader, die nach der Nachbearbeitung zeichnen, brauchen `/*roh*/` im Text, sonst rechnet Ultra ihre Farben um.
 - `index.html` lädt `js/ultra/` nur auf Geräten mit `PCQ` und gesetztem Schalter. Handy, Niedrig, Mittel und Hoch laden nichts davon und rechnen mit denselben Shadern wie vorher (Prüfung: gleich.js im Projektordner unter tools/ultra).
-- `ultra.js`: physikalische Materialien, weiche Schatten, Schatten in Ecken, Leuchten, Filmkurve. `stadt.js`: Oberflächen und Bäume der Karte, `stil` 'echt' oder 'comic'. `raum.js`: neue Einrichtung je Raum, bisher nur das Studentenzimmer; andere Räume zeigen ihre bisherige Einrichtung im neuen Licht.
+- `ultra.js`: physikalische Materialien, weiche Schatten (ruhende und bewegte Dinge getrennt, `userData.dyn`), Schatten in Ecken, Leuchten, Filmkurve. `raum*.js`: Einrichtung aller Räume. `stadt.js`: Oberflächen der Karte, `stil` 'echt' oder 'comic'.
+- `natur.js`: alle Bäume, Büsche und Feldpflanzen als 3D-Körper aus einem Blattbogen (`pflanzen.webp`), mit Wind, Herbst, Blüte und Schnee. `AR` beschreibt die Arten.
+- `ding.js` ist der Baukasten für alles draußen: `Form` baut Körper mit Oberflächen (`ST`), `U.D(name, …)` ist ein Platzhalter in `js/mapart.js`, `U.baue` zeichnet gleiche Dinge in einem Durchgang, `U.finde('haus')` nennt die Stellen auf der Karte. `aussen.js` enthält die Modelle (Zug, Hafen, Rummel, Garten …), `haus.js` die Häuser der Stadt, `huelle.js` die eigenen Gebäude von außen (ohne Namensschilder).
+- In `js/mapart.js` steht jeweils `UL ? uD('…') : …`; ohne Ultra bleibt alles beim Alten.
 - Regeln, Plätze, Racks, Karten und Figuren kommen unverändert aus dem gemeinsamen Spiel.
 - Quellen und Lizenzen: `img/ultra/LIZENZEN.txt`. Neue Dateien nur mit Lizenzen, die Weitergabe erlauben, und dort eintragen.

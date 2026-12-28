@@ -1,5 +1,5 @@
 /* Ultra für die Karte. Die Form der Stadt kommt unverändert aus mapart.js, hier werden nur Oberflächen und Bäume ausgetauscht.
-   stil 'echt': fotografierte Oberflächen (img/ultra/stadt), spiegelndes Glas und Wasser, Bäume aus echten Modellen (img/ultra/baeume.webp).
+   stil 'echt': fotografierte Oberflächen (img/ultra/stadt), spiegelndes Glas und Wasser.
    stil 'comic': die gemalten Bilder des Spiels bleiben, dazu kommen Licht, weiche Schatten und spiegelndes Wasser. */
 (() => {
   if (!window.Ultra) return; const T = THREE, U = Ultra, ECHT = U.O.stil == 'echt', DIR = U.DIR + 'stadt/';
@@ -122,15 +122,4 @@
     }; return m;
   };
 
-  // ---------- Bäume ----------
-  U.ATLAS = ECHT ? 4096 : 1024;
-  U.baeume = () => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = U.DIR + 'baeume.webp'; }); if (!ECHT) U.baeume = null;
-  // Echte Baumschatten: im Schattenbild dreht sich die Fläche zur Sonne, sonst gleiche Rechnung wie im Bild
-  U.baum = (mesh, u) => {
-    const d = new T.ShaderMaterial({ roh: 1, uniforms: { t0: u.t0 }, vertexShader: `attribute vec4 iA,iB;varying vec2 vQ;varying float vC;
-      void main(){vec3 cR=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),cU=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),cD=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);vec2 q=position.xy;float sz=iA.w;vQ=vec2(iB.w>.5?-q.x:q.x,q.y);vC=iB.x;
-        vec3 p=iA.xyz+cR*q.x*sz+cU*(q.y*mix(1.,cU.y/.707,.45)-.02)*sz-cD*(.25+sz*.16);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`,
-      fragmentShader: `#include <packing>\nuniform sampler2D t0;varying vec2 vQ;varying float vC;void main(){float ce=floor(vC+.5);vec2 uv=vec2((mod(ce,4.)+.5+clamp(vQ.x,-.497,.497))*.25,1.-(floor(ce*.25)+1.-clamp(vQ.y,.003,.997))*.25);if(texture2D(t0,uv).a<.4)discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
-    d.side = T.DoubleSide; mesh.customDepthMaterial = d; mesh.castShadow = true; mesh.material.shadowSide = T.DoubleSide;
-  };
 })();

@@ -13,10 +13,10 @@ Quellen der Grafikstufe „Ultra“ (js/ultra, img/ultra)
 
 2. Pflanzen, Bäume, Umgebungslicht und ein Teil der Oberflächen: Poly Haven, https://polyhaven.com, Lizenz CC0 (gemeinfrei)
    Alle übrigen Modelle in img/ultra/moebel (Pflanzen, Werkzeug, Regale, Bürotechnik, Sofas, Werkstatt), verkleinert
-   Baumbilder (baeume.webp), selbst gerechnet aus: island_tree_01, island_tree_02, tree_small_02, fir_sapling_medium, shrub_02,
-   searsia_lucida, flower_gazania, flower_ursinia, flower_empodium, grass_medium_01, food_apple_01, namaqualand_boulder_02, tree_stump_02
+   Blätter, Blüten und Rinde der 3D-Pflanzen (pflanzen.webp), selbst zusammengestellt aus: tree_small_02, island_tree_02, searsia_lucida,
+   shrub_02, fir_sapling_medium, flower_gazania, flower_ursinia, flower_empodium, grass_medium_01, bark_brown_02, pine_bark, palm_tree_bark
    Alle Oberflächen der Räume in img/ultra/tex, darunter painted_plaster_wall, laminate_floor_02, oak_veneer_01
-   Stadt (stadt): forrest_ground_01, rock_face_03, floor_pavement, grey_roof_tiles_02, box_profile_metal_sheet, gravel_floor
+   Stadt (stadt): forrest_ground_01, rock_face_03, floor_pavement, grey_roof_tiles_02, box_profile_metal_sheet, gravel_floor, stone_brick_wall_001, Holz und Bretter wie in den Räumen
    Umgebungslicht park.hdr aus dem npm-Paket @pmndrs/assets (Poly Haven, CC0)
 
 3. Übrige Oberflächen der Stadt: ambientCG, https://ambientcg.com, Lizenz CC0 (gemeinfrei)
@@ -25,6 +25,9 @@ Quellen der Grafikstufe „Ultra“ (js/ultra, img/ultra)
 
 4. js/ultra/lib.js: GLTFLoader und RGBELoader aus three.js (MIT-Lizenz, Copyright 2010-2023 three.js authors),
    Meshopt-Decoder aus meshoptimizer (MIT-Lizenz, Copyright 2016-2023 Arseny Kapoulkine)
+
+5. Eigene Arbeit für dieses Spiel, ohne fremde Vorlage: Tiere (tiere.glb), alle Außenmodelle in js/ultra/aussen.js, haus.js und huelle.js,
+   Form der Pflanzen in js/ultra/natur.js, Bitcoin-Münze (img/neu/muenze.webp)
 
 MIT License
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
