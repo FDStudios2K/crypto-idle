@@ -40,3 +40,5 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - Karten-Upgrades und Mengenboni (`MILE`) gelten für alle Karten gemeinsam. Eine neuere Karte ist dadurch immer stärker als eine ältere.
 - `rgb` an einer Karte (ab RX 7900 XTX): animierte Beleuchtung im Rack und am Bild im Kartenmenü. Räume mit mehr als sechs Racks zeichnen entfernte Karten vereinfacht (`lod` in `js/world.js`).
 - Update beim Start: `UPDATE` in `index.html` sieht beim Öffnen nach einer neuen Fassung, lädt sie hinter dem Ladebild und startet neu. Ohne oder mit sehr langsamem Netz geht es nach höchstens 2,5 Sekunden mit der gespeicherten Fassung los. `sw.js` lädt nur geänderte Dateien.
+- Chart als Linie oder Kerzen umschaltbar (Linie ist Standard, Wahl bleibt gespeichert). Zeiträume 1W, 1M und 1J baut `Trade.long`: der letzte Tag aus dem echten Spielverlauf, davor erfunden.
+- „Automatisch verkaufen“ ist freiwillig und anfangs aus: Stopp und Gewinnziel für den Bestand (`setGuard`, löst einmal aus) und für Long und Short, bei offenen Positionen nachträglich änderbar (`protect`).
