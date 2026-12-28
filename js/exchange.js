@@ -171,9 +171,11 @@ window.Exchange = (() => {
   // Zeiträume: Dauer in Sekunden, Kerzen aus welchem Vorrat (Trade.candles), wie viele zusammengefasst
   const IV = [['1m', 60, 'h', 2, '1 Minute'], ['5m', 300, 'a', 1, '5 Minuten'], ['15m', 900, 'a', 2, '15 Minuten'], ['1h', 3600, 'b', 1, '1 Stunde'], ['4h', 14400, 'b', 3, '4 Stunden'], ['1T', 86400, 'c', 1, '1 Tag'], ['1W', 604800, 'd', 1, '1 Woche'], ['1M', 2592e3, 'e', 1, '1 Monat'], ['1J', 31536e3, 'f', 1, '1 Jahr'], ['AT', 0, 'alles', 0, 'Gesamter Verlauf']], ALL = 9;
   const daten = s => { // Kerzen des gewählten Zeitraums, die älteste zuerst
-    const [, dur, t, n] = IV[iv]; if (t == 'alles') return Trade.all(s, sel); if (t != 'h') return Trade.candles(s, sel, t, art == 'kerzen' && t == 'c' ? 2 : n).filter(q => q.ago + q.len / 2 < dur); // ein Tag in 40-Minuten-Kerzen, sonst wären sie zu schmal
+    const [, dur, t, n0] = IV[iv]; if (t == 'alles') return Trade.all(s, sel);
+    const K = art == 'kerzen', n = K && t == 'c' ? 2 : n0, max = K ? Math.round(dur / (n * STEP * (t == 'h' ? 1 : Trade.Z.tiers[t][0]))) : 999; // ein Tag in 40-Minuten-Kerzen, sonst wären sie zu schmal. Immer gleich viele Kerzen, damit ihre Breite nicht springt
+    if (t != 'h') return Trade.candles(s, sel, t, n).filter(q => q.ago + q.len / 2 < dur).slice(-max);
     const h = s.market[sel].h.slice(-31), r = [], x = s.x.trade.n; h.forEach((p, j) => { const ago = (h.length - 1 - j) * STEP, k = Math.floor((x - ago / STEP) / n), g = r[r.length - 1], o = j ? h[j - 1] : p; if (g && g.k == k) { g.h = Math.max(g.h, p); g.l = Math.min(g.l, p); g.c = p; g.ago = ago; g.len += STEP; } else r.push({ o, h: Math.max(o, p), l: Math.min(o, p), c: p, ago, len: STEP, k }); });
-    const a = r.length ? r[0].ago + r[0].len : 0; return a >= 58 ? r : [...Trade.candles(s, sel, 'a').filter(q => q.ago >= a && q.ago < dur), ...r]; };
+    const a = r.length ? r[0].ago + r[0].len : 0; return a >= 58 ? r.slice(-max) : [...Trade.candles(s, sel, 'a').filter(q => q.ago >= a && q.ago < dur), ...r]; };
   // Linie über die Schlusskurse. Wo eine Kerze höher oder tiefer reicht als ihre Nachbarn, geht sie bis dorthin: gleiche Hochs und Tiefs wie bei den Kerzen, aber kein Gezappel
   const linie = k => { const r = [[k[0].ago + k[0].len, k[0].o]], top = (q, a, b) => [a, b].every(n => !n || q.h >= n.h), low = (q, a, b) => [a, b].every(n => !n || q.l <= n.l); k.forEach((q, j) => { const a = k[j - 1], b = k[j + 1], e = []; if (top(q, a, b) && q.h > Math.max(q.o, q.c)) e.push(q.h); if (low(q, a, b) && q.l < Math.min(q.o, q.c)) e.push(q.l); if (e.length > 1 && q.c > q.o) e.reverse(); e.forEach((p, n) => r.push([q.ago + q.len * (1 - (n + 1) / (e.length + 1)), p])); r.push([q.ago, q.c]); }); return r; };
   const MON = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'], datum = (t, tag) => { const d = new Date(t); return `${tag ? d.getUTCDate() + '. ' : ''}${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
@@ -356,9 +358,9 @@ window.Exchange = (() => {
   function fit(cv, w, h) { const r = Math.min(3, window.devicePixelRatio || 1), W = Math.round(w * r), H = Math.round(h * r); if (cv.width != W || cv.height != H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return g; }
   const stamp = m => { const h = m.h, l = h.length; return `${l}|${h[0]}|${h[l >> 1]}|${h[l - 2]}|${m.p.toFixed(4)}|${m.a.toFixed(2)}`; };
   const entry = (s, i) => s.wallet[i] > 0 && s.paid[i] > 0 ? s.paid[i] / s.wallet[i] / E.COINS[i].base : 0; // Einstieg relativ zum Normalkurs
-  function bars(g, l, good, bad) { // Kerzen: [x, Eröffnung, Hoch, Tief, Schluss] in Bildpunkten, grün steigt, rot fällt
-    const b = Math.max(2, Math.min(12, (l.length > 1 ? (l[l.length - 1][0] - l[0][0]) / (l.length - 1) : 10) * .68)); g.lineWidth = 1.5;
-    for (const [x, o, h, t, c] of l) { g.strokeStyle = g.fillStyle = c <= o ? good : bad; g.beginPath(); g.moveTo(x, h); g.lineTo(x, t); g.stroke(); g.fillRect(x - b / 2, Math.min(o, c), b, Math.max(1.5, Math.abs(o - c))); }
+  function bars(g, l, good, bad) { // Kerzen: [linker Rand, rechter Rand, Eröffnung, Hoch, Tief, Schluss] in Bildpunkten, grün steigt, rot fällt. Sie stehen lückenlos nebeneinander, Ränder auf ganzen Gerätepixeln, sonst schimmern Nähte durch
+    const r = g.getTransform().a, px = x => Math.round(x * r) / r; g.lineWidth = 1.5;
+    for (const [a, b, o, h, t, c] of l) { const x = (a + b) / 2, x0 = px(a); g.strokeStyle = g.fillStyle = c <= o ? good : bad; g.beginPath(); g.moveTo(x, h); g.lineTo(x, t); g.stroke(); g.fillRect(x0, Math.min(o, c), px(b) - x0, Math.max(1.5, Math.abs(o - c))); }
   }
   // Livekurs neben dem Punkt: grün, wenn der letzte Schritt nach oben ging, sonst rot
   const ticks = {}; function tick(m) { const h = m.h, t = ticks[sel] || (ticks[sel] = { p: h.length > 1 ? h[h.length - 2] : m.p, up: true }); if (t.p != m.p) { t.up = m.p > t.p; t.p = m.p; el.dot.classList.toggle('ex-b'); } // der Wechsel der Klasse startet das Aufblinken neu
@@ -375,8 +377,8 @@ window.Exchange = (() => {
     const R = platz(g, s.market[sel]), X = t => 12 + (w - 12 - R) * (t - t0) / (t1 - t0), Y = p => h - 26 - Math.sqrt(p / hi) * (h - 56); pts = v.map(([t, p]) => [X(t), Y(p), p, t]); box = { w, h }; g.lineJoin = g.lineCap = 'round';
     const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); }, [x, y] = pts[pts.length - 1], label = (t, x, y, al) => { g.textAlign = al; g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, x, y); g.fillStyle = mute; g.fillText(t, x, y); };
     if (art == 'kerzen') { // zu rund 40 Kerzen zusammenfassen
-      const D = (t1 - t0) / 1e3 / 40, l = []; for (const q of k) { const b = Math.floor((q.ago + q.len / 2) / D), g = l[l.length - 1]; if (g && g.b == b) { g.h = Math.max(g.h, q.h); g.l = Math.min(g.l, q.l); g.c = q.c; g.d = t1 - q.ago * 1e3; } else l.push({ ...q, b, d: t1 - q.ago * 1e3 }); } for (const q of l) q.t = Math.min(t1, t1 - (q.b + .5) * D * 1e3);
-      pts = l.map(q => [X(q.t), Y(q.c), q.c, q.d, q]); bars(g, l.map((q, j) => [pts[j][0], Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), css.getPropertyValue('--x-good').trim(), css.getPropertyValue('--x-bad').trim());
+      const D = (t1 - t0) / 1e3 / 40, l = []; for (const q of k) { const b = Math.floor((q.ago + q.len / 2) / D), g = l[l.length - 1]; if (g && g.b == b) { g.h = Math.max(g.h, q.h); g.l = Math.min(g.l, q.l); g.c = q.c; g.d = t1 - q.ago * 1e3; } else l.push({ ...q, b, d: t1 - q.ago * 1e3 }); } l.forEach((q, j) => { q.x0 = j ? l[j - 1].x1 : X(t0); q.x1 = X(j < l.length - 1 ? t1 - q.b * D * 1e3 : t1); });
+      pts = l.map(q => [(q.x0 + q.x1) / 2, Y(q.c), q.c, q.d, q]); bars(g, l.map(q => [q.x0, q.x1, Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), css.getPropertyValue('--x-good').trim(), css.getPropertyValue('--x-bad').trim());
     } else {
     path(); g.lineTo(x, h - 24); g.lineTo(pts[0][0], h - 24); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill(); path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke(); }
     g.font = '500 13px Rubik,system-ui,sans-serif'; const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear(), st = Math.max(1, Math.ceil((y1 - y0) / 5)); for (let y = y1; y > y0; y -= st) { const px = X(Date.UTC(y, 0, 1)); if (px > 34) label(y, Math.min(px, w - 24), h - 7, 'center'); }
@@ -401,12 +403,13 @@ window.Exchange = (() => {
     const pad = (hi / lo) ** .07; lo /= pad; hi *= pad;
     for (const q of kos) { if (q[0] < lo) { q[1] += ' ↓'; q[0] = lo * pad ** .3; } else if (q[0] > hi) { q[1] += ' ↑'; q[0] = hi / pad ** .3; } marks.push(q); } // liegt die Schwelle weit weg, steht sie am Rand mit Pfeil
     const R = platz(g, m), X = t => 12 + (w - 12 - R) * (1 - t / span), Y = p => h - Math.log(p / lo) / Math.log(hi / lo) * h, // logarithmisch: gleiche Prozente sehen überall gleich groß aus
-      pts = K && k.length ? k.map(q => [X(q.ago + q.len / 2), Y(q.c), q.c, q.ago, q]) : v.map(([t, p]) => [X(t), Y(p), p, t]); box = { w, h };
+      kx = j => 12 + (w - 12 - R) * j / k.length, // Kerzen: alle gleich breit, die letzte endet am Livekurs
+      pts = K && k.length ? k.map((q, j) => [kx(j + .5), Y(q.c), q.c, q.ago, q]) : v.map(([t, p]) => [X(t), Y(p), p, t]); box = { w, h };
     const y1 = Y(z.hi), y2 = Y(z.lo); g.globalAlpha = .13; g.fillStyle = good; g.fillRect(0, 0, w, y1); g.fillStyle = cool; g.fillRect(0, y2, w, h - y2); g.globalAlpha = 1; g.lineJoin = g.lineCap = 'round';
     const dash = (y, color, ds) => { g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash(ds); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); };
     g.globalAlpha = .6; dash(Y(z.avg), mute, [2, 6]); g.globalAlpha = 1;
     const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); }, [x, y] = pts[pts.length - 1];
-    if (K) bars(g, k.map((q, j) => [pts[j][0], Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), good, bad); else {
+    if (K) bars(g, k.map((q, j) => [kx(j), kx(j + 1), Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), good, bad); else {
     path(); g.lineTo(x, h); g.lineTo(pts[0][0], h); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill();
     path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke(); }
     const vis = marks.filter(q => q[0] >= lo && q[0] <= hi).sort((a, b) => b[0] - a[0]); for (const [p, , color] of vis) dash(Y(p), color, color == hot ? [] : [7, 5]);
@@ -416,7 +419,7 @@ window.Exchange = (() => {
     const ys = [], ly = Math.max(12, Math.min(h - 12, y)); let up = ly - 15, dn = ly + 25; const below = []; for (let j = vis.length - 1; j >= 0; j--) { const t = Y(vis[j][0]) - 6; if (vis[j][0] < m.p || Math.min(up, t) < 14) below.push(j); else { ys[j] = Math.min(up, t); up = ys[j] - 18; } }
     for (const j of below.sort((a, b) => a - b)) { ys[j] = Math.max(dn, Y(vis[j][0]) - 6); dn = ys[j] + 18; } for (let k = below.length - 1, m = h - 6; k >= 0; k--, m -= 18) ys[below[k]] = Math.min(ys[below[k]], m);
     vis.forEach(([, t, color], j) => { const ty = ys[j]; if (color == hot) { const b = g.measureText(t).width; g.fillStyle = hot; g.beginPath(); g.rect(w - 15 - b, ty - 13, b + 10, 18); g.fill(); g.textAlign = 'right'; g.fillStyle = '#2b0d0d'; g.fillText(t, w - 10, ty); } else label(t, w - 10, ty, color, 'right'); });
-    live(g, x, y, m, good, bad, h); return true;
+    live(g, K && k.length ? kx(k.length) : x, y, m, good, bad, h); return true;
   }
   function scrub(e) { scrubX = e.clientX - el.chart.getBoundingClientRect().left; drawScrub(); }
   function drawScrub() {
