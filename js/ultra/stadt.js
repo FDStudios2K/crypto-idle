@@ -4,7 +4,7 @@
 (() => {
   if (!window.Ultra) return; const T = THREE, U = Ultra, ECHT = U.O.stil == 'echt', DIR = U.DIR + 'stadt/';
   const LAGEN = ['rasen', 'wiese', 'wald', 'acker', 'sand', 'fels', 'asphalt', 'gehweg', 'ziegel', 'putz', 'dach', 'schiefer', 'beton', 'blech', 'kies', 'buero', 'glas', 'stein'];
-  const un = { uC: { value: null }, uN: { value: null }, uDa: { value: 0 }, uAA: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAB: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAR: { value: new Float32Array(7) }, uAn: { value: 0 } };
+  const un = { uC: { value: null }, uN: { value: null }, uDa: { value: 0 }, uAA: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAB: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAR: { value: new Float32Array(7) }, uAn: { value: 0 }, uLa: { value: null }, uLr: { value: new T.Vector4(0, 0, 1, 1) } };
   // ---------- Texturen: zwei Stapel, Farbe und Relief (x, y, Rauheit) ----------
   if (ECHT) U.warte.push(new Promise(ok => {
     const S = 1024, hol = e => Promise.all(LAGEN.map(n => new Promise((ja, no) => { const i = new Image(); i.onload = () => ja(i); i.onerror = no; i.src = DIR + n + e; }))).then(L => {
@@ -13,6 +13,7 @@
     Promise.all([hol('_c.webp'), hol('_n.webp')]).then(([c, n]) => { un.uC.value = c; un.uN.value = n; un.uDa.value = 1; ok(); }).catch(e => { console.error('Ultra: Stadttexturen fehlen', e); ok(); });
   }));
 
+  U.un = un;
   const KOPF = `uniform mediump sampler2DArray uC,uN;uniform float uDa;
     float oR=-1.,oM=0.,oNk=0.,oB=0.;vec3 oN=vec3(0.),oC=vec3(0.);vec4 gK=vec4(0.);vec2 gU=vec2(0.),gQ=vec2(0.),gA=vec2(0.),gB=vec2(0.);
     float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
@@ -89,8 +90,12 @@
 
   // ---------- Scheinwerfer: jedes Auto wirft zwei weiche Kegel auf alles, was vor ihm liegt, und ein rotes Glimmen nach hinten ----------
   U.autos = (f, nacht) => { U.flotte = f; un.uAA.value = f.uA; un.uAB.value = f.uB; un.uAR.value = f.uBr.value; un.uAn.value = nacht > .1 ? nacht : 0; };
-  U.LICHTKEGEL = `uniform vec4 uAA[7],uAB[7];uniform float uAR[7],uAn;
-    vec3 kegel(vec3 w,vec3 n){ vec3 s=vec3(0.); if(uAn<.05)return s;
+  // Straßenlaternen: ihr Licht liegt als weiche Karte über der Stadt (0,5 m je Punkt), einmal beim Laden gerechnet
+  U.laternen = (L, x0, z0, w, d) => {
+    const n = Math.round(w * 2), m = Math.round(d * 2), a = new Float32Array(n * m); for (const [x, y, z] of L) { const R = 9.5, h = Math.max(2.4, y - .1); for (let j = Math.max(0, Math.floor((z - R - z0) * 2)); j < Math.min(m, (z + R - z0) * 2); j++) for (let i = Math.max(0, Math.floor((x - R - x0) * 2)); i < Math.min(n, (x + R - x0) * 2); i++) { const u = (i + .5) / 2 + x0 - x, v = (j + .5) / 2 + z0 - z, q = u * u + v * v, c = h / Math.sqrt(q + h * h); a[j * n + i] += c ** 4 * Math.max(0, 1 - q / (R * R)); } }
+    const b = new Uint8Array(n * m * 4); for (let i = 0; i < n * m; i++) { b[i * 4] = Math.min(255, a[i] * 170); b[i * 4 + 3] = 255; } const t = new T.DataTexture(b, n, m); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; un.uLa.value = t; un.uLr.value.set(x0, z0, w, d); };
+  U.LICHTKEGEL = `uniform sampler2D uLa;uniform vec4 uLr;uniform vec4 uAA[7],uAB[7];uniform float uAR[7],uAn;
+    vec3 kegel(vec3 w,vec3 n){ vec3 s=vec3(0.); if(uAn<.05)return s; vec2 lq=(w.xz-uLr.xy)/uLr.zw; if(lq.x>0.&&lq.y>0.&&lq.x<1.&&lq.y<1.)s=vec3(1.,.66,.32)*texture2D(uLa,lq).r*.62*smoothstep(5.2,2.2,w.y)*mix(.75,1.,clamp(n.y,0.,1.));
       for(int i=0;i<7;i++){ vec2 d=w.xz-uAA[i].xz; if(dot(d,d)>484.)continue; vec2 f=vec2(sin(uAA[i].w),cos(uAA[i].w)); float l=dot(d,f),c=dot(d,vec2(f.y,-f.x)),v=l-1.8,k=clamp(1.-uAB[i].z*7.,.55,1.5);
         if(v>0.){ float b=.42+v*.25,p=(c-.52)/b,q=(c+.52)/b,r=smoothstep(.1,2.6,v)*exp(-v*.16/k)*smoothstep(21.,10.,v),wand=mix(1.,2.2*max(0.,-dot(n.xz,f)),clamp(1.-n.y,0.,1.));
           s+=vec3(1.,.87,.64)*(exp(-p*p)+exp(-q*q)+.12*exp(-c*c/(b*b*7.)))*r*wand*smoothstep(1.7+v*.03,.45,w.y); }

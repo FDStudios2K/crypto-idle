@@ -46,14 +46,14 @@ const WorldFx = (() => {
       float s=step(.62,r)*smoothstep(.02+.07*h1(i+3.),0.,length(f-o))*tw;vec2 m=gl_FragCoord.xy/uR.y-vec2(uR.x/uR.y*.8,.72);float d=length(m),md=smoothstep(.036,.034,d)*(1.-.18*smoothstep(.4,.7,n1(m*90.))),h=exp(-d*14.)*.35;
       vec3 c=vec3(.85,.9,1.)*s*(1.-md)+vec3(1.,.95,.8)*md+vec3(.6,.7,1.)*h;gl_FragColor=vec4(c*uN,md*uN);}`, -20);
     // Regen, Schnee, Laub, Blüten, Glühwürmchen in einem Kasten um den Blickpunkt
-    { const n = 1200, a = []; for (let i = 0; i < n; i++) a.push(Math.random(), Math.random(), Math.random(), (i + .5) / n); const g = quad(n); attr(g, 'sd', a, 4);
+    { const UL = !!window.Ultra, n = UL ? 16000 : 1200, a = []; /* Ultra: viele feine Tropfen und Flocken statt weniger großer */ for (let i = 0; i < n; i++) a.push(Math.random(), Math.random(), Math.random(), (i + .5) / n); const g = quad(n); attr(g, 'sd', a, 4);
       drops = mesh(g, { uC: { value: new T.Vector3() }, uL: { value: 60 }, uA: { value: new T.Vector4() }, uF: { value: new T.Vector3() }, uW: { value: .3 }, uT: { value: 0 }, uK: { value: new T.Vector3() }, uB: { value: 1 }, ...MU },
         MASK + `attribute vec4 sd;uniform vec3 uC,uF,uK;uniform vec4 uA;uniform float uL,uW,uT;varying vec2 vU;varying vec4 vC;varying float vM;
         void main(){float f=sd.w,k=fract(f*97.),H=.55;vec3 o=sd.xyz;float kind=-1.;vC=vec4(0.);vec3 ax=vec3(0.);float len=0.,w=0.,x=uT*.7+k*50.;vU=position.xy;
-          if(f<.78){float q=f/.78;if(q<uA.x){kind=0.;o.y-=uF.x*(1.3+k*.5);o.x-=uF.y*(.9+k*.3);ax=normalize(vec3(-uW*.38,-1.,0.));len=.017+k*.016;w=.0011;vC=vec4(.72,.84,1.,.42);}
-            else if(1.-q<uA.y){kind=1.;o.y-=uF.x*(.09+k*.07);o.x-=uF.y*.4;o.xz+=vec2(sin(x),cos(x*.8))*.012;w=.0016+k*.0017;vC=vec4(1.,1.,1.,.92);}}
-          else{float q=(f-.78)/.22;if(q<uA.z){kind=2.;o.y-=uF.x*(.05+k*.04);o.x-=uF.y*.5;o.xz+=vec2(sin(x),cos(x*.7))*.03;w=(uK.x>.5?.0017:.0012)+k*.0007;vec3 c=uK.x>.5?mix(vec3(.9,.42,.13),vec3(.96,.72,.2),k):mix(vec3(1.,.72,.84),vec3(1.,.93,.96),k);vC=vec4(c,.95);}
-            else if(1.-q<uA.w){kind=3.;o+=vec3(sin(x),sin(x*1.3)*.4,cos(x*.9))*.03;H=.06;w=.0032;vC=vec4(1.,.9,.45,.0+.9*max(0.,sin(uT*1.1+k*60.)));}}
+          if(f<.78){float q=f/.78;if(q<uA.x){kind=0.;o.y-=uF.x*(1.3+k*.5);o.x-=uF.y*(.9+k*.3);ax=normalize(vec3(-uW*.38,-1.,0.));${UL ? 'len=.006+k*.007;w=.00021;vC=vec4(.8,.87,.95,.17+.12*fract(k*31.));' : 'len=.017+k*.016;w=.0011;vC=vec4(.72,.84,1.,.42);'}}
+            else if(1.-q<uA.y){kind=1.;o.y-=uF.x*(.09+k*.07);o.x-=uF.y*.4;${UL ? 'float gr=fract(k*53.);o.xz+=vec2(sin(x)+.5*sin(x*2.3+gr*9.),cos(x*.8)+.5*cos(x*1.9+gr*5.))*(.004+.006*gr);w=gr>.985?.0019:.00034+.00042*gr*gr;vC=vec4(1.,1.,1.,gr>.985?.3:.9);' : 'o.xz+=vec2(sin(x),cos(x*.8))*.012;w=.0016+k*.0017;vC=vec4(1.,1.,1.,.92);'}}}
+          else{float q=(f-.78)/${UL ? '.022;if(q>1.)q=2.;else ' : '.22;'}if(q<uA.z){kind=2.;o.y-=uF.x*(.05+k*.04);o.x-=uF.y*.5;o.xz+=vec2(sin(x),cos(x*.7))*.03;w=(uK.x>.5?.0017:.0012)+k*.0007;vec3 c=uK.x>.5?mix(vec3(.9,.42,.13),vec3(.96,.72,.2),k):mix(vec3(1.,.72,.84),vec3(1.,.93,.96),k);vC=vec4(c,.95);}
+            else if(${UL ? 'q<=1.&&' : ''}1.-q<uA.w){kind=3.;o+=vec3(sin(x),sin(x*1.3)*.4,cos(x*.9))*.03;H=.06;w=.0032;vC=vec4(1.,.9,.45,.0+.9*max(0.,sin(uT*1.1+k*60.)));}}
           vM=kind;if(kind<0.){gl_Position=vec4(2.,2.,2.,1.);return;}
           vec3 p=fract(o-vec3(uC.x,0.,uC.z)/uL)-vec3(.5,0.,.5);vec2 e=abs(p.xz)*2.;vC.a*=smoothstep(1.,.8,max(e.x,e.y));p=p*vec3(uL,uL*H,uL)+vec3(uC.x,.2,uC.z);vC.a*=1.-inr(p);vec4 m=modelViewMatrix*vec4(p,1.);
           if(kind<.5){vec2 d=(viewMatrix*vec4(ax,0.)).xy;float l=max(length(d),.2);d/=length(d)+1e-4;m.xy+=d*position.y*len*uL*l+vec2(-d.y,d.x)*position.x*w*uL;}

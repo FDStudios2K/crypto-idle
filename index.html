@@ -67,7 +67,7 @@ try {
   if (PCQ.matches && localStorage.getItem('cm-ultra')) {
     const n = +localStorage.getItem('cm-ultra-start') || 0; localStorage.setItem('cm-ultra-start', n + 1);
     if (n > 1) { window.ULTRA_AUS = 1; localStorage.removeItem('cm-ultra'); localStorage.removeItem('cm-ultra-start'); }
-    else for (const f of ['lib', 'ultra', 'raum', 'raum-a', 'raum-b', 'stadt']) document.write(`<script defer src="js/ultra/${f}.js"><\/script>`);
+    else for (const f of ['lib', 'ultra', 'raum', 'raum-a', 'raum-b', 'stadt', 'natur']) document.write(`<script defer src="js/ultra/${f}.js"><\/script>`);
   }
 } catch (e) { }
 </script>

@@ -182,8 +182,9 @@ body.full #notes{top:calc(var(--st) + 60px)}body.full .note{font-size:15px!impor
 .note.b0{background:var(--panel);color:var(--ink);font-size:13px;padding:5px 12px}.note.b1{background:var(--rare)}.note.b2{background:var(--epic)}
 .note.b1,.note.b2,.note.b3,.note.big{font:400 18px/1.2 var(--num)}.note.b3{font-size:24px;background:linear-gradient(100deg,#ffd23f,#ff9a5a,#ff8fd0,#ffd23f);background-size:300%;animation:drop .3s,shine 1.6s linear infinite}
 .note.big{background:var(--gold);color:#3a2205}.note small{display:block;font:500 13px/1.3 var(--txt)}
-#goldcoin{position:absolute;left:0;top:0;width:76px;height:76px;z-index:45;display:grid;place-items:center;touch-action:none}
-#goldcoin i{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff6c4,#ffd23f 45%,#e69a10);box-shadow:0 0 0 4px #b97a08 inset,0 0 26px #ffd23f;display:grid;place-items:center;font:400 28px var(--num);color:#8a5503;animation:spin 1.5s infinite ease-in-out}
+#goldcoin{position:absolute;left:0;top:0;width:88px;height:88px;z-index:45;display:grid;place-items:center;touch-action:none;cursor:pointer}
+#goldcoin:before{content:"";position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle,#ffd86a99 0,#ffc23c55 38%,#ffb01e22 58%,#ffb01e00 72%);animation:breathe 1.4s infinite alternate ease-in-out}
+#goldcoin i{position:relative;width:88px;height:88px;background:url(img/neu/muenze.webp) 0 0/704px 264px no-repeat}
 #glow{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;box-shadow:inset 0 0 60px 14px #ff6b4a,inset 0 0 14px 4px #ffd23f;z-index:1}
 body.fever #glow{opacity:1;animation:breathe .7s infinite alternate}
 body.bull:not(.fever) #glow{opacity:.75;box-shadow:inset 0 0 50px 8px #ffd23f}

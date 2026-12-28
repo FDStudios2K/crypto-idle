@@ -109,7 +109,7 @@ const Ultra = (() => {
   const KB = { value: 1.25 }; for (const k of ['standard', 'physical']) T.ShaderLib[k].uniforms.uKE = KE; for (const k of ['basic', 'sprite']) T.ShaderLib[k].uniforms.uKB = KB; const cl = T.UniformsUtils.clone;
   T.UniformsUtils.clone = s => { const r = cl(s); if (s.uKE) r.uKE = KE; if (s.uKB) r.uKB = KB; return r; };
   function bild(r, sc, cam, i) {
-    if (!ren) lagen(r); ren = r; ren.getDrawingBufferSize(sz); const q = targets(sz.x, sz.y); licht(sc, i); const auto = ren.autoClear;
+    if (!ren) lagen(r); ren = r; if (Ultra.fern) Ultra.fern(i.raum > .5 ? 0 : i.d); ren.getDrawingBufferSize(sz); const q = targets(sz.x, sz.y); licht(sc, i); const auto = ren.autoClear;
     for (const s of i.schilder) if (s) { s.userData.v = s.visible; s.visible = false; }
     KB.value = i.raum > .5 ? 1.25 : .3 + 1.1 * (i.nacht || 0); ren.setRenderTarget(q.main); ren.render(sc, cam); KB.value = 1; const info = { calls: ren.info.render.calls, tris: ren.info.render.triangles };
     const w2 = q.a.width, h2 = q.a.height;
