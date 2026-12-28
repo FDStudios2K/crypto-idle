@@ -194,3 +194,31 @@ html.pc #load b{font-size:84px}
 .pcs .btn.gold:hover{color:#3a2205}
 .pcs p{font-weight:500;color:#cdb9d6}
 .pcs .btn.gold:focus-visible{outline:3px solid #fff6ea55;outline-offset:3px}
+
+/* Pakete auspacken: größere Karten, das Menü bleibt darunter verborgen */
+html.pc .lt-c{width:172px;height:252px}
+html.pc #lt .lt-cards{gap:18px;top:90px;bottom:180px;max-width:1240px;margin:0 auto}
+html.pc .lt-f{padding:9px 9px 12px;border-radius:20px}
+html.pc .lt-b{border-radius:20px}
+html.pc .lt-b .ic{width:70px;height:70px}
+html.pc .lt-f .p{height:128px;border-radius:14px}
+html.pc .lt-f .p img{width:124px;height:124px}
+html.pc .lt-f .p img.g{width:156px;height:124px}
+html.pc .lt-f .p .ic{width:74px;height:74px}
+html.pc .lt-f .p svg.stk{width:104px;height:104px}
+html.pc .lt-f b{font-size:21px;margin-top:11px}
+html.pc .lt-f small{font-size:16px;margin-top:5px}
+html.pc .lt-f em{top:112px}
+html.pc .lt-f .lt-n{font-size:19px;line-height:27px;padding:0 9px}
+html.pc #lt .lt-foot p{font-size:18px}
+html.pc #lt .lt-foot p b{font-size:36px}
+html.pc #lt .lt-pips{font-size:19px;top:calc(62% + 8px)}
+@media(max-height:900px){
+html.pc .lt-c{width:138px;height:204px}
+html.pc .lt-f .p{height:98px}
+html.pc .lt-f .p img{width:94px;height:94px}
+html.pc .lt-f .p img.g{width:122px;height:94px}
+html.pc .lt-f .p svg.stk{width:80px;height:80px}
+html.pc .lt-f b{font-size:18px}
+html.pc .lt-f small{font-size:14px}
+}
