@@ -16,7 +16,7 @@
   .vol input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 2px 0 #0006}
 }
 
-html.pc{--rail:92px;--feld:clamp(430px,28vw,680px);--side:calc(var(--rail) + var(--feld))}
+html.pc{--rail:108px;--feld:clamp(430px,28vw,680px);--side:calc(var(--rail) + var(--feld))}
 html.pc body{font-size:16px}
 html.pc body.breit{--feld:clamp(690px,55vw,1500px);--side:calc(var(--rail) + var(--feld))}
 html.pc body.zu{--side:var(--rail)}
@@ -33,11 +33,11 @@ html.pc #cash{height:72px;gap:3px}
 html.pc #eur{font-size:34px}
 html.pc #net{font-size:16px}
 html.pc #mini{gap:4px}
-html.pc .minib,html.pc #money .round{width:46px;height:46px;border-radius:14px}
+html.pc .minib{width:46px;height:46px;border-radius:14px}
 html.pc .minib .ic{width:26px;height:26px}
 html.pc .minib .sym{width:30px;height:30px;font-size:17px}
 html.pc .minib:has(.sym)::after{right:2px;top:8px}
-html.pc .minib:hover,html.pc #money .round:hover{background:#ffffff14;color:var(--ink)}
+html.pc .minib:hover{background:#ffffff14;color:var(--ink)}
 html.pc .chip{height:36px;padding:0 14px;border-radius:18px;font-size:15px}
 html.pc .chip .ic{width:19px;height:19px}
 html.pc .chip:hover{filter:brightness(1.12)}
@@ -68,25 +68,52 @@ html.pc .note.b1,html.pc .note.b2,html.pc .note.big{font-size:23px}
 html.pc .note.b3{font-size:30px}
 html.pc #tip{font-size:16px;padding:10px 16px;max-width:300px}
 
-/* Leiste ganz rechts: bleibt immer an derselben Stelle */
-html.pc #tabs{top:0;bottom:0;right:0;width:var(--rail);height:auto;flex-direction:column;gap:4px;padding:12px 8px;background:#17101a;z-index:31}
-html.pc #tabs .tg{flex:none;flex-direction:column;gap:4px}
-html.pc #tabs button{flex:none;width:100%;height:clamp(62px,8.6vh,88px);gap:7px;font-size:14px;line-height:1.1;letter-spacing:0;border-radius:16px}
-html.pc #tabs button .ic{width:30px;height:30px}
+/* Leiste ganz rechts: bleibt immer an derselben Stelle. Oben das Tagesgeschäft, unter dem Strich die großen Themen, ganz unten Einstellungen und Hilfe.
+   --zh ist die Höhe eines Punkts: alle zwölf bis dreizehn passen von 560 bis 1080 Bildpunkten ohne Scrollen */
+html.pc #tabs{--zh:clamp(34px,calc((100vh - 84px)/13),84px);top:0;bottom:0;right:0;width:var(--rail);height:auto;flex-direction:column;gap:0;padding:8px;background:#17101a;z-index:31}
+html.pc #tabs .tg,html.pc #tabs .pcr{flex:none;display:flex;flex-direction:column;gap:2px}
+html.pc #tabs .gap{display:block;width:48px;height:2px;margin:7px auto;border-radius:1px;background:var(--line)}
+html.pc #tabs button{flex:none;width:100%;height:var(--zh);gap:6px;font-size:14px;line-height:1.1;letter-spacing:0;border-radius:16px}
+html.pc #tabs button .ic{width:28px;height:28px}
 html.pc #tabs button:hover{color:var(--ink);background:#ffffff0d}
 html.pc #tabs button.on{color:var(--gold);background:#3a2a40}
 html.pc body.zu #tabs button.on{background:none;color:var(--mute)}
-html.pc #tabs kbd{display:block;position:absolute;left:7px;top:5px;font:600 12px/1 var(--txt);color:#9a86a4}
-html.pc #tabs .dot{left:calc(50% + 12px);top:8px;width:13px;height:13px}
-html.pc #tabs .gr{width:48px;height:48px;margin-left:-24px;top:calc(50% - 35px)}
-html.pc #tabs .pcr{display:flex;flex-direction:column;gap:4px;margin-top:auto}
-html.pc #tabs .pcr button{height:clamp(52px,6.6vh,68px);font-size:13px;gap:5px}
+html.pc #tabs button:focus-visible{outline-offset:-3px}
+html.pc #tabs kbd{display:block;position:absolute;left:9px;top:7px;font:600 12px/1 var(--txt);color:#9a86a4}
+html.pc #tabs .dot{left:calc(50% + 11px);top:calc(50% - 31px);width:12px;height:12px}
+html.pc #tabs .gr{width:46px;height:46px;margin-left:-23px;top:calc(50% - 35px)}
+html.pc #tabs .pcr{margin-top:auto}
+html.pc #tabs .pcr button{font-size:13px}
 html.pc #tabs .pcr .ic{width:24px;height:24px}
+@media(max-height:900px){
+  html.pc #tabs button{gap:3px;font-size:13px;border-radius:12px}
+  html.pc #tabs button .ic,html.pc #tabs .pcr .ic{width:21px;height:21px}
+  html.pc #tabs kbd{top:5px}
+  html.pc #tabs .dot{top:calc(50% - 22px);width:10px;height:10px}
+  html.pc #tabs .gr{width:34px;height:34px;margin-left:-17px;top:calc(50% - 26px);stroke-width:3}
+}
+@media(max-height:660px){
+  html.pc #tabs .gap{margin:4px auto}
+  html.pc #tabs button,html.pc #tabs .pcr button{gap:1px;font-size:12px}
+  html.pc #tabs button .ic,html.pc #tabs .pcr .ic{width:17px;height:17px}
+  html.pc #tabs .gr{display:none}
+}
 
 /* Menü */
 html.pc #sheet{top:0;right:var(--rail);width:var(--feld);transition:transform .22s cubic-bezier(.2,.8,.3,1),visibility .22s}
 html.pc body.zu #sheet{transform:translateX(calc(100% + var(--rail)))!important;visibility:hidden}
-html.pc #grip{min-height:72px;padding:14px 18px 8px}
+/* Kopf des Menüs: Überschrift, darunter die Reiter. In flachen Fenstern stehen nur die Reiter da */
+html.pc #grip{min-height:64px;padding:12px 10px 8px 18px;flex-wrap:wrap;gap:8px 12px}
+html.pc #grip h2{padding-left:2px}
+html.pc #subs{order:1;flex:1 0 100%}
+html.pc .breit #grip{flex-wrap:nowrap;gap:22px}
+html.pc .breit #grip h2{flex:none}
+html.pc .breit #subs{order:0;flex:1} /* an der Börse ist daneben Platz */
+@media(max-height:800px){
+  html.pc #grip{flex-wrap:nowrap}
+  html.pc #grip.many h2,html.pc #grip.many .info{display:none}
+  html.pc #subs{order:0;flex:1}
+}
 html.pc #grip h2{font-size:28px}
 html.pc #grip .info{font-size:15px}
 html.pc #grip .round{display:grid}
@@ -100,12 +127,18 @@ html.pc .list{gap:10px}
 html.pc h3{font-size:20px}
 html.pc .small,html.pc .cond,html.pc .mile,html.pc .swap{font-size:15px}
 html.pc .card{padding:16px 18px}
-html.pc #goal{min-height:46px;font-size:16px;margin-bottom:12px}
+/* Nächstes Ziel: am PC immer sichtbar unter dem Geld */
+html.pc #goal{min-height:44px;font-size:16px;margin:0;padding:0 16px 0 14px;border-radius:16px;background:#2b1f30e0;cursor:pointer}
+html.pc #goal:hover>span{color:var(--gold)}
+html.pc #money>.round,html.pc .hd,html.pc .gh{display:none} /* Einstellungen und Grafik haben am PC eigene Punkte */
+html.pc .tools .hscroll{flex-wrap:wrap}
+html.pc .tools .hscroll .btn{padding:6px 10px!important;font-size:15px}
 html.pc #goal>b{font-size:17px}
 html.pc .item{grid-template-columns:72px minmax(0,1fr) auto;gap:8px 14px;padding:12px}
 html.pc .item .pic{width:72px;height:72px}
 html.pc .item.cardrow{grid-template-columns:104px minmax(0,1fr) auto}
 html.pc .cardrow .pw .pic{width:104px;height:74px}
+@media(max-width:1500px){html.pc .item.cardrow{grid-template-columns:84px minmax(0,1fr) auto;column-gap:12px}html.pc .cardrow .pw .pic{width:84px;height:60px}html.pc .cardrow .buy:not(.mid,.m2){width:118px}} /* sonst ist die Leistung in Watt abgeschnitten */
 html.pc .item.slim{grid-template-columns:56px minmax(0,1fr) auto}
 html.pc .item.slim .pic{width:56px;height:56px}
 html.pc .item h3{font-size:19px}

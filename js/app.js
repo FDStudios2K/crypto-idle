@@ -17,6 +17,7 @@
 
   // ================= Icons =================
   const P = {
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2.500"/><path d="M9.500 2.500V6M14.500 2.500V6M9.500 18v3.500M14.500 18v3.500M2.500 9.500H6M2.500 14.500H6M18 9.500h3.500M18 14.500h3.500"/><circle cx="12" cy="12" r="1.800"/>',
     card: '<rect x="2.5" y="6" width="19" height="11" rx="2"/><circle cx="8.5" cy="11.5" r="2.7"/><circle cx="15.5" cy="11.5" r="2.7"/><path d="M6 17v2.5M10 17v2.5"/>',
     up: '<path d="M12 3l8 8h-4.5v5h-7v-5H4z"/><path d="M8.5 20h7"/>', house: '<path d="M4 21V9l8-6 8 6v12zM9.5 21v-6h5v6"/>',
     team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.300 3.300 0 010 6.300M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>', chart: '<path d="M3 20h18M4 15l5-5 4 3 7-8M15.500 5H20v4.500"/>',
@@ -142,13 +143,18 @@
   // Mine-Button: äußerer Ring = Multiplikator, innerer Ring = Combo, dazu zwei kleine Zahlen
   const R1 = 2 * Math.PI * 45.5, R2 = 2 * Math.PI * 40, mB = h('b'), cB = h('em.hide'), mine = h('button', { id: 'mine', 'aria-label': 'Minen', html: `<svg class="ring" viewBox="0 0 96 96"><circle class="r0" cx="48" cy="48" r="45.5"/><circle class="r0" cx="48" cy="48" r="40"/><circle class="r1" cx="48" cy="48" r="45.5" stroke-dasharray="${R1}" stroke-dashoffset="${R1}"/><circle class="r2" cx="48" cy="48" r="40" stroke-dasharray="${R2}" stroke-dashoffset="${R2}"/></svg><span class="face">${ic('pick')}</span>` }), ring = mine.querySelector('.r1'), ring2 = mine.querySelector('.r2'), face = mine.querySelector('.face'); face.append(mB); mine.append(cB);
   const arc = (e, len, v) => { const o = (len * (1 - clamp(v, 0, 1))).toFixed(1); if (e._o !== o) { e._o = o; e.style.strokeDashoffset = o; e.style.opacity = v > .01 ? 1 : 0; } };
-  const TABS = [['karten', 'Karten', 'card'], ['ups', 'Upgrades', 'up'], ['bau', 'Gebäude', 'house'], ['team', 'Team', 'team'], ['boerse', 'Börse', 'chart'], ['mehr', 'Mehr', 'more']], tabB = {};
-  const RG = 2 * Math.PI * 17, tabL = TABS.map(([id, t, i]) => { const dot = h('i.dot'), b = tabB[id] = h('button', { html: ic(i), on: () => { if (pc() && tab == id && !zu) return fold(true); if (sheet == 'closed' || tab != id || wide()) openTab(id, null, true); else setSheet('closed'); } }, h('span', {}, t), dot, h('kbd', { 'aria-hidden': 'true' }, String(TABS.findIndex(q => q[0] == id) + 1))); b.dot = dot; return b; });
+  const TABS = [['karten', 'Karten', 'card'], ['ups', 'Upgrades', 'up'], ['bau', 'Gebäude', 'house'], ['team', 'Team', 'team'], ['boerse', 'Börse', 'chart'], ['mehr', 'Mehr', 'more'],
+    // nur in der Leiste am PC (PCS), dort ersetzen sie „Mehr“
+    ['ki', 'KI-Aufträge', 'chip'], ['lab', 'Forschung', 'labor'], ['neu', 'Neustart', 'gem'], ['fort', 'Fortschritt', 'cup'], ['dev', 'Sandbox', 'sliders'], ['set', 'Einstellungen', 'gear']], tabB = {},
+    RAIL = ['karten', 'ups', 'bau', 'team', 'boerse', 'ki', 'lab', 'neu', 'fort'], FUSS = ['dev', 'set'], taste = id => id == 'set' ? '0' : String((RAIL.includes(id) ? RAIL : TABS.map(q => q[0])).indexOf(id) + 1);
+  const RG = 2 * Math.PI * 17, tabL = TABS.map(([id, t, i]) => { const dot = h('i.dot'), b = tabB[id] = h('button', { html: ic(i), on: () => { if (pc() && tab == id && !zu) return fold(true); if (sheet == 'closed' || tab != id || wide()) openTab(id, null, true); else setSheet('closed'); } }, h('span', {}, t), dot, id == 'dev' ? null : h('kbd', { 'aria-hidden': 'true' }, taste(id))); b.dot = dot; return b; });
   tabB.bau.insertAdjacentHTML('afterbegin', `<svg class="gr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17"/><circle class="g1" cx="19" cy="19" r="17" stroke-dasharray="${RG}" stroke-dashoffset="${RG}"/></svg>`); const goalRing = tabB.bau.querySelector('.g1');
-  const tabs = h('nav', { id: 'tabs', 'aria-label': 'Bereiche' }, h('div.tg', {}, tabL.slice(0, 3)), h('i.gap'), h('div.tg', {}, tabL.slice(3))), tg = [tabs.firstChild, tabs.lastChild], fsT = h('span', {}, 'Vollbild'), fsB = h('button', { title: 'Vollbild ein und aus (F)', html: ic('full'), on: () => fullscreen() }, fsT), dock = h('div', { id: 'dock' }, tabs, mine);
-  tabs.append(h('div.pcr', {}, h('button', { title: 'Tasten und Maus (H)', html: ic('info'), on: () => helpDlg() }, h('span', {}, 'Tasten')), fsB)); // nur am PC zu sehen (pc.css)
+  const tabs = h('nav', { id: 'tabs', 'aria-label': 'Bereiche' }, h('div.tg', {}, tabL.slice(0, 3)), h('i.gap'), h('div.tg', {}, tabL.slice(3, -FUSS.length))), tg = [tabs.firstChild, tabs.lastChild], fsT = h('span', {}, 'Vollbild'), fsB = h('button', { title: 'Vollbild ein und aus (F)', html: ic('full'), on: () => fullscreen() }, fsT), dock = h('div', { id: 'dock' }, tabs, mine);
+  tabs.append(h('div.pcr', {}, FUSS.map(id => tabB[id]), h('button', { title: 'Tasten und Maus (H)', html: ic('info'), on: () => helpDlg() }, h('span', {}, 'Tasten')), fsB)); // nur am PC zu sehen (pc.css)
   // Sichtbare Symbole gleichmäßig links und rechts vom Mine-Button verteilen, auch solange Bereiche noch fehlen
-  function spread() { const v = tabL.filter(b => !b._chide), n = Math.ceil(v.length / 2), l = [v.slice(0, n), v.slice(n)]; tg.forEach((g, i) => { l[i].forEach((b, k) => { if (g.children[k] != b) g.insertBefore(b, g.children[k] || null); }); st(g, '--n', String(Math.max(1, l[i].length))); cl(g, 'few', v.length < 5); }); }
+  function spread() {
+    if (pc()) { tg.forEach((g, i) => { g.append(...(i ? RAIL.slice(5) : RAIL.slice(0, 5)).map(id => tabB[id])); cl(g, 'few', false); }); show(tabs.querySelector('.gap'), RAIL.slice(5).some(id => !tabB[id]._chide)); return; }
+    show(tabs.querySelector('.gap'), true); const v = tabL.filter(b => !b._chide), n = Math.ceil(v.length / 2), l = [v.slice(0, n), v.slice(n)]; tg.forEach((g, i) => { l[i].forEach((b, k) => { if (g.children[k] != b) g.insertBefore(b, g.children[k] || null); }); st(g, '--n', String(Math.max(1, l[i].length))); cl(g, 'few', v.length < 5); }); }
   const shT = h('h2'), shI = h('span.info'), subs = fades(h('div', { id: 'subs' })), grip = h('div', { id: 'grip' }, shT, subs, shI, h('button.round', { 'aria-label': 'Schließen', html: ic('x'), on: () => pc() ? fold(true) : setSheet('closed') })), views = h('div', { id: 'views' }), sheetEl = h('section', { id: 'sheet', 'aria-label': 'Menü' }, grip, views);
   const notes = h('div', { id: 'notes', 'aria-live': 'polite' }), fx = h('div', { id: 'fx', 'aria-hidden': 'true' }), dlgEl = h('div', { id: 'dlg' });
   UI.append(top, side, where, sheetEl, dock, tip, notes, fx, dlgEl);
@@ -243,37 +249,48 @@
   const plantCond = i => { const p = E.PLANTS[i]; return !S.sites[p.loc].own ? atSite(p.loc) : `Ab ${p.forks} Neustarts`; };
 
   // ================= Reiter =================
-  const SUBS = {
+  // Zwei Einteilungen derselben Ansichten: Handy und schmales Fenster mit „Mehr“, am PC steht alles einzeln in der Leiste.
+  // SUBS ist immer die gerade gültige; openTab findet den Bereich einer Ansicht selbst (home), Aufrufe wie openTab('mehr', 'set') gelten also überall
+  const HANDY = {
     karten: [['shop', 'Karten']], ups: [['ups', 'Upgrades']], bau: [['loc', 'Standorte'], ['plant', 'Kraftwerke'], ['plot', 'Bauplätze']], team: [['team', 'Team']], boerse: [['handel', 'Handel'], ['coin', 'Währung']],
     mehr: [['boni', 'Neustart'], ['ach', 'Erfolge'], ['stat', 'Statistik'], ['set', 'Einstellungen'], ['gfx', 'Grafik'], ['dev', 'Sandbox']],
-  };
-  for (const m of MODS) { // Module einsortieren: hinter die eigenen Ansichten, in Mehr vor Statistik
-    const t = ALIAS[m.tab] || (SUBS[m.tab] ? m.tab : 'mehr'), at0 = t == 'mehr' ? SUBS.mehr.findIndex(q => q[0] == 'stat') : SUBS[t].length; m.key = 'mod-' + m.id; m.t = t; SUBS[t].splice(at0, 0, [m.key, m.title || m.id]);
+  }, PCS = {
+    karten: [['shop', 'Kaufen']], ups: [['ups', 'Upgrades']], bau: HANDY.bau.slice(), team: [['team', 'Mitarbeiter']], boerse: HANDY.boerse.slice(),
+    ki: [], lab: [], neu: [['boni', 'Neustart']], fort: [['ach', 'Erfolge'], ['stat', 'Statistik']], dev: [['dev', 'Sandbox']], set: [['set', 'Allgemein'], ['gfx', 'Grafik']],
+  }, PCM = { ki: 'ki', research: 'lab' };
+  for (const m of MODS) { // Module einsortieren: hinter die eigenen Ansichten, in Mehr und Fortschritt vor Statistik
+    const t = ALIAS[m.tab] || (HANDY[m.tab] ? m.tab : 'mehr'), q = [m.key = 'mod-' + m.id, m.title || m.id], add = l => { const i = l.findIndex(x => x[0] == 'stat'); l.splice(i < 0 ? l.length : i, 0, q); }; add(HANDY[t]); add(PCS[PCM[m.id] || (t == 'mehr' ? 'fort' : t)]);
   }
-  const subId = (t, s) => !s ? s : SUBS[t].some(q => q[0] == 'mod-' + s) ? 'mod-' + s : SUBS[t].some(q => q[0] == s) ? s : null;
+  let SUBS = pc() ? PCS : HANDY;
+  const home = s => Object.keys(SUBS).find(t => SUBS[t].some(q => q[0] == s)), subId = s => !s ? null : home('mod-' + s) ? 'mod-' + s : home(s) ? s : null, leaf = s => s == 'gfx' && !pc() ? 'set' : s; // Grafik ist am Handy eine Unterseite der Einstellungen
   // Welche Bereiche es schon gibt. Alles andere fehlt ganz und meldet sich beim Freischalten mit "Neu: ..."
   const market = () => S.forks || S.maxLoc > 0 || S.tradeSum || S.wallet.some(Boolean);
   const AVAIL = { handel: market, coin: () => true, team: () => S.forks || E.STAFF.some((_, i) => S.staff[i] || E.staffOpen(S, i)), plant: () => E.PLANTS.some((_, i) => S.plants[i] || E.plantOpen(S, i)), plot: () => E.buildOpen(S), boni: () => S.forks || S.genAll || S.maxLoc >= 2, ach: () => Object.keys(S.ach).length, stat: () => S.buys > 0 };
-  const avail = id => { if (id == 'dev') return devOn; if (reveal()) return true; const m = MODS.find(q => q.key == id); return !!(m ? !mlock(m) : !AVAIL[id] || AVAIL[id]()); }, subsOf = t => SUBS[t].filter(q => avail(q[0]));
+  const avail = id => { if (id == 'dev') return devOn; if (reveal()) return true; const m = MODS.find(q => q.key == id); return !!(m ? !mlock(m) : !AVAIL[id] || AVAIL[id]()); }, subsOf = t => (SUBS[t] || []).filter(q => avail(q[0]));
   const NEW = { handel: ['Börse', 'chart'], team: ['Team', 'team'], plant: ['Kraftwerke', 'bolt'], plot: ['Bauplätze', 'crane'], boni: ['Neustart', 'gem'] }; for (const m of MODS) if (!m.quiet) NEW[m.key] = [m.title, m.icon];
   let visKey = ''; function sight() {
-    const f = S.seen.f, now = Object.values(SUBS).flat().map(q => q[0]).filter(avail), k = now.join(); if (k != visKey) { visKey = k; for (const t in SUBS) show(tabB[t], subsOf(t).length); spread(); if (sheet != 'closed' || wide()) drawSubs(); requestAnimationFrame(measure); }
+    const f = S.seen.f, now = Object.values(SUBS).flat().map(q => q[0]).filter(avail), k = now.join(); if (k != visKey) { visKey = k; for (const t in tabB) show(tabB[t], subsOf(t).length); spread(); if (sheet != 'closed' || wide()) drawSubs(); requestAnimationFrame(measure); }
     if (reveal()) return; if (!f) { S.seen.f = Object.fromEntries(now.map(n => [n, 1])); return; } const neu = now.filter(n => !f[n]); if (!neu.length) return; for (const n of neu) f[n] = 1; const l = neu.filter(n => NEW[n]); if (!l.length) return;
-    const t = Object.keys(SUBS).find(t => SUBS[t].some(q => q[0] == l[0])); sfx('level'); buzz([20, 40, 30]); W('party'); banner({ title: 'Neu: ' + l.map(n => NEW[n][0]).join(', '), text: 'Antippen und ansehen', kind: 'gold', icon: NEW[l[0]][1], ms: 6000, onTap: () => openTab(t, l[0]) }); const b = tabB[t]; b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh');
+    const t = home(l[0]); sfx('level'); buzz([20, 40, 30]); W('party'); banner({ title: 'Neu: ' + l.map(n => NEW[n][0]).join(', '), text: 'Antippen und ansehen', kind: 'gold', icon: NEW[l[0]][1], ms: 6000, onTap: () => openTab(t, l[0]) }); const b = tabB[t]; b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh');
   }
   const V = {}, last = {}, scroll = {}; let tab = 'karten', sub = 'shop', sheet = 'closed', y = 0, gross0 = false; // gross0: der Handel hat das Menü von selbst groß gemacht
-  const subB = {}; for (const t in SUBS) for (const [id, n] of SUBS[t]) subB[id] = h('button', { on: () => openTab(t, id, true) }, n);
+  const subB = {}; for (const [id, n] of Object.values(HANDY).flat()) subB[id] = h('button', { on: () => openTab(tab, id, true) }, n);
+  function einteilen() { // Handy oder PC: beim Start und wenn das Fenster die Größe wechselt
+    SUBS = pc() ? PCS : HANDY; visKey = ''; for (const [id, n] of Object.values(SUBS).flat()) tx(subB[id], n); if (pc()) top.insertBefore(goalEl, chips); else if (V.loc) V.loc.el.prepend(goalEl); else goalEl.remove();
+    tab = home(sub); if (started) sight();
+  }
   const fold = v => { zu = v; cl(document.body, 'zu', v); setSheet('half'); sfx('tabs'); ui(true); }; // PC: Menü auf- und zuklappen
   function openTab(t, s, user, focus) {
-    if (user && t == tab && !s && sheet != 'closed' && !wide()) return; if (!SUBS[t]) t = tab; const from = sub, ok = subsOf(t).map(q => q[0]); s = [subId(t, s), last[t], ...ok].find(q => q && ok.includes(q)); if (!s) return note('Das kommt später');
+    if (user && t == tab && !s && sheet != 'closed' && !wide()) return; s = subId(s); t = s ? home(s) : SUBS[t] ? t : t == 'mehr' ? 'fort' : tab; const from = sub, ok = subsOf(t).map(q => q[0]); s = [s, last[t], ...ok].find(q => q && ok.includes(q)); if (!s) return note('Das kommt später');
     if (V[from]) { if (!V[from].el.classList.contains('hide')) scroll[from] = V[from].el.scrollTop; if (from != s) { V[from].el.classList.add('hide'); V[from].hide?.(); } }
-    tab = t; sub = s; zu = false; cl(document.body, 'zu', false); cl(document.body, 'breit', s == 'handel'); last[t] = s == 'gfx' ? 'set' : s; if (!V[s]) { const el = h('div.view'); views.append(el); V[s] = { el, ...(VIEWS[s] || modView)(el, s) }; } const v = V[s]; v.el.classList.remove('hide'); v.show && v.show();
+    tab = t; sub = s; zu = false; cl(document.body, 'zu', false); cl(document.body, 'breit', s == 'handel'); last[t] = leaf(s); if (!V[s]) { const el = h('div.view'); views.append(el); V[s] = { el, ...(VIEWS[s] || modView)(el, s) }; } const v = V[s]; v.el.classList.remove('hide'); v.show && v.show();
     drawSubs();
     for (const k in tabB) { cl(tabB[k], 'on', k == t); at(tabB[k], 'aria-current', String(k == t)); }
-    const auf = s == 'handel' && from != s; if (s != 'handel' && from == 'handel' && gross0) gross0 = false, setSheet(sheet == 'full' ? 'half' : sheet == 'closed' ? 'half' : sheet); else if (wide()) setSheet('half'); else if (s == 'handel' && (auf || sheet == 'closed')) { gross0 = sheet != 'full' || gross0; setSheet('full'); } else setSheet(sheet == 'closed' ? 'half' : sheet); sfx('tabs'); ui(true); measure(); v.el.scrollTop = scroll[s] || 0; if (scroll[s] && !focus) requestAnimationFrame(() => { if (sub == s) v.el.scrollTop = scroll[s]; }); if (ok.length > 1) { const b = subB[s == 'gfx' ? 'set' : s]; subs.scrollLeft = b.offsetLeft - (subs.clientWidth - b.offsetWidth) / 2; subs.fades(); }
+    const auf = s == 'handel' && from != s; if (s != 'handel' && from == 'handel' && gross0) gross0 = false, setSheet(sheet == 'full' ? 'half' : sheet == 'closed' ? 'half' : sheet); else if (wide()) setSheet('half'); else if (s == 'handel' && (auf || sheet == 'closed')) { gross0 = sheet != 'full' || gross0; setSheet('full'); } else setSheet(sheet == 'closed' ? 'half' : sheet); sfx('tabs'); ui(true); measure(); v.el.scrollTop = scroll[s] || 0; if (scroll[s] && !focus) requestAnimationFrame(() => { if (sub == s) v.el.scrollTop = scroll[s]; }); if (ok.length > 1) { const b = subB[leaf(s)]; subs.scrollLeft = b.offsetLeft - (subs.clientWidth - b.offsetWidth) / 2; subs.fades(); }
     const f = focus && v.el.querySelector(`[data-k="${focus}"]`); if (f) { f.click0?.(); v.el.scrollTop = f.offsetTop - 58; scroll[s] = v.el.scrollTop; f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
   }
-  function drawSubs() { const l = subsOf(tab).filter(q => q[0] != 'gfx'), many = l.length > 1; subs.replaceChildren(...(many ? l.map(q => subB[q[0]]) : [])); show(subs, many); show(shT, !many); show(shI, !many); for (const k in subB) cl(subB[k], 'on', k == (sub == 'gfx' ? 'set' : sub)); tx(shT, TABS.find(q => q[0] == tab)[1]); subs.fades(); }
+  const reiter = t => subsOf(t).filter(q => leaf(q[0]) == q[0]);
+  function drawSubs() { const l = reiter(tab), many = l.length > 1, t = pc() || !many; subs.replaceChildren(...(many ? l.map(q => subB[q[0]]) : [])); show(subs, many); cl(grip, 'many', many); show(shT, t); show(shI, t); for (const k in subB) cl(subB[k], 'on', k == leaf(sub)); tx(shT, TABS.find(q => q[0] == tab)[1]); subs.fades(); }
   let H = innerHeight, dockH = 94, topH = 60, moneyB = 56;
   const gross = () => sheet == 'full' && sub == 'handel' && !wide(); // Handel deckt auch die Kopfleiste zu
   const stops = () => ({ full: sub == 'handel' ? Math.max(6, moneyB - 44) : moneyB + 8, half: Math.max(moneyB + 8, H - dockH - Math.max(364, Math.round(H * .49))), closed: H + 30 });
@@ -290,7 +307,7 @@
   }
   if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(UI); // iOS vergrößert die Seite beim Start ohne resize-Ereignis
   addEventListener('resize', () => { measure(); if (wide()) { if (!V[sub] || sheet == 'closed') openTab(tab, sub); } setSheet(sheet); ui(true); });
-  window.PCQ?.addEventListener?.('change', () => { zu = false; cl(document.body, 'zu', false); cl(root, 'pc', pc()); X('layout'); dispatchEvent(new Event('resize')); }); // Fenster vergrößert oder verkleinert
+  window.PCQ?.addEventListener?.('change', () => { zu = false; cl(document.body, 'zu', false); cl(root, 'pc', pc()); einteilen(); drawSubs(); X('layout'); dispatchEvent(new Event('resize')); }); // Fenster vergrößert oder verkleinert
   let drag = null;
   const dragOn = (cy, t) => { drag = { y0: cy, s: y, t, y: cy, v: 0, m: 0 }; sheetEl.classList.add('drag'); };
   const dragTo = (cy, t) => { const dt = Math.max(1, t - drag.t); drag.v = drag.v * .6 + (cy - drag.y) / dt * .4; drag.t = t; drag.y = cy; drag.m = Math.max(drag.m, Math.abs(cy - drag.y0)); const f = stops().full, n = drag.s + cy - drag.y0; y = n < f ? f - (f - n) * .2 : n; sizeSheet(); };
@@ -364,7 +381,8 @@
           cl(e, 'lock', !o && !op); cl(e, 'fo', o); e._clock = !o; show(rent, !o && op); if (!op) cl(e, 'lp', false); show(go, o); show(more, o); st(e, 'order', String(o ? 50 - i : op ? 0 : 60 + i)); tx(sb, `Alles ×${nf(l.mult)}, ${l.slots} Plätze`);
           tx(tag, o == 2 ? `Gehört dir, bringt beim Umzug ${eur(E.saleValue(S))}. Kühlung ${S.sites[i].cool}/${E.COOL.length}` : o ? `Miete ${eur((l.rent || l.cost * E.B.rent) * k)}/s, Kühlung ${S.sites[i].cool}/${E.COOL.length}` : op ? `${E.SITES[D.top].name} wird ${E.saleValue(S) > 0 ? `verkauft (+${eur(E.saleValue(S))})` : 'gekündigt'}, alle Karten ziehen mit um` : `Erst ${E.SITES[i - 1].name} mieten`); if (op) rent.set(E.siteCost(S, D, i), 'Einziehen');
           if (o) { setCool(cool); show(own, o == 1); if (o == 1) own.set(E.siteBuyCost(S, D, i), 'Kaufen'); cl(go, 'gold', viewMode == 'site' && curSite == i); cl(e, 'due', S.sites[i].cool < E.COOL.length && D.eff < 1 && S.eur >= E.coolCost(S, i) || o == 1 && S.eur >= E.siteBuyCost(S, D, i)); } } };
-      }); list.append(...rows.map(r => r.e)); const heat = h('p.small.lead'); const more = secret('Zieh um, dann zeigt sich die nächste Adresse'); st(more, 'order', '55'); list.append(more); el.append(goalEl, heat, list);
+      }); list.append(...rows.map(r => r.e)); const heat = h('p.small.lead'); const more = secret('Zieh um, dann zeigt sich die nächste Adresse'); st(more, 'order', '55'); list.append(more); el.append(...(pc() ? [] : [goalEl]), heat, list); // am PC steht das Ziel oben links
+
       return { info: () => '', upd() { let nx = 0; const k = rentK(); tx(heat, D.eff < .995 ? `Zu heiß, Karten laufen nur mit ${pct(D.eff)}. Tippe einen Standort an und kühle ihn.` : `Kühlung reicht: ${E.watt(D.watt)} von ${E.watt(D.coolCap)}.`); cl(heat, 'bad', D.eff < .995); cl(heat, 'mute', D.eff >= .995); rows.forEach((r, i) => { const o = S.sites[i].own, op = E.siteOpen(S, i), v = o && E.inUse(S, i) || op || reveal(); if (!v) nx++; show(r.e, v); if (v) r.upd(o, op, k); }); show(more, nx); } };
     },
     plant(el) {
@@ -404,7 +422,7 @@
     },
     boni(el) {
       const g = h('p.huge.num', { style: 'font-size:38px;color:var(--epic);text-align:center' }), gt = h('p.small.mute', { style: 'text-align:center' }), nb = h('i', { style: 'background:var(--epic)' }), nt = h('p.small.mute', { style: 'margin:6px 0 12px;text-align:center' }), fk = h('button.btn.wide.hot'); press(fk, () => genG() ? askFork() : false);
-      const df = h('b.num', { style: 'font-size:18px' }), db = h('i', { style: 'background:var(--bad)' }), dt = h('p.small.mute', { style: 'margin-top:8px' }), list = h('div.list'), have = h('h3', { style: 'padding:12px 4px 8px' }), pmore = secret('Dauerhafte Boni zeigen sich nach dem ersten Verkauf'), perks = h('div', {}, have, list, pmore); el.style.cssText = 'display:flex;flex-direction:column';
+      const df = h('b.num', { style: 'font-size:18px' }), db = h('i', { style: 'background:var(--bad)' }), dt = h('p.small.mute', { style: 'margin-top:8px' }), list = h('div.list'), have = h('h3', { style: 'padding:12px 4px 8px' }), pmore = secret('Dauerhafte Boni zeigen sich nach dem ersten Verkauf'), perks = h('div', { style: 'margin-top:8px' }, have, list, pmore); el.style.cssText = 'display:flex;flex-direction:column';
       const rows = E.PERKS.map(p => { const f = h('p.sub'), b = h('button.btn.buy'), x = h('b'), s = h('small'); b.append(x, s); press(b, () => { if (!act(q => E.buyPerk(q, p, free()))) return false; sfx('level'); buzz(25); note(p.name, 'b2', p.info(S.perks[p.id])); }, 1); list.append(h('div.item', { style: 'grid-template-columns:minmax(0,1fr) auto', 'data-k': p.id }, h('div', {}, h('h3', {}, p.name), h('p.sub', {}, p.text), f), b));
         return () => { const l = S.perks[p.id] || 0, m = l >= p.max, c = E.perkCost(S, p); tx(f, `${p.info(l)} (${l}/${p.max})`); cl(f, 'goldt', l); tx(x, m ? 'Voll' : F(c)); tx(s, m ? 'Maximum' : 'Genesis'); cl(b, 'can', !m && (S.gen >= c || free())); cl(b, 'no', m); }; });
       el.append(h('div.card', {}, h('h3', {}, 'Imperium verkaufen'), h('p.small.mute', { style: 'margin:4px 0 8px' }, `Du fängst neu an und bekommst Genesis-Coins. Jeder bringt für immer +${pct(E.B.genBonus)} Ertrag, dazu kaufst du damit dauerhafte Boni. Wenige große Neustarts bringen dich ans Ziel, darum muss sich jeder richtig lohnen.`), g, gt, h('div.bar', { style: 'margin-top:10px' }, nb), nt, fk,
@@ -422,7 +440,7 @@
       el.append(h('div.card', {}, R)); return { info: () => '', upd() { R.forEach(e => { const v = e.f(); e.set(v); show(e, reveal() || !/^0( |$)/.test(v)); }); } }; // was noch bei null steht, wird nicht verraten
     },
     set(el) {
-      const S1 = () => mod.Sfx(), snd = sw('Ton', 'Klicks, Käufe, Blöcke', () => { const s = S1(); if (s) s.enabled = !s.enabled; }), mus = sw('Musik', 'Leise und wächst mit dir', () => { const s = S1(); if (s) s.music = !s.music; }), gs = h('small'), gb = h('button.sw.nav', { on: () => openTab('mehr', 'gfx') }, h('span', {}, h('b', {}, 'Grafik'), gs), h('span.go', { html: ic('chev') })), dev = sw('Entwicklermodus', 'Zeigt den Reiter Sandbox zum Ausprobieren', () => { devOn = !devOn; store.set('dev', devOn); openTab('mehr', 'set'); }), sv = h('p.small.mute');
+      const S1 = () => mod.Sfx(), snd = sw('Ton', 'Klicks, Käufe, Blöcke', () => { const s = S1(); if (s) s.enabled = !s.enabled; }), mus = sw('Musik', 'Leise und wächst mit dir', () => { const s = S1(); if (s) s.music = !s.music; }), gs = h('small'), gb = h('button.sw.nav', { on: () => openTab('mehr', 'gfx') }, h('span', {}, h('b', {}, 'Grafik'), gs), h('span.go', { html: ic('chev') })), dev = sw('Entwicklermodus', 'Zeigt die Sandbox zum Ausprobieren', () => { devOn = !devOn; store.set('dev', devOn); sight(); openTab('mehr', 'set'); }), sv = h('p.small.mute');
       // Lautstärke: nur mit Maus zu sehen (.vol in pc.css), am Handy regeln das die Tasten am Gerät
       const volume = (k, name, sample) => { const o = h('output'), i = h('input', { type: 'range', min: 0, max: 100, step: 1, 'aria-label': name }), e = h('label.vol', {}, h('span', {}, name), i, o);
         i.addEventListener('input', () => { const s = S1(); if (!s) return; s.volume(k, i.value / 100); if (+i.value) { if (k == 'fx' && !s.enabled) s.enabled = true; if (k == 'music' && !s.music) s.music = true; } ui(true); }); if (sample) i.addEventListener('change', () => sfx('coin'));
@@ -432,7 +450,7 @@
       const fsb = h('button.btn.wide', { on: () => fullscreen() }, 'Vollbild'), fsS = sw('Beim Start fragen', 'Zeigt vor dem Spiel den Knopf für das Vollbild', () => { store.set('pcstart', store.get('pcstart', '') == 'fenster' ? 'voll' : 'fenster'); });
       const fsCard = fsCan && !inApp ? h('div.card', {}, h('h3', {}, 'Anzeige'), h('div', { style: 'height:8px' }), fsb, pc() ? fsS : null) : top1 && !inApp && /iPhone|iPad|iPod/.test(navigator.userAgent) ? h('div.card', {}, h('h3', {}, 'Vollbild'), h('p.small.mute', { style: 'margin:4px 0 0' }, 'In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“ wählen und das Spiel über das Symbol starten.')) : null;
       const ex = h('button.btn', { on: exportDlg }, 'Sichern'), im = h('button.btn', { on: importDlg }, 'Laden'), rs = h('button.btn.ghost.bad.wide', { style: 'background:none;color:var(--bad)', on: () => ask('Alles zurücksetzen?', 'Dein ganzer Fortschritt geht verloren, auch Genesis-Coins und Erfolge. Sichere vorher deinen Spielstand, wenn du unsicher bist.', 'Zurücksetzen', () => { const old = S; SV('reset'); if (S === old) setState(E.fresh()); SV('now'); note('Neues Spiel gestartet'); }, 'bad') }, 'Fortschritt zurücksetzen');
-      el.append(h('div.list', {}, h('div.card', { style: 'padding:6px 14px' }, vAll, snd, vFx, mus, vMus), h('div.card', { style: 'padding:6px 14px' }, gb), h('div.card', {}, h('h3', {}, 'Spielstand'), h('p.small.mute', { style: 'margin:4px 0 10px' }, 'Wird von selbst gespeichert. Als Text kannst du ihn auf ein anderes Gerät mitnehmen.'), h('div.grid2', {}, ex, im), sv, h('div', { style: 'height:10px' }), rs), fsCard, h('div.card', { style: 'padding:6px 14px' }, dev), h('p.copy', {}, VERSION)));
+      el.append(h('div.list', {}, h('div.card', { style: 'padding:6px 14px' }, vAll, snd, vFx, mus, vMus), h('div.card.hd', { style: 'padding:6px 14px' }, gb), h('div.card', {}, h('h3', {}, 'Spielstand'), h('p.small.mute', { style: 'margin:4px 0 10px' }, 'Wird von selbst gespeichert. Als Text kannst du ihn auf ein anderes Gerät mitnehmen.'), h('div.grid2', {}, ex, im), sv, h('div', { style: 'height:10px' }), rs), fsCard, h('div.card', { style: 'padding:6px 14px' }, dev), h('p.copy', {}, VERSION)));
       return { info: () => '', upd() { const s = S1(); snd.set(s?.enabled, !s); mus.set(s?.music, !s); vAll.upd(s?.enabled || s?.music); vFx.upd(s?.enabled); vMus.upd(s?.music); tx(gs, `${ULTRA ? 'Ultra' : { auto: 'Automatisch', niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch', eigene: 'Eigene Einstellungen' }[gfx.preset]}. Schärfe, Schatten, Bildrate, Akku`); dev.set(devOn); tx(sv, saveText); tx(fsb, fsNow() ? 'Vollbild beenden' : 'Vollbild'); fsS.set(store.get('pcstart', '') != 'fenster'); } };
     },
     gfx(el) { // Unterseite von Einstellungen, das Blatt bleibt halb offen: jede Änderung ist sofort in der Welt zu sehen
@@ -522,9 +540,9 @@
     sight();
     const m = S.eur, up = E.UPS.some(u => E.upCost(S, u) <= m && E.open(S, u)), loc = E.SITES.some((_, i) => E.siteOpen(S, i) && E.siteCost(S, D, i) <= m || E.inUse(S, i) && S.sites[i].cool < E.COOL.length && D.eff < 1 && E.coolCost(S, i) <= m || S.sites[i].own == 1 && E.inUse(S, i) && E.siteBuyCost(S, D, i) <= m), plant = E.PLANTS.some((_, i) => D.autark < 1 && E.plantOpen(S, i) && S.plants[i] < pMax(i) && E.plantCost(S, i) <= m);
     const plot = E.buildOpen(S) && S.plots.some((x, i) => x ? x.l < E.BUILD_MAX && E.buildCost(S, x.b, i) <= m : E.BUILDS.some((_, b) => E.buildCost(S, b, i) <= m)), boni = E.PERKS.some(p => S.gen >= E.perkCost(S, p) && (S.perks[p.id] || 0) < p.max) || E.forkOk(S);
-    const d = { karten: E.CARDS.some((_, i) => E.cardOpen(S, i) && !sold(i) && E.room(S, D, i) > 0 && E.netCost(S, D, i) <= m), ups: up, bau: loc || plant || plot, team: E.STAFF.some((_, i) => E.staffOpen(S, i) && S.staff[i] < E.STAFF_MAX && E.staffCost(S, i) <= m || E.trainOpen(S, i) && E.trainCost(S, i) <= m), boerse: false, mehr: boni };
-    for (const k in d) cl(tabB[k].dot, 'on', d[k]); cl(subB.loc, 'has', loc); cl(subB.plant, 'has', plant); cl(subB.plot, 'has', plot); cl(subB.boni, 'has', boni);
-    for (const m of MODS) { const l = !avail(m.key), b = !l && !!mcall(m, 'badge', S, D); cl(subB[m.key], 'has', b); if (b) cl(tabB[m.t].dot, 'on', true); }
+    const d = { shop: E.CARDS.some((_, i) => E.cardOpen(S, i) && !sold(i) && E.room(S, D, i) > 0 && E.netCost(S, D, i) <= m), ups: up, loc, plant, plot, boni, team: E.STAFF.some((_, i) => E.staffOpen(S, i) && S.staff[i] < E.STAFF_MAX && E.staffCost(S, i) <= m || E.trainOpen(S, i) && E.trainCost(S, i) <= m) };
+    for (const m of MODS) d[m.key] = avail(m.key) && !!mcall(m, 'badge', S, D);
+    for (const k in d) cl(subB[k], 'has', d[k] && k != 'shop' && k != 'ups' && k != 'team' || pc() && d[k]); for (const t in SUBS) cl(tabB[t].dot, 'on', SUBS[t].some(q => d[q[0]]));
   }
 
   // ================= Ereignisse aus der Engine =================
@@ -595,7 +613,7 @@
     if (k == 'escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!zu) fold(true); else if (fsNow()) fullscreen(); return true; }
     if (k == 'f') { if (!e.repeat) fullscreen(); return true; } if (dlg) return true;
     if (HOLD[k]) { e.preventDefault(); if (!held.size) requestAnimationFrame(glide); held.add(HOLD[k]); return true; } if (e.repeat) return false;
-    if (/^[1-6]$/.test(k)) { const t = TABS[k - 1][0], l = subsOf(t).filter(q => q[0] != 'gfx'); if (l.length) { if (t == tab && !zu) openTab(t, l[(l.findIndex(q => q[0] == last[t]) + 1) % l.length][0], true); else openTab(t); } return true; }
+    if (/^[0-9]$/.test(k)) { const t = k == '0' ? 'set' : RAIL[k - 1], l = reiter(t); if (l.length) { if (t == tab && !zu) openTab(t, l[(l.findIndex(q => q[0] == last[t]) + 1) % l.length][0], true); else openTab(t); } return true; }
     if (k == 'h' || k == '?') { helpDlg(); return true; } if (k == 'x') { amount = { 1: 10, 10: 0, 0: 1 }[amount] ?? 1; store.set('amt', amount); sfx('tabs'); ui(true); return true; }
     return false;
   }
@@ -603,7 +621,7 @@
   sheetEl.addEventListener('wheel', e => { const r = pc() && !e.shiftKey && !e.ctrlKey && e.target.closest('#subs,.hscroll,.ex-coins'); if (!r || r.scrollWidth <= r.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); r.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false }); // waagerechte Reihen mit dem Mausrad
   addEventListener('change', e => { if (pc() && e.target.type == 'range') e.target.blur(); }); addEventListener('click', e => { if (pc() && e.detail) e.target.closest?.('button')?.blur(); }); // sonst nähmen Regler und Knöpfe die Tasten weg
   function helpDlg() {
-    const L = [[['Leertaste'], 'Minen, auch gedrückt halten'], [['1', 'bis', '6'], 'Bereich öffnen, noch einmal: nächster Reiter'], [['W', 'A', 'S', 'D'], 'Karte schieben, auch Pfeiltasten oder ziehen'], [['+', '−'], 'Zoomen, auch mit dem Mausrad'], [['Q', 'E'], 'Drehen, auch mit der rechten Maustaste ziehen'], [['M'], 'Karte oder zurück ins Gebäude'], [['X'], 'Kaufmenge ×1, ×10, Max'], [['F'], 'Vollbild ein und aus'], [['Esc'], 'Fenster schließen, Menü zuklappen'], [['H'], 'Diese Übersicht']];
+    const L = [[['Leertaste'], 'Minen, auch gedrückt halten'], [['1', 'bis', '9'], 'Bereich öffnen, noch einmal: nächster Reiter'], [['0'], 'Einstellungen'], [['W', 'A', 'S', 'D'], 'Karte schieben, auch Pfeiltasten oder ziehen'], [['+', '−'], 'Zoomen, auch mit dem Mausrad'], [['Q', 'E'], 'Drehen, auch mit der rechten Maustaste ziehen'], [['M'], 'Karte oder zurück ins Gebäude'], [['X'], 'Kaufmenge ×1, ×10, Max'], [['F'], 'Vollbild ein und aus'], [['Esc'], 'Fenster schließen, Menü zuklappen'], [['H'], 'Diese Übersicht']];
     dialog({ title: 'Tasten und Maus', big: 1, body: h('div.tasten', {}, L.flatMap(([k, t]) => [h('b', {}, k.map(x => x == 'bis' ? x : h('kbd', {}, x))), h('span', {}, t)])) });
   }
   addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (pc() && pcKey(e)) return; if (e.key == 'Escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!wide()) setSheet('closed'); return; } if (dlg) return; if (e.code == 'Space') { e.preventDefault(); if (!e.repeat) mineDown('key', ...mid()); } else if (/^[1-6]$/.test(e.key)) { const t = TABS[e.key - 1][0]; if (subsOf(t).length) openTab(t); } else if (e.key == 'm' || e.key == 'M') viewMode == 'map' ? goSite(E.inUse(S, curSite) ? curSite : D.top) : goMap(); });
@@ -628,7 +646,7 @@
     const V4 = E.fresh().v >= 4; let was = false; if (V4 && !store.get('neu4', false)) { try { const o = JSON.parse(localStorage.getItem('cryptominer.main')); was = !!o && typeof o == 'object' && !(o.v >= 4); } catch (e) { } was = was || !!(mod.Save()?.wiped); }
     applyGfx(); W('init', $('world'), { onTap: (x, y) => doTap(x, y), onCat(x, y) { act(s => s.cat++); fly(x, y, '♥', 'crit heart'); sfx('coin'); }, onFault: (x, y) => fixFault(x, y), onSite, onPlant, onPlot, onView(m, i) { viewMode = m; if (m == 'map') { S.seen.zoom = 1; } else if (i != null && S.sites[i]?.own && i != curSite) { curSite = i; worldSet(); } if (started) ui(true); } });
     applyGfx(); measure();
-    SV('start', { get: () => S, put: (s, info) => { if (!s || V4 && s.v != null && !(s.v >= 4)) { s = E.fresh(); info = null; } s = s && s.cards && s.market ? s : E.load(s); if (!info) info = E.offline(s); s.t = Date.now(); setState(s, info); }, onStatus: t => { saveText = String(t || ''); } });
+    einteilen(); SV('start', { get: () => S, put: (s, info) => { if (!s || V4 && s.v != null && !(s.v >= 4)) { s = E.fresh(); info = null; } s = s && s.cards && s.market ? s : E.load(s); if (!info) info = E.offline(s); s.t = Date.now(); setState(s, info); }, onStatus: t => { saveText = String(t || ''); } });
     curSite = D.top; worldSet(); W('focusSite', curSite); started = true; for (const m of MODS) mcall(m, 'init', api); tell('start', null); running = !document.hidden; prev = performance.now(); S.t = Math.max(S.t, Date.now() - 4000); y = stops().closed; sight(); if (wide()) openTab('karten'); else setSheet('closed'); ui(true); dots(); frame(0); measure(); requestAnimationFrame(loop); if (!running) W('pause', true);
     if (window.ULTRA_AUS) note('Ultra ließ sich nicht starten', 'bad', 'Das Spiel läuft jetzt wieder mit der normalen Grafik'); if (V4) store.set('neu4', true); if (was) dialog({ keep: 1, title: 'Neues Update, neuer Start', body: h('div', {}, h('p', {}, 'Preise und Verdienste sind jetzt realistisch, in ganz normalen Zahlen. Damit das für alle passt, beginnt jedes Spiel noch einmal im Studentenzimmer.'), h('p.mute', { style: 'margin-top:8px' }, 'Viel Spaß beim neuen Imperium!')), acts: [['Los geht’s', 'gold']] });
     const l = $('load'), off = () => { l.classList.add('off'); setTimeout(() => l.remove(), 600); }; const los = () => { if (startWanted()) startScreen(l, off); else setTimeout(off, 350); };
