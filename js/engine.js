@@ -120,7 +120,7 @@ const E = (() => {
     { id: 'gas', name: 'Gaskraftwerk', cost: 240e3, watt: 2e3, loc: 7, text: 'Laut, warm, zuverlässig.' },
     { id: 'wasser', name: 'Wasserkraft', cost: 1e6, watt: 5e3, loc: 9, text: 'Der Fluss arbeitet jetzt für dich.' },
     { id: 'atom', name: 'Mini-Atomreaktor', cost: 9.1e6, watt: 2e4, loc: 10, text: 'Klein genug fürs Gewerbegebiet.' },
-    { id: 'fusion', name: 'Fusionskraftwerk', cost: 8e9, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
+    { id: 'fusion', name: 'Fusionskraftwerk', cost: 7e9, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
   ];
   const PLANT_MAX = 10, plantMax = i => PLANTS[i].max || PLANT_MAX; // inf: unendlich Energie, steht im Alpenbunker
 
@@ -513,13 +513,22 @@ const E = (() => {
     });
     if (s.news && --s.news.in <= 0) s.news = null;
     // Nachrichten kommen erst mit der Bewegung, manche verpuffen oder drehen den Kurs in die andere Richtung
-    if ((s.newsIn -= 2) <= 0) { s.newsIn = 90 + rnd() * 150; const o = COINS.map((_, i) => i).filter(i => tradable(s, i)), c = o[Math.floor(rnd() * o.length)], sh = !(s.tip && s.tip.c == c) && rnd() < B.shockP, l = sh ? SHOCK : NEWS, n = l[Math.floor(rnd() * l.length)], x = rnd(), m = s.market[c]; // während einer Absprache der Großanleger gibt es dort keinen Schock, sonst wären Insider-Tipps weniger verlässlich
-      m.p = clampP(m.p * Math.exp(n[0] * (sh ? COINS[c].vol ** .6 * (B.shock[0] + B.shock[1] * rnd()) : COINS[c].vol * (x < .15 ? -.08 : x < .35 ? 0 : .05 + .15 * rnd())))); if (sh) m.v = Math.min(1.8, m.v + .8); s.news = { c, dir: n[0], text: n[1].replace('{c}', COINS[c].name), in: sh ? 25 : 15, hit: 1, ...(sh && { shock: 1 }) }; emit('news', s.news); }
+    if ((s.newsIn -= 2) <= 0) makeNews(s, {}, emit, rnd);
     COINS.forEach((c, i) => { if (!tradable(s, i)) return;
       if (d.alarm) { const x = Math.log(s.market[i].p / avg(s, i)) / band(i), a = x < -1.4 ? -1 : x > 1.4 ? 1 : 0; if (a && s.alarmed[i] != a) emit('alarm', { c: i, dir: a }); s.alarmed[i] = Math.abs(x) < .5 ? 0 : a || s.alarmed[i] || 0; }
     });
     hook('market', s, d, rnd, emit);
   }
+  // Nachricht auslösen. o = { sh: Schock ja/nein, dir: Richtung, n: bestimmte Meldung }. Meldungen und ihre Wirkung: mod-news.js
+  function makeNews(s, { sh, dir, n } = {}, emit = () => {}, rnd = Math.random) {
+    s.newsIn = 90 + rnd() * 150; const o = COINS.map((_, i) => i).filter(i => tradable(s, i)), any = o[Math.floor(rnd() * o.length)], old = s.x.news?.last || [];
+    if (sh == null) sh = n ? SHOCK.includes(n) : rnd() < B.shockP; if (sh && !n && s.tip && s.tip.c == any) sh = false; // während einer Absprache der Großanleger gibt es dort keinen Schock, sonst wären Insider-Tipps weniger verlässlich
+    if (!n) { const l = (sh ? SHOCK : NEWS).filter(n => (!dir || n[0] == dir) && topSite(s) >= (n[2]?.min || 0) && (!n[2]?.c || o.some(i => COINS[i].id == n[2].c))), neu = l.filter(n => !old.includes(n[1])), L = neu.length ? neu : l, W = n => n[2]?.w || 1; let r = rnd() * sum(L.map(W)); n = L.find(n => (r -= W(n)) < 0) || L[0]; }
+    const q = n[2] || {}, c = q.c ? COINS.findIndex(x => x.id == q.c) : q.fx?.mine && !sh && tradable(s, s.coin) && rnd() < .35 ? s.coin : any, x = rnd(), k = q.k ?? 1; // was das Schürfen betrifft, trifft öfter die eigene Währung
+    for (const i of q.all ? o : [c]) { const m = s.market[i]; if (k) m.p = clampP(m.p * Math.exp(n[0] * k * (sh ? COINS[i].vol ** .6 * (B.shock[0] + B.shock[1] * rnd()) : COINS[i].vol * (x < .15 ? -.08 : x < .35 ? 0 : .05 + .15 * rnd())))); if (sh || q.v) m.v = Math.min(1.8, m.v + (q.v || .8)); }
+    s.news = { c, dir: n[0], text: n[1].replace('{c}', COINS[c].name), in: sh ? 25 : 15, hit: 1, ...(sh && { shock: 1 }), ...(q.all && { all: 1 }) }; hook('news', s, s.news, n); emit('news', s.news); return s.news;
+  }
+
   // Absprachen der Großanleger bewegen eine Währung nach Plan. Von allein laufende (lvl 0) sieht man vorher nicht. Mit lvl 1 bis 3 sind es gekaufte Insider-Infos der Kontakte (makeTip), die stimmen immer. s.tip = { c, dir, a Schritte bis zum Start, b bis zum Ziel, z Nachlauf, to Ziel, say genanntes Ziel, give Rückweg, lvl Stufe }
   function whale(s, d, rnd, emit) { // Rückgabe: { i Währung, r Bewegung in diesem Schritt, n Anteil Zufall }
     let t = s.tip; if (d.quiet) { if (!t?.lvl) s.tip = null; return null; } // eine bezahlte Info wartet, bis man wieder da ist
@@ -596,7 +605,7 @@ const E = (() => {
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
     fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, past, history, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
     open, upCost, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
