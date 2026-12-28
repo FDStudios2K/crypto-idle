@@ -702,6 +702,7 @@ window.MapArt = (() => {
   // Hüllen 0-4 und 6-9 sind für die alten Raummaße gezeichnet und werden auf die tatsächliche Raumgröße gestreckt
   const BASE = [[6,5.5,1.25],[7,6,1.22],[8,6.6,1.22],[9,7.6,1.22],[10.5,8.2,1.2],0,[12,9.5,1.18],[15,11.5,1.3],[16.5,12.5,1.3],[19,14.5,1.25]];
   function shell(i) {
+    const HU = ULTRA && ULTRA.huelle && ULTRA.huelle[i]; if (HU) { const [w, d] = size(i), e = i == 7 ? 1.9 : 1.3, o = ULTRA.eigen({ U, SE }, f => HU(f, w + e, d + e), i == 8); o.label = [0, o.h + 1.5, 0]; return o; } // Ultra: js/ultra/huelle.js
     const [w, d] = size(i), g = new T.Group(), q = new T.Group(), e = i == 7 ? 1.9 : 1.3, bs = BASE[i], sy = bs ? bs[2] : 1; g.add(q); let h;
     if (bs) { h = SH[i](bs[0] + e, bs[1] + e, q) * sy; q.scale.set((w + e) / (bs[0] + e), sy, (d + e) / (bs[1] + e)); } else h = SH[i](w + e, d + e, q);
     wallKind(g, ['wall_plaster', 'wall_plaster', 'wall_plaster', 'wall_plaster', 'wall_brick', 'wall_plaster', 'wall_plaster', 'metal_sheet', 'metal_sheet', 'wall_plaster', 'wall_plaster'][i]); const b = K.bake(g), M = new Map();

@@ -15,7 +15,7 @@
     mat(o) { return new T.Matrix4().compose(V(o.x || 0, o.y || 0, o.z || 0), new T.Quaternion().setFromEuler(E0.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), Array.isArray(o.s) ? V(...o.s) : V(o.s || 1, o.s || 1, o.s || 1)); }
     // Rohes Netz übernehmen. farbe: '#rrggbb', '*' (jedes Exemplar eigene Farbe) oder '*#rrggbb' (eigene Farbe mal diese)
     roh(P, N, Uv, I, stoff, farbe, o = {}) {
-      const [la, sk, ra, me, li] = ST[stoff], z = 1.01 + (this.nr * .618034 % 1) * .98, tint = farbe[0] == '*', c = new T.Color(tint ? farbe.slice(1) || '#ffffff' : farbe), m = this.lage.clone().multiply(this.mat(o)), nm = new T.Matrix3().getNormalMatrix(m), b = this.nr, v = V(), sp = m.determinant() < 0;
+      const [la, sk, ra, me, li] = ST[stoff], z = 1.01 + (this.nr * .618034 % 1) * .98, fest = this.tint && farbe[0] == '*', tint = farbe[0] == '*' && !fest, c = new T.Color(farbe[0] == '*' ? farbe.slice(1) || '#ffffff' : farbe), m = this.lage.clone().multiply(this.mat(o)), nm = new T.Matrix3().getNormalMatrix(m), b = this.nr, v = V(), sp = m.determinant() < 0; if (fest) c.multiply(new T.Color(this.tint));
       for (let i = 0; i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.set(N[i], N[i + 1], N[i + 2]).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); const k = o.farbe ? o.farbe(P[i], P[i + 1], P[i + 2], c) : c; this.c.push(k.r, k.g, k.b); this.d.push(la + (tint || k === U.TINT ? 100 : 0), o.rau ?? ra, o.metall ?? me, o.licht ?? (stoff == 'fenster' ? z : li)); }
       for (let i = 0; i < Uv.length; i += 2) this.u.push(Uv[i] * sk * (o.kachel || 1), Uv[i + 1] * sk * (o.kachel || 1)); for (let i = 0; i < I.length; i += 3) sp ? this.i.push(b + I[i], b + I[i + 2], b + I[i + 1]) : this.i.push(b + I[i], b + I[i + 1], b + I[i + 2]); return this;
     }
@@ -66,10 +66,11 @@
       #endif
       vW5=(modelMatrix*w).xyz;vN5=normalize(mat3(modelMatrix)*n); }`;
   const RAUSCH = 'float hh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}\n';
-  const stoff = U.dingstoff = () => {
-    if (mat) return mat; mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); mat.shadowSide = T.DoubleSide; mat.customProgramCacheKey = () => 'ding';
+  const stoff = U.dingstoff = () => mat || (mat = U.dingstoffNeu());
+  U.dingstoffNeu = weiss => {
+    const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); mat.shadowSide = T.DoubleSide; mat.customProgramCacheKey = () => 'ding' + (weiss ? 1 : 0);
     mat.onBeforeCompile = s => { Object.assign(s.uniforms, SE, U.un, { uT: zt });
-      s.vertexShader = VK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD4=aD;vQ=uv;vT4=vec4(1.,1.,1.,0.);\n#ifdef USE_INSTANCING\nvT4=iT;\n#endif\nif(aD.w>1.005){float z=aD.w;\n#ifdef USE_INSTANCING\nz+=dot(floor(instanceMatrix[3].xz),vec2(.37,.73));\n#endif\nz=fract(z);vD4.w=step(.42,z)*(.3+.5*z);}\n').replace('#include <project_vertex>', WEG);
+      s.vertexShader = VK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD4=aD;vQ=uv;vT4=vec4(1.,1.,1.,' + (weiss ? '1.' : '0.') + ');\n#ifdef USE_INSTANCING\nvT4=iT;\n#endif\nif(aD.w>1.005){float z=aD.w;\n#ifdef USE_INSTANCING\nz+=dot(floor(instanceMatrix[3].xz),vec2(.37,.73));\n#endif\nz=fract(z);vD4.w=step(.42,z)*(.3+.5*z);}\n').replace('#include <project_vertex>', WEG);
       let f = s.fragmentShader; f = 'uniform mediump sampler2DArray uC,uN;uniform float uDa,uSnow,uNight,uT;varying vec4 vD4,vT4;varying vec2 vQ;varying vec3 vW5,vN5;float oR,oM,oB=0.,oL=0.;\n' + RAUSCH + U.LICHTKEGEL + `
         vec3 umf(vec2 xy,vec2 a,vec2 b,vec3 N,vec3 P){vec3 px=dFdx(P),py=dFdy(P),q1=cross(py,N),q0=cross(N,px);vec3 t=q1*a.x+q0*b.x,u=q1*a.y+q0*b.y;float d=max(dot(t,t),dot(u,u));if(d<1e-20)return N;float k=inversesqrt(d);return normalize(N+t*k*xy.x+u*k*xy.y);}\n` + f;
       f = f.replace('#include <color_fragment>', `float kl=vD4.x,ti=step(50.,kl);kl-=100.*ti;vec3 k=vColor*mix(vec3(1.),vT4.rgb,ti);oR=vD4.y;oM=vD4.z;oL=vD4.w;vec2 qa=dFdx(vQ),qb=dFdy(vQ),oN=vec2(0.);float up=normalize(vN5).y,g0=dot(k,vec3(.3,.59,.11));
@@ -109,6 +110,8 @@
     for (const [n, l] of L) { wo[n] = l; if (ART[n]) inst(geo(n), stoff(), l, root); else if (GLB[n]) { const [datei, vor, knoten] = GLB[n]; U.warte.push(U.holGlb(datei).then(q => { const sz = q.scene; sz.updateMatrixWorld(true); sz.traverse(k => { if (!k.isMesh) return; if (knoten && k.name != knoten && k.parent.name != knoten) return; inst(k.geometry, glbStoff(k.material), l, root, (vor || new T.Matrix4()).clone().multiply(k.matrixWorld)); }); U.neu = true; }).catch(e => console.error('Ultra-Ding', n, e))); } else console.error('Ultra: Ding fehlt', n); }
     L.clear(); const alt = U.deckung, M = new T.Matrix4(), O = new T.Matrix4(); U.deckung = (k, s) => { alt && alt(k, s); s = Math.max(1e-4, s); for (const [o, i, w, p] of orte[k] || []) { M.makeTranslation(p.x, p.y, p.z).multiply(O.makeScale(s, s, s)).multiply(w); o.setMatrixAt(i, M); o.instanceMatrix.needsUpdate = true; } U.neu = true; }; };
   const lade = {}; let GL = null; U.holGlb = n => lade[n] || (GL || (GL = new U.L.GLTFLoader(), GL.setMeshoptDecoder(U.L.MeshoptDecoder)), lade[n] = GL.loadAsync(U.DIR + n + '.glb'));
+  // Eigenes Netz mit eigenem Stoff, der sich ausblenden lässt: fn(f) zeichnet, weiss = verschneit
+  U.eigen = (u, fn, weiss) => { if (!SE) { SE = u.SE; zt = u.U; } const f = new Form(), h = fn(f), g = new T.Group(), m = new T.Mesh(f.fertig(), U.dingstoffNeu(weiss)); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.mats = [m.material]; return { group: g, h }; };
   // Bewegte Dinge: ein Netz mit n Exemplaren (wie live() im Spiel) oder ein einzelnes
   U.reihe = (root, name, n, u, farbe) => { if (!SE) { SE = u.SE; zt = u.U; } const o = inst(geo(name), stoff(), Array.from({ length: n }, (_, i) => [new T.Matrix4(), { farbe: farbe && farbe(i) }]), root); o.userData.dyn = true; return o; };
   U.einzel = (root, name, u, farbe) => { const g = new T.Group(); U.reihe(g, name, 1, u, () => farbe); root.add(g); return g; };
