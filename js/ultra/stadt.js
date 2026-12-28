@@ -3,7 +3,7 @@
    stil 'comic': die gemalten Bilder des Spiels bleiben, dazu kommen Licht, weiche Schatten und spiegelndes Wasser. */
 (() => {
   if (!window.Ultra) return; const T = THREE, U = Ultra, ECHT = U.O.stil == 'echt', DIR = U.DIR + 'stadt/';
-  const LAGEN = ['rasen', 'wiese', 'wald', 'acker', 'sand', 'fels', 'asphalt', 'gehweg', 'ziegel', 'putz', 'dach', 'schiefer', 'beton', 'blech', 'kies', 'buero', 'glas', 'stein'];
+  const LAGEN = ['rasen', 'wiese', 'wald', 'acker', 'sand', 'fels', 'asphalt', 'gehweg', 'ziegel', 'putz', 'dach', 'schiefer', 'beton', 'blech', 'kies', 'buero', 'glas', 'stein', 'holz', 'bretter', 'mauer'];
   const un = { uC: { value: null }, uN: { value: null }, uDa: { value: 0 }, uAA: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAB: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAR: { value: new Float32Array(7) }, uAn: { value: 0 }, uLa: { value: null }, uLr: { value: new T.Vector4(0, 0, 1, 1) } };
   // ---------- Texturen: zwei Stapel, Farbe und Relief (x, y, Rauheit) ----------
   if (ECHT) U.warte.push(new Promise(ok => {
