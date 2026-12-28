@@ -66,7 +66,7 @@ const Ultra = (() => {
   // i: { sun, hemi, lamps, RL, raum 0..1, d = Abstand der Kamera, schilder }
   const lin = (c, k) => { c.r = Math.pow(Math.max(0, c.r), 2.2) * k; c.g = Math.pow(Math.max(0, c.g), 2.2) * k; c.b = Math.pow(Math.max(0, c.b), 2.2) * k; }, PI = Math.PI;
   const linV = (o, k) => { for (const a of ['x', 'y', 'z']) o[a] = Math.pow(Math.max(0, o[a] / PI), 2.2) * PI * k; };
-  const Z = { sonne: 5.2, himmel: .62, umgebung: .5, raumSonne: 5.4, raumHimmel: .95, lampe: 2.6, ex: .92, exKarte: O.stil == 'echt' ? 1.04 : .86 };
+  const Z = { sonne: 5.2, himmel: .62, umgebung: .5, raumSonne: 5.4, raumHimmel: .95, lampe: 2.6, ex: .92, exKarte: O.stil == 'echt' ? 1.42 : .86 };
   function licht(sc, i) {
     const { sun, hemi, lamps, RL } = i, sI = sun.intensity, hI = hemi.intensity; lin(sun.color, 1); sun.intensity = Math.pow(sI, 1.4) * Z.sonne * O.licht; lin(hemi.color, 1); lin(hemi.groundColor, 1); hemi.intensity = Math.pow(hI, 1.4) * Z.himmel * O.licht;
     if (RL.rK.x) { linV(RL.rSun, Z.raumSonne); linV(RL.rSky, Z.raumHimmel); linV(RL.rGr, Z.raumHimmel); linV(RL.rGlow, .5); } /* nur wenn die Werte in diesem Bild neu gesetzt wurden */ for (const l of lamps) if (l.intensity) { lin(l.color, 1); l.intensity *= Z.lampe; }

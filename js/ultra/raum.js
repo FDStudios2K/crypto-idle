@@ -75,7 +75,7 @@
         const q = new T.Shape([[-b * .3, 0], [-b * .72, -.035], [-b * 1.05, -.3], [-b * .8, -.33], [-b * .66, -.17], [-b * .7, -h], [b * .7, -h], [b * .66, -.17], [b * .8, -.33], [b * 1.05, -.3], [b * .72, -.035], [b * .3, 0], [0, -.03]].map(p => new T.Vector2(...p))), k = new T.ExtrudeGeometry(q, { depth: .02, bevelEnabled: true, bevelSize: .008, bevelThickness: .011, bevelSegments: 3, steps: 1 }), x = -3.86 + .0 + i * .074 - .03;
         add(setz(new T.Mesh(k, farbe(c, .95)), x, 1.42, -3.72, { ry: PI / 2 + (i % 3 - 1) * .07 }), setz(new T.Mesh(new T.TorusGeometry(.022, .003, 6, 14, 4.4), dunkel), x + .01, 1.445, -3.72, { ry: PI / 2 })); });
       // Pflanzen
-      add(modell('monstera', 4.12, 0, -3.05, { s: 1.15 }), modell('gummibaum', 4.12, 0, -.7, { s: 1.05, ry: 1 }), modell('topfpflanze', -4.28, .72, -2.92, { s: 1 }), modell('topfpflanze', 3.72, 1.07, -3.8, { s: 1.15, ry: 2 }));
+      add(modell('monstera', 4.12, 0, -3.05, { s: 1.15 }), modell('gummibaum', 4.12, 0, 2, { s: 1.05, ry: 1 }), modell('topfpflanze', -4.28, .72, -2.92, { s: 1 }), modell('topfpflanze', 3.72, 1.07, -3.8, { s: 1.15, ry: 2 }));
       // Bilder
       add(modell('bild-geysir', 3.0, 1.95, -D / 2 + .01), modell('bild-berg', 3.62, 1.95, -D / 2 + .01), modell('bild-stadt', -4.48, 1.75, 1.1, { ry: PI / 2, s: 1.25 }), modell('bild-welt', -4.48, 1.85, -.35, { ry: PI / 2, s: 1.05 }), modell('bild-farn', -4.48, 1.75, 2.35, { ry: PI / 2, s: 1.1 }));
       // Kommode mit Kaffeeecke

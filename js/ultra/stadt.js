@@ -73,7 +73,7 @@
     }\n`;
   const WASSER = `{ vec2 p=vW.xz;float z=uT; vec2 w=vec2(0.);float am=1.,f=.42;mat2 r=mat2(.8,.6,-.6,.8);vec2 q=p; float nah=1.-smoothstep(.15,1.2,fwidth(p.x)+fwidth(p.y));
       for(int i=0;i<4;i++){float e=.18;vec2 o=q*f+vec2(z*.35,z*.22)*(1.+float(i)*.35);float h=nn(o);w+=am*(vec2(nn(o+vec2(e,0.)),nn(o+vec2(0.,e)))-h)/e*(i>1?nah:1.);q=r*q;f*=2.07;am*=.62;}
-      float d=max(0.,vD); vec3 k=mix(vec3(.36,.6,.56),vec3(.1,.36,.42),smoothstep(.05,1.1,d));k=mix(k,vec3(.045,.2,.29),smoothstep(.9,3.4,d));k*=.9+.2*nn(p*.02);
+      float d=max(0.,vD); vec3 k=mix(vec3(.4,.64,.6),vec3(.14,.42,.48),smoothstep(.05,1.1,d));k=mix(k,vec3(.08,.27,.37),smoothstep(.9,3.4,d));k*=.9+.2*nn(p*.02);
       float s=smoothstep(.34,.06,d+(nn(p*1.1+z*.12)-.5)*.3)*.75*smoothstep(.25,.6,nn(p*3.1-z*.1)+.2);
       ${ECHT ? 'diffuseColor.rgb=mix(k,vec3(.9,.93,.92),s);' : 'diffuseColor.rgb=mix(diffuseColor.rgb,k*1.35,.3);'} oN=vec3(w*${ECHT ? '.16' : '.12'}*mix(.35,1.,nah),0.);oNk=1.;oR=${ECHT ? '.09+s*.5' : '.16'};oM=0.; }\n`;
   // Am Ende des Farbteils, wenn Spiel, Jahreszeit und K.skin fertig sind
