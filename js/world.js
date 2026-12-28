@@ -281,7 +281,7 @@ const World = (() => {
   const freeSkin = m => { m.parent && m.parent.remove(m); m.skeleton.dispose(); };
 
   // ================= Grafikstufen =================
-  const PRESETS = { niedrig: { res: 1, shadows: 'aus', plants: 'wenig', fps: 30, weather: true, crowd: false, sway: false, particles: false }, mittel: { res: 1.5, shadows: 'einfach', plants: 'mittel', fps: 60, weather: true, crowd: true, sway: true, particles: true }, hoch: { res: 2, shadows: 'schoen', plants: 'viel', fps: 60, weather: true, crowd: true, sway: true, particles: true } };
+  const PRESETS = { niedrig: { res: 1, shadows: 'aus', plants: 'wenig', fps: 30, weather: true, crowd: false, sway: false, particles: false }, mittel: { res: 1.5, shadows: 'einfach', plants: 'mittel', fps: 60, weather: true, crowd: true, sway: false, particles: true }, hoch: { res: 2, shadows: 'schoen', plants: 'viel', fps: 60, weather: true, crowd: true, sway: false, particles: true } };
   const STEPS = [{ res: 2, shadows: 'schoen', plants: 'viel' }, { res: 1.6, shadows: 'schoen', plants: 'viel' }, { res: 1.6, shadows: 'einfach', plants: 'viel' }, { res: 1.3, shadows: 'einfach', plants: 'mittel' }, { res: 1, shadows: 'einfach', plants: 'mittel' }, { res: 1, shadows: 'einfach', plants: 'wenig' }, { res: .75, shadows: 'einfach', plants: 'wenig' }];
   let gfxWant = { preset: 'auto', textures: 'klassisch', ...PRESETS.hoch }, gfx = { ...gfxWant }, gfxSet = false, AU = { l: 0, t: 0, n: 0, bad: 0, good: 0, wait: 20, cap: 0, hist: [], calm: 4 };
 
@@ -564,7 +564,7 @@ const World = (() => {
     try { land = ART().build && ART().build(); if (land && !land.group) land = null; } catch (e) { console.error('MapArt.build', e); land = null; }
     if (!land) { const g = new T.Group(); g.add(K.box(240, 1, 240, '#7cc653', 0, -1.05, 0), K.box(242, .04, 14, '#3fb4e0', 0, -.06, 70, { ry: .035 })); land = { group: K.bake(g), tick() { }, blocked: [] }; }
     if (land.bg) MAPL.bg.set(land.bg); mapG.add(land.group);
-    if (Array.isArray(land.walks) && land.walks.length && PEOPLE()) crowdG = safe('passanten', () => PEOPLE().crowd({ n: 14, paths: land.walks, parent: mapG })) || null;
+    if (Array.isArray(land.walks) && land.walks.length && PEOPLE()) crowdG = safe('passanten', () => PEOPLE().crowd({ n: 8, paths: land.walks, parent: mapG })) || null;
   }
   function shellOf(i) { let s = null; const [w, d] = sizeOf(i); try { s = ART().shell && ART().shell(i); if (!s || !s.group) s = null; } catch (e) { console.error('MapArt.shell ' + i, e); } if (!s) { s = fallback(w + .6, 4 + i * .4, d + .6, ['#e08a5a', '#6fae8a', '#e8b04a', '#c96a7a'][i % 4]); const M = new Map(); s.group.traverse(o => { if (o.isMesh) { if (!M.has(o.material)) M.set(o.material, o.material.clone()); o.material = M.get(o.material); } }); s.group.userData.mats = [...M.values()]; } return s; }
   function coverOf(k, i, w, d) { // gewöhnliche Landschaft, solange niemand wissen soll, was hier einmal steht
@@ -660,7 +660,7 @@ const World = (() => {
   function drawSigns() {
     signsDirty = false; const g = atl.getContext('2d'), old = {}; for (const s of signs) old[s.key] = s; signs = []; g.clearRect(0, 0, atl.width, atl.height); const own = st.sites || [], shown = (k, i) => sees(k, i) && items[k + i] && !items[k + i].cover, top = own.reduce((a, o, i) => o ? i : a, 0);
     const add = (key, x, z, y, name, sub, k, ico, pin, pr) => { const s = Object.assign(old[key] || { a: 0, full: 0, f: 0 }, { key, x, z, y, name, sub, k, ico, pin, pr }); signs.push(s); };
-    SITES.forEach(([x, z], i) => { if (!shown('s', i)) return; const o = own[i] | 0, bad = st.fault && st.faultSite == i && o, q = items['s' + i], l = q && q.label || [0, 0, 0], y = Math.max(l[1], q ? q.h : 4) + .6; const c = (st.cool || [])[i]; add('s' + i, x + l[0], z + l[2], y, E.SITES[i].name, bad ? 'Störung!' : o ? (o == 2 ? 'Eigentum' : 'Gemietet') + (c > 0 ? ' · Kühlung ' + c : '') : euro(price('sites', i, E.SITES[i].cost)), bad ? 'bad' : o ? 'own' : 'next', bad ? 'warn' : o == 2 ? 'star' : o ? 'house' : 'tag', bad ? 6 : o == 2 ? 1 : o ? 0 : 2, bad ? 0 : i == st.site ? .9 : o ? 2 + (top - i) * .1 : i == top + 1 ? 1 : 5 + i * .1); });
+    SITES.forEach(([x, z], i) => { if (!shown('s', i)) return; const o = own[i] | 0, bad = st.fault && st.faultSite == i && o, q = items['s' + i], l = q && q.label || [0, 0, 0], y = Math.max(l[1], q ? q.h : 4) + .6; const c = (st.cool || [])[i]; add('s' + i, x + l[0], z + l[2], y, E.SITES[i].name, bad ? 'Störung!' : o ? (o == 3 ? 'Verkauft' : o == 2 ? 'Eigentum' : 'Gemietet') + (c > 0 ? ' · Kühlung ' + c : '') : euro(price('sites', i, E.SITES[i].cost)), bad ? 'bad' : o ? 'own' : 'next', bad ? 'warn' : o == 2 ? 'star' : o ? 'house' : 'tag', bad ? 6 : o == 2 ? 1 : o ? 0 : 2, bad ? 0 : i == st.site ? .9 : o ? 2 + (top - i) * .1 : i == top + 1 ? 1 : 5 + i * .1); });
     PLANTS.forEach((c, i) => { if (!c || i == FUS || !E.PLANTS[i] || !shown('p', i)) return; const [x, z] = c, l = (st.plants || [])[i] | 0, E1 = E.PLANTS[i], q = items['p' + i]; add('p' + i, x, z, (q ? q.h : 3) + .8, E1.name, l ? 'Stufe ' + l : euro(price('plants', i, E1.cost)), l ? 'plant' : 'next', l ? 'bolt' : 'tag', l ? 4 : 2, l ? 4 : 3.5); });
     PLOTS.forEach(([x, z], i) => { if (!shown('b', i)) return; const b = (st.plots || [])[i], q = items['b' + i], B = b && (E.BUILDS.find(u => u.id == b.id) || E.BUILDS[b.b]); add('b' + i, x, z, (q ? q.h : 2) + .8, B ? B.name : 'Bauplatz', b ? 'Stufe ' + b.l : 'Frei zum Bauen', 'plot', b ? 'house' : 'plus', b ? 7 : 5, b ? 4.5 : 4.8); });
     const F = '"Lilita One",Rubik,system-ui,-apple-system,sans-serif', F2 = 'Rubik,system-ui,-apple-system,sans-serif';
@@ -693,8 +693,9 @@ const World = (() => {
   const COZY = new T.Color('#ffcf94'), GLOWC = new T.Color('#ff9a4a'), LC = new T.Color(), AIR = { 8: 1 }; let job = null, viewKey = '', cutI = -1, shadeDirty = true; const roomCache = new Map();
   const edgeDist = i => { const [w, d] = sizeOf(i), [x, z] = SITES[i]; return Math.hypot(Math.max(0, Math.abs(cur.x - x) - w / 2), Math.max(0, Math.abs(cur.z - z) - d / 2)); };
   function moveOrg(i) { const [x, z] = SITES[i], dx = x - org.x, dz = z - org.z; org.x = x; org.z = z; mapG.position.set(-x, 0, -z); for (const L of [P.a, KF.a]) for (const p of L) if (p.l > 0) { p.x -= dx; p.z -= dz; } sunKey = ''; mapG.updateMatrixWorld(true); }
+  const live = i => { const o = (st.sites || [])[i]; return o && o != 3; }; // verkaufte Gebäude (3) bleiben als stille Hülle stehen: kein Raum, keine Bewegung
   function rooms(dt) {
-    let i = -1; if (fly && fly.site >= 0) i = fly.site; else { let b = 1e9; SITES.forEach((_, k) => { if (!(st.sites || [])[k]) return; const e = edgeDist(k); if (e < b) { b = e; i = k; } }); if (i >= 0 && (b > cur.d * .1 + 2 || cur.d > siteView(i).d * 2.7)) i = -1; }
+    let i = -1; if (fly && fly.site >= 0) i = fly.site; else { let b = 1e9; SITES.forEach((_, k) => { if (!live(k)) return; const e = edgeDist(k); if (e < b) { b = e; i = k; } }); if (i >= 0 && (b > cur.d * .1 + 2 || cur.d > siteView(i).d * 2.7)) i = -1; }
     openT = 0; const same = W && W.ready && W.loc == i; if (same) { const f = siteView(i).d, e = edgeDist(i); openT = e < cur.d * .07 + 1 ? smooth((f * 1.8 - cur.d) / (f * .5)) : 0; }
     open += (openT - open) * damp(openT > open ? 6 : 9, dt); if (Math.abs(openT - open) < .004) open = openT;
     if (i >= 0 && !same && !(job && job.loc == i) && open < .04 && (fly || free > .1 || cur.d < siteView(i).d * 1.9)) { open = 0; job = { loc: i, g: enter(i) }; }
@@ -716,7 +717,7 @@ const World = (() => {
   function shade() { // ein Schattenlicht folgt dem Blick; weit draußen reicht ein fast stehendes Bild
     const inR = W && W.ready && open > .3, r0 = Math.max(9, cur.d * .42), rad = inR ? Math.max(Math.hypot(...W.size) / 2 + 5, r0 > 14 ? 24 : 14) : [14, 24, 42, 75, 165].find(v => v > r0) || 165, q = rad > 160 ? 1e6 : rad / 3, x = inR ? org.x : rad > 160 ? 0 : Math.round(cur.x / q) * q, z = inR ? org.z : rad > 160 ? 0 : Math.round(cur.z / q) * q, k = [x, z, rad, org.x, org.z, SUND.x.toFixed(2), SUND.y.toFixed(2), SUND.z.toFixed(2)].join();
     if (k != sunKey) { sunKey = k; sun.target.position.set(x - org.x, 0, z - org.z); sun.position.copy(sun.target.position).addScaledVector(SUND, rad * 1.6 + 30); const c = sun.shadow.camera; c.left = c.bottom = -rad; c.right = c.top = rad; c.near = 1; c.far = rad * 3.2 + 60; c.updateProjectionMatrix(); sun.shadow.normalBias = .02 + rad * .0022; sun.shadow.bias = -.0004 - rad * 5e-6; sun.shadow.radius = rad > 100 ? 1.2 : 2; sun.target.updateMatrixWorld(); shadeDirty = true; }
-    if (gfx.shadows == 'aus') return; if (shadeDirty || frame % ((inR ? 3 : rad > 100 ? 15 : 5) * (gfx.shadows == 'schoen' ? 1 : 3)) == 0) { ren.shadowMap.needsUpdate = true; shadeDirty = false; }
+    if (gfx.shadows == 'aus') return; if (shadeDirty || frame % ((inR ? 6 : rad > 100 ? 40 : 10) * (gfx.shadows == 'schoen' ? 1 : 3)) == 0) { ren.shadowMap.needsUpdate = true; shadeDirty = false; }
   }
 
   // ----- Feiern auf der Karte -----
@@ -737,7 +738,7 @@ const World = (() => {
     }
   }
   function mapTick(dt) {
-    const far = open < .97; if (land.tick) safe('karte', () => land.tick(now, dt)); if (far || frame % 2) for (const k in items) { const o = items[k]; if (o.tick && o.see && !(o.hide)) safe('bau' + k, () => o.tick(now, dt)); } for (const o of outs) o.tick && safe('deko', () => o.tick(now, dt));
+    const far = open < .97, sl = frame % 2, dt2 = far ? dt : dt * 2; if (land.tick && (far || sl)) safe('karte', () => land.tick(now, dt2)); // aus dem Raum gesehen reicht der Karte jedes zweite Bild if (far || frame % 2) for (const k in items) { const o = items[k]; if (o.tick && o.see && !o.hide && !(k[0] == 's' && (st.sites || [])[k.slice(1)] == 3)) safe('bau' + k, () => o.tick(now, dt2)); } if (far || sl) for (const o of outs) o.tick && safe('deko', () => o.tick(now, dt2));
     for (const p in dirtyPool) if (dirtyPool[p]) safe('sammeln', () => buildPool(p)); safe('aufdecken', () => revealTick(dt)); buildTick(dt); if (crowdG && gfx.crowd) safe('passanten', () => crowdG.tick(now, dt, { d: cur.d, hide: !far, y: land.walkY === undefined ? .06 : land.walkY })); safe('sicht', cull); safe('schilder', () => signTick(dt));
   }
 
@@ -834,7 +835,7 @@ const World = (() => {
     // Störung: Rack flackert dunkel
     if (W.fault || W.tint) { const f = W.fault ? W.racks.indexOf(W.fault) : -1, k = Math.random() < .3 ? .75 : .32; PC.setRGB(k * 1.1, k * .8, k * .8); W.rackM.setColorAt(W.tint = f, f < 0 ? WHITE : PC); W.tint = f >= 0 ? 1 : 0; W.racks.forEach((r, i) => W.rackM.setColorAt(i, i == f ? PC : WHITE)); W.rackM.instanceColor.needsUpdate = true; for (const l of W.ct) for (const m of l) if (m) { m.instanceColor.array.fill(1); m.instanceColor.needsUpdate = true; } if (f >= 0) for (const s of W.slots) if (s.r == f && s.im && s.t >= 0) s.im.setColorAt(s.i, PC); }
     // Umgebungseffekte
-    ambT += dt * (gfx.particles ? 1 : .3); while (ambT > .1) { ambT -= .1; ambient(); }
+    ambT += dt * (gfx.particles ? 1 : .3); while (ambT > .3) { ambT -= .3; ambient(); }
   }
   const V_HOT = new T.Color('#ff3a10');
   const rackPt = (r, y = rnd(.3, 1) * W.R.h, f = 0) => { const a = rnd(-.42, .42) * W.R.w, q = W.R.d / 2 + f; return [r.x + Math.cos(r.ry) * a + Math.sin(r.ry) * q, y, r.z - Math.sin(r.ry) * a + Math.cos(r.ry) * q]; };
@@ -845,7 +846,7 @@ const World = (() => {
     if (st.frenzy) { part(...p, { k: STAR, c: '#ffe066', s: .2 * k, l: .6, vy: rnd(.6, 1.6) }); }
     if (st.bull && Math.random() < .25) part(p[0], .3, p[2], { k: ARROW, c: '#3dff8f', s: .22 * k, l: 1.5, vy: 1.1, a: .8 });
     const q = E.CARDS[r.best]; if (q && q.rgb && Math.random() < .45) { PC.setHSL(Math.random(), 1, .65); part(...p, { k: STAR, c: '#' + PC.getHexString(), s: rnd(.12, .24) * k, l: rnd(.4, .8), vy: .25 }); }
-    if (st.cps > 0 && Math.random() < .07) { part(...rackPt(r, W.R.h * rnd(.5, .95), .04), { k: STAR, c: ACC[r.best], s: .13 * k, l: .4, vy: .5 }); if (!still) r.v += .3; }
+    if (st.cps > 0 && Math.random() < .07) { part(...rackPt(r, W.R.h * rnd(.5, .95), .04), { k: STAR, c: ACC[r.best], s: .13 * k, l: .4, vy: .5 }); }
     if (W.fault) { const z = rackPt(W.fault, W.R.h * rnd(.4, .95), .03); part(z[0], W.R.h, z[2], { k: PUFF, c: '#4c4a52', s: .32 * k, gr: 1.8, l: 1.8, vy: .7, a: .5, solid: 1 }); if (Math.random() < .5) sparks(...z, 5); }
   }
   const sparks = (x, y, z, n) => { for (let i = 0; i < n; i++) part(x, y, z, { k: SOFT, c: i % 2 ? '#fff2a0' : '#ffb02e', s: .09 * big(), l: rnd(.25, .55), vx: rnd(-1.6, 1.6), vy: rnd(.4, 2.4), vz: rnd(-1.6, 1.6), g: 7 }); };
@@ -893,7 +894,7 @@ const World = (() => {
   }
   const drop = f => { f.key && W.keys.delete(f.key); f.P.dispose(); W.figs.splice(W.figs.indexOf(f), 1); };
   // Wer ist gerade hier? Nur so viele, wie gemütlich hineinpassen, die anderen arbeiten an anderen Standorten.
-  const CROWD = [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16], crewPool = () => { const n = (st.staff || []).slice(0, E.STAFF.length).map(x => x | 0), p = []; for (let k = 0; k < 4; k++) { const l = []; n.forEach((x, i) => x > k && l.push(i + 1)); for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } p.push(...l); } return p; };
+  const CROWD = [3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7], crewPool = () => { const n = (st.staff || []).slice(0, E.STAFF.length).map(x => x | 0), p = []; for (let k = 0; k < 4; k++) { const l = []; n.forEach((x, i) => x > k && l.push(i + 1)); for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } p.push(...l); } return p; };
   function casting() {
     const pool = crewPool(), max = (CROWD[W.loc] || 16) - 1, old = W.cast || [], was = W.was, out = [], take = t => { const i = pool.indexOf(t); if (i >= 0 && out.length < max) { pool.splice(i, 1); out.push(t); } };
     if (was) for (const t of new Set(pool)) if (!was.has(t)) take(t); W.was = new Set([...pool, ...out]); old.forEach(take); while (pool.length && out.length < max) take(pool[0]); W.cast = out;
@@ -1108,7 +1109,7 @@ const World = (() => {
     if (!begun) { begun = true; Object.assign(cur, homeView(st.site)); safe('raum', () => { for (const _ of enter(st.site)); }); open = 1; } // Start direkt im Raum
     else if (W && W.ready) safe('zustand', () => syncRoom(2));
   }
-  function focusSite(i) { if (!ready || !SITES[i]) return; const own = (st.sites || [])[i]; if (own) hush('s' + i); const o = items['s' + i]; flyTo(own ? homeView(i) : spotView(o.x, o.z, Math.max(o.w, o.d) + 1, o.h + 3), { site: own ? i : -1, home: !!own }); }
+  function focusSite(i) { if (!ready || !SITES[i]) return; const own = live(i); if (own) hush('s' + i); const o = items['s' + i]; flyTo(own ? homeView(i) : spotView(o.x, o.z, Math.max(o.w, o.d) + 1, o.h + 3), { site: own ? i : -1, home: !!own }); }
   const showMap = () => { if (ready) flyTo(mapView()); };
   const spot = k => { const o = items[k]; if (ready && o) flyTo(spotView(o.x, o.z, 8, o.h + 3)); }, focusPlant = i => { if (i != FUS) return spot('p' + i); if (!ready || FUS < 0) return; const F = fusOf(FUSLOC); if (!F || !(st.sites || [])[FUSLOC]) return focusSite(FUSLOC); const [x, z] = SITES[FUSLOC]; flyTo(spotView(x + F.x, z + F.z, 4.6, 4), { site: FUSLOC }); }, focusPlot = i => spot('b' + i);
   const resetView = () => { if (!ready) return; const i = W && open > .3 ? W.loc : -1; if (i >= 0) flyTo(homeView(i), { site: i }); else flyTo({ ...cur, yaw: YAW, po: 0 }, { T: .5 }); };

@@ -1,6 +1,6 @@
 /* Entwicklermodus: Sandbox mit eigenem Spielstand. Im echten Spielstand ist alles gesperrt bis auf den Wechsel in die Sandbox. */
 window.Dev = (() => {
-  let root = null, api = null, free = false, reveal = false, pins = null, pinTimer = 0, amount = 10, star = 0, away = true, opened = { live: 1, geld: 1 }, live = [], lastSlot = '', armed = null;
+  let root = null, api = null, free = false, reveal = false, pins = null, pinTimer = 0, amount = 10, away = true, opened = { live: 1, geld: 1 }, live = [], lastSlot = '', armed = null;
   const sand = () => window.Save && Save.slot == 'sandbox';
   const S = () => api.s(), D = () => api.d(), num = n => E.fmt(+n || 0), x2 = n => '×' + (n >= 1000 ? num(n) : (+n).toFixed(2).replace('.', ',')), pct = n => Math.round(n * 100) + ' %';
   const say = (t, k) => api.toast && api.toast(t, k);
@@ -40,9 +40,9 @@ window.Dev = (() => {
   }
 
   // ---------- Eingriffe in den Stand ----------
-  const total = s => s.cards.reduce((a, c) => a + c.reduce((x, y) => x + y, 0), 0), fixTop = s => { s.maxLoc = Math.max(s.maxLoc, E.topSite(s)); };
-  function setSite(s, i, own) { if (!i && !own) own = 1; if (own && !s.sites[i].own) E.rentSite(s, E.derive(s), i, true); if (own == 2 && s.sites[i].own == 1) E.buySite(s, E.derive(s), i, true); s.sites[i].own = own; s.sites[i].v = 0; if (!own) s.sites[i].cool = 0; fixTop(s); }
-  function giveCard(s, i, n) { s.cards[i][star] = Math.max(0, s.cards[i][star] + n); if (n > 0) { s.bought[i] += n; s.buys += n; s.tops = Math.max(s.tops, i); } }
+  const total = s => s.cards.reduce((a, n) => a + n, 0), fixTop = s => { s.maxLoc = Math.max(s.maxLoc, E.topSite(s)); };
+  function setSite(s, i, own) { if (!i && !own) own = 1; if (own && !s.sites[i].own) E.rentSite(s, E.derive(s), i, true); if (own == 2 && s.sites[i].own == 1) E.buySite(s, E.derive(s), i, true); s.sites[i].own = own; if (!own) s.sites[i].cool = 0; fixTop(s); }
+  function giveCard(s, i, n) { s.cards[i] = Math.max(0, s.cards[i] + n); if (n > 0) { s.bought[i] += n; s.buys += n; s.tops = Math.max(s.tops, i); } }
   const upsOf = k => E.UPS.filter(u => !k || u.kind == k);
   function setUps(s, list, n) { list.forEach((u, i) => { if (i < n) { if (!s.ups[u.id]) E.buyUp(s, u, true); } else delete s.ups[u.id]; }); }
   function setPlot(s, p, b, l) { if (!l) { if (s.plots[p]) E.razeBuild(s, p); return; } s.plots[p] = { b, l }; }
@@ -69,25 +69,25 @@ window.Dev = (() => {
   }
 
   // ---------- Szenarien ----------
-  function fillCards(s, top, stars, cap, part) { // Plätze mit den besten offenen Karten füllen
+  function fillCards(s, top, cap, part) { // Plätze mit den besten offenen Karten füllen
     let left = E.derive(s).slots; const list = E.CARDS.map((c, i) => i).filter(i => E.cardOpen(s, i) && i <= top).slice(-4).reverse();
-    list.forEach((i, k) => { const n = k == list.length - 1 ? left : Math.floor(left * part[k]); left -= n; s.bought[i] = Math.max(s.bought[i], Math.min(cap, n)); if (stars) { s.cards[i][stars] += Math.floor(n * .3); s.cards[i][0] += n - Math.floor(n * .3); } else s.cards[i][0] += n; s.tops = Math.max(s.tops, i); });
+    list.forEach((i, k) => { const n = k == list.length - 1 ? left : Math.floor(left * part[k]); left -= n; s.bought[i] = Math.max(s.bought[i], Math.min(cap, n)); s.cards[i] += n; s.tops = Math.max(s.tops, i); });
     s.buys = s.bought.reduce((a, b) => a + b, 0);
   }
   const top = () => Math.max(E.SITES.at(-1).cost, ...E.CARDS.map(c => c.cost), ...E.UPS.map(u => u.cost), ...E.PLANTS.map(p => p.cost)); // teuerster Einzelpreis im Spiel
   const SCEN = {
     mid() {
       const s = E.fresh(), top = E.BUILD_LOC; for (let i = 0; i <= top; i++) s.sites[i] = { own: i < 3 ? 2 : 1, cool: i < top ? 4 : 3 }; fixTop(s);
-      Object.assign(s, { eur: E.SITES[top + 1].cost * .15, run: E.SITES[top].cost * 6, life: E.SITES[top].cost * 7, forks: 1, gen: 3, genAll: 8, taps: 2400, blocks: 260, golds: 9, fevers: 14, merges: 30, fixes: 12, wins: 4, play: 6 * 3600 }); s.perks = { start: 1, hash: 1 };
+      Object.assign(s, { eur: E.SITES[top + 1].cost * .15, run: E.SITES[top].cost * 6, life: E.SITES[top].cost * 7, forks: 1, gen: 3, genAll: 8, taps: 2400, blocks: 260, golds: 9, fevers: 14, swaps: 30, fixes: 12, wins: 4, play: 6 * 3600 }); s.perks = { start: 1, hash: 1 };
       E.CARDS.forEach((c, i) => { if (c.loc < top - 1) s.bought[i] = 25; }); E.STAFF.forEach((m, i) => { if (m.loc <= top) s.staff[i] = Math.max(1, 5 - Math.floor(i * .7)); });
-      E.PLANTS.forEach((p, i) => { if (p.loc <= top) s.plants[i] = 5 - i * 2; }); s.plots[0] = { b: 0, l: 1 }; s.plots[1] = { b: 2, l: 1 }; fillCards(s, top - 1, 0, 24, [.25, .4, .5]);
+      E.PLANTS.forEach((p, i) => { if (p.loc <= top) s.plants[i] = 5 - i * 2; }); s.plots[0] = { b: 0, l: 1 }; s.plots[1] = { b: 2, l: 1 }; fillCards(s, top - 1, 24, [.25, .4, .5]);
       upsOf().forEach(u => { if (u.req.loc != null ? u.req.loc < top : s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; return quiet(s);
     },
     end() {
       const s = E.fresh(), last = E.SITES.length - 1; s.sites.forEach(x => { x.own = 2; x.cool = 5; }); fixTop(s);
-      Object.assign(s, { eur: top() * 2, run: top() * 15, life: top() * 25, forks: 6, gen: 40, genAll: 260, taps: 32000, blocks: 4200, legs: 14, golds: 80, fevers: 90, merges: 420, fixes: 90, wins: 70, cat: 12, play: 90 * 3600, won: 1 });
+      Object.assign(s, { eur: top() * 2, run: top() * 15, life: top() * 25, forks: 6, gen: 40, genAll: 260, taps: 32000, blocks: 4200, legs: 14, golds: 80, fevers: 90, swaps: 420, fixes: 90, wins: 70, cat: 12, play: 90 * 3600, won: 1 });
       E.PERKS.forEach(p => { s.perks[p.id] = Math.min(p.max, 3); }); s.staff = s.staff.map(() => E.STAFF_MAX); s.train = s.train.map(() => E.TRAIN_MAX); s.plants = s.plants.map((_, i) => E.plantMax(i));
-      s.plots = s.plots.map((_, i) => ({ b: i % E.BUILDS.length, l: i % 3 ? 2 : 3 })); E.CARDS.forEach((_, i) => { s.bought[i] = 25; }); upsOf().forEach(u => { if (u.req.loc != null || s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; fillCards(s, last + 9, 1, 25, [.004, .02, .2]); return quiet(s);
+      s.plots = s.plots.map((_, i) => ({ b: i % E.BUILDS.length, l: i % 3 ? 2 : 3 })); E.CARDS.forEach((_, i) => { s.bought[i] = 25; }); upsOf().forEach(u => { if (u.req.loc != null || s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; fillCards(s, last + 9, 25, [.004, .02, .2]); return quiet(s);
     },
   };
 
@@ -139,9 +139,9 @@ window.Dev = (() => {
       group('sites', 'Standorte', () => [grid(3, btn('Nur Zimmer', () => act(s => s.sites.forEach((_, i) => setSite(s, i, i ? 0 : 1)))), btn('Alle mieten', () => act(s => s.sites.forEach((_, i) => setSite(s, i, 1)))), btn('Alle kaufen', () => act(s => s.sites.forEach((_, i) => setSite(s, i, 2))))),
       E.SITES.map((l, i) => h('div', 'dev-card', h('b', 'dev-t', `${i + 1}. ${l.name}`), seg(['Zu', 'Gemietet', 'Gekauft'], () => S().sites[i].own, k => act(s => setSite(s, i, k))), stepper('Kühlung', () => S().sites[i].cool, (s, v) => { s.sites[i].cool = v; }, () => 5)))]),
       group('cards', 'Karten', () => { const count = h('p', 'dev-note'); syncs.push(() => { const s = S(), d = D(); count.textContent = `${num(total(s))} von ${num(d.slots)} Plätzen belegt` + (total(s) > d.slots ? '. Zu viele: beim nächsten Kauf werden schwache Karten verkauft.' : ''); });
-        return [sub('Menge je Tipp'), seg(['1', '3', '10', '25', '100'], () => [1, 3, 10, 25, 100].indexOf(amount), k => { amount = [1, 3, 10, 25, 100][k]; sync(); }), sub('Sterne'), seg(Array.from({ length: E.STARS + 1 }, (_, i) => String(i)), () => star, k => { star = k; sync(); }),
-        count, grid(2, btn('Allen geben', () => act(s => E.CARDS.forEach((_, i) => giveCard(s, i, amount))), 'dev-gold'), btn('Alle entfernen', () => act(s => s.cards.forEach(c => c.fill(0))))),
-        E.CARDS.map((c, i) => { const v = h('b', 'dev-val'), all = h('small'); syncs.push(() => { const a = S().cards[i]; v.textContent = num(a[star]); all.textContent = `gesamt ${num(a.reduce((x, y) => x + y, 0))}`; }); return row(h('span', 'dev-name', c.name, all), btn('−', () => act(s => giveCard(s, i, -amount)), 'dev-s'), v, btn('+', () => act(s => giveCard(s, i, amount)), 'dev-s')); })]; }),
+        return [sub('Menge je Tipp'), seg(['1', '3', '10', '25', '100'], () => [1, 3, 10, 25, 100].indexOf(amount), k => { amount = [1, 3, 10, 25, 100][k]; sync(); }),
+        count, grid(2, btn('Allen geben', () => act(s => E.CARDS.forEach((_, i) => giveCard(s, i, amount))), 'dev-gold'), btn('Alle entfernen', () => act(s => s.cards.fill(0)))),
+        E.CARDS.map((c, i) => { const v = h('b', 'dev-val'); syncs.push(() => { v.textContent = num(S().cards[i]); }); return row(h('span', 'dev-name', c.name), btn('−', () => act(s => giveCard(s, i, -amount)), 'dev-s'), v, btn('+', () => act(s => giveCard(s, i, amount)), 'dev-s')); })]; }),
       group('ups', 'Upgrades', () => [grid(2, btn('Alle kaufen', () => act(s => setUps(s, upsOf(), 1e3))), btn('Alle entfernen', () => act(s => setUps(s, upsOf(), 0)))), [['karte', 'Karten'], ['technik', 'Technik'], ['strom', 'Strom'], ['button', 'Mine-Button'], ['boerse', 'Börse'], ['offline', 'Offline'], ['deko', 'Deko']].map(([k, t]) => { const l = upsOf(k); return range(t, 0, l.length, 1, () => l.filter(u => S().ups[u.id]).length, v => { api.act(() => setUps(S(), l, v)); update(); }, v => `${v}/${l.length}`); }),
       sub('Dauerhafte Boni'), E.PERKS.map(p => stepper(p.name, () => S().perks[p.id] || 0, (s, v) => { s.perks[p.id] = v; }, () => p.max))]),
       group('power', 'Kraftwerke und Gebäude', () => [sub('Kraftwerke'), all(E.PLANTS, E.PLANT_MAX, (s, i, v) => { s.plants[i] = Math.min(v, E.plantMax(i)); }), E.PLANTS.map((p, i) => stepper(p.name, () => S().plants[i], (s, v) => { s.plants[i] = v; }, () => E.plantMax(i))),

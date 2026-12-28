@@ -48,18 +48,18 @@
 
   // ---------- Eine aufgedeckte Karte ----------
   function face(x) {
-    const p = h('span', 'p'); let name, sub, stars = 0, cnt = 0;
-    if (x.k == 'karte') { p.append(img(`img/card-${x.i}.webp`, 'g')); name = E.CARDS[x.i].name; stars = x.st; cnt = x.n > 1 ? x.n : 0; sub = x.up ? 'Eine Stufe höher!' : x.r == 3 ? 'Legendäre Karte' : x.n > 1 ? `${E.fmt(x.n)} Stück` : 'Schon eingebaut'; }
+    const p = h('span', 'p'); let name, sub, cnt = 0;
+    if (x.k == 'karte') { p.append(img(`img/card-${x.i}.webp`, 'g')); name = E.CARDS[x.i].name; cnt = x.n > 1 ? x.n : 0; sub = x.up ? 'Eine Stufe höher!' : x.r == 3 ? 'Legendäre Karte' : x.n > 1 ? `${E.fmt(x.n)} Stück` : 'Schon eingebaut'; }
     else if (x.k == 'coins') { const c = E.COINS[x.c], s = h('i', 'sym big', c.sym); s.style.cssText = `background:${c.color};font-style:normal`; p.append(s); name = eur(x.v).replace(/\./g, '.\u200b'); sub = `in ${c.name}`; }
     else if (x.k == 'kurio') { const s = h('span'); s.innerHTML = window.AlbumArt ? AlbumArt.curio(x.id.slice(1)) : ''; p.append(s); name = x.name; sub = 'Fürs Album'; }
     else if (x.k == 'punkte') { p.append(svg(I.punkte)); name = '+' + x.n; sub = 'Forschung'; } else if (x.k == 'bull') { p.append(svg(I.bull)); name = 'Bullrun'; sub = `Alles ×3, ${dur(x.t)}`; } else if (x.k == 'fieber') { p.append(svg(I.fieber)); name = 'Fieber'; sub = `Alles ×2, ${dur(x.t)}`; }
     else { p.append(svg(I.money)); name = eur(x.v).replace(/\./g, '.\u200b'); sub = 'Bar auf die Hand'; }
-    const f = h('span', 'lt-f', p, h('b', '', name), h('small', '', sub)); if (stars) f.append(h('em', '', '★'.repeat(stars))); if (cnt) f.append(h('span', 'lt-n', '×' + E.fmt(cnt)));
+    const f = h('span', 'lt-f', p, h('b', '', name), h('small', '', sub)); if (cnt) f.append(h('span', 'lt-n', '×' + E.fmt(cnt)));
     const c = h('button', `lt-c r${x.r}`, h('i', '', h('span', 'lt-b', svg(I.box)), f)); c.style.setProperty('--r', COL[x.r]); c.setAttribute('aria-label', 'Umdrehen'); c.label = `${name}, ${sub}`; return c;
   }
   // gleiche Fundstücke zusammenfassen ("Alle öffnen")
   function merge(rs) {
-    const m = new Map(); for (const r of rs) for (const x of r.items) { const k = x.k == 'karte' ? `k${x.i}_${x.st}` : x.k == 'coins' ? 'c' + x.c : x.k == 'kurio' ? x.id : x.k, o = m.get(k); if (!o) m.set(k, { ...x }); else { o.v += x.v; o.r = Math.max(o.r, x.r); for (const q of ['n', 't']) if (x[q]) o[q] += x[q]; o.up = o.up || x.up; } }
+    const m = new Map(); for (const r of rs) for (const x of r.items) { const k = x.k == 'karte' ? 'k' + x.i : x.k == 'coins' ? 'c' + x.c : x.k == 'kurio' ? x.id : x.k, o = m.get(k); if (!o) m.set(k, { ...x }); else { o.v += x.v; o.r = Math.max(o.r, x.r); for (const q of ['n', 't']) if (x[q]) o[q] += x[q]; o.up = o.up || x.up; } }
     return [...m.values()].sort((a, b) => b.r - a.r || b.v - a.v);
   }
 

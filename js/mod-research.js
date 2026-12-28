@@ -41,7 +41,7 @@ const Research = (() => {
       ['Daumenschule', 'Mit Diplom und Pflaster.', 'Mine-Button-Maximum +0,1, Klicks +15 %', { turbo: .1, tap: 1.15 }],
       ['Blockwitterung', 'Riecht leicht nach Lötzinn.', 'Blöcke füllen sich 10 % schneller', { block: 1.1 }],
       ['Speichertakt', 'Schneller, als er sich merken kann.', 'Alles +4 %', { all: 1.04 }],
-      ['Schmelzkunde', 'Bei 1200 Grad wird es persönlich.', 'Karten mit Sternen bis +10 %', { star: .1 }],
+      ['Kartenkunde', 'Kennt jede beim Vornamen.', 'Alles +6 %', { all: 1.06 }],
       ['Glückssträhne', 'Nicht waschen, solange sie hält.', 'Seltene Blöcke +30 %, kritische Klicks +2 %', { luck: 1.3, crit: .02 }],
       ['Combotraining', 'Aufwärmen nicht vergessen.', 'Combo +15 %, Fieber +1 s', { comboX: 1.15, feverT: 1 }],
       ['Überstunden', 'Die Karten haben zugestimmt.', 'Alles +5 %', { all: 1.05 }],
@@ -86,7 +86,6 @@ const Research = (() => {
       for (const n of NODES) if (x.got[n.id]) for (const k in n.eff) {
         const v = n.eff[k];
         if (k == 'plant') d.plantW = d.plantW.map(w => w * v); else if (k == 'wind') d.wind = 1;
-        else if (k == 'star') s.cards.forEach((c, i) => { let a = 0, b = 0; c.forEach((m, q) => { const w = m * E.B.star ** q; a += w; if (q) b += w; }); if (a) d.card[i] *= 1 + v * b / a; });
         else if (ADD[k]) d[k] = (d[k] || 0) + v; else d[k] = (d[k] ?? 1) * v;
       }
     },

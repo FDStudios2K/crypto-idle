@@ -4,8 +4,8 @@ const E = (() => {
   // ---------- Erweiterungen ----------
   // E.use({ id, fresh(), load(roh), pre(s,d), derive(s,d), tick(s,d,dt,emit,rnd), market(s,d,rnd,emit) je Kursschritt (2 s), bought(s,d,i,preis) nach Hauskauf, fork(alterTeil, altS, neuS), offline(s,d,sek) }) ; eigener Zustand liegt in s.x[id]
   const MODS = [], use = m => (MODS.push(m), m), hook = (k, ...a) => { for (const m of MODS) if (m[k]) try { m[k](...a); } catch (e) { if (!m.err) console.error('Modul ' + m.id, e); m.err = 1; } };
-  // Anknüpfungen für mod-immo.js und mod-trade.js: Hauspreis-Faktor je Standort, in Positionen gebundenes Handelslimit je Währung
-  const ext = { house: () => 1, bound: () => 0 };
+  // Anknüpfung für mod-trade.js: in Positionen gebundenes Handelslimit je Währung
+  const ext = { bound: () => 0 };
   const freshX = () => Object.fromEntries(MODS.map(m => [m.id, m.fresh ? m.fresh() : {}]));
   // ---------- Zahlen ----------
   const MAX = 999999999999999;              // mehr Geld gibt es nirgends, so bleibt jede Zahl höchstens 15-stellig
@@ -18,24 +18,25 @@ const E = (() => {
 
   // ---------- BALANCING: alle Stellschrauben an einem Ort ----------
   const B = {
-    grow: 1.11,          // Preisanstieg je gekaufter Karte
+    grow: 1.16,          // Preisanstieg je gekaufter Karte
+    dear: .25,           // Aufschlag auf teure Dinge, siehe Preisleiter
     staffGrow: 2.4, plantGrow: 1.65, buildGrow: 4, plotGrow: 3, trainMul: 2.5, coolMul: 1.8, // Preisanstieg je Stufe: Team, Kraftwerke, Gebäude, weiterer Bauplatz, Schulung, Kühlung
     soft: 100e9, softExp: .25, top: 1e12, // ab diesem Preis steigt alles nur noch sehr langsam (Kostendeckel, damit nichts über 1 Billion € kostet)
-    star: 3.6, starW: 2.6, // Leistung / Verbrauch je Verschmelzungsstern (3 Karten -> 1 Karte)
+    used: .4,            // eine ersetzte alte Karte bringt diesen Anteil ihres Grundpreises
     rentMax: .15,        // Miete höchstens dieser Anteil des Bruttoertrags (kein Schuldenloch nach dem Umzug)
     strom: .32,          // Anteil des Bruttoertrags, den Netzstrom kostet
     rent: 1 / 7000,      // Miete pro Sekunde als Anteil der Kaution
     buy: 3,              // Kaufpreis eines Gebäudes als Vielfaches der Kaution
-    own: .05,            // Bonus je gekauftem Gebäude
-    diffBase: 5500, diffExp: 0.76, diffGen: 0.6, // Schwierigkeit = (1 + verdient / (diffBase * (1 + Genesis)^diffGen))^diffExp
-    genBase: 2.4e6, genExp: 0.4, genMul: 3, genLoss: 0.2, genBonus: 0.01, // Genesis-Coins beim Neustart
+    own: .1,             // Bonus, solange das aktuelle Gebäude dir gehört
+    back: .9,            // Beim Umzug wird das alte Gebäude verkauft: dieser Anteil des Kaufpreises kommt zurück
+    diffBase: 2.5e11, diffExp: 2.5, diffGen: .45, // Schwierigkeit: bis diffBase * (1 + Genesis)^diffGen geschürft (etwa beim drittletzten Gebäude) bremst nichts, danach (geschürft / Grenze)^diffExp. Handelsgewinne (s.free) zählen nicht mit
+    genBase: 6e10, genExp: 0.4, genMul: 3, genLoss: 0.2, genBonus: 0.01, // Genesis-Coins beim Neustart
     turbo: 2, turboAdd: .05, turboHold: 2.5, turboDur: 12, // Mine-Button
     clickA: .25, clickT: 3 / 11, // Praktikant: Klicks je Sekunde = clickA * (1 + Stufe), je Schulung + clickT: Stufe 1 = 0,5, Stufe 3 = 1, Stufe 10 mit 3 Schulungen = 5
     hand: .5, handAdd: .05, handHold: 2, handDur: 8, // Eigenklick-Boost: Aufschlag bei voller Leiste, je eigenem Klick, Haltezeit, Abklingzeit
     fever: 2, feverT: 10, combo: 2.5, crit: .05, critMul: 10,
     block: 14, blockSec: 3, tradeCap: 1800, capMin: 1000, fee: .02, off: .6, offH: 8,
     skew: .035, trendMax: 4, trendT: 17,  // Kurse: Grundtrend steigt je Durchgang auf höchstens das trendMax-fache, anfangs ln(trendMax)/trendT = 8 % je Spielstunde
-    trendDiff: .65,      // so viel vom Grundtrend frisst die mitwachsende Schwierigkeit wieder auf
     mktAll: .6, mktOwn: .65, noise: .03, avgT: 300, // Ausschlag des Gesamtmarkts / der einzelnen Währung (logarithmisch, mal vol), Grundrauschen, Trägheit des gleitenden Mittels (Schritte zu 2 s)
     damp: .6,            // steigt ein Kurs über sein Mittel, schürfen alle mit: der Ertrag wächst nur mit dieser Potenz
     holdCap: 1.5, spread: .6, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen
@@ -64,20 +65,20 @@ const E = (() => {
     { name: 'RX 580', brand: 'AMD', vram: 8, watt: 185, cost: 75, rate: 0.25, loc: 0, body: '#3a3a42', acc: '#e8352e', fans: 2, text: 'Gebraucht gekauft, riecht nach Keller.' },
     { name: 'RX 5600 XT', brand: 'AMD', vram: 6, watt: 150, cost: 220, rate: 0.45, loc: 0, body: '#51525c', acc: '#ff5a3c', fans: 2, text: 'Leise, solide, leicht staubig.' },
     { name: 'RX 6600', brand: 'AMD', vram: 8, watt: 132, cost: 600, rate: 0.75, loc: 1, body: '#26262c', acc: '#ff2f45', fans: 2, text: 'Die sparsamste der Familie.' },
-    { name: 'RX 6800 XT', brand: 'AMD', vram: 16, watt: 300, cost: 1800, rate: 1.5, loc: 2, body: '#1c1c22', acc: '#ff3b30', fans: 3, text: 'Drei Lüfter, null Reue.' },
-    { name: 'RTX 3060 Ti', brand: 'NVIDIA', vram: 8, watt: 200, cost: 9000, rate: 3.1, loc: 3, body: '#8d949c', acc: '#76b900', fans: 2, text: 'Deine erste grüne Karte.' },
-    { name: 'RTX 3080', brand: 'NVIDIA', vram: 10, watt: 320, cost: 50e3, rate: 6.8, loc: 4, body: '#6e747c', acc: '#8fdc00', fans: 2, text: '2020 unbezahlbar, heute auch.' },
-    { name: 'RX 7900 XTX', brand: 'AMD', vram: 24, watt: 355, cost: 350e3, rate: 15, loc: 5, body: '#17171b', acc: '#ff1f3d', fans: 3, text: 'Das rote Flaggschiff.' },
-    { name: 'RTX 4080', brand: 'NVIDIA', vram: 16, watt: 320, cost: 2.5e6, rate: 34, loc: 6, body: '#3b4046', acc: '#8fe000', fans: 2, text: 'Passt nicht mehr in jedes Regal.' },
-    { name: 'RTX 4090', brand: 'NVIDIA', vram: 24, watt: 450, cost: 16e6, rate: 75, loc: 7, body: '#2c3036', acc: '#a4f000', fans: 3, text: 'So groß wie ein Schuhkarton.' },
-    { name: 'RTX 5080', brand: 'NVIDIA', vram: 16, watt: 360, cost: 100e6, rate: 170, loc: 8, body: '#1f2226', acc: '#b6ff2e', fans: 2, text: 'Schlank, schnell, sündhaft teuer.' },
-    { name: 'RTX 5090', brand: 'NVIDIA', vram: 32, watt: 575, cost: 750e6, rate: 380, loc: 9, body: '#121316', acc: '#c8ff3a', fans: 3, rgb: 1, text: 'Der Endgegner unter den Grafikkarten.' },
-    { name: 'H200', brand: 'NVIDIA', vram: 141, watt: 700, cost: 4e9, rate: 1900, loc: 10, body: '#b79a5b', acc: '#ffe08a', fans: 0, text: 'Kommt mit eigenem Sicherheitsdienst.' },
-    { name: 'B200', brand: 'NVIDIA', vram: 192, watt: 1000, cost: 12e9, rate: 5500, loc: 10, body: '#d9dde2', acc: '#7ff3ff', fans: 0, rgb: 1, text: 'Rechnet schneller, als du klicken kannst.' },
-    { name: 'ASIC-Miner', brand: 'ASIC', vram: 0, watt: 3500, cost: 30e9, rate: 15e3, loc: 10, build: 'halle', body: '#aeb6bd', acc: '#ff9d2e', fans: 2, text: 'Kann nur eins. Das aber brutal.' },
-    { name: 'Quanten-Prototyp', brand: '???', vram: 0, watt: 9000, cost: 70e9, rate: 40e3, loc: 10, build: 'labor', forks: 3, body: '#10131f', acc: '#c58bff', fans: 0, rgb: 1, text: 'Schürft gleichzeitig und gar nicht.' },
+    { name: 'RX 6800 XT', brand: 'AMD', vram: 16, watt: 300, cost: 1800, rate: 1.2, loc: 2, body: '#1c1c22', acc: '#ff3b30', fans: 3, text: 'Drei Lüfter, null Reue.' },
+    { name: 'RTX 3060 Ti', brand: 'NVIDIA', vram: 8, watt: 200, cost: 9000, rate: 1.9, loc: 3, body: '#8d949c', acc: '#76b900', fans: 2, text: 'Deine erste grüne Karte.' },
+    { name: 'RTX 3080', brand: 'NVIDIA', vram: 10, watt: 320, cost: 50e3, rate: 3, loc: 4, body: '#6e747c', acc: '#8fdc00', fans: 2, text: '2020 unbezahlbar, heute auch.' },
+    { name: 'RX 7900 XTX', brand: 'AMD', vram: 24, watt: 355, cost: 350e3, rate: 4.7, loc: 5, body: '#17171b', acc: '#ff1f3d', fans: 3, text: 'Das rote Flaggschiff.' },
+    { name: 'RTX 4080', brand: 'NVIDIA', vram: 16, watt: 320, cost: 2.5e6, rate: 7.5, loc: 6, body: '#3b4046', acc: '#8fe000', fans: 2, text: 'Passt nicht mehr in jedes Regal.' },
+    { name: 'RTX 4090', brand: 'NVIDIA', vram: 24, watt: 450, cost: 16e6, rate: 12, loc: 7, body: '#2c3036', acc: '#a4f000', fans: 3, text: 'So groß wie ein Schuhkarton.' },
+    { name: 'RTX 5080', brand: 'NVIDIA', vram: 16, watt: 360, cost: 100e6, rate: 19, loc: 8, body: '#1f2226', acc: '#b6ff2e', fans: 2, text: 'Schlank, schnell, sündhaft teuer.' },
+    { name: 'RTX 5090', brand: 'NVIDIA', vram: 32, watt: 575, cost: 750e6, rate: 30, loc: 9, body: '#121316', acc: '#c8ff3a', fans: 3, rgb: 1, text: 'Der Endgegner unter den Grafikkarten.' },
+    { name: 'H200', brand: 'NVIDIA', vram: 141, watt: 700, cost: 4e9, rate: 93, loc: 10, body: '#b79a5b', acc: '#ffe08a', fans: 0, text: 'Kommt mit eigenem Sicherheitsdienst.' },
+    { name: 'B200', brand: 'NVIDIA', vram: 192, watt: 1000, cost: 12e9, rate: 220, loc: 10, body: '#d9dde2', acc: '#7ff3ff', fans: 0, rgb: 1, text: 'Rechnet schneller, als du klicken kannst.' },
+    { name: 'ASIC-Miner', brand: 'ASIC', vram: 0, watt: 3500, cost: 30e9, rate: 530, loc: 10, build: 'halle', body: '#aeb6bd', acc: '#ff9d2e', fans: 2, text: 'Kann nur eins. Das aber brutal.' },
+    { name: 'Quanten-Prototyp', brand: '???', vram: 0, watt: 9000, cost: 70e9, rate: 1250, loc: 10, build: 'labor', forks: 3, body: '#10131f', acc: '#c58bff', fans: 0, rgb: 1, text: 'Schürft gleichzeitig und gar nicht.' },
   ];
-  const STARS = 5, MILE = [10, 25, 50, 100, 150, 200, 300, 400]; // bei so vielen gekauften Karten: Leistung dieser Karte ×2
+  const MILE = [10, 25, 50, 100, 150, 200, 300, 400]; // bei so vielen gekauften Karten: Leistung dieser Karte ×2
   const COOL = ['Fenster auf', 'Tischventilator', 'Klimaanlage', 'Wasserkühlung', 'Immersionskühlung'];
 
   // ---------- Kryptowährungen (Kurse sind erfunden) ----------
@@ -155,7 +156,7 @@ const E = (() => {
     ['Eigene Firmware', 'Drei Entwickler, null Schlaf. Alles ×1,2.', 270e6, 6, { all: 1.2 }], ['Palettenrabatt', 'Karten kosten 10 % weniger.', 1.8e9, 7, { rabatt: .9 }],
     ['Glasfaser-Backbone', 'Null Latenz zum Rest der Welt. Alles ×1,25.', 12e9, 8, { all: 1.25 }], ['KI-Vorstand', 'Entscheidet, bevor du fragst. Alles ×1,25.', 100e9, 9, { all: 1.25 }],
     ['Quanten-Scheduler', 'Niemand versteht ihn. Alles ×1,3.', 45e9, 10, { all: 1.3 }], ['Eigener Satellit', 'Blinkt nachts freundlich. Alles ×1,5.', 140e9, 10, { all: 1.5 }],
-    ['Lötkolben', 'Drei gleiche Karten verschmelzen zu einer besseren.', 220, 0, { merge: 1 }], ['Verschmelz-Automat', 'Verschmilzt auf Wunsch von selbst.', 1.5e6, 4, { autoMerge: 1 }],
+    [], [], // leere Zeilen halten die Kennungen g14 und folgende in alten Spielständen gültig
     ['Bessere Nonce', 'Blöcke füllen sich 25 % schneller.', 11e3, 1, { block: 1.25 }], ['Block-Radar', 'Doppelte Chance auf seltene Blöcke.', 230e3, 3, { luck: 2 }],
     ['Block-Orakel', 'Nochmal 1,5-fache Chance auf seltene Blöcke.', 1.3e9, 7, { luck: 1.5 }], ['Goldsucher', 'Goldene Coins kommen 30 % öfter.', 79e3, 2, { gold: 1.3 }],
     // kleine, günstige Verbesserungen, damit es am Anfang immer etwas Sinnvolles zu kaufen gibt
@@ -191,6 +192,9 @@ const E = (() => {
     ['Büro-Katze', 'Seltene Blöcke 25 % häufiger.', 290e3, 3, { luck: 1.25 }], ['Neonschild', 'Alles ×1,1.', 3e6, 4, { all: 1.1 }],
     ['Sportwagen vor der Tür', 'Verkaufspreis +5 %.', 53e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles ×1,1.', 12e9, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles ×1,2.', 80e9, 10, { all: 1.2 }]]);
 
+  // Preisleiter: spätere Dinge sind teurer als in den Listen oben, damit das Tempo ohne frühe Netzwerk-Schwierigkeit stimmt. Bis 3,4 Mrd. wächst der Aufschlag, danach läuft er auf 900 Mrd. (Alpenbunker) zu
+  { const f = c => c * (1 + c / 1000) ** B.dear, top = 3.4e9, k = Math.log(9e11 / f(top)) / Math.log(230e9 / top); for (const a of [SITES, CARDS, UPS, STAFF, PLANTS, BUILDS]) for (const x of a) if (x.cost > 400) x.cost = +(x.cost <= top ? f(x.cost) : f(top) * (x.cost / top) ** k).toPrecision(2); }
+
   // ---------- Dauerhafte Boni, bezahlt mit Genesis-Coins ----------
   const PERKS = [
     { id: 'start', name: 'Startkapital', text: 'Jeder Neustart beginnt mit mehr Geld.', max: 6, cost: 1, info: l => l ? `${fmt(perkCash(l))} € zum Start` : 'Noch kein Startgeld' },
@@ -215,9 +219,9 @@ const E = (() => {
   [[1e3, 'Taschengeld', 1e3], [1e4, 'BAföG war gestern', 1e5], [1e6, 'Erste Million', 1e6], [1e8, 'Eigene Insel', 1e12], [1e9, 'Milliardär', 1e9], [1e11, 'Zentralbank', 1e15], [1e12, 'Geld ist nur eine Zahl', 1e18]].forEach(([n, t, id]) => ach('eur' + id, t, `Insgesamt ${fmt(n)} € verdient`, s => s.life >= n));
   [[10, 'Kleine Sammlung'], [50, 'Kartenhaus'], [200, 'Großkunde'], [500, 'Lager leergekauft'], [1000, 'Lieferstopp']].forEach(([n, t]) => ach('buy' + n, t, `${fmt(n)} Karten gekauft`, s => s.buys >= n));
   SITES.forEach((l, i) => i && ach('loc' + i, i == 10 ? 'Ganz unten im Berg' : 'Neu: ' + l.name, `${l.name} bezogen`, s => s.maxLoc >= i));
-  [[1, 'Wohneigentum'], [6, 'Immobilienhai'], [11, 'Die Stadt gehört dir']].forEach(([n, t]) => ach('own' + n, t, `${n} Gebäude gekauft`, s => s.sites.filter(x => x.own == 2).length >= n));
-  [[1, 'Drei werden eins'], [50, 'Schmelzofen'], [300, 'Alchemist']].forEach(([n, t]) => ach('merge' + n, t, `${n} Mal verschmolzen`, s => s.merges >= n));
-  ach('star5', 'Fünf Sterne', 'Eine Karte mit 5 Sternen', s => s.cards.some(c => c[5] > 0));
+  [[1, 'Wohneigentum'], [6, 'Immobilienhai'], [11, 'Die Stadt gehört dir']].forEach(([n, t]) => ach('own' + n, t, `${n} Gebäude gekauft`, s => s.homes >= n));
+  [[1, 'Alt gegen neu'], [50, 'Wertstoffhof'], [300, 'Fließbandarbeit']].forEach(([n, t]) => ach('merge' + n, t, n == 1 ? 'Eine alte Karte ersetzt' : `${n} alte Karten ersetzt`, s => s.swaps >= n));
+  ach('star5', 'Aus einem Guss', '100 Karten derselben Sorte gekauft', s => s.bought.some(n => n >= 100));
   [[10, 'Blockfinder'], [100, 'Blockwart'], [1000, 'Blockbuster']].forEach(([n, t]) => ach('blk' + n, t, `${fmt(n)} Blöcke gefunden`, s => s.blocks >= n));
   ach('leg', 'Legendär', 'Einen legendären Block gefunden', s => s.legs >= 1); ach('leg10', 'Glückspilz', '10 legendäre Blöcke gefunden', s => s.legs >= 10);
   [[1, 'Goldgriff'], [15, 'Goldfinger'], [60, 'König Midas']].forEach(([n, t]) => ach('gold' + n, t, `${n} goldene Coins gefangen`, s => s.golds >= n));
@@ -238,13 +242,19 @@ const E = (() => {
   const newMarket = alt => COINS.map((_, i) => ({ p: 1, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1, o: 0, to: 0, ph: 0, n: 40 + i * 9 })), newMk = () => ({ t: 0, z: 0, to: 0, ph: 0, n: 80, c: 0 });
   const fresh = () => ({
     v: 4, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, alarmed: {},
-    sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0, v: 0 })), // own: 0 nie bezogen, 1 gemietet, 2 gekauft; v: 0 selbst genutzt, 1 vermietet, 2 abgegeben (gekündigt oder verkauft, own ist dann 1)
-    cards: CARDS.map(() => Array(STARS + 1).fill(0)), bought: CARDS.map(() => 0), ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
-    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), autoMerge: false, autoBuy: false, autoTrade: true,
-    ach: {}, gen: 0, genAll: 0, perks: {}, run: 0, life: 0, taps: 0, buys: 0, merges: 0, blocks: 0, legs: 0, golds: 0, fevers: 0, wins: 0, tradeSum: 0,
+    sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
+    cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
+    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), autoBuy: false, autoTrade: true,
+    ach: {}, gen: 0, genAll: 0, perks: {}, run: 0, free: 0, life: 0, taps: 0, buys: 0, swaps: 0, blocks: 0, legs: 0, golds: 0, fevers: 0, wins: 0, tradeSum: 0,
     forks: 0, cat: 0, tops: -1, minEff: 1, upsN: 0, maxLoc: 0, autark: 0, block: 0, bull: 0, turbo: 0, hold: 0, own: 0, ownH: 0, combo: 0, fever: 0,
     goldIn: 45, fault: 0, faultIn: 120, fixes: 0, play: 0, t: Date.now(), won: 0, seen: {}, x: freshX(),
   });
+  // Stände aus der Zeit des Verschmelzens: Eine Karte mit k Sternen leistete das 3,6^k-fache. Sie wird gegen die Karte getauscht, die dem am nächsten kommt (höchstens die beste, die es an diesem Standort gibt), der Rest wird ausgezahlt
+  function unstar(o) {
+    let eur = +o.eur || 0, top = 0; const own = i => o.sites?.[i]?.own > 0, cards = CARDS.map(() => 0); CARDS.forEach((c, i) => { if (own(c.loc) && !c.build && !c.forks) top = i; });
+    CARDS.forEach((c, i) => { const a = o.cards[i]; if (!Array.isArray(a)) return; for (let k = 0; k < 6; k++) { const n = Math.min(1e6, Math.max(0, Math.floor(+a[k] || 0))); if (!n) continue; const p = c.rate * 3.6 ** k; let j = i; while (j < top && CARDS[j + 1].rate <= p * 1.2) j++; cards[j] += n; if (k && CARDS[j].rate < p) eur += n * CARDS[j].cost * B.used * Math.min(3, p / CARDS[j].rate - 1); } });
+    return { ...o, cards, eur, swaps: o.swaps ?? o.merges };
+  }
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
   function load(o) {
     const f = fresh(); if (!o || typeof o != 'object' || o.v !== f.v) return f;
@@ -253,17 +263,21 @@ const E = (() => {
       const r = { ...a }; for (const k in a) if (b && b[k] !== undefined && b[k] !== null) r[k] = typeof a[k] == 'number' ? (isFinite(b[k]) && b[k] !== '' ? +b[k] : a[k]) : a[k] === null ? b[k] : typeof a[k] == 'object' ? (Object.keys(a[k]).length || Array.isArray(a[k]) ? fill(a[k], b[k]) : { ...b[k] }) : typeof b[k] == typeof a[k] ? b[k] : a[k];
       return r;
     };
+    if (Array.isArray(o.cards) && o.cards.some(Array.isArray)) o = unstar(o);
     const r = fill({ ...f, x: {} }, { ...o, x: undefined }); r.x = Object.fromEntries(MODS.map(m => { let v; try { v = o.x?.[m.id] ? m.load ? m.load(JSON.parse(JSON.stringify(o.x[m.id]))) : o.x[m.id] : null; } catch (e) { } return [m.id, v || f.x[m.id]]; }));
     const nr = (v, lo, hi, z) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, hist = v => Array.isArray(v) ? v.filter(x => typeof x == 'number' && x > 0 && isFinite(x)).slice(-120) : [], phase = v => Math.floor(nr(v, 0, PHASES.length - 1, 0));
     r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0)) return g; const p = clampP(m.p); return { p, tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)), o: nr(m.o, -2, 2, 0), to: nr(m.to, -2, 2, 0), ph: phase(m.ph), n: nr(m.n, 0, 500, 40) }; });
     { const m = o.mk || {}, g = f.mk; r.mk = { t: nr(m.t, 0, 1e9, 0), z: nr(m.z, -2, 2, 0), to: nr(m.to, -2, 2, 0), ph: phase(m.ph), n: nr(m.n, 0, 500, g.n), c: Math.floor(nr(m.c, 0, 14, 0)) }; }
     // Unsinnige Werte aus beschädigten Ständen begrenzen
     const lim = (x, lo, hi, ganz = true) => { x = Number(x); return isFinite(x) ? Math.min(hi, Math.max(lo, ganz ? Math.floor(x) : x)) : lo; }, BIG = MAX, sign = Math.sign(+r.tradeSum) || 1, ts = lim(Math.abs(r.tradeSum), 0, BIG, false) * sign;
-    for (const k in f) if (typeof f[k] == 'number' && k != 'tops') r[k] = lim(r[k], 0, BIG, false); r.v = f.v; r.tradeSum = ts; r.tops = lim(r.tops, -1, CARDS.length - 1);
+    for (const k in f) if (typeof f[k] == 'number' && k != 'tops') r[k] = lim(r[k], 0, BIG, false); r.v = f.v; r.tradeSum = ts; r.free = Math.min(r.run, o.free === undefined && !r.forks ? Math.max(0, ts) : r.free); r.tops = lim(r.tops, -1, CARDS.length - 1);
     r.coin = lim(r.coin, 0, COINS.length - 1); r.turbo = Math.min(1, r.turbo); r.own = Math.min(1, r.own); r.ownH = Math.min(10, r.ownH); r.block = Math.min(20, r.block); r.combo = Math.min(99, r.combo); for (const k of ['fever', 'bull', 'hold', 'fault']) r[k] = Math.min(600, r[k]); for (const k of ['goldIn', 'faultIn', 'newsIn']) r[k] = Math.min(300, r[k]);
     r.wallet = r.wallet.map(x => lim(x, 0, BIG, false)); r.paid = r.paid.map(x => lim(x, 0, BIG, false));
-    r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5), v: i == topSite(r) ? 0 : lim(x.v, 0, 2) })).map(x => (x.v == 1 && x.own != 2 || x.v == 2 && x.own != 1 ? { ...x, v: 0 } : x)); r.maxLoc = lim(Math.max(r.maxLoc, topSite(r)), 0, SITES.length - 1);
-    r.cards = r.cards.map(a => a.map(x => lim(x, 0, 1e6))); r.bought = r.bought.map(x => lim(x, 0, 1e4)); r.plants = r.plants.map((x, i) => lim(x, 0, plantMax(i))); r.staff = r.staff.map(x => lim(x, 0, STAFF_MAX)); r.train = r.train.map(x => lim(x, 0, TRAIN_MAX));
+    r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5) })); { // Stände aus der Zeit, als man mehrere Gebäude nutzen konnte: frühere werden verkauft, alle Karten ziehen um und bleiben erhalten
+      const t = topSite(r), paid = o.x?.immo?.paid, was = i => lim(paid?.[i], 0, BIG, false) || (SITES[i].cost || 400) * B.buy; r.homes = Math.max(r.homes, r.sites.filter(x => x.own == 2).length); if (r.sites[t].own == 2) r.home = r.home || was(t); else r.home = 0;
+      r.sites.forEach((x, i) => { if (i < t) { if (x.own == 2) r.eur = Math.min(BIG, r.eur + was(i) * B.back); x.own = Math.min(1, x.own); x.cool = 0; } }); }
+    r.maxLoc = lim(Math.max(r.maxLoc, topSite(r)), 0, SITES.length - 1);
+    r.cards = r.cards.map(x => lim(x, 0, 1e6)); r.bought = r.bought.map(x => lim(x, 0, 1e4)); r.plants = r.plants.map((x, i) => lim(x, 0, plantMax(i))); r.staff = r.staff.map(x => lim(x, 0, STAFF_MAX)); r.train = r.train.map(x => lim(x, 0, TRAIN_MAX));
     r.plots = r.plots.map(x => x && BUILDS[x.b] ? { b: x.b, l: lim(x.l, 1, BUILD_MAX) } : null); if (!r.news || !COINS[r.news.c] || !isFinite(r.news.in)) r.news = null;
     r.perks = Object.fromEntries(PERKS.filter(p => r.perks[p.id]).map(p => [p.id, lim(r.perks[p.id], 0, p.max)])); r.ups = Object.fromEntries(UPS.filter(u => r.ups[u.id]).map(u => [u.id, 1])); r.ach = Object.fromEntries(ACH.filter(a => r.ach[a.id]).map(a => [a.id, 1]));
     return r;
@@ -284,16 +298,16 @@ const E = (() => {
   }
 
   // ---------- Abgeleitete Werte ----------
-  const inUse = (s, i) => s.sites[i].own > 0 && !s.sites[i].v;                      // hier stehen eigene Karten
   const topSite = s => { let t = 0; s.sites.forEach((x, i) => { if (x.own) t = i; }); return t; };
+  const inUse = (s, i) => i == topSite(s);                                          // hier stehen die Karten
   const internRate = (l, t) => l ? B.clickA * (1 + l) * (1 + B.clickT * t) : 0; // Klicks je Sekunde
   function derive(s) {
-    const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, hand: B.hand, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, merge: 0, autoMerge: 0, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
+    const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, hand: B.hand, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
       plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn
     hook('pre', s, d); d.genM = d.gen;
     for (const u of UPS) if (s.ups[u.id]) {
       const e = u.eff; if (e.card != null) { d.card[e.card] *= e.m; if (e.w) d.cw[e.card] *= e.w; continue; }
-      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'merge', 'autoMerge', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
+      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
     }
     const p = k => s.perks[k] || 0, b = id => sum(s.plots.map(x => x && BUILDS[x.b].id == id ? x.l : 0));
     d.team *= 1 + .12 * b('campus'); const w = i => s.staff[i] * (1 + .5 * s.train[i]) * d.team; // Wirkung eines Berufs in "Stufen"
@@ -303,28 +317,28 @@ const E = (() => {
     d.strom *= .98 ** w(5) * .95 ** b('umspann'); d.off = Math.min(2.2, d.off + .04 * w(6)); d.faultSlow = 1 + .1 * w(6); d.bot += s.staff[4];
     d.turbo += .2 * p('finger'); d.luck *= 1 + .25 * p('luck'); d.offH += 4 * p('night'); d.rabatt *= 1 - .05 * p('rabatt'); d.move = (d.move || 1) * (1 - .08 * p('move'));
     CARDS.forEach((_, i) => { for (const m of MILE) if (s.bought[i] >= m) d.card[i] *= 2; });
-    d.achN = Object.keys(s.ach).length; d.top = topSite(s); d.owned = s.sites.filter(x => x.own == 2).length; d.halls = b('halle');
-    d.diffAt = B.diffBase * (1 + s.genAll) ** B.diffGen * 1.6 ** p('diff'); d.diff = (1 + s.run / d.diffAt) ** B.diffExp * trend(s) ** B.trendDiff;
+    d.achN = Object.keys(s.ach).length; d.top = topSite(s); d.owned = s.sites[d.top].own == 2 ? 1 : 0; d.halls = b('halle');
+    d.diffAt = B.diffBase * (1 + s.genAll) ** B.diffGen * 1.6 ** p('diff'); d.diff = Math.max(1, (s.run - s.free) / d.diffAt) ** B.diffExp;
     d.mult = d.all * SITES[d.top].mult * (1 + B.own * d.owned) * (1 + .02 * d.achN) * (1 + B.genBonus * s.genAll) * 1.15 ** p('hash') / d.diff;
-    d.slots = sum(SITES.map((l, i) => inUse(s, i) ? l.slots : 0)) + 120 * d.halls; d.used = sum(s.cards.map(sum));
+    d.slots = SITES[d.top].slots + 120 * d.halls; d.used = sum(s.cards);
     d.watt = 0; d.raw = 0;
-    s.cards.forEach((c, i) => c.forEach((n, k) => { if (n) { d.watt += n * CARDS[i].watt * d.cw[i] * B.starW ** k; d.raw += n * CARDS[i].rate * d.card[i] * B.star ** k; } })); d.raw *= d.mult;
-    d.coolCap = (sum(SITES.map((l, i) => inUse(s, i) ? l.slots * l.watt * .5 * (1 + .28 * s.sites[i].cool) : 0)) + d.halls * 120 * 900) * d.cool;
+    s.cards.forEach((n, i) => { if (n) { d.watt += n * CARDS[i].watt * d.cw[i]; d.raw += n * CARDS[i].rate * d.card[i]; } }); d.raw *= d.mult;
+    d.coolCap = (SITES[d.top].slots * SITES[d.top].watt * .5 * (1 + .28 * s.sites[d.top].cool) + d.halls * 120 * 900) * d.cool;
     d.eff = d.watt * d.heatM > d.coolCap ? Math.max(.4, Math.sqrt(d.coolCap / (d.watt * d.heatM))) : 1;
     d.sites = d.raw * d.eff * (s.fault > 0 ? .85 : 1);               // Bruttoertrag bei Normalkurs, ohne Boosts
     const coin = COINS[s.coin]; d.price = mineRate(s, s.coin) / coin.yield; d.cps = d.sites * coin.yield; d.gross = d.cps * d.price * d.sell; // €/s bei Auto-Verkauf
     d.norm = d.cps * avg(s, s.coin) * d.sell;                      // dasselbe beim mittleren Kurs: Maß für Limits und Preise, damit man sie nicht im Crash drücken kann
     d.gen = sum(PLANTS.map((q, i) => q.watt * s.plants[i] * (q.inf ? 1 : d.plantW[i]))); d.grid = Math.max(0, d.watt - d.gen); d.autark = d.watt > 0 ? Math.min(1, d.gen / d.watt) : 0;
     d.stromCost = d.sites * B.strom * d.strom * (d.watt ? d.grid / d.watt : 0);
-    d.rent = sum(SITES.map((l, i) => s.sites[i].own == 1 && inUse(s, i) ? (l.rent || l.cost * B.rent) : 0)); d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
-    { const x = d.stromCost + d.rent, m = d.gross * B.costMax; if (x > m) { d.stromCost *= m / x; d.rent *= m / x; } } d.cost = d.stromCost + d.rent; d.miet = d.botE = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
+    d.rent = d.owned ? 0 : SITES[d.top].rent || SITES[d.top].cost * B.rent; d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
+    { const x = d.stromCost + d.rent, m = d.gross * B.costMax; if (x > m) { d.stromCost *= m / x; d.rent *= m / x; } } d.cost = d.stromCost + d.rent; d.botE = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
     d.fee = B.fee * d.feeM; d.tradeCap = Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((_, i) => coinOpen(s, i)).length) ** B.spread) * d.cap; // höchstens so viele € je Währung investiert
     hook('derive', s, d); return d;
   }
   const turboMult = (s, d) => 1 + (d.turbo - 1) * s.turbo;            // aktueller Multiplikator des Mine-Buttons
   const handMult = (s, d) => 1 + d.hand * s.own;                     // Eigenklick-Boost: nur durch eigenes Klicken
   const boost = (s, d) => turboMult(s, d) * handMult(s, d) * (s.fever > 0 ? B.fever : 1) * (s.bull > 0 ? 3 : 1);
-  const unit = (s, d, i, k = 0) => CARDS[i].rate * d.card[i] * d.mult * B.star ** k * COINS[s.coin].yield * d.price * d.sell; // €/s einer Karte
+  const unit = (s, d, i) => CARDS[i].rate * d.card[i] * d.mult * COINS[s.coin].yield * d.price * d.sell; // €/s einer Karte
   const tapVal = (s, d) => (1 + s.genAll * .5 + d.gross * .03) * d.tap;
 
   // ---------- Geld ----------
@@ -345,7 +359,7 @@ const E = (() => {
   function buyCoin(s, d, i, e) { e = Math.min(e, buyRoom(s, d, i)); if (!(e > 0) || !coinOpen(s, i)) return 0; s.eur -= e; s.wallet[i] += e * (1 - d.fee) / (price(s, i) * d.sell); s.paid[i] += e; return e; }
   function sellCoin(s, d, i, f = 1) {
     const n = s.wallet[i] * f; if (!(n > 0)) return { e: 0, win: 0 }; const e = n * price(s, i) * (1 - d.fee) * d.sell, basis = s.paid[i] * f, win = e - basis;
-    s.wallet[i] -= n; s.paid[i] -= basis; if (f == 1) s.wallet[i] = s.paid[i] = 0; s.eur = Math.min(MAX, s.eur + e); if (win > 0) { s.run = Math.min(MAX, s.run + win); s.life = Math.min(MAX, s.life + win); s.wins++; } s.tradeSum += win; return { e, win };
+    s.wallet[i] -= n; s.paid[i] -= basis; if (f == 1) s.wallet[i] = s.paid[i] = 0; s.eur = Math.min(MAX, s.eur + e); if (win > 0) { s.free = Math.min(MAX, s.free + win); s.run = Math.min(MAX, s.run + win); s.life = Math.min(MAX, s.life + win); s.wins++; } s.tradeSum += win; return { e, win };
   }
 
   // ---------- Mine-Button ----------
@@ -361,38 +375,36 @@ const E = (() => {
   const cardVisible = (s, i) => { const c = CARDS[i]; return cardOpen(s, i) || !c.forks || s.forks > 0; }; // der Prototyp bleibt anfangs geheim
   const cardCost = (s, d, i, n = 1) => CARDS[i].cost * d.rabatt * B.grow ** s.bought[i] * (B.grow ** n - 1) / (B.grow - 1);
   const cardMax = CARDS.map(c => Math.floor(Math.log(B.top / c.cost) / Math.log(B.grow)) + 1); // danach ist die Karte ausverkauft: keine kostet über 1 Billion €
-  const pow = (i, k) => CARDS[i].rate * B.star ** k;
-  const weaker = (s, i) => { const r = []; s.cards.forEach((c, a) => c.forEach((n, k) => { if (n && pow(a, k) < pow(i, 0)) r.push([a, k, n]); })); return r.sort((x, y) => pow(x[0], x[1]) - pow(y[0], y[1])); };
-  const room = (s, d, i) => Math.max(0, Math.min(cardMax[i] - s.bought[i], Math.max(0, d.slots - d.used) + sum(weaker(s, i).map(x => x[2])))); // freie + ersetzbare Plätze
-  function maxBuy(s, d, i, free) { const r = room(s, d, i); if (free) return r; const n = Math.floor(Math.log(s.eur * (B.grow - 1) / (CARDS[i].cost * d.rabatt * B.grow ** s.bought[i]) + 1) / Math.log(B.grow) + 1e-9); return Math.max(0, Math.min(r, n)); }
-  // kauft n Karten; ist alles voll, werden die schwächsten Karten für 40 % verkauft
+  const byPow = s => s.cards.map((n, a) => [a, n]).filter(x => x[1]).sort((x, y) => CARDS[x[0]].rate - CARDS[y[0]].rate); // [Karte, Anzahl], schwächste zuerst
+  const weaker = (s, i) => byPow(s).filter(([a]) => CARDS[a].rate < CARDS[i].rate);
+  const room = (s, d, i) => Math.max(0, Math.min(cardMax[i] - s.bought[i], Math.max(0, d.slots - d.used) + sum(weaker(s, i).map(x => x[1])))); // freie + ersetzbare Plätze
+  function maxBuy(s, d, i, free) { const r = room(s, d, i); if (free) return r; let n = Math.max(0, Math.min(r, Math.floor(Math.log(s.eur * (B.grow - 1) / (CARDS[i].cost * d.rabatt * B.grow ** s.bought[i]) + 1) / Math.log(B.grow) + 1e-9))); while (n < r && netCost(s, d, i, n + 1) <= s.eur) n++; return n; }
+  // Preis abzüglich dessen, was die ersetzten alten Karten bringen
+  const netCost = (s, d, i, n = 1) => cardCost(s, d, i, n) - swapPlan(s, d, i, n).e;
+  // Was beim Kauf von n Karten weicht: freie Plätze zuerst, dann die schwächsten Karten. Rückgabe { out: [[Karte, Anzahl]], n: Anzahl, e: Erlös in € }
+  function swapPlan(s, d, i, n = 1) { let over = Math.min(n, room(s, d, i)) + d.used - d.slots; const r = { out: [], n: 0, e: 0 }; for (const [a, m] of weaker(s, i)) { if (over <= 0) break; const x = Math.min(over, m); over -= x; r.out.push([a, x]); r.n += x; r.e += x * CARDS[a].cost * B.used; } return r; }
+  // kauft n Karten; ist alles voll, werden die schwächsten automatisch verkauft und die neuen kommen auf ihren Platz
   function buyCard(s, d, i, n = 1, free) {
-    if (!cardOpen(s, i) && !free) return 0; n = Math.min(n, room(s, d, i)); if (n < 1) return 0; const c = cardCost(s, d, i, n); if (!free) { if (s.eur < c) return 0; s.eur -= c; }
-    let over = d.used + n - d.slots; for (const [a, k, m] of weaker(s, i)) { if (over <= 0) break; const x = Math.min(over, m); s.cards[a][k] -= x; over -= x; if (!free) s.eur += x * CARDS[a].cost * .4 * 3 ** k; }
-    s.cards[i][0] += n; s.bought[i] += n; s.buys += n; s.tops = Math.max(s.tops, i); return n;
+    if (!cardOpen(s, i) && !free) return 0; n = Math.min(n, room(s, d, i)); if (n < 1) return 0; const w = swapPlan(s, d, i, n), c = cardCost(s, d, i, n) - w.e; if (!free) { if (s.eur < c) return 0; s.eur -= c; }
+    for (const [a, x] of w.out) s.cards[a] -= x; s.swaps += w.n;
+    s.cards[i] += n; s.bought[i] += n; s.buys += n; s.tops = Math.max(s.tops, i); return n;
   }
-  const canMerge = (s, d, i, k) => !!d.merge && k < STARS && s.cards[i][k] >= 3;
-  function merge(s, d, i, k) { if (!canMerge(s, d, i, k)) return false; s.cards[i][k] -= 3; s.cards[i][k + 1]++; s.merges++; return true; }
-  // Vorschau und Ausführung für eine Kartensorte: alles, was geht. Rückgabe { from, to: Kartenzahl vorher/nachher, f: Leistung nachher/vorher, best: höchster neuer Stern, add: zusätzliche Leistung in Einheiten einer normalen Karte }
-  function mergePlan(s, i) { const c = [...s.cards[i]], p = a => sum(a.map((n, k) => n * B.star ** k)), a = p(c), from = sum(c); let best = 0; for (let k = 0; k < STARS; k++) { const n = Math.floor(c[k] / 3); if (n) { c[k] -= n * 3; c[k + 1] += n; best = k + 1; } } return { from, to: sum(c), f: a ? p(c) / a : 1, best, add: p(c) - a }; }
-  function mergeCard(s, d, i) { let n = 0; for (let k = 0; k < STARS; k++) while (merge(s, d, i, k)) n++; return n; }
-  function mergeAll(s, d) { let n = 0; for (let i = 0; i < CARDS.length; i++) for (let k = 0; k < STARS; k++) while (merge(s, d, i, k)) n++; return n; }
   // Karten eines Standorts für die 3D-Ansicht: beste Karten zuerst in den neuesten Standort. Rückgabe: 15 Zahlen
   function siteCards(s, site) {
-    const all = []; s.cards.forEach((c, i) => c.forEach((n, k) => n && all.push([i, k, n]))); all.sort((a, b) => pow(b[0], b[1]) - pow(a[0], a[1]));
-    let skip = 0; for (let i = SITES.length - 1; i > site; i--) if (inUse(s, i)) skip += SITES[i].slots; let need = inUse(s, site) ? SITES[site].slots : 0; const r = CARDS.map(() => 0);
-    for (const [i, , n] of all) { const a = Math.min(skip, n); skip -= a; const b = Math.min(need, n - a); r[i] += b; need -= b; if (!need) break; } return r;
+    const all = byPow(s).reverse();
+    let need = inUse(s, site) ? SITES[site].slots : 0; const r = CARDS.map(() => 0);
+    for (const [i, n] of all) { const b = Math.min(need, n); r[i] += b; need -= b; if (!need) break; } return r;
   }
 
   // ---------- Käufe: alle Funktionen geben true/false zurück; free = Sandbox ----------
   const pay = (s, c, free) => free || s.eur >= c && (s.eur -= c, true);
   const open = (s, u) => !s.ups[u.id] && (u.req.loc == null || s.sites[u.req.loc].own > 0) && (u.req.card == null || s.bought[u.req.card] >= u.req.n);
   function buyUp(s, u, free) { if (s.ups[u.id] || !free && !open(s, u) || !pay(s, u.cost, free)) return false; s.ups[u.id] = 1; s.upsN++; return true; }
-  const siteCost = (s, d, i) => SITES[i].cost * d.move, siteBuyCost = (s, d, i) => (SITES[i].cost || 400) * B.buy * d.move * ext.house(s, i);
+  const siteCost = (s, d, i) => SITES[i].cost * d.move, siteBuyCost = (s, d, i) => (SITES[i].cost || 400) * B.buy * d.move, saleValue = s => s.sites[topSite(s)].own == 2 ? s.home * B.back : 0; // so viel bringt das aktuelle Gebäude beim Umzug
   const siteOpen = (s, i) => !s.sites[i].own && s.sites[i - 1]?.own > 0;                     // der Reihe nach
-  // Umzug: alle Karten werden verschmolzen (auch ohne Lötkolben) und ziehen ins neue Gebäude, die besten zuerst (siteCards)
-  function rentSite(s, d, i, free) { if (!siteOpen(s, i) && !free || s.sites[i].own || !pay(s, siteCost(s, d, i), free)) return false; s.sites[i].own = 1; s.maxLoc = Math.max(s.maxLoc, i); mergeAll(s, { merge: 1 }); return true; }
-  function buySite(s, d, i, free) { const c = siteBuyCost(s, d, i); if (s.sites[i].own != 1 || !pay(s, c, free)) return false; s.sites[i].own = 2; s.sites[i].v = 0; hook('bought', s, d, i, c); return true; }
+  // Umzug: das alte Gebäude wird automatisch verkauft, alle Karten ziehen mit um
+  function rentSite(s, d, i, free) { if (!siteOpen(s, i) && !free || s.sites[i].own || !pay(s, siteCost(s, d, i), free)) return false; const t = topSite(s), v = saleValue(s); if (i > t) { s.eur = Math.min(MAX, s.eur + v); s.sites[t].own = 1; s.sites[t].cool = s.home = 0; } s.sites[i].own = 1; s.maxLoc = Math.max(s.maxLoc, i); return true; }
+  function buySite(s, d, i, free) { const c = siteBuyCost(s, d, i); if (s.sites[i].own != 1 || !inUse(s, i) || !pay(s, c, free)) return false; s.sites[i].own = 2; s.home = c; s.homes++; return true; }
   const coolCost = (s, i) => nice((SITES[i].cost ? SITES[i].cost * .06 : 60) * B.coolMul ** s.sites[i].cool);
   function buyCool(s, i, free) { const x = s.sites[i]; if (!inUse(s, i) || x.cool >= 5 || !pay(s, coolCost(s, i), free)) return false; x.cool++; return true; }
   const plantOpen = (s, i) => s.sites[PLANTS[i].loc].own > 0 && (!PLANTS[i].forks || s.forks >= PLANTS[i].forks), plantCost = (s, i) => PLANTS[i].inf ? PLANTS[i].cost : nice(PLANTS[i].cost * B.plantGrow ** s.plants[i]);
@@ -401,7 +413,7 @@ const E = (() => {
   const buildCost = (s, b, plot) => nice(BUILDS[b].cost * B.buildGrow ** (s.plots[plot] ? s.plots[plot].l : 0) * B.plotGrow ** s.plots.filter((x, i) => x && i != plot).length);
   function build(s, plot, b, free) { if (!free && !buildOpen(s) || s.plots[plot] || !pay(s, buildCost(s, b, plot), free)) return false; s.plots[plot] = { b, l: 1 }; return true; }
   function upgradeBuild(s, plot, free) { const x = s.plots[plot]; if (!x || x.l >= BUILD_MAX || !pay(s, buildCost(s, x.b, plot), free)) return false; x.l++; return true; }
-  function razeBuild(s, plot) { if (!s.plots[plot]) return false; s.plots[plot] = null; const d = derive(s); let over = d.used - d.slots; if (over > 0) for (const [a, k, m] of s.cards.flatMap((c, a) => c.map((n, k) => [a, k, n])).sort((x, y) => pow(x[0], x[1]) - pow(y[0], y[1]))) { if (over <= 0) break; const x = Math.min(over, m); s.cards[a][k] -= x; over -= x; } return true; }
+  function razeBuild(s, plot) { if (!s.plots[plot]) return false; s.plots[plot] = null; const d = derive(s); let over = d.used - d.slots; if (over > 0) for (const [a, m] of byPow(s)) { if (over <= 0) break; const x = Math.min(over, m); s.cards[a] -= x; over -= x; } return true; }
   const staffOpen = (s, i) => s.sites[STAFF[i].loc].own > 0, staffCost = (s, i) => nice(STAFF[i].cost * B.staffGrow ** s.staff[i]);
   function hire(s, i, free) { if (!free && !staffOpen(s, i) || s.staff[i] >= STAFF_MAX || !pay(s, staffCost(s, i), free)) return false; s.staff[i]++; return true; }
   const trainOpen = (s, i) => s.train[i] < TRAIN_MAX && s.staff[i] >= TRAIN_AT[s.train[i]], trainCost = (s, i) => nice(STAFF[i].cost * B.staffGrow ** s.staff[i] * B.trainMul);
@@ -412,7 +424,7 @@ const E = (() => {
   const genGain = s => s.maxLoc < FORK_LOC || topSite(s) < FORK_LOC ? 0 : Math.max(0, Math.floor(B.genMul * (s.run / B.genBase) ** B.genExp - B.genLoss * s.genAll)); // Abzug: ganz kurze Durchgänge bringen später nichts mehr
   function fork(s) { // gibt den neuen Spielstand zurück oder null
     const g = Math.floor(genGain(s) * derive(s).genM); if (!g) return null; const f = fresh();
-    for (const k of ['ach', 'perks', 'life', 'taps', 'buys', 'merges', 'blocks', 'legs', 'golds', 'fevers', 'wins', 'tradeSum', 'cat', 'tops', 'minEff', 'upsN', 'maxLoc', 'autark', 'play', 'won', 'auto', 'fixes', 'autoMerge', 'autoBuy', 'autoTrade', 'seen']) f[k] = s[k]; f.market = newMarket(s.market); // Kurse und Grundtrend beginnen neu, das Allzeithoch bleibt
+    for (const k of ['ach', 'perks', 'life', 'taps', 'buys', 'swaps', 'blocks', 'legs', 'golds', 'fevers', 'wins', 'tradeSum', 'cat', 'tops', 'minEff', 'upsN', 'maxLoc', 'autark', 'play', 'won', 'auto', 'fixes', 'autoBuy', 'autoTrade', 'homes', 'seen']) f[k] = s[k]; f.market = newMarket(s.market); // Kurse und Grundtrend beginnen neu, das Allzeithoch bleibt
     f.gen = s.gen + g; f.genAll = s.genAll + g; f.forks = s.forks + 1; f.eur = s.perks.start ? perkCash(s.perks.start) : 0; f.staff = s.staff.map(n => Math.min(n, s.perks.keep || 0)); for (const m of MODS) f.x[m.id] = m.fork ? m.fork(s.x[m.id], s, f) || f.x[m.id] : f.x[m.id]; return f;
   }
   function buyPerk(s, p, free) { const l = s.perks[p.id] || 0, c = perkCost(s, p); if (l >= p.max || !free && s.gen < c) return false; if (!free) s.gen -= c; s.perks[p.id] = l + 1; if (p.id == 'start') s.eur += perkCash(l + 1); return true; }
@@ -439,9 +451,15 @@ const E = (() => {
     });
     hook('market', s, d, rnd, emit);
   }
+  // Kursverlauf aus der Zeit vor dem Spielstart, mit denselben Marktphasen und einer langsamen Welle über Stunden erwürfelt: je Währung n Werte im Abstand von 10 s, der älteste zuerst, der letzte liegt beim Kurs end[i]
+  function past(s, n, end, rnd = Math.random) {
+    const k = { z: 0, to: 0, ph: 0, n: 60 }, M = COINS.map(() => ({ o: 0, to: 0, ph: 0, n: 20 + rnd() * 80, e: 0, w: (rnd() - .5) * .6, r: [] }));
+    for (let j = 0; j < n * 5; j++) { swing(k, 'z', rnd); COINS.forEach((c, i) => { const m = M[i]; swing(m, 'o', rnd); m.e = m.e * .985 + (rnd() + rnd() + rnd() - 1.5) * B.noise * c.vol * Math.max(PHASES[k.ph].v, PHASES[m.ph].v); if (j % 5 == 4) { m.w += -m.w / 1100 + (rnd() + rnd() + rnd() - 1.5) * .034; m.r.push(.6 * (c.vol * (B.mktAll * k.z + B.mktOwn * m.o) + m.e) + m.w * Math.sqrt(c.vol)); } }); }
+    return M.map((m, i) => { const now = Math.log(end[i]), a = Math.log(avg(s, i)), z = m.r[n - 1], off = now - a - z; return m.r.map((v, j) => { const t = n - 1 - j; return clampP(Math.exp(a + v + off * Math.exp(-t / 90) - .3 * t / 8640)); }); }); // läuft in etwa 15 Minuten auf den heutigen Kurs zu; am Vortag stand der Markt im Schnitt etwas tiefer
+  }
   // emit(name, daten): block {r,v} | gold | fault | fixed | news n | insider n | alarm {c,dir} | bot (siehe mod-bot.js) | auto {n,v}
   function tick(s, d, dt, emit = () => {}, rnd = Math.random) {
-    const f = boost(s, d); mine(s, d, d.sites * f * dt); if (d.miet) cash(s, d.miet * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
+    const f = boost(s, d); mine(s, d, d.sites * f * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
     s.play += dt; s.minEff = Math.min(s.minEff, d.eff); if (d.watt > 5000 && d.autark >= 1) s.autark = 1;
     if (s.hold > 0) s.hold -= dt; else s.turbo = Math.max(0, s.turbo - dt / d.dur); if (s.ownH > 0) s.ownH -= dt; else s.own = Math.max(0, s.own - dt / B.handDur);
     s.combo = Math.max(0, s.combo - dt * 5); s.bull = Math.max(0, s.bull - dt); s.fever = Math.max(0, s.fever - dt);
@@ -453,7 +471,6 @@ const E = (() => {
     else if (d.used > 2 && (s.faultIn -= dt / d.faultSlow * d.faultM) <= 0) { s.faultIn = 100 + rnd() * 100; s.fault = 25; emit('fault'); }
     if ((s.goldIn -= dt * d.gold) <= 0) { s.goldIn = 80 + rnd() * 80; emit('gold'); }
     hook('tick', s, d, dt, emit, rnd);
-    if (s.autoMerge && d.autoMerge) mergeAll(s, d);
     if (s.autoBuy && s.staff[7] && (s._b = (s._b || 0) + dt) > 1) { s._b = 0; for (let i = CARDS.length - 1; i >= 0; i--) if (cardOpen(s, i) && d.slots > d.used && cardCost(s, d, i) < s.eur * .2) { buyCard(s, d, i, 1); break; } }
   }
   function repair(s, d) { if (!(s.fault > 0)) return 0; s.fault = 0; s.fixes++; return cash(s, Math.max(d.gross * 20, 15)); }
@@ -467,7 +484,7 @@ const E = (() => {
   function offline(s, now = Date.now()) {
     if (!isFinite(now)) now = Date.now(); s.fault = 0; const sec = Math.max(0, (now - s.t) / 1000) || 0, d = derive(s), t = Math.min(sec, d.offH * 3600); s.t = now; if (sec < 1) return { sec, t, capped: false, e: 0 };
     const G = trend(s), mk = s.market[s.coin], p0 = mk.p; mk.p = G; let e = 0; // abwesend zählt der Kurs auf dem Grundtrend, ohne Ausschläge
-    const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * COINS[s.coin].yield * q.sell * G * q.off - (q.cost - q.miet - q.botE) * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
+    const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * COINS[s.coin].yield * q.sell * G * q.off - (q.cost - q.botE) * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
     mk.p = p0; const n = Math.floor(Math.min(1800, sec / 2)); // höchstens die letzte Stunde Kursverlauf, der Rest nur als Grundtrend
     { const g = trend(s); s.mk.t += Math.max(0, t - n * 2); const f = trend(s) / g; for (const m of s.market) { m.p = clampP(m.p * f); m.a = clampP(m.a * f); if (f > 1.02) m.h = []; } }
     for (let i = 0; i < n; i++) market(s, { ...d, bot: 0, alarm: 0, insider: 0 }, Math.random, () => {});
@@ -475,9 +492,9 @@ const E = (() => {
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, SITES, CARDS, STARS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
-    fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, buyCard, canMerge, merge, mergePlan, mergeCard, mergeAll, siteCards,
-    open, buyUp, siteCost, siteBuyCost, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
+  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+    fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, past, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
+    open, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
 })();
 if (typeof module != 'undefined') module.exports = E;

@@ -87,7 +87,7 @@ window.AlbumArt = (() => {
   const state = (s, it) => { const a = s.x.album, st = a.st[it.id] || 0; return st == 2 && it.art == 'card' && a.best[it.i] > a.star[it.i] ? 3 : st; };
   function draw(it) { // ein Platz auf der Seite: leer, neu oder eingeklebt
     const s = V.api.s(), a = s.x.album, z = state(s, it), b = h('button', 'al-s' + (z == 1 ? ' neu' : z ? '' : ' no')), slot = h('span', 'slot'); if (z) slot.append(art(it)); else slot.textContent = '?'; b.append(slot);
-    if (it.art == 'card') { const e = h('span', 'al-st'); for (let k = 1; k <= E.STARS; k++) e.append(h('i', k <= a.star[it.i] && z > 1 ? 'on' : k <= a.best[it.i] && z ? 'neu' : '', '★')); b.append(e); }
+    if (it.art == 'card') { const e = h('span', 'al-st'); for (let k = 1; k <= A.Z.steps.length; k++) e.append(h('i', k <= a.star[it.i] && z > 1 ? 'on' : k <= a.best[it.i] && z ? 'neu' : '', '★')); b.append(e); }
     b.append(h('span', '', z ? it.name : '')); b.setAttribute('aria-label', z == 1 || z == 3 ? it.name + ' einkleben' : z ? it.name : 'Leerer Platz'); b.it = it; b.z = z; on(b, () => tap(b)); return b;
   }
   const say = (t, x) => { tx(V.iT, t); tx(V.iX, x); };
@@ -123,7 +123,7 @@ window.AlbumArt = (() => {
   function update() {
     if (!V) return; const s = V.api.s(), a = s.x.album, sig = Object.keys(a.st).length + '.' + A.news(s) + '.' + A.stars(s) + '.' + a.best.join('') + (V.s === s); if (sig == V.sig) return; if (V.s !== s && V.s || shown(s).length != V.pn) { V.s = s; return build(); } V.s = s; V.sig = Object.keys(a.st).length + '.' + A.news(s) + '.' + A.stars(s) + '.' + a.best.join('') + true;
     const c = A.count(s, V.P.id), done = !!a.done[V.P.id]; tx(V.n, `${c.n}/${c.all}`); V.fill.style.width = c.n / c.all * 100 + '%'; tx(V.bonus, done ? `Für immer: ${V.P.bonus[2]}` : `Volle Seite: ${V.P.bonus[2]}, für immer`); V.bonus.classList.toggle('on', done);
-    const st = A.stars(s); tx(V.sub, V.P.id == 'cards' ? `${st} Sterne. Alle ${A.Z.starStep} Sterne: 1 Genesis-Coin.` : done ? 'Alles eingeklebt.' : c.n < Math.ceil(c.all / 3) ? 'Nächstes Zwischenziel: ein Geldsegen' : c.n < Math.ceil(c.all * 2 / 3) ? `Nächstes Zwischenziel: ${A.Z.twoThirds} Genesis-Coin` : `Zum Schluss zusätzlich ${A.Z.full} Genesis-Coins`);
+    const st = A.stars(s); tx(V.sub, V.P.id == 'cards' ? `${st} Sterne. Sterne gibt es für ${A.Z.steps.slice(0, -1).join(', ')} und ${A.Z.steps.at(-1)} gekaufte Karten einer Sorte, alle ${A.Z.starStep} Sterne 1 Genesis-Coin.` : done ? 'Alles eingeklebt.' : c.n < Math.ceil(c.all / 3) ? 'Nächstes Zwischenziel: ein Geldsegen' : c.n < Math.ceil(c.all * 2 / 3) ? `Nächstes Zwischenziel: ${A.Z.twoThirds} Genesis-Coin` : `Zum Schluss zusätzlich ${A.Z.full} Genesis-Coins`);
     V.all.classList.toggle('hide', c.neu < 2); for (const b of V.tabs.children) { b.classList.toggle('neu', A.count(s, b.pid).neu > 0); b.classList.toggle('full', !!a.done[b.pid]); }
     for (const b of [...V.grid.children]) if (state(s, b.it) != b.z || b.z == 3 && b.bs != a.best[b.it.i]) { const n = draw(b.it); n.bs = a.best[b.it.i]; b.replaceWith(n); }
   }
@@ -132,6 +132,6 @@ window.AlbumArt = (() => {
     id: 'album', title: 'Album', tab: 'mehr', order: 10, icon: '<path d="M4 5.500C4 4 5 3 6.500 3H20v15H6.500A2.500 2.500 0 004 20.500zM4 20.500C4 22 5 22 6.500 22H20v-4M12 7l1.300 2.600 2.900.4-2.100 2 .5 2.900L12 13.500l-2.600 1.400.5-2.900-2.100-2 2.900-.4z"/>', quiet: 1, locked: s => s.buys > 0 ? false : 'Später',
     mount, update, unmount() { V = null; }, badge: s => !!s.x.album && A.news(s) > 0,
     onEvent(name, x, api) { if (name != 'album:new' || V) return; const now = Date.now(); if (now - last < 25000) return; last = now; api.toast(x.n > 1 ? `${x.n} neue Aufkleber fürs Album` : x.stars ? `Neue Sterne fürs Album: ${x.name}` : `Neuer Aufkleber: ${x.name}`, 'info'); },
-    dev: [{ label: 'Album füllen', run(api) { api.act(s => { for (const p of A.pages()) for (const it of p.items) if (!s.x.album.st[it.id]) s.x.album.st[it.id] = 1; s.x.album.best = E.CARDS.map(() => E.STARS); }); if (V) build(); } }, { label: 'Kuriosität geben', run(api) { api.act(s => { const c = A.CURIOS.find(c => !s.x.album.st[c.id]); if (c) A.give(s, c.id); }); update(); } }, { label: 'Album leeren', run(api) { api.act(s => { Object.assign(s.x.album, { st: {}, done: {}, ms: {}, star: E.CARDS.map(() => 0), best: E.CARDS.map(() => 0) }); }); if (V) build(); } }],
+    dev: [{ label: 'Album füllen', run(api) { api.act(s => { for (const p of A.pages()) for (const it of p.items) if (!s.x.album.st[it.id]) s.x.album.st[it.id] = 1; s.x.album.best = E.CARDS.map(() => A.Z.steps.length); }); if (V) build(); } }, { label: 'Kuriosität geben', run(api) { api.act(s => { const c = A.CURIOS.find(c => !s.x.album.st[c.id]); if (c) A.give(s, c.id); }); update(); } }, { label: 'Album leeren', run(api) { api.act(s => { Object.assign(s.x.album, { st: {}, done: {}, ms: {}, star: E.CARDS.map(() => 0), best: E.CARDS.map(() => 0) }); }); if (V) build(); } }],
   });
 })();

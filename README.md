@@ -20,10 +20,12 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 
 ## Stand 28.12.2026
 
-- Börse neu aufgebaut: Linienchart mit teuer/günstig-Zonen (5 Minuten bis 1 Tag), Handelslimits mal 20. Regeln in `js/mod-trade.js`: Long und Short mit Hebel bis 10×, Stopp, Gewinnziel, nachziehender Stopp, Aufträge bei Wunschkurs, Sparplan. Die ganze Positionsgröße zählt zum Handelslimit.
-- Immobilien in `js/mod-immo.js`: Hauspreise schwanken langsam und nach Nachrichten. Alte Gebäude kann man kündigen, vermieten oder verkaufen (`s.sites[i].v`).
+- Börse neu aufgebaut: Linienchart mit teuer/günstig-Zonen (5 Minuten bis 1 Tag), Handelslimits mal 20. Regeln in `js/mod-trade.js`: Long und Short mit Hebel bis 10×, Stopp, Gewinnziel, nachziehender Stopp und Aufträge bei Wunschkurs. K.O.-Schwellen stehen im Formular, an jeder Position und im Chart. Fehlt Verlauf bis zu einem Tag, wird er erwürfelt (`fill` und `E.past`). Die ganze Positionsgröße zählt zum Handelslimit.
+- Umzug: das alte Gebäude wird automatisch verkauft (90 % des Kaufpreises, gemietete werden gekündigt), alle Karten ziehen mit um. Verkaufte Gebäude stehen still auf der Karte.
+- Kein Verschmelzen mehr: sind alle Plätze belegt, verkauft der Kauf einer stärkeren Karte die schwächste und baut die neue ein (`swapPlan`, `netCost`). Alte Stände mit Sternen wandelt `unstar` um.
+- Netzwerk-Schwierigkeit greift erst ab etwa der Container-Farm Island, Handelsgewinne zählen dafür nicht. Preise und Erträge sind darauf abgestimmt (Preisleiter in `js/engine.js`).
+- `sw.py` zählt die Versionskennung im Ladebild hoch, sobald sich etwas geändert hat.
 - Handel öffnet sich groß (`body.gross`) und verdeckt die Kopfleiste. Darüber erscheinen nur Störung, Paketbote, Weltereignisse und Nachrichten zu eigenen Währungen.
 - Trading-Bot in `js/mod-bot.js`, getrennt vom eigenen Depot: Blitzhandel als kleines Nebeneinkommen. Ab Stufe 5 der Traderin auf Wunsch längere Trades mit eigenem Budget, das man einzahlt und wieder auszahlen lassen kann.
 - Upgrade „RGB-Beleuchtung“ samt Lichtsäulen im Raum entfernt. Die leere erste Zeile der Deko-Liste hält alte Spielstände gültig.
-- Umzug: alle Karten werden verschmolzen und ziehen ins neue Gebäude. Verschmelzen zeigt vorher, was herauskommt.
 - Praktikant klickt selbst: 0,5 (Stufe 1) bis 5 Klicks je Sekunde (Stufe 10, voll geschult). Eigene Klicks geben einen eigenen Boost, Upgrades dafür unter „Upgrades“.

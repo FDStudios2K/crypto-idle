@@ -31,13 +31,13 @@
   function take(s, d) { const l = s.x.loot; if (!(l.here > 0)) return null; l.here = 0; const t = l.ht; if (room(s) < 1) return { t, e: E.cash(s, base(d, t) * Z.ev * .5) }; l.box.push({ t, v: base(d, t) }); return { t }; }
   function call(s, rnd = Math.random) { const l = s.x.loot; l.here = Z.stay; l.ht = pick(Z.courier, rnd); l.nextIn = Z.wait[0] + rnd() * (Z.wait[1] - Z.wait[0]); }
 
-  // Karte im Wert von höchstens b €: gezählt wird der heutige Ladenpreis, eine Karte mit k Sternen ist 3^k Karten wert
+  // Karte im Wert von höchstens b €: gezählt wird der heutige Ladenpreis
   function card(s, d, b, r, rnd) {
     const free = d.slots - d.used; if (free < 1) return null; let top = 0; E.CARDS.forEach((_, i) => { if (E.cardOpen(s, i)) top = i; });
-    const c = []; for (let i = Math.max(0, top - 3); i <= Math.min(E.CARDS.length - 1, top + (r > 1 ? 1 : 0)); i++) { if (!E.cardOpen(s, i) && (i <= top || E.CARDS[i].build || E.CARDS[i].forks)) continue; const w = E.cardCost(s, d, i); for (let k = 0; k <= Math.min(E.STARS, r + 1); k++) { const v = w * 3 ** k; if (v <= b) c.push({ i, k, v }); } }
-    if (!c.length) return null; const pow = x => E.CARDS[x.i].rate * d.card[x.i] * E.B.star ** x.k; c.sort((x, y) => pow(y) - pow(x)); // die stärksten zuerst, etwas gemischt
-    const x = c[Math.min(c.length - 1, Math.floor(rnd() * Math.min(3, c.length)))], n = Math.max(1, Math.min(free, x.k ? 3 : 10, Math.floor(b / x.v)));
-    s.cards[x.i][x.k] += n; d.used += n; s.tops = Math.max(s.tops, x.i); return { k: 'karte', i: x.i, st: x.k, n, v: n * x.v, up: x.i > top };
+    const c = []; for (let i = Math.max(0, top - 3); i <= Math.min(E.CARDS.length - 1, top + (r > 1 ? 1 : 0)); i++) { if (!E.cardOpen(s, i) && (i <= top || E.CARDS[i].build || E.CARDS[i].forks)) continue; const v = E.cardCost(s, d, i); if (v <= b) c.push({ i, v }); }
+    if (!c.length) return null; const pow = x => E.CARDS[x.i].rate * d.card[x.i]; c.sort((x, y) => pow(y) - pow(x)); // die stärksten zuerst, etwas gemischt
+    const x = c[Math.min(c.length - 1, Math.floor(rnd() * Math.min(3, c.length)))], n = Math.max(1, Math.min(free, 10, Math.floor(b / x.v)));
+    s.cards[x.i] += n; d.used += n; s.tops = Math.max(s.tops, x.i); return { k: 'karte', i: x.i, n, v: n * x.v, up: x.i > top };
   }
   // Öffnet ein Paket. Rückgabe: { t, items: [{ k, r, v, ... }], best, value }
   function open(s, d, idx = 0, rnd = Math.random) {

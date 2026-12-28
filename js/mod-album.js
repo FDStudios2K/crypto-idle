@@ -8,6 +8,7 @@
     third: 180,            // 1. Zwischenziel: Sekunden Ertrag (mindestens thirdMin €)
     thirdMin: 100, points: 5, // und Forschungspunkte, falls es sie gibt
     twoThirds: 1, full: 2, // Genesis-Coins (nur zum Ausgeben, zählen nicht für den Dauerbonus)
+    steps: [10, 25, 50, 100, 200], // so viele Karten einer Sorte gekauft: je ein Stern
     starStep: 15,          // alle 15 eingeklebten Sterne 1 Genesis-Coin
   };
   // Kuriositäten: loot 1 = nur aus Paketen, sonst Geheimnis mit Bedingung
@@ -29,7 +30,7 @@
   function pages() {
     const ev = evList(); if (cache && evN == ev.length) return cache; evN = ev.length;
     const P = [
-      { id: 'cards', name: 'Grafikkarten', items: E.CARDS.map((c, i) => ({ id: 'c' + i, i, art: 'card', name: c.name, text: c.text, hint: c.forks && 'Streng geheim. Kommt nach einigen Neustarts.' || `Ab ${E.SITES[c.loc].name}`, ok: s => s.bought[i] > 0 || s.cards[i].some(Boolean) })) },
+      { id: 'cards', name: 'Grafikkarten', items: E.CARDS.map((c, i) => ({ id: 'c' + i, i, art: 'card', name: c.name, text: c.text, hint: c.forks && 'Streng geheim. Kommt nach einigen Neustarts.' || `Ab ${E.SITES[c.loc].name}`, ok: s => s.bought[i] > 0 || s.cards[i] > 0 })) },
       { id: 'coins', name: 'Währungen', items: E.COINS.flatMap((c, i) => [{ id: 'm' + i, i, art: 'coin', name: `${c.name} geschürft`, text: 'Frisch aus deinem Rechner.', hint: `Schürfe ${c.name}`, ok: () => false }, { id: 'w' + i, i, art: 'coinwin', name: `${c.name} mit Gewinn`, text: 'Billig rein, teuer raus.', hint: `Verkaufe ${c.name} mit Gewinn`, ok: () => false }]) },
       { id: 'places', name: 'Standorte und Kraftwerke', items: [...E.SITES.map((l, i) => ({ id: 'l' + i, i, art: 'loc', name: l.name, text: l.text, hint: 'Zieh um', ok: s => s.maxLoc >= i })), ...E.PLANTS.map((p, i) => ({ id: 'p' + i, i, art: 'plant', name: p.name, text: p.text, hint: 'Bau dieses Kraftwerk', ok: s => s.plants[i] > 0 }))] },
       { id: 'team', name: 'Team', items: [...E.STAFF.map((m, i) => ({ id: 't' + i, i, art: 'staff', name: m.name, text: m.text, hint: `Stell jemanden ein: ${m.name}`, ok: s => s.staff[i] > 0 })), ...E.STAFF.map((m, i) => ({ id: 'u' + i, i, art: 'pro', name: `${m.name} mit Diplom`, text: 'Hat auf der Schulung sogar mitgeschrieben.', hint: `Schule: ${m.name}`, ok: s => s.train[i] > 0 }))] },
@@ -65,7 +66,7 @@
   function check(s) {
     const a = s.x.album, out = [], h = new Date().getHours();
     for (const p of pages()) for (const it of p.items) if (!a.st[it.id] && it.ok(s, h)) { a.st[it.id] = 1; out.push(it); }
-    s.cards.forEach((c, i) => { let k = E.STARS; while (k && !c[k]) k--; if (k > a.best[i]) { a.best[i] = k; if (a.st['c' + i]) out.push({ ...item('c' + i), stars: k }); } });
+    s.bought.forEach((n, i) => { const k = Z.steps.filter(x => n >= x).length; if (k > a.best[i]) { a.best[i] = k; if (a.st['c' + i]) out.push({ ...item('c' + i), stars: k }); } });
     return out;
   }
 
@@ -73,7 +74,7 @@
   let ref = null, paid = [], wins = 0, acc = 0, queue = [];
   E.use({
     id: 'album', fresh,
-    load(o) { const f = fresh(), num = (v, m) => Math.min(m, Math.max(0, Math.floor(+v || 0))); for (const k in o.st || {}) if (o.st[k] == 1 || o.st[k] == 2) f.st[k] = o.st[k]; for (const k of ['star', 'best']) f[k] = f[k].map((_, i) => num(o[k] && o[k][i], E.STARS)); for (const k in o.done || {}) if (o.done[k]) f.done[k] = 1; for (const k in o.ms || {}) f.ms[k] = num(o.ms[k], 99); return f; },
+    load(o) { const f = fresh(), num = (v, m) => Math.min(m, Math.max(0, Math.floor(+v || 0))); for (const k in o.st || {}) if (o.st[k] == 1 || o.st[k] == 2) f.st[k] = o.st[k]; for (const k of ['star', 'best']) f[k] = f[k].map((_, i) => num(o[k] && o[k][i], Z.steps.length)); for (const k in o.done || {}) if (o.done[k]) f.done[k] = 1; for (const k in o.ms || {}) f.ms[k] = num(o.ms[k], 99); return f; },
     pre(s, d) { const a = s.x.album; if (!a) return; for (const k in Z.bonus) if (a.done[k]) d[Z.bonus[k][0]] *= Z.bonus[k][1]; },
     tick(s, d, dt, emit) {
       const a = s.x.album; if (ref !== s) { ref = s; paid = [...s.paid]; wins = s.wins; acc = 1; }
