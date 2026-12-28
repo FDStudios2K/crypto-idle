@@ -135,6 +135,13 @@ window.Sfx = (() => {
   // Erweiterungen: Lootbox, Forschung, eigener Coin, Weltereignisse, Paketbote
   Object.assign(S, {
     box(t) { thud(t, .3, 130, .12); hiss(t + .03, .2, .16, 900, { to: 4200, q: .8 }); for (let i = 0; i < 6; i++) hiss(t + .2 + i * .032 + R() * .012, .15, .03, 1800 + i * 420, { q: 1.6, pan: (i - 2.5) * .12 }); hiss(t + .42, .12, .14, 3200, { to: 900 }); wood(55, t + .46, .24); wood(62, t + .53, .22); }, // Klebeband reißen, Deckel auf
+    // Geschenkpaket auspacken (js/ui-loot.js)
+    drop(t) { thud(t, .75, 135, .24); hiss(t, .16, .09, 700, { q: .7, to: 260 }); wood(48, t, .26, { d: .16 }); for (let i = 0; i < 4; i++) wood(60 + R() * 14, t + .07 + i * .045 + R() * .02, .06, { d: .05, pan: R() - .5 }); }, // landet, innen klappert es
+    knock(t) { [0, .085, .2].forEach((a, i) => { thud(t + a, .11 - i * .02, 190, .06); wood(55 + i * 3 + R() * 2, t + a, .055, { d: .06 }); }); }, // da will etwas raus
+    shake(t, x) { const n = 4 + Math.round(x || 1) * 2; for (let i = 0; i < n; i++) { const a = t + i * .045 + R() * .012; hiss(a, .07 + (x || 1) * .015, .03, 900 + R() * 2200, { q: 1.4, pan: i % 2 ? .35 : -.35 }); wood(58 + R() * 16 + (x || 1) * 2, a, .09, { d: .06, pan: i % 2 ? .35 : -.35 }); } thud(t, .28 + (x || 1) * .07, 165, .14); bell(pen(5 + (x || 1) * 2), t + .02, .07, { d: .5 }); if (x == 2) hiss(t + .05, .2, .17, 1200, { to: 5200, q: .8 }); }, // beim zweiten Mal reißt ein Band
+    charge(t, d) { d = Math.max(.25, d || .6); duck(1); osc('triangle', 110, t, .15, d * 1.2, { to: 660, glide: d, a: d * .8, lp: 700, lpTo: 3200 }); hiss(t, .1, d, 300, { to: 5200, a: d * .85, q: .9 }); const n = Math.round(6 + d * 9); for (let i = 0; i < n; i++) { const k = i / n; wood(60 + k * 19, t + d * (1 - (1 - k) ** 1.7), .05 + k * .1, { d: .06, pan: i % 2 ? .3 : -.3 }); } }, // Spannung steigt, der Wirbel wird schneller
+    burst(t, x) { const r = Math.max(0, Math.min(3, Math.round(x || 0))); hiss(t, .32, .22 + r * .06, 2600, { to: 300, q: .5 }); thud(t, .75, 120, .35 + r * .1); osc('sine', 300, t, .16, .3, { to: 1250, glide: .16 }); hiss(t + .05, .07, .7, 6500, { type: 'highpass', wet: .3 }); S.reveal(t + .04, r); },
+    pop(t, x) { const m = pen(5 + Math.min(12, x || 0), 60); osc('sine', hz(m) * .7, t, .17, .1, { to: hz(m) * 1.5, glide: .05 }); wood(m + 12, t + .03, .1, { d: .12 }); hiss(t, .05, .05, 1600); }, // eine Karte springt heraus
     reveal(t, x) { // Seltenheit 0..3
       const r = Math.max(0, Math.min(3, Math.round(x || 0))); osc('triangle', 220, t, .12, .22, { to: 520 + r * 130, glide: .18, lp: 1500 }); if (r > 1) duck(r);
       const e = t + .16 + r * .05; thud(e, .3 + r * .13, 150, .16 + r * .12); [[0, 2], [0, 2, 4, 7], [0, 2, 4, 5, 7, 9], [0, 2, 4, 5, 7, 9, 10, 12, 14]][r].forEach((n, i) => { const a = e + i * .058; bell(pen(6 + n), a, .11, { d: .5 + r * .25, wet: .2 + r * .1, pan: Math.sin(i * 1.7) * .4 }); if (r) wood(pen(3 + n), a, .2); });
@@ -151,11 +158,11 @@ window.Sfx = (() => {
     courier(t) { [0, .16].forEach(a => { bell(88, t + a, .15, { d: .55, wet: .25 }); bell(93, t + a + .035, .09, { d: .4 }); click(t + a, .06, 4200); }); }, // Fahrradklingel
     power(t) { osc('sawtooth', 55, t, .13, 1.2, { to: 110, glide: .9, a: .3, lp: 260, lpTo: 1300 }); osc('sine', 82, t, .3, 1.2, { to: 165, glide: .9, a: .25 }); hiss(t, .08, .8, 400, { to: 4000, a: .6 }); thud(t + .85, .6, 130, .35); [60, 67, 72, 79].forEach((m, i) => bell(m, t + .85 + i * .05, .1, { d: 1.6, wet: .5 })); },
   });
-  const GAP = { thunder: 1.5, box: .2, stamp: .08, reveal: .1, tap: .028, coin: .05, tabs: .04, error: .12, crit: .06, buy: .045, block: .12, fault: .5, alarm: .5 }; // Mindestabstand
+  const GAP = { thunder: 1.5, knock: .4, charge: .2, drop: .15, box: .2, stamp: .08, reveal: .1, tap: .028, coin: .05, tabs: .04, error: .12, crit: .06, buy: .045, block: .12, fault: .5, alarm: .5 }; // Mindestabstand
   function play(name, x = 0) {
     if (!on || !S[name]) return; if (!live()) return wake();
     const t = ctx.currentTime + .004; if (t - (lastAt[name] ?? -9) < (GAP[name] ?? .03)) return;
-    const soft = name == 'tap' || name == 'auto' || name == 'coin' || name == 'tabs'; if (voices > (soft ? MAXV : MAXV * 2.5)) return; lastAt[name] = t;
+    const soft = name == 'tap' || name == 'auto' || name == 'coin' || name == 'tabs'; if (voices > (soft ? MAXV : name == 'pop' ? MAXV * 4 : MAXV * 2.5)) return; lastAt[name] = t;
     try { S[name](t, +x || 0); } catch (e) { }
   }
 
