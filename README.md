@@ -71,6 +71,7 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - PC: Das nächste Ziel (`goalEl`) steht immer oben links unter dem Geld, am Handy weiter unter Gebäude.
 - PC-Vollbild: Browser erlauben es nur nach Klick oder Taste, deshalb fragt das Startbild (`startScreen`). „Im Fenster spielen“ merkt sich `cm-ui-pcstart`, umstellbar unter Einstellungen, Anzeige. Ist Vollbild gesperrt (zum Beispiel im Artefakt), entfällt die Frage. Tasten stehen in `pcKey` und im Spiel unter H.
 - Lautstärke: Regler für alles, Ton und Musik unter Einstellungen, sichtbar nur mit Maus (`.vol` in `pc.css`). `Sfx.volume(k, v)` in `js/sfx.js` speichert je Gerät in `cryptominer.volume`, 100 % ist der bisherige Pegel.
+- Beschriftungen in der Spielwelt: Schilder an Gebäuden stehen in `sign` in `js/mapart.js`, in den Räumen in `js/rooms-a.js` und `js/rooms-b.js`. Der Firmenname auf allen Schildern ist `K.firma` in `js/kit.js`, nie direkt eintippen. Texte sachlich und realistisch halten, keine Wortwitze, Raumnummern oder Szenesprüche. Zu lange Zeilen werden von selbst kleiner (`zeile`, `o.max`), weil Schriften je Gerät verschieden breit sind.
 
 ## Grafikstufe „Ultra“ (nur PC)
 - Menü: Einstellungen, Grafik, fünfte Stufe „Ultra“, nur sichtbar auf dem PC (`PCQ`). Darunter „Stadt“: Realistisch oder Comic. Gespeichert je Gerät in `cm-ultra` ('echt' oder 'comic'), beim Umschalten speichert das Spiel und lädt neu (`setUltra` in `js/app.js`). Regler innerhalb von Ultra stehen getrennt in `cm-ui-gfxu`.
