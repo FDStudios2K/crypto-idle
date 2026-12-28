@@ -76,7 +76,7 @@ window.AlbumArt = (() => {
   const CHK = '<svg viewBox="0 0 24 24"><path d="M4.500 12.500l5 5 10-11"/></svg>', UPA = '<svg viewBox="0 0 24 24"><path d="M4 16l6-6 4 3 6-8M15 5h5v5"/></svg>', CAP = '<svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/></svg>';
   function art(it) { // Inhalt eines Aufklebers
     const k = h('span', 'al-k'), n = [...it.id].reduce((a, c) => a * 31 + c.charCodeAt(0) & 1023, 7); k.style.setProperty('--a', (n % 9 - 4) * .8 + 'deg'); const tag = t => { const e = h('i', 'tag'); e.innerHTML = t; k.append(e); };
-    if (it.art == 'card') k.append(img(`img/card-${it.i}.webp`)); else if (it.art == 'loc') k.append(img(`img/loc-${it.i}.webp`)); else if (it.art == 'plant') k.append(img(`img/plant-${it.i}.webp`));
+    if (it.art == 'card') k.append(img(E.CARDS[it.i].bild)); else if (it.art == 'loc') k.append(img(`img/loc-${it.i}.webp`)); else if (it.art == 'plant') k.append(img(`img/plant-${it.i}.webp`));
     else if (it.art == 'staff' || it.art == 'pro') { k.append(img(`img/staff-${E.STAFF[it.i].img}.webp`)); if (it.art == 'pro') tag(CAP); }
     else if (it.art == 'coin' || it.art == 'coinwin') { const c = E.COINS[it.i], s = h('i', 'sym', c.sym); s.style.background = c.color; k.append(s); if (it.art == 'coinwin') tag(UPA); }
     else { const s = h('span'); s.style.display = 'contents'; s.innerHTML = it.art == 'curio' ? AlbumArt.curio(it.key) : it.art == 'ach' ? AlbumArt.rosette(it.i, ['#6fb6ff', '#ffd23f', '#7ee07a', '#c58bff', '#ff9a5a'][it.i % 5]) : AlbumArt.event(it.ev.art, it.i); k.append(s); }

@@ -30,7 +30,7 @@ const Research = (() => {
       ['Gebührenfuchs', 'Hat das Kleingedruckte gelesen.', 'Handelsgebühr −20 %', { feeM: .8 }],
       ['Verhandlungskurs', 'Lektion eins: Pokerface.', 'Verkaufspreise +4 %', { sell: 1.04 }],
       ['Kursorakel', 'Liest Kerzen, auch im Kaffee.', 'Stärkerer Blitzhandel, Limit +15 %', { bot: 1, cap: 1.15 }],
-      ['Frühe Vögel', 'Zwitschern Kurse ab fünf Uhr.', 'Insider-Tipps eine Stufe besser, Verkauf +4 %', { insider: 1, sell: 1.04 }],
+      ['Frühe Vögel', 'Zwitschern Kurse ab fünf Uhr.', 'Gekaufte Insider-Infos eine Stufe besser, Verkauf +4 %', { insider: 1, sell: 1.04 }],
       ['Nachtbot', 'Trägt eine winzige Schlafmütze.', 'Viel stärkerer Blitzhandel, Gebühr −25 %', { bot: 2, feeM: .75 }],
       ['Rückenwind', 'Ein sehr großer Ventilator.', 'Verkaufspreise +8 %', { sell: 1.08 }],
       ['Treueprogramm', 'Jeder zehnte Coin ist ein Coin.', 'Verkauf +6 %, Handelslimit +30 %', { sell: 1.06, cap: 1.3 }],

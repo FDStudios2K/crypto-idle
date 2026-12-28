@@ -89,6 +89,7 @@ const Token = (() => {
 
   return E.use({
     id: 'token', Z, ACTS, MILES, COLORS, SYMS, fresh, load, cleanName, cleanTic, open, launchCost, capSec, cap, price, feeRate, startTrust, actCost, useRp, suitP, loot, sliceVal, can, launch, act, sellSlice, rug, state: st,
+    revalue(x, n) { x.debt = n(x.debt); if (x.suit) x.suit.amt = n(x.suit.amt); if (x.grave) x.grave.loot = n(x.grave.loot); if (x.c) { x.c.g = n(x.c.g); x.c.earn = n(x.c.earn); x.c.hist = (x.c.hist || []).map(v => n(v)); } },
     pre(s, d) { const x = st(s); if (!x) return; if (x.c) d.sell *= 1 + feeRate(x.c); if (x.storm > 0) d.sell *= Z.sell; },
     derive(s, d) { const x = st(s), r = x?.c ? feeRate(x.c) : 0; d.tokenFee = d.gross * r / (1 + r); },
     tick(s, d, dt, emit, rnd) {

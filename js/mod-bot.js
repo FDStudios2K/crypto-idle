@@ -32,6 +32,7 @@ const Bot = (() => {
   E.use({
     id: 'bot', fresh, market: step,
     derive(s, d) { d.botE = s.autoTrade ? d.norm * share(s, d) : 0; d.net += d.botE; },
+    revalue(x, n) { for (const k of ['cash', 'got', 'win']) x[k] = n(x[k]); for (const p of x.pos || []) p.m = n(p.m); },
     load(o) { return { n: Math.floor(lim(o.n, 0, 1e15)), got: lim(o.got, 0, E.MAX), cash: lim(o.cash, 0, E.MAX), pos: (Array.isArray(o.pos) ? o.pos : []).filter(p => p && Number.isInteger(p.c) && p.c >= 0 && p.c < N && p.m > 0 && p.en > 0).slice(0, Z.slots).map(p => ({ c: p.c, dir: p.dir < 0 ? -1 : 1, m: lim(p.m, 0, E.MAX), en: lim(p.en, .001, 1e3, 1) })), win: lim(o.win, -E.MAX, E.MAX), k: Math.floor(lim(o.k, 0, 1e12)) }; },
   });
   return { Z, T, share, canBig, worth, budget, limit, total, pay, withdraw };

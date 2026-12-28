@@ -6,7 +6,7 @@
   // ---------- Zahlen ----------
   const Z = {
     first: 300, gap: [150, 300], wait: 45,       // Sekunden: Schonfrist am Anfang, Abstand, Bedenkzeit
-    warn: 25,                                    // Vorwarnung des Insider-Newsletters
+    warn: 25,                                    // Vorwarnung durch den Draht in die Redaktion (mod-contacts.js)
     weight: [10, 6, 3, 1.2],                     // Häufigkeit je Seltenheit
     lossCash: .1, lossSec: 120,                  // Verlust höchstens 10 % des Bargelds und höchstens 120 s Ertrag
     jump: .7, drift: [.55, 1.25],                // so viel der Kursbewegung kommt sofort (nicht planbar), Endstand des Rests ist ungewiss
@@ -150,6 +150,7 @@
   const fresh = () => ({ cur: null, next: Z.first, last: null, seen: {}, choice: null, plan: null, log: [] });
   E.use({
     id: 'events', fresh,
+    revalue(x, n) { for (const l of [x.cur, ...(x.log || [])]) if (l) l.got = n(l.got); if (x.choice && Array.isArray(x.choice.cost)) x.choice.cost = x.choice.cost.map(v => n(v)); },
     load(o) {
       const x = fresh(); if (!o || typeof o != 'object') return x; const co = c => Number.isInteger(c) && E.COINS[c] ? c : null;
       x.next = num(o.next, 0, 600, 200); x.last = BY[o.last] ? o.last : null; x.plan = BY[o.plan] ? o.plan : null;
@@ -173,7 +174,7 @@
         return;
       }
       x.next -= dt; if (s.play < Z.first) { x.next = Math.max(x.next, 5); return; }
-      if (!x.plan && x.next <= Z.warn) { x.plan = pick(s, rnd); if (d.insider) { const e = BY[x.plan]; emit('events:warn', { id: e.id, kind: e.kind, art: e.art || e.kind, name: fill(e.name, null), tone: e.tone, in: Math.max(0, x.next) }); } }
+      if (!x.plan && x.next <= Z.warn) { x.plan = pick(s, rnd); if (d.warn) { const e = BY[x.plan]; emit('events:warn', { id: e.id, kind: e.kind, art: e.art || e.kind, name: fill(e.name, null), tone: e.tone, in: Math.max(0, x.next) }); } }
       if (x.next <= 0) { const id = x.plan && can(s, BY[x.plan]) ? x.plan : pick(s, rnd); start(s, d, id, emit, rnd); }
     },
     fork(a) { return { ...fresh(), next: 240, last: a.last, seen: { ...a.seen }, log: a.log }; },
