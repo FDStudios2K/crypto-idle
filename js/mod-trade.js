@@ -85,7 +85,8 @@ const Trade = (() => {
 
   function step(s, d, rnd, emit) {
     const x = X(s); fill(s, rnd);
-    for (let i = 0; i < N; i++) if (E.tradable(s, i)) for (const t in Z.tiers) candle(x.k[i][t], s.market[i].p, x.n % Z.tiers[t][0] == 0, Z.tiers[t][1]); x.n++;
+    for (let i = 0; i < N; i++) if (E.tradable(s, i)) for (const t in Z.tiers) { const l = x.k[i][t], neu = x.n % Z.tiers[t][0] == 0; if (neu && l.length >= Z.tiers[t][1] * 3) merke(s, i, t, x.n / Z.tiers[t][0] - l.length / 3, l); candle(l, s.market[i].p, neu, Z.tiers[t][1]); } x.n++;
+    for (let i = 0; i < N; i++) if (!E.COINS[i].fix && buch(s)[i].alt.s) merke(s, i, 's', x.n - 1, [s.market[i].p, s.market[i].p, s.market[i].p]);
     for (const p of [...x.pos]) {
       const q = s.market[p.c].p, D = p.dir; let why = ''; p.hold = Math.min(p.m, (p.hold || 0) + p.m * holdRate(p.lev) / 30); if (p.tr && D * (q - p.top) > 0) { p.top = q; const n = q * (1 - D * p.tr); if (D * (n - p.sl) > 0) p.sl = n; }
       if (pnl(s, p) <= -p.m * Z.liq) why = 'liq'; else if (p.sl && D * (q - p.sl) <= 0) why = p.tr && D * (p.sl - p.en) > 0 ? 'trail' : 'sl'; else if (p.tp && D * (q - p.tp) >= 0) why = 'tp';
@@ -122,6 +123,46 @@ const Trade = (() => {
   function all(s, i, now = Date.now()) {
     const y = candles(s, i, 'f'), edge = y[0].ago + y[0].len, v = E.history({ market: { [i]: { p: y[0].o } } }, i, now - edge * 1e3), r = []; for (let j = 0; j + 1 < v.length; j += 3) { const q = v.slice(j, j + 4), p = q.map(e => e[1]), e = q[q.length - 1]; r.push({ o: p[0], h: Math.max(...p), l: Math.min(...p), c: e[1], ago: (now - e[0]) / 1e3, len: (e[0] - q[0][0]) / 1e3 }); } return [...r, ...y];
   }
-  return { Z, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, kind, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
+
+  // ---------- Verlauf zum Blättern ----------
+  // reihe() liefert jeden Abschnitt vom echten Starttag der Währung bis jetzt in jeder Auflösung. Zeiten sind Schritte zu 2 s (x.n = jetzt, davor auch negativ).
+  // Gespeichert ist je Reihe nur ihr jüngstes Stück. Davor gilt die nächstgröbere Kerze, in kleinere zerlegt: gleiche Eröffnung, gleiches Hoch, Tief und gleicher Schluss, dazwischen erwürfelt, aber an derselben Stelle immer gleich.
+  // Was während des Spielens aus einer Reihe herausfällt, bleibt bis zum Schließen im Speicher (alt), damit eben Gesehenes genau bleibt. Nichts davon kommt in den Spielstand
+  const LV = ['s', ...Object.keys(Z.tiers)], LEN = { s: 1 }, KEEP = 7200, books = new WeakMap(); for (const t in Z.tiers) LEN[t] = Z.tiers[t][0];
+  function buch(s) { let b = books.get(X(s)); if (!b) books.set(X(s), b = E.COINS.map(() => ({ alt: {}, neu: new Map(), ur: null }))); return b; }
+  function merke(s, i, t, k, l) { const a = buch(s)[i].alt; let q = a[t]; if (!q || q.k + q.v.length / 3 != k) q = a[t] = { k, v: [] }; q.v.push(l[0], l[1], l[2]); if (q.v.length > KEEP * 3.3) { q.v.splice(0, KEEP * .3 * 3); q.k += KEEP * .3; } }
+  function fein(s, i) { const a = buch(s)[i].alt, h = s.market[i].h; return a.s || (a.s = { k: X(s).n - h.length, v: h.flatMap(p => [p, p, p]) }); } // 2-Sekunden-Schritte
+  const erste = (s, i, t) => Math.floor((X(s).n - 1) / LEN[t]) + 1 - X(s).k[i][t].length / 3; // Nummer der ältesten gespeicherten Kerze
+  const abhier = (s, i, t) => { if (t == 's') return fein(s, i).k; const k = erste(s, i, t), q = buch(s)[i].alt[t]; return q && q.k + q.v.length / 3 == k ? q.k : k; };
+  function echt(s, i, t, k) { const q = buch(s)[i].alt[t], k0 = t == 's' ? Infinity : erste(s, i, t), v = k < k0 ? q.v : X(s).k[i][t], j = (k < k0 ? k - q.k : k - k0) * 3; return { h: v[j], l: v[j + 1], c: v[j + 2] }; }
+  function wuerfel(...q) { let z = q.reduce((a, v) => Math.imul(a ^ v, 0x9E3779B1) ^ (a >>> 15), 0x2545F491); return () => { z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // Zerlegt eine Kerze in m kleinere, die bei `end` aufhören. top, low: muss das Hoch, das Tief darin vorkommen?
+  function teile(q, m, end, top, low, rnd) {
+    const a = Math.log(q.o), e = Math.log(end), hi = Math.max(Math.log(q.h), a, e), lo = Math.min(Math.log(q.l), a, e), w = [0]; for (let j = 0; j < m; j++) w.push(w[j] + rnd() + rnd() + rnd() - 1.5);
+    const b = w.map((v, j) => v - w[m] * j / m), S = Math.max(...b) - Math.min(...b), f = S > 0 ? (hi - lo - .6 * Math.abs(e - a)) / S : 0, wick = (hi - lo) / Math.sqrt(m) * .3;
+    const y = b.map((v, j) => { let p = a + (e - a) * j / m + v * f; if (p > hi) p = 2 * hi - p; if (p < lo) p = 2 * lo - p; return Math.min(hi, Math.max(lo, p)); }), r = [];
+    for (let j = 0; j < m; j++) r.push({ o: y[j], c: y[j + 1], h: Math.min(hi, Math.max(y[j], y[j + 1]) + rnd() * wick), l: Math.max(lo, Math.min(y[j], y[j + 1]) - rnd() * wick) });
+    if (top) r.reduce((x, k) => k.h > x.h ? k : x).h = hi; if (low) r.reduce((x, k) => k.l < x.l ? k : x).l = lo; return r.map(k => ({ o: Math.exp(k.o), h: Math.exp(k.h), l: Math.exp(k.l), c: Math.exp(k.c) }));
+  }
+  function urzeit(s, i, k) { // vor der ältesten Reihe: derselbe Verlauf wie in all(), auf Kerzen zu 8 Tagen verteilt
+    const B = buch(s)[i], k0 = abhier(s, i, 'f'), len = LEN.f; if (!B.ur || B.ur.k != k0) { const t = Date.now() - (X(s).n - k0 * len) * 2e3; B.ur = { k: k0, v: E.history({ market: { [i]: { p: kerze(s, i, 'f', k0).o } } }, i, t).map(([ms, p]) => [(ms - t) / 2e3 / len, Math.log(p)]) }; }
+    const v = B.ur.v, amp = .05 * (.3 + .7 * E.COINS[i].vol), at = n => { const d = n - k0; let j = v.findIndex(q => q[0] >= d); if (j < 0) j = v.length - 1; if (!j) return v[0][1]; const [a, p] = v[j - 1], [b, q] = v[j]; return p + (q - p) * Math.min(1, (d - a) / (b - a)) + (wuerfel(i, 99, n)() * 2 - 1) * amp * Math.min(1, -d / 3); };
+    const o = at(k), c = at(k + 1), rnd = wuerfel(i, 98, k); return { o: Math.exp(o), c: Math.exp(c), h: Math.exp(Math.max(o, c) + rnd() * amp), l: Math.exp(Math.min(o, c) - rnd() * amp) };
+  }
+  function kerze(s, i, t, k) {
+    const k0 = abhier(s, i, t), n = X(s).n; if (k >= k0 && k * LEN[t] < n) { const q = echt(s, i, t, k), o = k > k0 ? echt(s, i, t, k - 1).c : q.c; return { o, h: Math.max(o, q.h), l: Math.min(o, q.l), c: q.c }; }
+    const up = LV[LV.indexOf(t) + 1]; if (!up) return urzeit(s, i, k);
+    const g = LEN[up] / LEN[t], P = Math.floor(k / g), m = Math.min(g, k0 - P * g), M = buch(s)[i].neu, id = `${t}${P}:${m}`; let r = M.get(id);
+    if (!r) { // reicht das Gespeicherte in diese Kerze hinein, endet das Erwürfelte genau dort
+      const q = kerze(s, i, up, P); let end = q.c, top = true, low = true; for (let j = k0; j < (P + 1) * g && j * LEN[t] < n; j++) { const e = echt(s, i, t, j); if (j == k0) end = e.c; if (e.h >= q.h * .999) top = false; if (e.l <= q.l * 1.001) low = false; }
+      r = teile(q, m, end, top, low, wuerfel(i, LV.indexOf(t), P)); if (M.size > 5000) M.clear(); M.set(id, r);
+    } return r[k - P * g];
+  }
+  // Kerzen der Reihe t, je `group` zusammengefasst, die den Abschnitt von..bis berühren: [{ o, h, l, c, a, b }], a und b = Anfang und Ende in Schritten
+  function reihe(s, i, t, group, von, bis) {
+    const x = X(s), len = LEN[t], G = len * group, r = []; if (!Object.keys(Z.tiers).every(t => full(x.k[i], t))) fill(s);
+    for (let j = Math.floor(von / G); j * G < Math.min(x.n, bis); j++) { let q = null; for (let k = j * group; k < (j + 1) * group && k * len < x.n; k++) { const e = kerze(s, i, t, k); if (q) { q.h = Math.max(q.h, e.h); q.l = Math.min(q.l, e.l); q.c = e.c; } else q = { ...e, a: j * G, b: Math.min(x.n, (j + 1) * G) }; } r.push(q); } return r;
+  }
+  return { Z, LEN, reihe, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, kind, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
 })();
 if (typeof globalThis != 'undefined') globalThis.Trade = Trade;
