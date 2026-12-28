@@ -64,7 +64,7 @@ const E = (() => {
     { name: 'Alpenbunker', cost: 900e6, slots: 1920, mult: 2, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
   ];
 
-  // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung ----------
+  // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung an der Karte, rack = Rechenmodul ohne eigenes RGB, dafür leuchtet das ganze Rack ----------
   const PACK = 3;
   const CARDS = [
     { vram: 8, watt: 185, cost: 25, rate: 0.25, loc: 0, fans: 2 }, // 0
@@ -78,10 +78,10 @@ const E = (() => {
     { vram: 24, watt: 450, cost: 3500, rate: 2.9, loc: 7, rgb: 1, fans: 3 }, // 8
     { vram: 16, watt: 360, cost: 5500, rate: 3.3, loc: 8, rgb: 1, fans: 2 }, // 9
     { vram: 32, watt: 575, cost: 9000, rate: 3.8, loc: 9, fans: 3, rgb: 1 }, // 10
-    { vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, rgb: 1, fans: 0 }, // 11
-    { vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, fans: 0, rgb: 1 }, // 12
-    { vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', rgb: 1, fans: 2 }, // 13
-    { vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, fans: 0, rgb: 1 }, // 14
+    { vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, rack: 1, fans: 0 }, // 11
+    { vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, fans: 0, rack: 1 }, // 12
+    { vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', rack: 1, fans: 2 }, // 13
+    { vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, fans: 0, rack: 1 }, // 14
   ];
   CARDS.forEach((c, i) => { const m = MARKEN.satz.karten[i]; Object.assign(c, m, { marke: [m.brand, m.line].filter(Boolean).join(' '), full: [m.brand, m.line, m.name].filter(Boolean).join(' '), bild: `img/karten/${MARKEN.aktiv}/card-${i}.webp` }); }); // Name, Texte, Farben, Bild und Bauform stehen in js/marken.js
   const MILE = [[25, .25], [75, .25], [150, .25], [300, .25], [600, .25], [1200, .25], [2000, .25], [3500, .25]]; // so viele Karten insgesamt gekauft: zusätzlicher Bonus, siehe Topf in derive

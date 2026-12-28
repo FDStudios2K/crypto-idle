@@ -446,7 +446,7 @@
     const rate = h('b.good'), meta = h('span'), line = h('p.sub', {}, rate, meta), badge = h('em.lohnt', {}, 'Lohnt sich'), cnt = h('i.cnt');
     const swap = h('p.swap', { html: ic('spin') }), swapT = h('span'); swap.append(swapT);
     const cond = h('p.cond', { html: ic('lock') }), condT = h('span'); cond.append(condT);
-    const buy = buyBtn(held => buyCards(i, buy, held), { hold: 1, label: c.full + ' kaufen' }), pw = h(c.rgb ? 'div.pw.rgb' : 'div.pw', {}, pic(c.bild, () => W('cardIcon', i, 128, 128)), cnt);
+    const buy = buyBtn(held => buyCards(i, buy, held), { hold: 1, label: c.full + ' kaufen' }), pw = h(c.rgb ? 'div.pw.rgb' : c.rack ? 'div.pw.rgb.kalt' : 'div.pw', {}, pic(c.bild, () => W('cardIcon', i, 128, 128)), c.led ? h('i.led', { style: `--m:url(${new URL(c.bild.replace('card-', 'led-'), document.baseURI).href})` }) : null, cnt);
     const el = h('div.item.cardrow', { 'data-k': 'card' + i }, pw, h('div', {}, c.marke ? h('p.marke', { style: `color:${c.farbe}` }, c.marke) : null, h('h3', {}, c.name), line, cond), buy, swap, badge); let ord = 50 - i;
     return { el, place(k) { ord = k; }, best(on) { show(badge, on); cl(el, 'top1', on); }, upd(open) {
       cl(el, 'lock', !open); st(el, 'order', String(open ? ord : 60 + i)); show(cond, !open); show(buy, open); show(rate, open); show(swap, false); const all = S.cards[i]; show(cnt, all); tx(cnt, F(all)); tx(meta, (open || !c.vram ? '' : c.vram + ' GB, ') + E.watt(c.watt * D.cw[i]));
