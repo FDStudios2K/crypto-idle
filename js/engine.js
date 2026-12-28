@@ -20,11 +20,11 @@ const E = (() => {
   const B = {
     grow: 1.16,          // Preisanstieg je gekaufter Karte
     dear: .25,           // Aufschlag auf teure Dinge, siehe Preisleiter
-    staffGrow: 2.4, plantGrow: 1.65, buildGrow: 4, plotGrow: 3, trainMul: 2.5, coolMul: 1.8, // Preisanstieg je Stufe: Team, Kraftwerke, Gebäude, weiterer Bauplatz, Schulung, Kühlung
+    staffGrow: 2.4, plantGrow: 1.35, buildGrow: 4, plotGrow: 3, trainMul: 2.5, coolMul: 1.8, // Preisanstieg je Stufe: Team, Kraftwerke, Gebäude, weiterer Bauplatz, Schulung, Kühlung
     soft: 100e9, softExp: .25, top: 1e12, // ab diesem Preis steigt alles nur noch sehr langsam (Kostendeckel, damit nichts über 1 Billion € kostet)
     used: .4,            // eine ersetzte alte Karte bringt diesen Anteil ihres Grundpreises
     rentMax: .15,        // Miete höchstens dieser Anteil des Bruttoertrags (kein Schuldenloch nach dem Umzug)
-    strom: .32,          // Anteil des Bruttoertrags, den Netzstrom kostet
+    strom: [.3, .36, .42, .5, .55, .6, .65, .65, .7, .7, .7], // Anteil des Bruttoertrags, den Netzstrom kostet, je Standort: Eigenstrom ist ab dem Dachboden der wichtigste Hebel
     rent: 1 / 7000,      // Miete pro Sekunde als Anteil der Kaution
     buy: 3,              // Kaufpreis eines Gebäudes als Vielfaches der Kaution
     own: .1,             // Bonus, solange das aktuelle Gebäude dir gehört
@@ -40,7 +40,7 @@ const E = (() => {
     mktAll: .6, mktOwn: .65, noise: .03, avgT: 300, // Ausschlag des Gesamtmarkts / der einzelnen Währung (logarithmisch, mal vol), Grundrauschen, Trägheit des gleitenden Mittels (Schritte zu 2 s)
     damp: .6,            // steigt ein Kurs über sein Mittel, schürfen alle mit: der Ertrag wächst nur mit dieser Potenz
     holdCap: 1.5, spread: .6, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen
-    costMax: .7,         // Strom und Miete höchstens dieser Anteil des Ertrags beim aktuellen Kurs (Karten laufen im Crash auf Sparflamme)
+    costMax: .85,        // Strom und Miete höchstens dieser Anteil des Ertrags beim aktuellen Kurs (Karten laufen im Crash auf Sparflamme)
   };
 
   const soft = x => x > B.soft ? Math.min(B.top * .9, B.soft * (x / B.soft) ** B.softExp) : x, nice = x => +soft(x).toPrecision(x < 1e4 ? 2 : 3); // Deckel und runde Preise
@@ -106,13 +106,13 @@ const E = (() => {
     { id: 'erholung', z: [-.2, .1], n: [45, 90], k: .035, v: 1.1, next: [[0, .5], [1, .5]] }];
   const MOOD = { ruhig: ['Ruhig', 0], rallye: ['Rallye', 1], euphorie: ['Euphorie', 1], crash: ['Einbruch', -1], erholung: ['Erholung', 1] };
 
-  // ---------- Kraftwerke: watt je Stufe, 10 Stufen ----------
+  // ---------- Kraftwerke: watt je Stufe, 10 Stufen. Preise ohne Preisleiter: die erste Stufe spart sich in etwa 10 bis 20 Minuten herein ----------
   const PLANTS = [
-    { id: 'solar', name: 'Solardach', cost: 140e3, watt: 500, loc: 3, text: 'Funktioniert sogar an bewölkten Dienstagen.' },
-    { id: 'wind', name: 'Windrad', cost: 12e6, watt: 1500, loc: 5, text: 'Der Nachbar hat Einspruch eingelegt.' },
-    { id: 'gas', name: 'Gaskraftwerk', cost: 690e6, watt: 4e3, loc: 7, text: 'Laut, warm, zuverlässig.' },
-    { id: 'wasser', name: 'Wasserkraft', cost: 35e9, watt: 1e4, loc: 9, text: 'Der Fluss arbeitet jetzt für dich.' },
-    { id: 'atom', name: 'Mini-Atomreaktor', cost: 420e9, watt: 3e4, loc: 10, text: 'Klein genug fürs Gewerbegebiet.' },
+    { id: 'solar', name: 'Solardach', cost: 60e3, watt: 600, loc: 3, text: 'Funktioniert sogar an bewölkten Dienstagen.' },
+    { id: 'wind', name: 'Windrad', cost: 4e6, watt: 1000, loc: 5, text: 'Der Nachbar hat Einspruch eingelegt.' },
+    { id: 'gas', name: 'Gaskraftwerk', cost: 45e6, watt: 2e3, loc: 7, text: 'Laut, warm, zuverlässig.' },
+    { id: 'wasser', name: 'Wasserkraft', cost: 400e6, watt: 5e3, loc: 9, text: 'Der Fluss arbeitet jetzt für dich.' },
+    { id: 'atom', name: 'Mini-Atomreaktor', cost: 4e9, watt: 2e4, loc: 10, text: 'Klein genug fürs Gewerbegebiet.' },
     { id: 'fusion', name: 'Fusionskraftwerk', cost: 1e12, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
   ];
   const PLANT_MAX = 10, plantMax = i => PLANTS[i].max || PLANT_MAX; // inf: unendlich Energie, steht im Alpenbunker
@@ -193,7 +193,7 @@ const E = (() => {
     ['Sportwagen vor der Tür', 'Verkaufspreis +5 %.', 53e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles ×1,1.', 12e9, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles ×1,2.', 80e9, 10, { all: 1.2 }]]);
 
   // Preisleiter: spätere Dinge sind teurer als in den Listen oben, damit das Tempo ohne frühe Netzwerk-Schwierigkeit stimmt. Bis 3,4 Mrd. wächst der Aufschlag, danach läuft er auf 900 Mrd. (Alpenbunker) zu
-  { const f = c => c * (1 + c / 1000) ** B.dear, top = 3.4e9, k = Math.log(9e11 / f(top)) / Math.log(230e9 / top); for (const a of [SITES, CARDS, UPS, STAFF, PLANTS, BUILDS]) for (const x of a) if (x.cost > 400) x.cost = +(x.cost <= top ? f(x.cost) : f(top) * (x.cost / top) ** k).toPrecision(2); }
+  { const f = c => c * (1 + c / 1000) ** B.dear, top = 3.4e9, k = Math.log(9e11 / f(top)) / Math.log(230e9 / top); PLANTS[PLANTS.length - 1].cost = 1.7e12; for (const a of [SITES, CARDS, UPS, STAFF, BUILDS]) for (const x of a) if (x.cost > 400) x.cost = +(x.cost <= top ? f(x.cost) : f(top) * (x.cost / top) ** k).toPrecision(2); }
 
   // ---------- Dauerhafte Boni, bezahlt mit Genesis-Coins ----------
   const PERKS = [
@@ -329,12 +329,13 @@ const E = (() => {
     const coin = COINS[s.coin]; d.price = mineRate(s, s.coin) / coin.yield; d.cps = d.sites * coin.yield; d.gross = d.cps * d.price * d.sell; // €/s bei Auto-Verkauf
     d.norm = d.cps * avg(s, s.coin) * d.sell;                      // dasselbe beim mittleren Kurs: Maß für Limits und Preise, damit man sie nicht im Crash drücken kann
     d.gen = sum(PLANTS.map((q, i) => q.watt * s.plants[i] * (q.inf ? 1 : d.plantW[i]))); d.grid = Math.max(0, d.watt - d.gen); d.autark = d.watt > 0 ? Math.min(1, d.gen / d.watt) : 0;
-    d.stromCost = d.sites * B.strom * d.strom * (d.watt ? d.grid / d.watt : 0);
     d.rent = d.owned ? 0 : SITES[d.top].rent || SITES[d.top].cost * B.rent; d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
-    { const x = d.stromCost + d.rent, m = d.gross * B.costMax; if (x > m) { d.stromCost *= m / x; d.rent *= m / x; } } d.cost = d.stromCost + d.rent; d.botE = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
+    [d.stromCost, d.rent] = running(d, d.grid, d.rent0 = d.rent); d.cost = d.stromCost + d.rent; d.botE = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
     d.fee = B.fee * d.feeM; d.tradeCap = Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((_, i) => coinOpen(s, i)).length) ** B.spread) * d.cap; // höchstens so viele € je Währung investiert
     hook('derive', s, d); return d;
   }
+  const running = (d, grid, rent) => { const x = d.sites * B.strom[d.top] * d.strom * (d.watt ? grid / d.watt : 0), k = Math.min(1, d.gross * B.costMax / (x + rent || 1)); return [x * k, rent * k]; }; // Strom und Miete in €/s, gedeckelt
+  const plantSave = (s, d, i) => { const [a, b] = running(d, Math.max(0, d.watt - d.gen - (PLANTS[i].inf ? Infinity : PLANTS[i].watt * d.plantW[i])), d.rent0); return Math.max(0, d.stromCost + d.rent - a - b); }; // so viel €/s spart die nächste Stufe
   const turboMult = (s, d) => 1 + (d.turbo - 1) * s.turbo;            // aktueller Multiplikator des Mine-Buttons
   const handMult = (s, d) => 1 + d.hand * s.own;                     // Eigenklick-Boost: nur durch eigenes Klicken
   const boost = (s, d) => turboMult(s, d) * handMult(s, d) * (s.fever > 0 ? B.fever : 1) * (s.bull > 0 ? 3 : 1);
@@ -494,7 +495,7 @@ const E = (() => {
 
   return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
     fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, past, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
-    open, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
+    open, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
 })();
 if (typeof module != 'undefined') module.exports = E;
