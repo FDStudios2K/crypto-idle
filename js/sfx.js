@@ -3,7 +3,10 @@
 window.Sfx = (() => {
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('cryptominer.' + k); localStorage.setItem('cryptominer.' + k, v ? '1' : '0'); } catch (e) { } return null; };
   let on = store('sound') !== '0', mus = store('music') !== '0', hap = store('haptik') !== '0';
-  let ctx = null, fx, music, rev, noise, lvl = 0, voices = 0, lastAt = {}, walk = 0, timer = 0, unlocked = false;
+  // Lautstärke 0 bis 1 je Regler, 1 ist der volle Pegel. Im Quadrat, damit der halbe Regler auch halb so laut klingt
+  const V = { all: 1, fx: 1, music: 1 }; try { const o = JSON.parse(localStorage.getItem('cryptominer.volume')) || {}; for (const k in V) if (o[k] >= 0 && o[k] <= 1) V[k] = +o[k]; } catch (e) { }
+  const outV = () => .8 * V.all ** 2, fxV = () => on ? .9 * V.fx ** 2 : 0;
+  let ctx = null, out, fx, music, rev, noise, lvl = 0, voices = 0, lastAt = {}, walk = 0, timer = 0, unlocked = false;
   let born = 0, builds = 0, broken = false, stale = false, probe = 0, seenT = -1, seenAt = 0; // Selbstheilung, siehe unten
   const now = () => performance.now(), IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
   const MAXV = 26, R = Math.random, PENTA = [0, 2, 4, 7, 9];
@@ -14,11 +17,11 @@ window.Sfx = (() => {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { } // mischt sich mit eigener Musik, achtet auf den Stummschalter
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = null; return false; }
-    const c = ctx, warm = c.createBiquadFilter(), lim = c.createDynamicsCompressor(), out = c.createGain();
+    const c = ctx, warm = c.createBiquadFilter(), lim = c.createDynamicsCompressor(); out = c.createGain();
     warm.type = 'highshelf'; warm.frequency.value = 5200; warm.gain.value = -5;
-    lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 18; lim.attack.value = .002; lim.release.value = .14; out.gain.value = .8;
+    lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 18; lim.attack.value = .002; lim.release.value = .14; out.gain.value = outV();
     warm.connect(lim); lim.connect(out); out.connect(c.destination);
-    fx = c.createGain(); fx.gain.value = on ? .9 : 0; fx.connect(warm);
+    fx = c.createGain(); fx.gain.value = fxV(); fx.connect(warm);
     music = c.createGain(); music.gain.value = 0; music.connect(warm);
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = R() * 2 - 1;
     const len = Math.floor(c.sampleRate * 1.3), ir = c.createBuffer(2, len, c.sampleRate); // kleiner, dunkler Raum
@@ -159,7 +162,7 @@ window.Sfx = (() => {
   // ---------- Musik: ruhiger Lo-Fi-Loop, jeder Fortschritt bringt eine Schicht dazu ----------
   const CH = [[53, [57, 60, 64, 67]], [52, [55, 59, 62, 67]], [50, [53, 57, 60, 64]], [48, [55, 59, 62, 64]], [53, [57, 60, 64, 67]], [55, [57, 60, 62, 65]], [57, [55, 60, 64, 67]], [48, [55, 59, 62, 64]]]; // Fmaj9 Em7 Dm9 Cmaj9 | Fmaj9 G9sus Am7 Cmaj9
   let step = 0, next = 0, mel = 7, motif = [];
-  const vol = () => mus ? Math.max(.36, .6 - lvl * .04) : 0; // wenige Schichten brauchen mehr Pegel
+  const vol = () => mus ? Math.max(.36, .6 - lvl * .04) * V.music ** 2 : 0; // wenige Schichten brauchen mehr Pegel
   function duck(r) { if (!ctx || !mus) return; const g = music.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(vol() * .4, t, .04); g.setTargetAtTime(vol(), t + .5 + r * .5, .5); }
   function startMusic() {
     if (!ctx || !live()) return; const t = ctx.currentTime; music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(vol(), t, builds > 1 ? .2 : .8);
@@ -201,8 +204,12 @@ window.Sfx = (() => {
   return {
     play, unlock, buzz,
     level(x) { if (x === undefined) return lvl; const n = Math.max(0, Math.min(11, Math.round(+x || 0))); if (n != lvl) { lvl = n; if (timer && live()) music.gain.setTargetAtTime(vol(), ctx.currentTime, 1); } return lvl; },
-    get enabled() { return on; }, set enabled(v) { on = !!v; store('sound', on); if (ctx) fx.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .02); if (on) unlock(); },
+    get enabled() { return on; }, set enabled(v) { on = !!v; store('sound', on); if (ctx) fx.gain.setTargetAtTime(fxV(), ctx.currentTime, .02); if (on) unlock(); },
     get music() { return mus; }, set music(v) { mus = !!v; store('music', mus); if (mus) { unlock(); startMusic(); } else stopMusic(); },
+    volume(k, v) { // k: all, fx oder music. Ohne v nur lesen
+      if (v === undefined) return V[k]; V[k] = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem('cryptominer.volume', JSON.stringify(V)); } catch (e) { }
+      if (ctx) { const t = ctx.currentTime; out.gain.setTargetAtTime(outV(), t, .03); fx.gain.setTargetAtTime(fxV(), t, .03); if (timer) { music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(vol(), t, .05); } } return V[k];
+    },
     get haptic() { return hap; }, set haptic(v) { hap = !!v; store('haptik', hap); },
     get info() { return { state: ctx ? ctx.state : 'aus', voices, builds, music: !!timer, time: ctx ? ctx.currentTime : 0 }; },
   };

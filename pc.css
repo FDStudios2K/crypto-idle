@@ -1,7 +1,20 @@
 /* PC-Version: gilt nur, wenn index.html die Klasse "pc" setzt (Maus und mindestens 1200 x 560 Bildpunkte, siehe PCQ).
    Entworfen für Vollbild in 1920 x 1080. Von rechts: feste Leiste mit den Bereichen, daneben das Menü (zuklappbar), links die Welt.
-   Handys und Tablets bekommen von dieser Datei nichts mit: jede Regel beginnt mit html.pc, nur die Zusatzknöpfe werden sonst versteckt. */
-#tabs .pcr,#tabs kbd{display:none}
+   Handys und Tablets bekommen von dieser Datei nichts mit: jede Regel beginnt mit html.pc, nur die Zusatzknöpfe und Lautstärkeregler werden sonst versteckt. */
+#tabs .pcr,#tabs kbd,.vol{display:none}
+
+/* Lautstärkeregler in den Einstellungen: überall, wo es eine Maus gibt, auch im schmalen Fenster */
+@media(hover:hover) and (pointer:fine){
+  .vol{display:grid;grid-template-columns:148px minmax(0,1fr) 52px;align-items:center;gap:14px;min-height:46px;font-size:15px;color:var(--mute);cursor:pointer}
+  .vol:first-child{color:var(--ink);font-weight:600}
+  .vol output{text-align:right;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .vol.aus input,.vol.aus output{opacity:.4}
+  .vol input{-webkit-appearance:none;appearance:none;height:36px;min-height:36px;margin:0;cursor:pointer}
+  .vol input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--v,100%),var(--bg) var(--v,100%))}
+  .vol input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--v,100%),var(--bg) var(--v,100%))}
+  .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--ink);box-shadow:0 2px 0 #0006}
+  .vol input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 2px 0 #0006}
+}
 
 html.pc{--rail:92px;--feld:clamp(430px,28vw,680px);--side:calc(var(--rail) + var(--feld))}
 html.pc body{font-size:16px}
