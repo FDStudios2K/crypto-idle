@@ -1,5 +1,5 @@
 /* Handel für Fortgeschrittene (kein DOM): Long und Short mit Hebel, Stop-Loss, Gewinnziel, Nachzieh-Stop, Aufträge bei Wunschkurs, Sparplan, Kerzen für die Charts.
-   Zustand s.x.trade = { pos, ord, g:{Währung: {sl, tp, tr, ref, top}} (Bestand automatisch verkaufen), plan:{Währung: Anteil des Geldes je Minute}, log, st:{n,won,sum,best}, id, n (Schritte zu 2 s), k:[je Währung {a,b,c}] }.
+   Zustand s.x.trade = { pos, ord, g:{Währung: {sl, tp, tr, ref, top}} (Bestand automatisch verkaufen), plan:{Währung: Anteil des Geldes je Minute}, log, st:{n,won,sum,best}, id, n (Schritte zu 2 s), k:[je Währung {a bis f}] }.
    Kerzen: flache Listen [hoch, tief, schluss, ...] als Kursfaktor (wie m.p), die letzte ist noch offen. Eröffnung = Schluss der Kerze davor.
    Eine Position belegt das Handelslimit mit ihrer ganzen Größe (Einsatz mal Hebel): Hebel spart Geld, hebt aber nicht das Limit. */
 const Trade = (() => {
@@ -7,10 +7,10 @@ const Trade = (() => {
     lev: [1, 2, 3, 5, 10], maxPos: 8, maxOrd: 8, fee: .25, // Gebühr einer Position: dieser Anteil der Handelsgebühr auf die ganze Größe, beim Öffnen und beim Schließen
     plans: [0, .01, .02, .05, .1],
     liq: .9,                                     // Zwangsschluss, wenn so viel vom Einsatz weg ist
-    tiers: { a: [5, 96], b: [60, 120], c: [600, 72] }, // Kerzenlänge in Schritten zu 2 s, Anzahl: 10 s, 2 min, 20 min
+    tiers: { a: [5, 96], b: [60, 120], c: [600, 73], d: [7200, 43], e: [28800, 46], f: [345600, 47] }, // Kerzenlänge in Schritten zu 2 s, Anzahl: 10 s, 2 min, 20 min, 4 Std., 16 Std., 8 Tage. Jede ist ein Vielfaches der davor, damit Hochs und Tiefs genau gleich sind
   };
   const N = E.COINS.length, lim = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, X = s => s.x.trade;
-  const empty = () => ({ a: [], b: [], c: [] }), fresh = () => ({ pos: [], ord: [], g: {}, plan: {}, log: [], st: { n: 0, won: 0, sum: 0, best: 0 }, id: 1, n: 0, k: E.COINS.map(empty) });
+  const empty = () => ({ a: [], b: [], c: [], d: [], e: [], f: [] }), fresh = () => ({ pos: [], ord: [], g: {}, plan: {}, log: [], st: { n: 0, won: 0, sum: 0, best: 0 }, id: 1, n: 0, k: E.COINS.map(empty) });
   const size = p => p.m * p.lev, bound = (s, i) => { const x = X(s); let r = 0; if (x) for (const p of x.pos) if (p.c == i) r += size(p); return r; };
   const maxLev = s => s.maxLoc >= 3 || s.forks ? 10 : s.maxLoc >= 2 ? 5 : 3, feeOf = d => d.fee * Z.fee;
   const pnl = (s, p) => Math.max(-p.m, size(p) * p.dir * (s.market[p.c].p / p.en - 1));
@@ -58,23 +58,25 @@ const Trade = (() => {
   // ---------- Kerzen ----------
   const r4 = v => +v.toPrecision(4);
   function candle(l, p, neu, max) { p = r4(p); const n = l.length; if (!n || neu) { const o = n ? l[n - 1] : p; l.push(Math.max(o, p), Math.min(o, p), p); if (l.length > max * 3) l.splice(0, 3); } else { if (p > l[n - 3]) l[n - 3] = p; if (p < l[n - 2]) l[n - 2] = p; l[n - 1] = p; } }
-  function seed(s, i) { const m = s.market[i], k = X(s).k[i]; if (m.l.length > 4) m.l.forEach((p, j) => candle(k.b, p, j % 4 == 0, 120)); if (m.h.length > 5) m.h.forEach((p, j) => candle(k.a, p, j % 5 == 0, 96)); } // Verlauf aus älteren Ständen übernehmen
-
-  // Fehlt einer Kerzenreihe ein Stück (neuer Stand, neue Währung), wird davor ein passender Verlauf erwürfelt. Alle Zeiträume lesen denselben Verlauf, damit sie zusammenpassen
-  const full = (l, t) => l[t].length >= Z.tiers[t][1] * 3;
+  // Alle Zeiträume sind Ausschnitte desselben Verlaufs. Fehlt einer Reihe ein Stück (neuer Stand, neue Währung), wird davor ein einziger Verlauf erwürfelt und auf alle Reihen verteilt. Danach wachsen sie mit jedem Schritt gemeinsam weiter
+  const full = (l, t) => l[t].length >= Z.tiers[t][1] * 3, open1 = (x, t) => (x.n - 1) % Z.tiers[t][0] + 1; // Alter der offenen Kerze in Schritten
+  const age = (x, l, t) => l[t].length ? (l[t].length / 3 - 1) * Z.tiers[t][0] + open1(x, t) : 0;
+  function parts(x, l, t) { const n = l[t].length / 3, len = Z.tiers[t][0], el = open1(x, t), r = []; for (let j = n - 1; j >= 0; j--) { const a = j == n - 1 ? 0 : el + (n - 2 - j) * len; r.push([a, j == n - 1 ? el : a + len, l[t][j * 3], l[t][j * 3 + 1], l[t][j * 3 + 2]]); } return r; } // [jüngeres, älteres Ende, hoch, tief, schluss], jüngste zuerst
   function fill(s, rnd = Math.random) {
-    const x = X(s), todo = x.k.map((l, i) => E.tradable(s, i) && !(full(l, 'a') && full(l, 'b') && full(l, 'c'))); if (!todo.some(Boolean)) return;
-    const S10 = 8640 + 120, age = (t, l) => { const n = l.length / 3, len = Z.tiers[t][0]; return n ? (n - 1) * len + (Math.max(0, x.n - 1) % len) + 1 : 0; }; // Alter des ältesten bekannten Kurses in Schritten zu 2 s
-    const P = x.k.map((l, i) => { const t = ['a', 'b', 'c'].reduce((b, t) => age(t, l[t]) > age(b, l[b]) ? t : b, 'a'); return { t, old: age(t, l[t]), p: l[t].length ? l[t][2] : s.market[i].p }; }), R = E.past(s, S10, P.map(q => q.p), rnd);
-    todo.forEach((on, i) => { if (!on) return; const l = x.k[i], q = P[i], L = l[q.t], r = R[i];
-      const at = st => { // Kurs vor st Schritten: bekannte Kerzen, davor der erwürfelte Verlauf
-        if (st >= q.old) return r[Math.max(0, S10 - 1 - Math.round((st - q.old) / 5))]; const len = Z.tiers[q.t][0], n = L.length / 3, el = q.old - (n - 1) * len, j = st < el ? n - 1 : n - 2 - Math.floor((st - el) / len); return L[Math.max(0, j) * 3 + 2]; };
-      const add = {}; for (const t in Z.tiers) { const [len, max] = Z.tiers[t], n = l[t].length / 3, neu = []; let a = age(t, l[t]) || 1; for (let j = n; j < max; j++) { const c = at(a), o = at(a + len); let hi = Math.max(o, c), lo = Math.min(o, c); for (let k = 5; k < len; k += 5) { const v = at(a + k); hi = Math.max(hi, v); lo = Math.min(lo, v); } neu.push([r4(hi), r4(lo), r4(c)]); a += len; } add[t] = neu.reverse().flat(); }
-      for (const t in add) l[t] = [...add[t], ...l[t]]; });
+    const x = X(s), T = Object.keys(Z.tiers), todo = x.k.map((l, i) => E.tradable(s, i) && !T.every(t => full(l, t))); if (!todo.some(Boolean)) return;
+    const P = x.k.map((l, i) => { const t = T.reduce((b, t) => age(x, l, t) > age(x, l, b) ? t : b, 'a'); return { t, old: age(x, l, t), p: l[t].length ? l[t][2] : s.market[i].p }; }), R = E.past(s, P.map(q => q.p), rnd);
+    todo.forEach((on, i) => {
+      if (!on) return; const l = x.k[i], q = P[i], seg = parts(x, l, q.t), r = R.p[i]; for (let j = 1; j < r.length; j++) seg.push([q.old + R.t[j - 1] / 2, q.old + R.t[j] / 2, Math.max(r[j], r[j - 1]), Math.min(r[j], r[j - 1]), r[j - 1]]);
+      const add = {}; for (const t of T) {
+        const [len, max] = Z.tiers[t], neu = []; let a = age(x, l, t), k = 0; for (let n = l[t].length / 3; n < max; n++) {
+          const b = a || !open1(x, t) ? a + len : open1(x, t); while (k < seg.length - 1 && (seg[k][0] + seg[k][1]) / 2 < a) k++; const c = seg[k][4]; let h = c, lo = c; for (; k < seg.length - 1 && (seg[k][0] + seg[k][1]) / 2 < b; k++) { h = Math.max(h, seg[k][2]); lo = Math.min(lo, seg[k][3]); }
+          const o = seg[k][4]; neu.push([r4(Math.max(h, o)), r4(Math.min(lo, o)), r4(c)]); a = b; }
+        add[t] = neu.reverse().flat(); }
+      for (const t of T) l[t] = [...add[t], ...l[t]]; });
   }
 
   function step(s, d, rnd, emit) {
-    const x = X(s); if (!x.n) for (let i = 0; i < N; i++) seed(s, i); fill(s, rnd);
+    const x = X(s); fill(s, rnd);
     for (let i = 0; i < N; i++) if (E.tradable(s, i)) for (const t in Z.tiers) candle(x.k[i][t], s.market[i].p, x.n % Z.tiers[t][0] == 0, Z.tiers[t][1]); x.n++;
     for (const p of [...x.pos]) {
       const q = s.market[p.c].p, D = p.dir; let why = ''; if (p.tr && D * (q - p.top) > 0) { p.top = q; const n = q * (1 - D * p.tr); if (D * (n - p.sl) > 0) p.sl = n; }
@@ -97,7 +99,7 @@ const Trade = (() => {
       f.id = Math.floor(lim(o.id, 1, 1e12, 1)); for (const q of [...f.pos, ...f.ord]) f.id = Math.max(f.id, q.id + 1);
       f.log = arr(o.log).slice(0, 12).map(l => ({ c: l.c, dir: l.dir < 0 ? -1 : 1, lev: lev(l.lev), win: lim(l.win, -E.MAX, E.MAX), why: String(l.why || '').slice(0, 8) })); for (const k in f.st) f.st[k] = lim(o.st?.[k], -E.MAX, E.MAX);
       f.k = f.k.map((_, i) => { const r = empty(); for (const t in r) { const l = o.k?.[i]?.[t]; if (Array.isArray(l) && l.length % 3 == 0 && l.length <= Z.tiers[t][1] * 3 && l.every(v => typeof v == 'number' && v > 0 && v < 1e3)) r[t] = l; } return r; });
-      f.n = Math.floor(lim(o.n, 0, 1e12)); return f;
+      f.n = Math.floor(lim(o.n, 0, 1e12)); f.k.forEach((l, i) => { if (!o.k?.[i]?.d) for (const t of ['a', 'b', 'c']) { const n = f.n ? Math.floor((f.n - 1) / Z.tiers[t][0]) + 1 : 0; l[t] = n ? l[t].slice(-n * 3) : []; } }); return f; // Stände bis Version 11: nur wirklich gespielte Kerzen behalten, den Rest neu aus einem Guss
     },
   });
   // Kerzen für die Anzeige: tier, wie viele zusammenfassen. Rückgabe: [{ o, h, l, c, ago (Ende, Sekunden), len }]
@@ -107,17 +109,10 @@ const Trade = (() => {
     for (let j = 0; j < n; j++) { const h = l[j * 3], lo = l[j * 3 + 1], c = l[j * 3 + 2], ago = j == n - 1 ? 0 : (n - 2 - j) * len + el, g = r[r.length - 1]; if (g && Math.floor((j + shift) / group) == g.k) { g.h = Math.max(g.h, h); g.l = Math.min(g.l, lo); g.c = c; g.ago = ago; g.j++; } else r.push({ o: j ? l[j * 3 - 1] : c, h, l: lo, c, ago, k: Math.floor((j + shift) / group), j: 1 }); }
     for (const g of r) g.len = g.ago ? g.j * len : (g.j - 1) * len + el; return r.slice(-count);
   }
-  // Woche, Monat, Jahr: der letzte Tag kommt aus den echten Kerzen (Ausreißer gedämpft, ein Spieltag schwankt stärker als sonst ein Monat), alles davor ist erfunden. Das Muster hängt an Uhrzeit und Währung, springt also nicht, und folgt grob der Gesamtansicht (E.history)
-  const hash = n => { let t = Math.imul(n ^ n >>> 15, 0x2c1b3c6d); t = Math.imul(t ^ t >>> 12, 0x297a2d39); return ((t ^ t >>> 15) >>> 0) / 2147483648 - 1; };
-  const wave = (t, i, o) => { const k = Math.floor(t), f = t - k, u = f * f * (3 - 2 * f), a = j => hash((k + j) * 31 + i * 1009 + o * 7919); return a(0) * (1 - u) + a(1) * u; };
-  const WAVES = [[20, .13], [8, .1], [3, .08], [1.2, .055], [.4, .06], [.13, .05]]; // Länge in Tagen, Ausschlag
-  function long(s, i, dur, n, now = Date.now()) { // Rückgabe wie candles
-    const T = now / 1000, D = 86400, m = s.market[i], amp = .5 + E.COINS[i].vol * .5, soft = v => m.a * (v / m.a) ** .2, day = candles(s, i, 'c').map(q => ({ ...q, o: soft(q.o), h: soft(q.h), l: soft(q.l), c: soft(q.c) })), first = day[0], edge = first.ago + first.len, hist = E.history({ market: { [i]: { p: m.a } } }, i, now), step = (hist[1][0] - hist[0][0]) / 1000;
-    const raw = ago => { const x = Math.max(0, hist.length - 1 - ago / step), k = Math.min(hist.length - 2, Math.floor(x)), f = x - k; let v = Math.log(hist[k][1]) * (1 - f) + Math.log(hist[k + 1][1]) * f; WAVES.forEach(([l, a], o) => { v += wave((T - ago) / D / l, i, o) * a * amp; }); return v; };
-    const gap = Math.log(first.o) - raw(edge), at = ago => { if (ago >= edge) return Math.exp(raw(ago) + gap * Math.exp((edge - ago) / (4 * D))); for (let j = day.length - 1; j >= 0; j--) if (ago < day[j].ago + day[j].len) return ago <= day[j].ago ? day[j].c : day[j].o; return first.o; };
-    const len = dur / n, r = []; let end = 0, a = T % len || len, c = m.p; for (let j = 0; j < n; j++) { const o = at(a); let h = Math.max(o, c), l = Math.min(o, c); for (let q = 1; q < 8; q++) { const v = at(end + (a - end) * q / 8); h = Math.max(h, v); l = Math.min(l, v); } if (end < edge) for (const w of day) { const t = w.ago + w.len / 2; if (t >= end && t < a) { h = Math.max(h, w.h); l = Math.min(l, w.l); } } r.push({ o, h, l, c, ago: end, len: a - end }); end = a; a += len; c = o; }
-    return r.reverse();
+  // Gesamter Verlauf: die Jahreskerzen, davor E.history bis zum Starttag. Kerzen wie bei candles, die alten aus je n Stützpunkten
+  function all(s, i, now = Date.now()) {
+    const y = candles(s, i, 'f'), edge = y[0].ago + y[0].len, v = E.history({ market: { [i]: { p: y[0].o } } }, i, now - edge * 1e3), r = []; for (let j = 0; j + 1 < v.length; j += 3) { const q = v.slice(j, j + 4), p = q.map(e => e[1]), e = q[q.length - 1]; r.push({ o: p[0], h: Math.max(...p), l: Math.min(...p), c: e[1], ago: (now - e[0]) / 1e3, len: (e[0] - q[0][0]) / 1e3 }); } return [...r, ...y];
   }
-  return { Z, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, cut, goal, candles, long };
+  return { Z, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, cut, goal, candles, all };
 })();
 if (typeof globalThis != 'undefined') globalThis.Trade = Trade;
