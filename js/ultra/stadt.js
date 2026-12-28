@@ -71,6 +71,9 @@
       else if(kl<6.5&&oR<0.){ // kleine Teile: Lack, Holz, Metall in etwas ruhigeren Farben
         diffuseColor.rgb=mix(vec3(g0),v0,mix(.9,.62,smoothstep(.3,.8,sat))*mix(.45,1.,smoothstep(.12,.42,g0)))*mix(.96,.86,smoothstep(.5,1.,g0));oR=.62; }
     }\n`;
+  // Schnee liegt auf allem, was nach oben zeigt, auch auf steilen Dächern
+  const SCHNEE = `if(uSnow>.001&&uDa>.5&&kl<6.5||uSnow>.001&&uDa>.5&&kl>14.5||uSnow>.001&&uDa>.5&&kl>11.5&&kl<13.5){float f=nn(vW.xz*.8)*.7+nn(vW.xz*3.)*.3,w=smoothstep(f*.7,f*.7+.25,uSnow)*smoothstep(.3,.55,vUp)*smoothstep(.2,.45,vW.y)*(1.-won);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.865,.93)*(.95+.07*nn(vW.xz*1.7)),w);oR=mix(oR<0.?.8:oR,.85,w);oM*=1.-w;oB*=1.-w;oNk*=1.-.75*w;}\n`;
   const WASSER = `{ vec2 p=vW.xz;float z=uT; vec2 w=vec2(0.);float am=1.,f=.42;mat2 r=mat2(.8,.6,-.6,.8);vec2 q=p; float nah=1.-smoothstep(.15,1.2,fwidth(p.x)+fwidth(p.y));
       for(int i=0;i<4;i++){float e=.18;vec2 o=q*f+vec2(z*.35,z*.22)*(1.+float(i)*.35);float h=nn(o);w+=am*(vec2(nn(o+vec2(e,0.)),nn(o+vec2(0.,e)))-h)/e*(i>1?nah:1.);q=r*q;f*=2.07;am*=.62;}
       float d=max(0.,vD); vec3 k=mix(vec3(.4,.64,.6),vec3(.14,.42,.48),smoothstep(.05,1.1,d));k=mix(k,vec3(.08,.27,.37),smoothstep(.9,3.4,d));k*=.9+.2*nn(p*.02);
@@ -92,9 +95,10 @@
       tausch(/(vec3 tg\(float l)/, '//KOPF\n$1'); f = f.replace('//KOPF\n', '\n' + KOPF);
       if (ECHT && art == 'ground') tausch('diffuseColor.rgb=mix(diffuseColor.rgb,c,uTex);g=mix(g,gg,uTex);', BODEN + 'diffuseColor.rgb=mix(diffuseColor.rgb,c,uTex);g=mix(g,gg,uTex);');
       if (ECHT && art == 'land') tausch('diffuseColor.rgb*=mix(vec3(1.),m,uTex);}', 'diffuseColor.rgb*=mix(vec3(1.),m,uTex);}' + LAND);
+      if (ECHT) f = f.replaceAll('vec3(.93,.965,1.)', 'vec3(.80,.845,.92)').replaceAll('vec3(.95,.975,1.)', 'vec3(.82,.865,.93)'); // Schnee: hell, aber mit Zeichnung statt überstrahlt
       f = f.replace('.b*uTex;diffuseColor.rgb*=mix', '.b*uTex*.12;diffuseColor.rgb*=mix'); // gemalte Baumschatten: in Ultra werfen die Bäume echte
       if (ECHT) f = f.replace('diffuseColor.rgb*=.97*mix(vec3(1.),vec3(.74,.78,.9),cl(vW.xz));', 'diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.88,.94),cl(vW.xz));');
-      tausch('#include <lights_physical_fragment>', (art == 'sea' ? WASSER : ECHT && art != 'ground' ? HAUS : '') + SCHLUSS(art) + '#include <lights_physical_fragment>'); s.fragmentShader = f;
+      tausch('#include <lights_physical_fragment>', (art == 'sea' ? WASSER : ECHT && art != 'ground' ? HAUS + SCHNEE : '') + SCHLUSS(art) + '#include <lights_physical_fragment>'); s.fragmentShader = f;
     }; return m;
   };
 

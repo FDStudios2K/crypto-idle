@@ -70,8 +70,11 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - PC-Vollbild: Browser erlauben es nur nach Klick oder Taste, deshalb fragt das Startbild (`startScreen`). „Im Fenster spielen“ merkt sich `cm-ui-pcstart`, umstellbar unter Einstellungen, Anzeige. Ist Vollbild gesperrt (zum Beispiel im Artefakt), entfällt die Frage. Tasten stehen in `pcKey` und im Spiel unter H.
 - Lautstärke: Regler für alles, Ton und Musik unter Einstellungen, sichtbar nur mit Maus (`.vol` in `pc.css`). `Sfx.volume(k, v)` in `js/sfx.js` speichert je Gerät in `cryptominer.volume`, 100 % ist der bisherige Pegel.
 
-## Grafikstufe „Ultra“ (nur PC, Entwurf)
-- Noch kein Menüpunkt. Zum Ansehen am PC in der Konsole `localStorage.setItem('cm-ultra', '1')` und neu laden, zurück mit `localStorage.removeItem('cm-ultra')`.
+## Grafikstufe „Ultra“ (nur PC)
+- Menü: Mehr, Einstellungen, Grafik, fünfte Stufe „Ultra“, nur sichtbar auf dem PC (`PCQ`). Darunter „Stadt“: Realistisch oder Comic. Gespeichert je Gerät in `cm-ultra` ('echt' oder 'comic'), beim Umschalten speichert das Spiel und lädt neu (`setUltra` in `js/app.js`). Regler innerhalb von Ultra stehen getrennt in `cm-ui-gfxu`.
+- Absicherung: Kommt Ultra zweimal nicht bis ins laufende Spiel (`cm-ultra-start`), startet das Spiel wieder normal. Unter 20 Bildern je Sekunde fragt es einmal je Start, ob es zu Hoch wechseln soll (`ultraFps`).
+- Das Ladebild bleibt stehen, bis Möbel, Bäume und Oberflächen da sind (`Ultra.laden`, höchstens 45 Sekunden).
+- Neues auf der Karte immer in beiden Städten ansehen, dazu Nacht, Regen, Schnee und Herbst. Shader, die nach der Nachbearbeitung zeichnen, brauchen `/*roh*/` im Text, sonst rechnet Ultra ihre Farben um.
 - `index.html` lädt `js/ultra/` nur auf Geräten mit `PCQ` und gesetztem Schalter. Handy, Niedrig, Mittel und Hoch laden nichts davon und rechnen mit denselben Shadern wie vorher (Prüfung: gleich.js im Projektordner unter tools/ultra).
 - `ultra.js`: physikalische Materialien, weiche Schatten, Schatten in Ecken, Leuchten, Filmkurve. `stadt.js`: Oberflächen und Bäume der Karte, `stil` 'echt' oder 'comic'. `raum.js`: neue Einrichtung je Raum, bisher nur das Studentenzimmer; andere Räume zeigen ihre bisherige Einrichtung im neuen Licht.
 - Regeln, Plätze, Racks, Karten und Figuren kommen unverändert aus dem gemeinsamen Spiel.

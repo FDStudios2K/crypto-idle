@@ -4,7 +4,7 @@
    3. Nachbearbeitung: Schatten in Ecken (AO), Leuchten (Bloom), Filmkurve. */
 const Ultra = (() => {
   const T = THREE, C = T.ShaderChunk, L = window.UltraLib, DIR = 'img/ultra/';
-  const O = { stil: 'echt', ao: 1, bloom: .5, licht: 1, ...(window.ULTRA_OPT || {}) }; // stil: 'echt' (Räume und Stadt realistisch) oder 'comic' (Stadt im feinen Comic-Look)
+  const O = { stil: localStorage.getItem('cm-ultra') == 'comic' ? 'comic' : 'echt', ao: 1, bloom: .5, licht: 1, ...(window.ULTRA_OPT || {}) }; // stil: 'echt' (Räume und Stadt realistisch) oder 'comic' (Stadt im feinen Comic-Look)
   const swap = (k, a, b) => { const q = C[k].replace(a, b); if (q == C[k]) console.error('Ultra: Stelle fehlt', k, a); C[k] = q; };
   const LIN = v => `pow(max(${v},vec3(0.)),vec3(2.2))`;
 
@@ -18,8 +18,9 @@ const Ultra = (() => {
     #ifdef ALT
       diffuseColor.rgb=${LIN('diffuseColor.rgb')}; totalEmissiveRadiance=${LIN('totalEmissiveRadiance')}*1.6;
     #endif\n`);
-  for (const k of ['basic', 'sprite']) T.ShaderLib[k].fragmentShader = 'uniform float uKB;\n' + T.ShaderLib[k].fragmentShader.replace('#include <output_fragment>', `outgoingLight=${LIN('outgoingLight')}*uKB;\n#include <output_fragment>`);
-  T.ShaderMaterial = class extends SM { constructor(p = {}) { if (p.fragmentShader && !p.roh) p = { ...p, fragmentShader: p.fragmentShader.replace(/\}\s*$/, `gl_FragColor.rgb=${LIN('gl_FragColor.rgb')};}`) }; const { roh, ...q } = p; super(q); } };
+  for (const k of ['basic', 'sprite']) T.ShaderLib[k].fragmentShader = 'uniform float uKB;\n' + T.ShaderLib[k].fragmentShader.replace('#include <output_fragment>', `if(uKB>=0.)outgoingLight=${LIN('outgoingLight')}*uKB;\n#include <output_fragment>`);
+  T.ShaderMaterial = class extends SM { constructor(p = {}) { // /*roh*/ im Shader: zeichnet nach der Nachbearbeitung, bleibt in Bildschirmwerten. Vorab mit Alpha malgenommene Farben (Regen, Schnee, Rauch) erst teilen, sonst werden zarte Ränder dunkel
+    if (p.fragmentShader && !p.roh && !p.fragmentShader.includes('/*roh*/')) { const pre = p.premultipliedAlpha || p.blending == T.CustomBlending && p.blendSrc == T.OneFactor; p = { ...p, fragmentShader: p.fragmentShader.replace(/\}\s*$/, pre ? `float uA0=gl_FragColor.a;gl_FragColor.rgb=uA0>.001?${LIN('gl_FragColor.rgb/uA0')}*uA0:${LIN('gl_FragColor.rgb')};}` : `gl_FragColor.rgb=${LIN('gl_FragColor.rgb')};}`) }; } const { roh, ...q } = p; super(q); } };
 
   // ---------- Schatten: erst nach Verdeckern suchen, dann je nach Abstand weich filtern. shadowRadius = Breite je Tiefeneinheit ----------
   swap('shadowmap_pars_fragment', '#if defined( SHADOWMAP_TYPE_PCF )', `#if defined( SHADOWMAP_TYPE_PCF )
@@ -66,7 +67,7 @@ const Ultra = (() => {
   // i: { sun, hemi, lamps, RL, raum 0..1, d = Abstand der Kamera, schilder }
   const lin = (c, k) => { c.r = Math.pow(Math.max(0, c.r), 2.2) * k; c.g = Math.pow(Math.max(0, c.g), 2.2) * k; c.b = Math.pow(Math.max(0, c.b), 2.2) * k; }, PI = Math.PI;
   const linV = (o, k) => { for (const a of ['x', 'y', 'z']) o[a] = Math.pow(Math.max(0, o[a] / PI), 2.2) * PI * k; };
-  const Z = { sonne: 5.2, himmel: .62, umgebung: .5, raumSonne: 5.4, raumHimmel: .95, lampe: 2.6, ex: .92, exKarte: O.stil == 'echt' ? 1.42 : .86 };
+  const Z = { sonne: 5.2, himmel: .62, umgebung: .5, raumSonne: 5.4, raumHimmel: .95, lampe: 2.6, bild: 1.6, ex: .92, exKarte: O.stil == 'echt' ? 1.42 : .86 };
   function licht(sc, i) {
     const { sun, hemi, lamps, RL } = i, sI = sun.intensity, hI = hemi.intensity; lin(sun.color, 1); sun.intensity = Math.pow(sI, 1.4) * Z.sonne * O.licht; lin(hemi.color, 1); lin(hemi.groundColor, 1); hemi.intensity = Math.pow(hI, 1.4) * Z.himmel * O.licht;
     if (RL.rK.x) { linV(RL.rSun, Z.raumSonne); linV(RL.rSky, Z.raumHimmel); linV(RL.rGr, Z.raumHimmel); linV(RL.rGlow, .5); } /* nur wenn die Werte in diesem Bild neu gesetzt wurden */ for (const l of lamps) if (l.intensity) { lin(l.color, 1); l.intensity *= Z.lampe; }
@@ -89,11 +90,21 @@ const Ultra = (() => {
     let s = q.main.texture, W = sz.x, H = sz.y; q.d.forEach((d, k) => { run(P.down, d, { t: s, px: [1 / W, 1 / H], th: k ? 0 : 1.05 }); s = d.texture; W = d.width; H = d.height; });
     let b = q.d[5].texture; for (let k = 4; k >= 0; k--) { run(P.up, q.u[k], { t: b, b: q.d[k].texture, px: [1 / q.d[k + 1].width, 1 / q.d[k + 1].height], k: .9 }); b = q.u[k].texture; }
     run(P.end, null, { t: q.main.texture, tA: q.a.texture, tB: b, ex: Z.ex + (Z.exKarte - Z.ex) * (1 - i.raum), kA: O.ao, kB: O.bloom * .22 });
-    ren.autoClear = false; const bg = sc.background, en = sc.environment; sc.background = null; const kids = i.schilder.filter(s => s && s.userData.v); if (kids.length) { for (const s of kids) { s.visible = true; OS.children = [s]; const p = s.parent; ren.render(OS, cam); s.parent = p; } } OS.children = []; sc.background = bg; sc.environment = en; ren.autoClear = auto;
+    ren.autoClear = false; const bg = sc.background, en = sc.environment; sc.background = null; const kids = i.schilder.filter(s => s && s.userData.v); if (kids.length) { KB.value = -1; for (const s of kids) { s.visible = true; OS.children = [s]; const p = s.parent; ren.render(OS, cam); s.parent = p; } KB.value = 1; } OS.children = []; sc.background = bg; sc.environment = en; ren.autoClear = auto;
     return info;
+  }
+  // Kartenbilder fürs Menü (cardIcon in js/world.js): lineares Licht auslesen und in Bildschirmwerte umrechnen
+  function pixel(r, t) {
+    const n = t.width * t.height * 4, h = new Uint16Array(n), b = new Uint8Array(n), f = T.DataUtils.fromHalfFloat; r.readRenderTargetPixels(t, 0, 0, t.width, t.height, h);
+    for (let i = 0; i < n; i += 4) { const a = Math.min(1, f(h[i + 3])); b[i + 3] = a * 255; if (a > 0) for (let k = 0; k < 3; k++) b[i + k] = Math.min(255, 255 * Math.pow(Math.max(0, f(h[i + k]) * Z.bild / a), 1 / 2.2)); } return b;
+  }
+  // Fortschritt beim Start in Prozent. Neue Aufträge können während des Ladens dazukommen
+  async function laden(sag) {
+    let n = 0, fertig = 0; const gesehen = new Set(); while (true) { const neu = [...Object.values(env).filter(e => e.then), ...Ultra.warte].filter(p => !gesehen.has(p)); if (!neu.length && n) break;
+      for (const p of neu) { gesehen.add(p); n++; const zu = () => { fertig++; sag(Math.round(fertig / n * 100)); }; p.then(zu, zu); } await Promise.allSettled(neu); await new Promise(r => setTimeout(r, 60)); }
   }
   const OS = new T.Scene(); OS.matrixAutoUpdate = false; OS.matrixWorldAutoUpdate = false;
 
-  return { O, Z, P, L, DIR, bild, warte: [], ready: () => Promise.all([...Object.values(env).filter(e => e.then), ...Ultra.warte]).then(() => new Promise(r => setTimeout(r, 50))) };
+  return { O, Z, P, L, DIR, bild, pixel, laden, warte: [], ready: () => Promise.all([...Object.values(env).filter(e => e.then), ...Ultra.warte]).then(() => new Promise(r => setTimeout(r, 50))) };
 })();
 window.Ultra = Ultra;
