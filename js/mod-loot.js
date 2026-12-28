@@ -52,7 +52,7 @@
         if (t >= 6) { if (bull) s.bull = Math.min(300, s.bull + t); else s.fever = Math.min(300, s.fever + t); it = { k: bull ? 'bull' : 'fieber', t, v: b }; const rest = b - t * per; if (rest > 0) it.e = pay(rest); }
       }
       if (k == 'punkte' && E.ALBUM && E.ALBUM.research(s, Z.points[r])) it = { k: 'punkte', n: Z.points[r], v: b, e: pay(b * .6) };
-      if (k == 'coins') { const o = E.COINS.map((_, i) => i).filter(i => E.coinOpen(s, i)), c = o[Math.floor(rnd() * o.length)], n = b / (E.price(s, c) * d.sell); s.wallet[c] += n; s.paid[c] += b; it = { k: 'coins', c, n, v: b }; }
+      if (k == 'coins') { const o = E.COINS.map((_, i) => i).filter(i => E.tradable(s, i)), c = o[Math.floor(rnd() * o.length)], n = b / (E.price(s, c) * d.sell); s.wallet[c] += n; s.paid[c] += b; it = { k: 'coins', c, n, v: b }; }
       if (!it) it = { k: 'geld', v: pay(b) }; it.r = r; items.push(it);
     }
     const A = E.ALBUM; if (A && rnd() < T.curio) { const o = A.CURIOS.filter(c => c.loot && !s.x.album.st[c.id]); if (o.length) { const c = o[Math.floor(rnd() * o.length)]; A.give(s, c.id); items.push({ k: 'kurio', id: c.id, name: c.name, text: c.text, r: 2, v: 0 }); } }

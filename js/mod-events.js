@@ -112,8 +112,8 @@
   const loss = (s, d, sec, m) => { const v = Math.max(0, Math.min(s.eur * Z.lossCash, base(d) * Math.min(Z.lossSec, sec) * (1 - m))); s.eur -= v; return -v; };
   const money = (s, d, sec, m) => !sec ? 0 : sec > 0 ? E.cash(s, base(d) * sec) : loss(s, d, -sec, m);
   function kurs(s, cur, k, rnd) { // Sprung sofort, Rest als Trend mit ungewissem Ende, danach gehalten bis zum Ereignisende
-    if (!k) return; const c = k[0] == 'mine' ? s.coin : k[0] == 'one' ? cur.c : -1, a = Z.drift;
-    E.COINS.forEach((_, i) => { if (c >= 0 && i != c) return; const m = s.market[i], end = k[1] * (a[0] + (a[1] - a[0]) * rnd()); m.p = E.clampP(m.p * Math.exp(k[1] * Z.jump)); m.tr += (end - k[1] * Z.jump) * Z.decay + end * Z.hold; cur.k.push([i, end]); });
+    if (!k) return; const c = k[0] == 'mine' ? cur.c ?? s.coin : k[0] == 'one' ? cur.c : -1, a = Z.drift;
+    E.COINS.forEach((q, i) => { if (q.fix || c >= 0 && i != c) return; const m = s.market[i], end = k[1] * (a[0] + (a[1] - a[0]) * rnd()); m.p = E.clampP(m.p * Math.exp(k[1] * Z.jump)); m.tr += (end - k[1] * Z.jump) * Z.decay + end * Z.hold; cur.k.push([i, end]); });
   }
   const can = (s, e) => E.topSite(s) >= e.min && (!e.need || e.need(s));
   function pick(s, rnd) {
@@ -125,9 +125,9 @@
   const pack = (s, cur, more) => { const e = BY[cur.id]; return { id: cur.id, kind: e.kind, art: e.art || e.kind, name: fill(e.name, cur.c), text: fill(e.text, cur.c), tone: e.tone, c: cur.c, ...more }; };
   function start(s, d, id, emit, rnd) {
     const e = BY[id], x = X(s); if (!e) return false; if (x.cur) stop(s, emit);
-    const open = E.COINS.map((_, i) => i).filter(i => E.coinOpen(s, i)).slice(-4), dur = Math.round(e.dur[0] + rnd() * (e.dur[1] - e.dur[0]));
+    const open = E.COINS.map((_, i) => i).filter(i => E.tradable(s, i)).slice(-4), dur = Math.round(e.dur[0] + rnd() * (e.dur[1] - e.dur[0]));
     const at = [e.kurs, ...(e.opts || []).flatMap(o => [o.win && o.win.kurs, o.lose && o.lose.kurs])].filter(Boolean).map(k => k[0]);
-    const cur = x.cur = { id, kind: e.kind, t: 0, dur: e.opts ? dur + Z.wait : dur, opt: null, win: null, c: at.includes('one') ? open[Math.floor(rnd() * open.length)] : at.includes('mine') ? s.coin : null, k: [], n: 0, got: 0, first: 0, wall: Date.now() };
+    const cur = x.cur = { id, kind: e.kind, t: 0, dur: e.opts ? dur + Z.wait : dur, opt: null, win: null, c: at.includes('one') ? open[Math.floor(rnd() * open.length)] : at.includes('mine') ? E.tradable(s, s.coin) ? s.coin : open[open.length - 1] : null, k: [], n: 0, got: 0, first: 0, wall: Date.now() };
     x.last = id; x.plan = null; x.seen[id] = (x.seen[id] || 0) + 1; cur.first = x.seen[id] == 1 ? 1 : 0;
     kurs(s, cur, e.kurs, rnd); cur.got = money(s, d, e.money, shield(s, e));
     if (e.opts) x.choice = { id, left: Z.wait, dur, cost: e.opts.map(o => (o.cost || 0) * base(d)) }; else x.choice = null;

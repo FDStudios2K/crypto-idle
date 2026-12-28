@@ -60,8 +60,8 @@ window.Dev = (() => {
     s.t = Date.now(); act(() => { }, `${num(t / 3600)} h gespielt: +${num(s.life - a)} €, ${num(s.blocks - blocks)} Blöcke`);
   }
   function block(r) { act((s, d) => { const v = E.mine(s, d, Math.max(d.sites * E.boost(s, d) * E.B.blockSec, 3) * E.RAR[r].mult); s.blocks++; if (r == 3) s.legs++; api.emit('block', { r, v }); }); }
-  function newsNow(dir) { act(s => { const o = E.COINS.map((_, i) => i).filter(i => E.coinOpen(s, i)), c = o[Math.floor(Math.random() * o.length)]; s.news = { c, dir, text: dir > 0 ? `Testlauf: Alle wollen plötzlich ${E.COINS[c].name}` : `Testlauf: Niemand will mehr ${E.COINS[c].name}`, in: 15, hit: 1 }; s.newsIn = 90; s.market[c].tr += dir * .05; api.emit('news', s.news); }); }
-  function alarm(dir) { act(s => { const c = s.coin; s.market[c].p = dir > 0 ? 1.8 : .5; s.market[c].tr = 0; s.alarmed[c] = dir; if (pins) pins[c] = s.market[c].p; api.emit('alarm', { c, dir }); }); }
+  function newsNow(dir) { act(s => { const o = E.COINS.map((_, i) => i).filter(i => E.tradable(s, i)), c = o[Math.floor(Math.random() * o.length)]; s.news = { c, dir, text: dir > 0 ? `Testlauf: Alle wollen plötzlich ${E.COINS[c].name}` : `Testlauf: Niemand will mehr ${E.COINS[c].name}`, in: 15, hit: 1 }; s.newsIn = 90; s.market[c].tr += dir * .05; api.emit('news', s.news); }); }
+  function alarm(dir) { act(s => { const c = E.tradable(s, s.coin) ? s.coin : 0; s.market[c].p = dir > 0 ? 1.8 : .5; s.market[c].tr = 0; s.alarmed[c] = dir; if (pins) pins[c] = s.market[c].p; api.emit('alarm', { c, dir }); }); }
   function fork() {
     const s = S(); let t = s, f = E.fork(s), forced = '';
     if (!f) { t = E.load(JSON.parse(JSON.stringify(s))); for (let i = 1; i <= E.FORK_LOC; i++) if (!t.sites[i].own) t.sites[i].own = 1; t.maxLoc = Math.max(t.maxLoc, E.FORK_LOC); t.run = Math.max(t.run, E.B.genBase * 2); f = E.fork(t); forced = ' (Voraussetzungen ergänzt)'; }
@@ -134,8 +134,8 @@ window.Dev = (() => {
       }),
       group('events', 'Ereignisse', () => [grid(2, btn('Goldener Coin', () => api.emit('gold')), btn('Fieber', () => act((s, d) => { s.fever = d.feverT; s.fevers++; s.combo = 0; }))), sub('Block'), grid(2, E.RAR.map((r, i) => btn(r.name.replace('Block gefunden', 'Normaler Block'), () => block(i)))),
       sub('Sonstiges'), grid(2, btn('Störung', () => act(s => { s.fault = 25; api.emit('fault'); })), btn('Bullrun', () => act(s => { s.bull = 25; })), btn('Gute Nachricht', () => newsNow(1)), btn('Schlechte Nachricht', () => newsNow(-1)), btn('Kursalarm hoch', () => alarm(1)), btn('Kursalarm tief', () => alarm(-1)))]),
-      group('kurse', 'Kurse', () => [toggle('Kurse festhalten', 'Sonst schwanken sie gleich weiter', () => !!pins, pin), grid(3, [['Tief', .4], ['Normal', 1], ['Hoch', 2.5]].map(([t, p]) => btn(t, () => { E.COINS.forEach((_, i) => setPrice(i, p)); sync(); }))),
-      E.COINS.map((c, i) => range(c.name, -1.2, 1.09, .01, () => Math.log(S().market[i].p), v => setPrice(i, Math.min(3, Math.exp(v))), v => x2(Math.exp(v))))]),
+      group('kurse', 'Kurse', () => [toggle('Kurse festhalten', 'Sonst schwanken sie gleich weiter', () => !!pins, pin), grid(3, [['Tief', .4], ['Normal', 1], ['Hoch', 2.5]].map(([t, p]) => btn(t, () => { E.COINS.forEach((c, i) => c.fix || setPrice(i, p)); sync(); }))),
+      E.COINS.filter(c => !c.fix).map((c, i) => range(c.name, -1.2, 1.09, .01, () => Math.log(S().market[i].p), v => setPrice(i, Math.min(3, Math.exp(v))), v => x2(Math.exp(v))))]),
       group('sites', 'Standorte', () => [grid(3, btn('Nur Zimmer', () => act(s => s.sites.forEach((_, i) => setSite(s, i, i ? 0 : 1)))), btn('Alle mieten', () => act(s => s.sites.forEach((_, i) => setSite(s, i, 1)))), btn('Alle kaufen', () => act(s => s.sites.forEach((_, i) => setSite(s, i, 2))))),
       E.SITES.map((l, i) => h('div', 'dev-card', h('b', 'dev-t', `${i + 1}. ${l.name}`), seg(['Zu', 'Gemietet', 'Gekauft'], () => S().sites[i].own, k => act(s => setSite(s, i, k))), stepper('Kühlung', () => S().sites[i].cool, (s, v) => { s.sites[i].cool = v; }, () => 5)))]),
       group('cards', 'Karten', () => { const count = h('p', 'dev-note'); syncs.push(() => { const s = S(), d = D(); count.textContent = `${num(total(s))} von ${num(d.slots)} Plätzen belegt` + (total(s) > d.slots ? '. Zu viele: beim nächsten Kauf werden schwache Karten verkauft.' : ''); });
