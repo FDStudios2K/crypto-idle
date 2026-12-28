@@ -592,20 +592,19 @@ const World = (() => {
   const kind = m => !m || !m.vertexColors || m.map || Array.isArray(m) ? null : m.isMeshBasicMaterial ? 'glow' : (m.userData.o === undefined ? m.opacity : m.userData.o) < .95 ? 'glass' : m.flatShading ? 'flat' : 'lit';
   function statics(g) { const r = []; (function walk(o) { if (o.userData.live) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.attributes.color && kind(o.material)) r.push(o); o.children.forEach(walk); })(g); return r; }
   const PALE = new T.Color('#c9ccd6');
-  const PM = {}, poolMat = q => PM[q] || (PM[q] = ART().poolMat && ART().poolMat(q) || K[q]); // Farben und Flächen wie in der Stadt
   function buildPool(name) {
     const P = pools[name] = pools[name] || { m: {}, key: '' }, by = {}, inv = new T.Matrix4(); mapG.updateMatrixWorld(true); inv.copy(mapG.matrixWorld).invert();
-    for (const k in items) { const o = items[k]; if (o.pool != name) continue; o.g.scale.set(1, 1, 1); o.g.updateMatrixWorld(true); if (!o.st) o.st = statics(o.g); const pale = name == 's' && !o.cover && !(st.sites || [])[o.i] ? .2 : 0; for (const m of o.st) { m.updateWorldMatrix(true, false); const q = kind(m.material); (by[q] = by[q] || []).push([k, m, pale]); } }
+    for (const k in items) { const o = items[k]; if (o.pool != name) continue; o.g.scale.set(1, 1, 1); o.g.updateMatrixWorld(true); if (!o.st) o.st = statics(o.g); const pale = name == 's' && !o.cover && !(st.sites || [])[o.i] ? .5 : 0; for (const m of o.st) { m.updateWorldMatrix(true, false); const q = kind(m.material); (by[q] = by[q] || []).push([k, m, pale]); } }
     for (const q in P.m) { mapG.remove(P.m[q]); P.m[q].geometry.dispose(); } P.m = {}; P.key = '';
     for (const q in by) {
-      const L = by[q].map(([k, m, p]) => ({ k, p, w: new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), g: m.geometry.index ? m.geometry.toNonIndexed() : m.geometry })), n = L.reduce((a, l) => a + l.g.attributes.position.count, 0), G = new T.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), art = new Uint8Array(n * 4), runs = [], nm = new T.Matrix3(); let i = 0;
+      const L = by[q].map(([k, m, p]) => ({ k, p, w: new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), g: m.geometry.index ? m.geometry.toNonIndexed() : m.geometry })), n = L.reduce((a, l) => a + l.g.attributes.position.count, 0), G = new T.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), runs = [], nm = new T.Matrix3(); let i = 0;
       for (const l of L) {
-        const A = l.g.attributes, c = A.position.count, s = i, mt = l.g.userData.mat || A.mat; if (mt) art.set(mt.array, i * 4); nm.getNormalMatrix(l.w);
-        for (let j = 0; j < c; j++, i++) { V1.fromBufferAttribute(A.position, j).applyMatrix4(l.w).toArray(pos, i * 3); V1.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize().toArray(nor, i * 3); let r = A.color.getX(j), g = A.color.getY(j), b = A.color.getZ(j); const z = Math.floor(r / 2 + .001) * 2; r -= z; if (l.p && !z && q == 'lit') { const y = r * .3 + g * .6 + b * .1; r += ((y + PALE.r) / 2 - r) * l.p * 1.5; g += ((y + PALE.g) / 2 - g) * l.p * 1.5; b += ((y + PALE.b) / 2 - b) * l.p * 1.5; } col[i * 3] = r + z; col[i * 3 + 1] = g; col[i * 3 + 2] = b; }
+        const A = l.g.attributes, c = A.position.count, s = i; nm.getNormalMatrix(l.w);
+        for (let j = 0; j < c; j++, i++) { V1.fromBufferAttribute(A.position, j).applyMatrix4(l.w).toArray(pos, i * 3); V1.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize().toArray(nor, i * 3); let r = A.color.getX(j), g = A.color.getY(j), b = A.color.getZ(j); if (l.p) { const y = r * .3 + g * .6 + b * .1; r += ((y + PALE.r) / 2 - r) * l.p * 1.5; g += ((y + PALE.g) / 2 - g) * l.p * 1.5; b += ((y + PALE.b) / 2 - b) * l.p * 1.5; } col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b; }
         const t = runs[runs.length - 1]; if (t && t.k == l.k) t.n += c; else runs.push({ k: l.k, s, n: c });
       }
-      G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(nor, 3)); G.setAttribute('color', new T.BufferAttribute(col, 3)); if (q == 'lit') G.setAttribute('mat', new T.BufferAttribute(art, 4));
-      const m = P.m[q] = new T.Mesh(G, [poolMat(q)]); m.frustumCulled = false; m.castShadow = q != 'glow' && q != 'glass'; m.receiveShadow = q != 'glow'; m.userData.runs = runs; mapG.add(m);
+      G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(nor, 3)); G.setAttribute('color', new T.BufferAttribute(col, 3));
+      const m = P.m[q] = new T.Mesh(G, [K[q]]); m.frustumCulled = false; m.castShadow = q != 'glow' && q != 'glass'; m.receiveShadow = q != 'glow'; m.userData.runs = runs; mapG.add(m);
     }
     dirtyPool[name] = false; shadeDirty = true;
   }
@@ -769,7 +768,7 @@ const World = (() => {
     // Licht zwischen Karte und Raum überblenden
     scene.background.copy(MAPL.bg); hemi.color.copy(MAPL.sky); hemi.groundColor.copy(MAPL.gr); hemi.intensity = MAPL.hemi; sun.color.copy(MAPL.sun); sun.intensity = MAPL.int; SUND.copy(SUNM);
     const k = W && W.L ? smooth(open) : 0, n = MAPL.night; RL.rK.x = k; RL.rK.z = .84; RL.rK.w = .84 - .24 * n; if (k) { // draußen bleibt alles, wie es ist; der Raum hat seine eigenen Lampen
-      const L = W.L, air = AIR[W.loc] || 0, [w, d] = W.size, o = OVER[W.loc] || 0, day = clamp(MAPL.int / .78, .4, 1.15); RL.rB.y = o / 2; RL.rB.z = w / 2 + .12; RL.rB.w = d / 2 + o / 2 + .12;
+      const L = W.L, air = AIR[W.loc] || 0, [w, d] = W.size, o = OVER[W.loc] || 0, day = clamp(MAPL.int / .56, .4, 1.15); RL.rB.y = o / 2; RL.rB.z = w / 2 + .12; RL.rB.w = d / 2 + o / 2 + .12;
       setRL('rSky', LC.copy(L.sky).lerp(MAPL.sky, .14 + air * .4 * n).lerp(COZY, n * .3 * (1 - air)), L.hemi * (1 - n * (.22 + air * .12))); setRL('rGr', LC.copy(L.gr).lerp(MAPL.gr, .12), L.hemi * (1 - n * (.2 + air * .1)));
       setRL('rSun', LC.copy(L.sun).lerp(MAPL.sun, (1 - n) * .3 + air * .5 * n).lerp(COZY, n * .5 * (1 - air)), L.int * (.72 + .28 * day) * (1 - n * (.22 + air * .12))); setRL('rGlow', GLOWC, (.62 - air * .3) * k); RL.rK.y = smooth(n * 1.3);
     }

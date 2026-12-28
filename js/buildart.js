@@ -389,10 +389,10 @@ window.BuildArt = (() => {
   };
   const Q = new T.Quaternion(), AX = new T.Vector3(1, 0, 0);
 
-  const PL = [solar, wind, gas, hydro, atom, fusion], real = o => window.MapArt && MapArt.real ? MapArt.real(o) : o;
+  const PL = [solar, wind, gas, hydro, atom, fusion];
   return {
-    plant: (i, lvl) => real(PL[i](clamp(lvl, 10))),
-    building: (id, lvl) => real((BLD[id] || BLD.halle)(clamp(lvl, 5))),
+    plant: (i, lvl) => PL[i](clamp(lvl, 10)),
+    building: (id, lvl) => (BLD[id] || BLD.halle)(clamp(lvl, 5)),
     site, scaffold,
     deco: id => { const b = make(); (DECO[id] || DECO.d2)(b); return b.done({ d1: 1.9, d2: 2.2 }[id]); }
   };

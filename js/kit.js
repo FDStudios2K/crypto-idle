@@ -51,12 +51,14 @@ const K = (() => {
   // innen: für Räume. fassaden: Dächer und Fassaden; die glatten Wände darin nur, wenn auch 'innen' freigegeben ist
   const GR = { innen: { list: NAMES.slice(0, 14).filter(n => !SKIP.includes(n)) }, fassaden: { list: [...NAMES.slice(14), ...WALLS] } };
   for (const g of Object.values(GR)) Object.assign(g, { on: false, want: false, mats: new Set(), u: { value: null }, lay: { value: new Float32Array(20) } });
-  const pars = Array.from({ length: 20 }, (_, i) => new T.Vector2(par[i * 2], par[i * 2 + 1])), geos = new Set(), TIMG = {}, KDIR = 'img/neu/';
+  // Räume und Stadt haben getrennte Wandbilder und Maßstäbe: die Stadt nutzt img/neu/stadt-*.webp (Comic-Look)
+  GR.innen.pars = Array.from({ length: 20 }, (_, i) => new T.Vector2(par[i * 2], par[i * 2 + 1])); GR.fassaden.pars = GR.innen.pars.map(v => v.clone()); GR.fassaden.pars[KINDS.wall_brick[1]].x = .5; GR.fassaden.file = n => WALLS.includes(n) ? 'stadt-' + n : n;
+  const geos = new Set(), TIMG = {}, KDIR = 'img/neu/';
   const kimg = n => TIMG[n] || (TIMG[n] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete TIMG[n]; ok(null); }; i.src = KDIR + n + '.webp'; }));
   // Räume: Flächen mit Bildtextur verlieren die grelle Farbe und behalten Ton und Helligkeit
   const NATUR = 'vec3 dc=diffuseColor.rgb;float dl=dot(dc,vec3(.3,.59,.11)),ds=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));diffuseColor.rgb=mix(dc,dl*vec3(1.03,1.,.95),smoothstep(.06,.5,ds)*.45)*mix(vec3(1.),kt*2.,kF.w);';
   const inject = (s, g, o) => {
-    s.uniforms.kT = g.u; s.uniforms.kP = { value: pars }; s.uniforms.kL = g.lay;
+    s.uniforms.kT = g.u; s.uniforms.kP = { value: g.pars }; s.uniforms.kL = g.lay;
     s.vertexShader = 'attribute vec4 mat;uniform vec2 kP[20];uniform float kL[20];flat varying vec4 kF;varying vec3 kW;varying vec3 kN;varying vec2 kU;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 mm=${o.kind ? `vec4(${KINDS[o.kind][1]}.,3.,0.,0.)` : 'mat'}; if(mm.x>98.5){mm.x=0.;gl_Position=vec4(0.,0.,-9.,1.);} int ki=int(mm.x+.5); kF=vec4(mm.x,mm.y,kP[ki].x,kL[ki]<0.?0.:kP[ki].y); if(kL[ki]<0.)kF.x=0.; else kF.x=mm.x<.5?0.:kL[ki]+1.; kU=mm.zw*.5; kW=position; kN=normal;
       #ifdef USE_INSTANCING
@@ -68,7 +70,7 @@ const K = (() => {
         if(kF.y>3.5){q=vec2(kU.x,-kU.y);a=vec2(ux.x,-ux.y);b=vec2(uy.x,-uy.y);}
         else{ if(n.y>.62){q=kW.xz;a=kx.xz;b=ky.xz;r=abs(kF.y-2.)<.5;}else if(n.x>n.z){q=vec2(-kW.z,-kW.y);a=vec2(-kx.z,-kx.y);b=vec2(-ky.z,-ky.y);r=abs(kF.y-1.)<.5;}else{q=vec2(kW.x,-kW.y);a=vec2(kx.x,-kx.y);b=vec2(ky.x,-ky.y);r=abs(kF.y-1.)<.5;}
           if(r){q=q.yx;a=a.yx;b=b.yx;} q*=kF.z;a*=kF.z;b*=kF.z; }
-        vec4 kq=textureGrad(kT,vec3(q,kF.x-1.),a,b);vec3 kt=kq.rgb;float ka=kq.a; ${o.code || NATUR} } }
+        vec3 kt=textureGrad(kT,vec3(q,kF.x-1.),a,b).rgb; ${o.code || NATUR} } }
       #include <normal_fragment_begin>`);
   };
   // Material an eine Gruppe binden. Ausgeschaltet bleibt es genau das bisherige Material samt Shader.
@@ -84,11 +86,10 @@ const K = (() => {
     const g = GR[group]; if (!g) return Promise.resolve(false); g.want = on; if (group == 'innen') art(); if (!on) { flip(g, false); if (group == 'innen') again(); return Promise.resolve(false); }
     const list = g.list.filter(n => KINDS[n][0] == group || GR[KINDS[n][0]].want), key = list.join(); if (group == 'innen') again();
     if (g.key == key && g.u.value) { flip(g, true); return Promise.resolve(true); }
-    return Promise.all(list.map(kimg)).then(L => {
+    return Promise.all(list.map(n => kimg(g.file ? g.file(n) : n))).then(L => {
       if (!g.want || g.key == key && g.on) return g.on; const S = 512, ok = list.map((n, i) => [n, L[i]]).filter(q => q[1]); if (!ok.length) return false;
       const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), O = new Uint8Array(S * S * 4 * ok.length), lay = new Float32Array(20).fill(-1);
-      ok.forEach(([n, im], l) => { x.clearRect(0, 0, S, S); x.drawImage(im, 0, 0, S, S); const a = x.getImageData(0, 0, S, S).data, m = [0, 0, 0], N = S * S, cut = KINDS[n][3] == 1; // Fassaden: Alpha sagt, was die Wandfarbe annimmt (255), Rahmen (190) und Glas (128); sie sind schon abgestimmt
-         for (let i = 0; i < N * 4; i += 4) for (let k = 0; k < 3; k++) m[k] += a[i + k] / N; for (let i = 0, o = l * N * 4; i < N * 4; i += 4) { for (let k = 0; k < 3; k++) O[o + i + k] = cut ? a[i + k] : Math.min(255, a[i + k] / m[k] * 127.5); O[o + i + 3] = cut ? a[i + 3] : 255; } lay[KINDS[n][1]] = l; });
+      ok.forEach(([n, im], l) => { x.drawImage(im, 0, 0, S, S); const a = x.getImageData(0, 0, S, S).data, m = [0, 0, 0], N = S * S; for (let i = 0; i < N * 4; i += 4) for (let k = 0; k < 3; k++) m[k] += a[i + k] / N; for (let i = 0, o = l * N * 4; i < N * 4; i += 4) { for (let k = 0; k < 3; k++) O[o + i + k] = Math.min(255, a[i + k] / m[k] * 127.5); O[o + i + 3] = 255; } lay[KINDS[n][1]] = l; });
       const t = new T.DataArrayTexture(O, S, S, ok.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
       if (g.u.value) g.u.value.dispose(); g.u.value = t; g.lay.value = lay; g.key = key; if (g.on) g.on = false; flip(g, true); return true;
     });
