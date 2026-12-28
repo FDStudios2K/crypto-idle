@@ -30,7 +30,7 @@
   // Lichtflecken, alle zusammen ein Draw Call: [x, y, z, w, h, farbe, stärke, lage] lage 'x' = an der Wand -x, 'z' = an der Wand -z, sonst Boden
   let blob;
   function pools(list) {
-    if (!blob) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(.4, '#777'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); blob = new T.CanvasTexture(c); }
+    if (!blob) blob = K.soft(128, [[0, 255, 255, 255, 255], [.4, 119, 119, 119, 255], [1, 0, 0, 0, 255]]);
     const P = [], U = [], C = [], c = new T.Color();
     for (const [x, y, z, w, h, col, a, dir] of list) {
       c.set(col).multiplyScalar(a);

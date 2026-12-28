@@ -24,6 +24,13 @@ const K = (() => {
   const shape = (pts, d, color, x = 0, y = 0, z = 0, o) => put(new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p))), { depth: d, bevelEnabled: false }), color, x, y, z, o);
   const group = (...m) => { const g = new T.Group(); m.flat().forEach(x => x && g.add(x)); return g; };
   const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
+  // Weicher runder Verlauf als Textur, von innen (0) nach außen (1): [Stelle, r, g, b, a] mit r, g, b, a von 0 bis 255. Absichtlich ohne <canvas>: Safari verrauscht Canvas-Inhalte (Schutz vor Wiedererkennung), das gab bunte Pixel in Lichtflecken
+  const soft = (n, stops) => {
+    const d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const r = Math.min(1, Math.hypot(x + .5 - n / 2, y + .5 - n / 2) / (n / 2)); let i = 1; while (i < stops.length - 1 && stops[i][0] < r) i++; const a = stops[i - 1], b = stops[i], t = Math.max(0, Math.min(1, (r - a[0]) / (b[0] - a[0] || 1)));
+      for (let k = 0; k < 4; k++) d[(y * n + x) * 4 + k] = Math.round(a[k + 1] + (b[k + 1] - a[k + 1]) * t); }
+    const t = new T.DataTexture(d, n, n); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  };
   // Textur aus einer 2D-Zeichenfunktion, für Poster, Schilder, Bildschirme. Ergebnis ist eine Ebene mit Blick nach +z.
   const panel = (w, h, draw, x = 0, y = 0, z = 0, o = {}) => {
     const c = document.createElement('canvas'), s = o.px || 128; c.width = Math.round(w * s); c.height = Math.round(h * s);
@@ -143,5 +150,5 @@ const K = (() => {
     }
     return out;
   }
-  return { lit, flat, glow, glass, paint, box, cyl, ball, torus, shape, group, at, panel, bake, KINDS, tex, skin, assign, theme, addArt, texOn: g => GR[g].on };
+  return { lit, flat, glow, glass, paint, box, cyl, ball, torus, shape, group, at, panel, soft, bake, KINDS, tex, skin, assign, theme, addArt, texOn: g => GR[g].on };
 })();
