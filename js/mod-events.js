@@ -10,7 +10,7 @@
     weight: [10, 6, 3, 1.2],                     // Häufigkeit je Seltenheit
     lossCash: .1, lossSec: 120,                  // Verlust höchstens 10 % des Bargelds und höchstens 120 s Ertrag
     jump: .7, drift: [.55, 1.25],                // so viel der Kursbewegung kommt sofort (nicht planbar), Endstand des Rests ist ungewiss
-    hold: .015, decay: .07,                      // wie die Kursrechnung in engine.js: Rückkehr zum Normalwert, Abklingen des Trends
+    hold: 0, decay: .07,                      // wie die Kursrechnung in engine.js: Ereignisse bleiben im Kurs, Abklingen des Schubs
     mild: { klima: [.07, .75], elektriker: [.07, .75], security: [.08, .8], technik: [.06, .7] }, // je Stufe, höchstens
     trader: [.006, .1],                          // Traderin: bei Hypes je Stufe mehr Leistung, höchstens
     wall: 1e4,                                   // so lange nach dem letzten Takt (ms) wirkt ein Ereignis noch, danach gilt man als abwesend

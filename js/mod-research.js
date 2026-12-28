@@ -10,7 +10,6 @@ const Research = (() => {
     grow: 1.165,                             // jeder erforschte Knoten macht die übrigen teurer
     tier: [4, 6, 6, 9, 12, 12, 16, 20, 30], cross: [12, 20], // Grundkosten nach Tiefe
     off: .5,                                 // Anteil der Zeitpunkte bei Abwesenheit
-    wind: 8.5e-5,                            // Rückenwind für den geschürften Kurs, entspricht ca. +8 %
   };
   const BRANCH = [{ id: 'e', name: 'Effizienz', color: '#6fd3ff' }, { id: 't', name: 'Trading', color: '#7ee07a' }, { id: 'l', name: 'Leistung', color: '#ff9a5a' }];
   // eff: Schlüssel wie in d; add = addieren, sonst multiplizieren. req: alle nötig, any: einer reicht
@@ -31,9 +30,9 @@ const Research = (() => {
       ['Gebührenfuchs', 'Hat das Kleingedruckte gelesen.', 'Handelsgebühr −20 %', { feeM: .8 }],
       ['Verhandlungskurs', 'Lektion eins: Pokerface.', 'Verkaufspreise +4 %', { sell: 1.04 }],
       ['Kursorakel', 'Liest Kerzen, auch im Kaffee.', 'Stärkerer Blitzhandel, Limit +15 %', { bot: 1, cap: 1.15 }],
-      ['Frühe Vögel', 'Zwitschern Kurse ab fünf Uhr.', 'Nachrichten früher sehen, Verkauf +4 %', { insider: 1, sell: 1.04 }],
+      ['Frühe Vögel', 'Zwitschern Kurse ab fünf Uhr.', 'Insider-Tipps eine Stufe besser, Verkauf +4 %', { insider: 1, sell: 1.04 }],
       ['Nachtbot', 'Trägt eine winzige Schlafmütze.', 'Viel stärkerer Blitzhandel, Gebühr −25 %', { bot: 2, feeM: .75 }],
-      ['Rückenwind', 'Ein sehr großer Ventilator.', 'Kurs deiner geschürften Währung steigt um ca. 8 %', { wind: 1 }],
+      ['Rückenwind', 'Ein sehr großer Ventilator.', 'Verkaufspreise +8 %', { sell: 1.08 }],
       ['Treueprogramm', 'Jeder zehnte Coin ist ein Coin.', 'Verkauf +6 %, Handelslimit +30 %', { sell: 1.06, cap: 1.3 }],
       ['Marktmacher', 'Der Kurs ruft dich jetzt zurück.', 'Verkauf ×1,45, Limit +60 %, Gebühr halbiert', { sell: 1.45, cap: 1.6, feeM: .5 }]]],
     ['l', [
@@ -85,14 +84,13 @@ const Research = (() => {
       const x = state(s); if (!x) return;
       for (const n of NODES) if (x.got[n.id]) for (const k in n.eff) {
         const v = n.eff[k];
-        if (k == 'plant') d.plantW = d.plantW.map(w => w * v); else if (k == 'wind') d.wind = 1;
+        if (k == 'plant') d.plantW = d.plantW.map(w => w * v);
         else if (ADD[k]) d[k] = (d[k] || 0) + v; else d[k] = (d[k] ?? 1) * v;
       }
     },
     derive(s, d) { d.research = on(s) ? rate(s, d) : { mul: 1, sec: 0 }; },
     tick(s, d, dt) {
       const x = state(s), r = d.research; if (!r) return;
-      if (d.wind) s.market[s.coin].tr += Z.wind * dt * .5; // tr zählt je 2 s
       const nb = x.b < 0 ? 0 : Math.max(0, s.blocks - x.b); x.b = s.blocks; if (on(s)) add(s, r.sec * dt + nb * Z.block * r.mul);
     },
     fork(alt) { const f = fresh(); f.n = alt?.n || 0; return f; },

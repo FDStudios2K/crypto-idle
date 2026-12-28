@@ -25,7 +25,10 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - Kein Verschmelzen mehr: sind alle Plätze belegt, verkauft der Kauf einer stärkeren Karte die schwächste und baut die neue ein (`swapPlan`, `netCost`). Alte Stände mit Sternen wandelt `unstar` um.
 - Netzwerk-Schwierigkeit greift erst ab etwa der Container-Farm Island, Handelsgewinne zählen dafür nicht. Preise und Erträge sind darauf abgestimmt (Preisleiter in `js/engine.js`).
 - Netzstrom kostet je nach Standort 30 bis 70 % des Ertrags (`B.strom`), Kraftwerke sparen das ein und zeigen Ersparnis und Laufzeit bis zur Bezahlung (`plantSave`).
-- Währungen in `COINS` (`js/engine.js`): `vol` spreizt die Schwankung (Dogecoin etwa ±67 %, Bitcoin ±10 %), `up` den Anteil am steigenden Grundtrend (Bitcoin und Ethereum stark, Spaßwährungen kaum). Der Schürfertrag hängt nicht an `up`.
+- Währungen in `COINS` (`js/engine.js`): `vol` spreizt die Schwankung (Dogecoin viel, Bitcoin wenig), `up` den Anteil am steigenden Grundtrend (Bitcoin und Ethereum stark, Spaßwährungen kaum). Der Schürfertrag hängt nicht an `up`.
+- Markt (`market`): echter Zufallsweg mit wechselnder Unruhe, Sprüngen und schwacher Rückkehr zum Grundtrend. Aus dem Verlauf lässt sich nichts ablesen, Nachrichten kommen erst mit der Bewegung und verpuffen manchmal.
+- Insider in drei Stufen (`whale`, `tipInfo`): Tipps etwa alle 10, 7 und 5 Minuten, zuletzt mit genauer Zeit und genauem Kurs. Die Absprachen laufen auch ohne Upgrade, man sieht sie nur nicht.
+- Chart „Gesamt“ (`history`): ab dem echten Starttag der Währung (`born`), der Verlauf ist erfunden.
 - Stablecoin „Euro Coin“ (`fix`): ab Spielbeginn schürfbar, Kurs fest 1 €, bringt 85 % des besten offenen Coins bei Normalkurs (`B.stable`), nicht handelbar.
 - Sparplan im Handel: legt jede Minute einen Anteil des Geldes in einer Währung an.
 - `sw.py` zählt die Versionskennung im Ladebild hoch, sobald sich etwas geändert hat.

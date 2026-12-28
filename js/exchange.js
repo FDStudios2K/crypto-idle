@@ -167,7 +167,8 @@ window.Exchange = (() => {
   const net = (s, d, i) => E.holdVal(s, i) * (1 - d.fee) * d.sell;    // was ein Verkauf jetzt brächte
   const change = m => m.h.length ? m.p / m.h[0] - 1 : 0;
   // Zeiträume: Dauer in Sekunden, Kerzen aus welchem Vorrat (Trade.candles), wie viele zusammengefasst
-  const IV = [['5 Min.', 300, 'a', 1], ['15 Min.', 900, 'a', 2], ['1 Std.', 3600, 'b', 1], ['4 Std.', 14400, 'b', 3], ['1 Tag', 86400, 'c', 1]];
+  const IV = [['5 Min.', 300, 'a', 1], ['15 Min.', 900, 'a', 2], ['1 Std.', 3600, 'b', 1], ['4 Std.', 14400, 'b', 3], ['1 Tag', 86400, 'c', 1], ['Gesamt', 0, 'alles', 0]], ALL = 5;
+  const MON = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'], datum = (t, tag) => { const d = new Date(t); return `${tag ? d.getUTCDate() + '. ' : ''}${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   const ago = t => t < 60 ? `${Math.round(t)} s` : t < 5400 ? `${Math.round(t / 60)} Min.` : `${(t / 3600).toFixed(t < 36000 && t % 3600 ? 1 : 0).replace('.', ',')} Std.`;
 
   // ---------- Nur geänderte Werte schreiben ----------
@@ -243,7 +244,7 @@ window.Exchange = (() => {
     pct = v; if (+el.range.value != v) el.range.value = v; el.range.style.setProperty('--v', (v - 1) / .99 + '%');
     root.querySelectorAll('[data-p]').forEach(b => attr(b, 'aria-pressed', +b.dataset.p == v)); if (sel >= 0 && root) deal(api.s(), api.d());
   }
-  function showCoin() { const c = E.COINS[sel]; items[sel]?.b.scrollIntoView?.({ block: 'nearest', inline: 'center' }); el.card.style.setProperty('--c', c.color); set(el.sym, c.sym); set(el.name, c.name); set(el.vola, `${E.volName(sel)}, ±${E.swing100(sel)} %`); key = ''; scrubX = null; el.scrub.classList.remove('ex-on'); root.querySelector('.ex-cheer')?.remove(); }
+  function showCoin() { const c = E.COINS[sel]; items[sel]?.b.scrollIntoView?.({ block: 'nearest', inline: 'center' }); el.card.style.setProperty('--c', c.color); set(el.sym, c.sym); set(el.name, c.name); key = ''; scrubX = null; el.scrub.classList.remove('ex-on'); root.querySelector('.ex-cheer')?.remove(); }
   function select(i, scroll) {
     if (!(i >= 0 && i < N)) return;
     if (!root) { sel = i; return; }
@@ -262,7 +263,7 @@ window.Exchange = (() => {
     if (hit) { play('tabs'); key = ''; return update(); }
     if (b.dataset.p) { play('tabs'); return setPct(+b.dataset.p); }
     switch (b.dataset.a) {
-      case 'news': if (newsVisible(s, api.d())) select(s.news.c, true); return;
+      case 'news': { const q = E.tipInfo(s) || s.news; if (q) select(q.c, true); return; }
       case 'buy': return side == 'hebel' ? lever(1) : waits() ? order('buy') : buy();
       case 'sell': return side == 'hebel' ? lever(-1) : waits() ? order('sell') : sell();
       case 'more': more = !more; key = ''; play('tabs'); break;
@@ -318,6 +319,16 @@ window.Exchange = (() => {
   function fit(cv, w, h) { const r = Math.min(3, window.devicePixelRatio || 1), W = Math.round(w * r), H = Math.round(h * r); if (cv.width != W || cv.height != H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return g; }
   const stamp = m => { const h = m.h, l = h.length; return `${l}|${h[0]}|${h[l >> 1]}|${h[l - 2]}|${m.p.toFixed(4)}|${m.a.toFixed(2)}`; };
   const entry = (s, i) => s.wallet[i] > 0 && s.paid[i] > 0 ? s.paid[i] / s.wallet[i] / E.COINS[i].base : 0; // Einstieg relativ zum Normalkurs
+  // Gesamtansicht: vom echten Starttag der Währung bis heute, Verlauf erfunden
+  function drawAll(s) {
+    const w = el.chart.clientWidth, h = el.chart.clientHeight; if (!w) return false;
+    const c = E.COINS[sel], g = fit(el.cv, w, h), css = getComputedStyle(root), mute = css.getPropertyValue('--x-mute').trim(), panel = css.getPropertyValue('--x-panel').trim(), v = E.history(s, sel), t0 = v[0][0], t1 = v[v.length - 1][0], hi = Math.max(...v.map(q => q[1])) * 1.08;
+    const X = t => 12 + (w - 30) * (t - t0) / (t1 - t0), Y = p => h - 26 - p / hi * (h - 34); pts = v.map(([t, p]) => [X(t), Y(p), p, t]); box = { w, h }; g.lineJoin = g.lineCap = 'round';
+    const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); }, [x, y] = pts[pts.length - 1], label = (t, x, y, al) => { g.textAlign = al; g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, x, y); g.fillStyle = mute; g.fillText(t, x, y); };
+    path(); g.lineTo(x, h - 24); g.lineTo(pts[0][0], h - 24); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill(); path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke();
+    g.font = '500 13px Rubik,system-ui,sans-serif'; const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear(), st = Math.max(1, Math.ceil((y1 - y0) / 5)); for (let y = y1; y > y0; y -= st) { const px = X(Date.UTC(y, 0, 1)); if (px > 34) label(y, Math.min(px, w - 24), h - 7, 'center'); }
+    label(`Start am ${datum(t0, 1)} mit ${kurs(v[0][1] * c.base)}`, 12, 20, 'left'); el.dot.style.transform = `translate(${x}px,${y}px)`; return true;
+  }
   function drawChart(s) { // Linie in Coinfarbe, oben grün = teuer, unten blau = günstig
     const w = el.chart.clientWidth, h = el.chart.clientHeight; if (!w) return false;
     const c = E.COINS[sel], m = s.market[sel], g = fit(el.cv, w, h), css = getComputedStyle(root), col = v => css.getPropertyValue(v).trim(), [, dur, tier, group] = IV[iv];
@@ -353,19 +364,18 @@ window.Exchange = (() => {
   function drawScrub() {
     if (scrubX == null || !pts.length) return; let k = 0; pts.forEach((p, j) => { if (Math.abs(p[0] - scrubX) < Math.abs(pts[k][0] - scrubX)) k = j; }); const [x, y, p, a] = pts[k];
     el.line.style.transform = `translateX(${x}px)`; el.pin.style.transform = `translate(${x}px,${y}px)`; set(el.bubP, kurs(p * E.COINS[sel].base));
-    set(el.bubT, `${a ? 'vor ' + ago(a) : 'jetzt'}, ${perc(p / api.s().market[sel].a - 1)} zum Schnitt`);
+    set(el.bubT, iv == ALL ? datum(a) : `${a ? 'vor ' + ago(a) : 'jetzt'}, ${perc(p / api.s().market[sel].a - 1)} zum Schnitt`);
     el.scrub.classList.add('ex-on'); const bw = el.bub.offsetWidth; el.bub.style.transform = `translate(${Math.max(6, Math.min(box.w - bw - 6, x - bw / 2))}px,${y < 62 ? box.h - 52 : 0}px)`;
   }
 
   // ---------- Aktualisieren ----------
-  const newsVisible = (s, d) => s.news && (s.news.hit || d.insider);
   function news(s, d) {
-    const n = s.news, v = newsVisible(s, d), k = v ? `${n.c}${n.text}${n.hit}` : 'x' + (d.insider ? 1 : 0), box = root.querySelector('.ex-news');
+    const tip = E.tipInfo(s), n = tip || s.news, v = !!n, k = v ? `${n.c}${n.dir}${tip ? 'tipp' : n.text}` : 'x', box = root.querySelector('.ex-news');
     if (k != newsKey) {
-      newsKey = k; el.newsI.innerHTML = svg(v ? n.dir > 0 ? I.up : I.down : I.news); box.classList.toggle('ex-pos', !!v && n.dir > 0); box.classList.toggle('ex-neg', !!v && n.dir < 0); box.classList.toggle('ex-tip', !!v && !n.hit);
-      set(el.newsT, v ? n.text : 'Gerade ist es ruhig am Markt.');
+      newsKey = k; el.newsI.innerHTML = svg(v ? n.dir > 0 ? I.up : I.down : I.news); box.classList.toggle('ex-pos', !!v && n.dir > 0); box.classList.toggle('ex-neg', !!v && n.dir < 0); box.classList.toggle('ex-tip', !!tip);
     }
-    set(el.newsH, !v ? 'Nachrichten' : n.hit ? `${E.COINS[n.c].name}: Kurs ${n.dir > 0 ? 'zieht an' : 'gibt nach'}` : `Insider-Hinweis: ${n.dir > 0 ? 'steigt' : 'fällt'} in etwa ${Math.max(1, n.in) * STEP} s`);
+    set(el.newsT, v ? n.text : 'Gerade ist es ruhig am Markt.');
+    set(el.newsH, tip ? tip.title : v ? `Nachricht zu ${E.COINS[n.c].name}` : 'Nachrichten');
   }
   const press = (a, v) => root.querySelectorAll(`[data-${a}]`).forEach(b => attr(b, 'aria-pressed', b.dataset[a] == String(v)));
   const vis = (n, v) => { v = !!v; if (n._v !== v) n.classList.toggle('ex-hide', !(n._v = v)); };
@@ -424,11 +434,11 @@ window.Exchange = (() => {
     const c = E.COINS[sel], m = s.market[sel], has = s.wallet[sel] > 0, win = net(s, d, sel) - s.paid[sel];
     const k = [stamp(m), entry(s, sel).toPrecision(3), sel, iv, s.x.trade.n, s.x.trade.ord.length, side, waits() ? dist : '', levNow(s), s.x.trade.pos.map(p => p.id + ':' + p.sl.toPrecision(4))].join();
     if (key != k) {
-      const kz = Trade.candles(s, sel, cs[2], cs[3]).filter(q => q.ago + q.len / 2 < cs[1]), q = kz.length ? m.p / kz[0].o - 1 : 0, gone = kz.length ? kz[0].ago + kz[0].len : 0;
-      set(el.price, kurs(E.price(s, sel))); set(el.chg, `${perc(q)} in ${ago(Math.min(cs[1], Math.max(10, gone)))}`); tone(el.chg, Math.abs(q) < .0005 ? 0 : q);
-      const r = m.p / m.a - 1, zo = E.zone(s, sel), md = E.mood(s, sel), t = m.p >= m.ath * .995 && m.ath > 1.05 ? 'Allzeithoch' : zo ? `${zo < 0 ? 'Günstig' : 'Teuer'}, ${Math.abs(r * 100).toFixed(0)} % ${r < 0 ? 'unter' : 'über'} Schnitt` : md.name; set(el.mood, t); tone(el.mood, zo ? -zo : md.id == 'ruhig' ? 0 : md.dir);
+      const kz = iv == ALL ? [] : Trade.candles(s, sel, cs[2], cs[3]).filter(q => q.ago + q.len / 2 < cs[1]), q = kz.length ? m.p / kz[0].o - 1 : 0, gone = kz.length ? kz[0].ago + kz[0].len : 0;
+      set(el.price, kurs(E.price(s, sel))); set(el.chg, `${perc(q)} in ${ago(Math.min(cs[1], Math.max(10, gone)))}`); if (iv == ALL) set(el.chg, `seit ${datum(Date.parse(c.born))}`); tone(el.chg, Math.abs(q) < .0005 ? 0 : q);
+      const r = m.p / m.a - 1, zo = E.zone(s, sel), md = E.mood(s, sel), t = m.p >= m.ath * .995 && m.ath > 1.05 ? 'Allzeithoch' : zo ? `${zo < 0 ? 'Günstig' : 'Teuer'}, ${Math.abs(r * 100).toFixed(0)} % ${r < 0 ? 'unter' : 'über'} Schnitt` : md.name; set(el.mood, t); set(el.vola, `${E.volName(s, sel)}, ±${E.swing100(s, sel)} %`); tone(el.mood, zo ? -zo : md.id == 'ruhig' ? 0 : md.dir);
       press('iv', iv);
-      attr(el.chart, 'aria-label', `Kursverlauf ${c.name}, aktuell ${kurs(E.price(s, sel))}, ${t}`); if (drawChart(s)) key = k; drawScrub();
+      attr(el.chart, 'aria-label', `Kursverlauf ${c.name}, aktuell ${kurs(E.price(s, sel))}, ${t}`); if (iv == ALL ? drawAll(s) : drawChart(s)) key = k; drawScrub();
     }
     set(el.hold, has ? eur(E.holdVal(s, sel)) : 'keiner'); set(el.amt, has ? `${amount(s.wallet[sel])} ${c.id}` : ''); set(el.gain, has ? `${plus(win)}${s.paid[sel] > 0 ? ` (${perc(win / s.paid[sel])})` : ''}` : ''); tone(el.gain, Math.abs(win) < .005 ? 0 : win);
     deal(s, d); positions(s, d); const fe = side == 'hebel' ? Trade.feeOf(d) : d.fee; set(el.fee, `Gebühr ${(fe * 100).toFixed(fe < .01 ? 2 : 1).replace('.', ',')} %${side == 'hebel' ? ' auf Einsatz mal Hebel' : d.sell > 1.0001 ? `, Verkaufsbonus ${perc(d.sell - 1)}` : ''}`);
