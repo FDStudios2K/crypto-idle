@@ -4,7 +4,8 @@ Der Service Worker macht das Spiel vom Home-Bildschirm aus auch ohne Netz startb
 import datetime, hashlib, json, pathlib, re
 W = pathlib.Path(__file__).parent
 KUERZEL = 'cm'            # Name des Zwischenspeichers
-SPAETER = []              # Ordner, deren Dateien erst beim ersten Gebrauch gespeichert werden
+AKTIV = re.search(r"const aktiv = '(\w+)'", (W / 'js/marken.js').read_text(encoding='utf8'))[1]
+SPAETER = [p.relative_to(W).as_posix() for p in (W / 'img/karten').iterdir() if p.is_dir() and p.name != AKTIV]              # Ordner, deren Dateien erst beim ersten Gebrauch gespeichert werden
 AUSSEN_VOR = ['sw.py', 'README.md']        # nicht ins Spiel gehörende Dateien und Ordner
 ende = {'.html', '.css', '.js', '.json', '.webmanifest', '.png', '.jpg', '.webp', '.woff2', '.txt', '.svg', '.mp3', '.wav'}
 alle = sorted(p.relative_to(W).as_posix() for p in W.rglob('*') if p.is_file() and p.suffix in ende)

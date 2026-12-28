@@ -116,24 +116,30 @@ const World = (() => {
     B.add(new T.CircleGeometry(r * .17, 10), o.hub, cx, cy, z + .019, { fx: o.hubFx });
     if (o.ring) B.add(new T.RingGeometry(r * .97, r * (o.rw || 1.1), seg + 4), o.ring, cx, cy, (o.rz || z) + .002, { fx: o.ringFx });
   }
-  const STYLE = [ // r: Lüfterradius, x: Lüfterpositionen, cut: Eckenform, fr: Rahmen
-    { r: .108, x: [-.125, .125], cut: .045 }, { r: .1, x: [-.13, .125], cut: .02, h: .25 }, { r: .105, x: [-.11, .11], w: .5, cut: .06 },
-    { r: .089, x: [-.19, 0, .19], cut: .04, band: '#aeb4bd' }, { r: .1, x: [-.14, .14], cut: .03, fr: '#d4dae0', fe: 1 }, { r: .108, x: [-.155, .155], cut: .035, fr: '#c3cad2', fe: 1 },
-    { r: .091, x: [-.19, 0, .19], cut: .055, band: '#5b1018', h: .28 }, { r: .112, x: [-.155, .155], cut: .035, fr: '#a8b0b8', fe: 1, h: .28 },
-    { r: .095, x: [-.193, 0, .193], cut: .035, fr: '#b6a88a', fe: 1, h: .29, d: .13 }, { r: .112, x: [-.155, .155], cut: .05, fr: '#5d6a5a', fe: 1, h: .28 },
-    { r: .097, x: [-.196, 0, .196], cut: .06, fr: '#e8c66a', fe: 1, h: .3, d: .15, w: .62 },
-  ];
+  // Bauform je Karte aus js/marken.js. r: Lüfterradius, x: Lüfterpositionen, art: Haube, fr: Rahmenfarbe, n: Lüfterblätter, t und t2: Schrift auf der Karte
+  const STYLE = E.CARDS.map(c => c.form || {});
+  // Schrift aus kleinen Flächen (3 × 5 Punkte je Zeichen, waagerechte Punkte zusammengefasst)
+  const FONT = { A: '75755', R: '65655', D: '65556', E: '74647', O: '75557', N: '65555', T: '72222', X: '55255', I: '72227', M: '57755', ' ': '00000', 0: '75557', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 8: '75757', 9: '75717', H: '55755', B: '65656', U: '55557', J: '11157', W: '55775', K: '55655', G: '74757', L: '44447', 1: '26227' };
+  function letter(B, text, x, y, z, px, col, o = {}) { // x = Mitte, flat = liegt auf der Oberkante
+    let q = x - (text.length * 4 - 1) * px / 2; for (const ch of text) { [...(FONT[ch] || '00000')].forEach((v, r) => { for (let k = 0; k < 3; k++) { let n = 0; while (k + n < 3 && +v >> (2 - k - n) & 1) n++; if (n) { const u = (2 - r) * px; B.add(new T.PlaneGeometry(px * n, px), col, q + (k + n / 2) * px, o.flat ? y : y + u, o.flat ? z - u : z, o.flat ? { rx: -PI / 2 } : o); k += n; } } }); q += 4 * px; }
+  }
   const NC15 = E.CARDS.length;
-  // Leuchtfarben: NVIDIA satt grün statt gelblich, damit die Marken auch von weitem trennbar sind
-  const ACC = E.CARDS.map((c, i) => ({ 4: '#58c800', 5: '#5ad600', 7: '#4fdc0a', 8: '#46ea14', 9: '#2ef53c', 10: '#6dff3a' })[i] || c.acc);
+  const ACC = E.CARDS.map(c => c.leucht || c.acc); // kräftigere Leuchtfarbe, damit die Marken auch von weitem trennbar sind
   function cardGeo(i, lod) {
     const C = E.CARDS[i], S = STYLE[i] || {}, B = new Builder(), W = S.w || .6, H = S.h || .27, D = S.d || .1, hi = !lod, seg = hi ? 24 : 14;
-    const body = mix(C.body, '#ffffff', .07), dark = mix(C.body, '#000000', .55), acc = ACC[i], glow = C.rgb ? RGB : LED, zf = D / 2;
-    if (i == 13) { // ASIC: metallischer Quader mit zwei Lüftern an der Stirnseite
-      const w = .56, h = .285, d = .16, z = d / 2, m = '#b9c1c9'; B.box(w, h, d, m, 0, 0, 0); B.box(w * .985, h * .93, .012, '#59626d', 0, 0, z);
-      for (const s of [-1, 1]) { B.box(w + .012, .02, d + .012, '#e4e9ee', 0, s * (h / 2 - .008), 0); B.box(.022, h, d + .012, '#8e98a3', s * (w / 2 - .008), 0, 0); B.add(new T.CircleGeometry(.118, seg), '#0b0c0f', s * .134, 0, z + .008); addFan(B, s * .134, 0, z + .022, .116, { n: 7, seg, wide: 1.2, blade: '#8d99a6', hub: acc, hubFx: LED, ring: '#dfe5ea', rw: 1.1, rz: z + .02 }); if (hi) for (const u of [-1, 1]) for (const v of [-1, 1]) B.cyl(.008, .008, .012, '#f4f7fa', s * .134 + u * .104, v * .104, z + .012, { rx: PI / 2, seg: 6 }); }
-      if (hi) for (let k = 0; k < 9; k++) B.box(.012, .012, d * .8, '#737d88', -w * .4 + k * w * .1, h / 2 + .004, 0);
-      B.box(w * .5, .026, d * .5, '#3a4048', -.08, h / 2 + .012, 0); B.box(w * .42, .012, .02, acc, -.08, h / 2 + .028, d * .16, { fx: glow }); B.box(.012, h * .6, .01, acc, 0, 0, z + .012, { fx: glow }); for (const s of [-1, 1]) B.cyl(.012, .012, .06, s > 0 ? '#e8483a' : '#22262c', .2 + s * .025, h / 2 + .03, -.02, { seg: 6 });
+    const body = mix(C.body, '#ffffff', .12), dark = mix(C.body, '#000000', .55), acc = ACC[i], glow = C.rgb ? RGB : LED, zf = D / 2;
+    if (i == 13) { // ASIC-Miner: langer Alukasten, vorn zwei Lüfter mit Drahtgitter, Netzteil obendrauf
+      const w = .4, h = .19, d = .2, z = d / 2, y = -.045, m = '#c3c8cd'; B.box(w, h, d, m, 0, y, 0); for (const s of [-1, 1]) { B.box(.012, h * .97, d * .9, '#a4abb2', s * (w / 2 + .003), y, -.01); if (hi) for (const u of [-1, 1]) B.box(.018, .008, d * .9, '#8a929a', s * (w / 2 + .002), y + u * .05, -.01); }
+      for (const s of [-1, 1]) {
+        const x = s * .098; B.box(.19, .186, .03, '#17191d', x, y, z + .012); B.add(new T.CircleGeometry(.084, seg), '#08090b', x, y, z + .0285);
+        addFan(B, x, y, z + .036, .08, { n: 7, seg, wide: 1.2, blade: '#3a3f47', hub: '#22252b' });
+        for (const r of hi ? [.026, .046, .066, .084] : [.05, .084]) B.add(new T.RingGeometry(r - .0022, r + .0022, seg), '#dfe4e8', x, y, z + .06); for (const a of [PI / 4, -PI / 4]) B.box(.2, .004, .003, '#dfe4e8', x, y, z + .058, { rz: a });
+        if (hi) for (const u of [-1, 1]) for (const v of [-1, 1]) B.cyl(.007, .007, .01, '#eef2f5', x + u * .074, y + v * .074, z + .03, { rx: PI / 2, seg: 6 });
+        B.add(new T.RingGeometry(.0865, .0925, seg), acc, x, y, z + .0295, { fx: glow });
+      }
+      B.box(.3, .07, .17, '#aab1b8', .02, y + h / 2 + .037, -.01); B.box(.285, .056, .004, '#d5dade', .02, y + h / 2 + .037, z - .023); B.box(.036, .03, .006, '#1b1e22', -.03, y + h / 2 + .036, z - .021);
+      for (let k = 0; k < 4; k++) B.box(.008, .008, .006, k % 2 ? '#ff5a4a' : '#5dff7a', .02 + (k >> 1) * .018, y + h / 2 + .028 + (k % 2) * .016, z - .02, { fx: LED });
+      if (hi) { letter(B, S.t, .02, y + h / 2 + .0735, .01, .0065, '#23262b', { flat: 1 }); for (let k = 0; k < 3; k++) B.cyl(.004, .004, .07, ['#f2c230', '#d8453b', '#22242a'][k], .1 + k * .011, y + h / 2 + .02, z - .008, { seg: 5 }); }
       return B.geo();
     }
     if (i == 14) { // Quanten-Prototyp: goldener Kryostat hängt wie ein Leuchter im dunklen Rahmen
@@ -143,75 +149,83 @@ const World = (() => {
       for (const s of [-1, 1]) for (let k = 0; k < (hi ? 4 : 2); k++) { const x = s * (.15 + k * .036); B.cyl(.009, .009, .24, k % 2 ? g2 : g1, x, .01, -.05, { seg: 6 }); B.box(.02, .02, .02, acc, x, -.06 + k * .045, -.03, { fx: RGB }); } B.box(.42, .014, .03, acc, 0, .166, .06, { fx: RGB });
       return B.geo();
     }
-    // Platine, PCIe-Kontakte, Slotblende mit Anschlüssen
-    B.box(W, H * .96, .012, C.brand == 'AMD' ? '#3a1518' : '#12301d', 0, 0, -zf + .006);
-    B.box(W * .32, .025, .008, '#e3b94e', -W * .18, -H / 2 - .008, -zf + .006);
-    B.box(.014, H * 1.16, D * 1.02, '#d9dee4', -W / 2 - .008, .012, 0);
-    if (hi) { B.box(.03, .02, D * .9, '#d9dee4', -W / 2 + .004, H * .58, 0); for (let k = 0; k < 3; k++) B.box(.006, .05, D * .35, '#1a1c20', -W / 2 - .015, -.07 + k * .07, 0); }
+    // Platine, PCIe-Kontakte, Slotblende mit Anschlüssen (die Rechenmodule H200 und B200 haben keine)
     if (C.fans) {
-      // Kühlrippen hinter der Haube
-      B.box(W * .95, H * .84, D * .5, '#33373d', 0, 0, -zf + .012 + D * .25);
-      if (hi) for (let k = 0; k < 15; k++) B.box(.012, H * .9, D * .44, '#b9c0c8', -W * .44 + k * W * .0628, 0, -zf + .016 + D * .24);
-      // Haube mit echten Lüfterlöchern
-      const c = S.cut, w = W / 2, h = H / 2, sh = new T.Shape(); // Kontur gegen den Uhrzeigersinn
-      const pts = S.fe ? [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]]
-        : [[-w, -h], [-c, -h], [0, -h + .016], [c * 2, -h + .016], [c * 3, -h], [w - c, -h], [w, -h + c], [w, h - c * .5], [w - c * 1.4, h], [c, h], [0, h - .014], [-c * 2, h - .014], [-c * 3, h], [-w, h]];
-      pts.forEach((p, k) => k ? sh.lineTo(...p) : sh.moveTo(...p));
-      for (const x of S.x) { const q = new T.Path(); q.absarc(x, 0, S.r, 0, PI * 2, true); sh.holes.push(q); }
-      B.add(new T.ExtrudeGeometry(sh, { depth: D * .42, curveSegments: seg / 2, bevelEnabled: hi, bevelSize: .006, bevelThickness: .007, bevelSegments: 1, bevelOffset: -.006 }), body, 0, 0, zf - D * .42 - (hi ? .007 : 0));
-      const F = zf + .001;
-      for (const x of S.x) {
-        B.add(new T.CircleGeometry(S.r, seg), '#0b0c0f', x, 0, zf - D * .4);
-        addFan(B, x, 0, zf - D * .16, S.r, { n: hi ? 9 : 7, wide: hi ? 1 : 1.2, seg, blade: mix(C.body, '#a9b2bf', hi ? C.brand == 'AMD' ? .3 : .42 : .16), hub: acc, hubFx: glow, ring: acc, ringFx: C.rgb || i > 5 || !hi ? glow : 0, rz: F, rw: hi ? C.rgb ? 1.13 : 1.09 : 1.2 });
-      }
-      const mids = S.x.slice(1).map((x, k) => (x + S.x[k]) / 2);
-      if (S.fe) { // Founders-Stil: heller Rahmen, X in der Mitte
-        const fr = S.fr, t = .013;
-        B.box(W - S.cut * 2, t, .012, fr, 0, H / 2 - t / 2, F); B.box(W - S.cut * 2, t, .012, fr, 0, -H / 2 + t / 2, F);
-        for (const s of [-1, 1]) { B.box(t, H - S.cut * 2, .012, fr, s * (W / 2 - t / 2), 0, F); for (const u of [-1, 1]) B.box(S.cut * 1.42, t, .012, fr, s * (W / 2 - S.cut / 2 - t * .3), u * (H / 2 - S.cut / 2 - t * .3), F, { rz: -s * u * PI / 4 }); }
-        for (const x of mids) for (const s of [-1, 1]) {
-          B.box(.012, H * .42, .012, fr, x + (S.x.length > 2 ? 0 : .012 * s), s * H * .29, F, { rz: S.x.length > 2 ? 0 : -s * .5 });
-          B.box(.05, .012, .008, acc, x, s * H * .4, F + .004, { fx: glow });
+      B.box(W, H * .96, .012, '#16191c', 0, 0, -zf + .006);
+      B.box(W * .32, .025, .008, '#e3b94e', -W * .18, -H / 2 - .008, -zf + .006);
+      B.box(.014, H * 1.16, D * 1.02, '#b4bac1', -W / 2 - .008, .012, 0);
+      if (hi) { B.box(.03, .02, D * .9, '#b4bac1', -W / 2 + .004, H * .58, 0); for (let k = 0; k < 3; k++) B.box(.006, .05, D * .35, '#1a1c20', -W / 2 - .015, -.07 + k * .07, 0); }
+    }
+    if (C.fans) {
+      const w = W / 2, h = H / 2, F = zf + .001, fr = S.fr, X = S.x, fins = '#23262b', G = { fx: glow };
+      const plate = (pts, holes, depth, front, col, bev = hi) => { // Fläche mit runden Löchern, Vorderkante bei front
+        const sh = new T.Shape(); pts.forEach((p, k) => k ? sh.lineTo(...p) : sh.moveTo(...p)); for (const [x, r] of holes) { const q = new T.Path(); q.absarc(x, 0, r, 0, PI * 2, true); sh.holes.push(q); }
+        B.add(new T.ExtrudeGeometry(sh, { depth, curveSegments: seg / 2, bevelEnabled: bev, bevelSize: .005, bevelThickness: .006, bevelSegments: 1, bevelOffset: -.005 }), col, 0, 0, front - depth - (bev ? .006 : 0));
+      };
+      const round = (x0, x1, y0, y1, c) => { const p = []; for (const [x, y, a] of [[x1 - c, y0 + c, -PI / 2], [x1 - c, y1 - c, 0], [x0 + c, y1 - c, PI / 2], [x0 + c, y0 + c, PI]]) for (let k = 0; k <= (hi ? 3 : 1); k++) { const t = a + k / (hi ? 3 : 1) * PI / 2; p.push([x + Math.cos(t) * c, y + Math.sin(t) * c]); } return p; };
+      const line = (pts, t, col, z = F, o = {}) => { for (let k = 1; k < pts.length; k++) { const [a, b] = pts[k - 1], [c, d] = pts[k]; B.box(Math.hypot(c - a, d - b) + t * .5, t, .01, col, (a + c) / 2, (b + d) / 2, z, { ...o, rz: Math.atan2(d - b, c - a) }); } };
+      const ribs = (x0, x1, col, n, y0 = -h * .92, y1 = h * .92, z = zf - .012) => { for (let k = 0; k < n; k++) B.box((x1 - x0) / n * .45, y1 - y0, .012, col, x0 + (k + .5) * (x1 - x0) / n, (y0 + y1) / 2, z); };
+      // Kühlkörper hinter der Haube, bei den AMD-Karten mit Kupferrohren
+      B.box(W * .96, H * .86, D * .55, '#2b2e33', 0, 0, -zf + .012 + D * .275);
+      if (hi && !fr) for (const s of [-1, 1]) B.cyl(.008, .008, .15, '#c9824f', s * .1, h - .004, -zf * .2, { rz: PI / 2, seg: 6 });
+      const holes = X.map(x => [x, S.r]), all = round(-w, w, -h, h, S.cut);
+      if (S.art == 'platte') { // Founders Edition 30/40: Platte links, Lüfter rechts, dazwischen Rippen und das X
+        plate(all, holes, D * .5, zf - .012, fins); ribs(-.05, .12, '#3b3f46', hi ? 12 : 6);
+        const L = [[-w + .012, -h + .012], [-.07, -h + .012], [.018, 0], [-.07, h - .012], [-w + .012, h - .012]]; plate(L, [], .012, zf + .004, body);
+        line([[-w + .02, h - .005], [-.062, h - .005], [.03, .006], [.045, .006], [.1, h - .005], [w - .02, h - .005]], .011, fr); line([[-w + .02, -h + .005], [-.062, -h + .005], [.03, -.006], [.045, -.006], [.1, -h + .005], [w - .02, -h + .005]], .011, fr); for (const s of [-1, 1]) line([[s * (w - .005), -h + .02], [s * (w - .005), h - .02]], .011, fr);
+        if (hi) letter(B, S.t, -.175, 0, zf + .012, .0058, '#d5d8dc'); B.box(W * .9, .012, D * .7, mix(fr, '#000', .35), 0, -h - .002, -.005); if (C.rgb) for (const s of [-1, 1]) line([[-.05, s * (h - .022)], [.022, s * .016]], .0055, acc, zf + .008, G);
+      } else if (S.art == 'doppel') { // Founders Edition 50: zwei große Lüfter, glatte Mitte mit X und Lichtlinien
+        plate(all, holes, D * .5, zf - .008, body); for (const s of [-1, 1]) {
+          line([[s * (w - .02), h - .005], [s * .06, h - .005], [s * .008, .004]], .009, fr); line([[s * (w - .02), -h + .005], [s * .06, -h + .005], [s * .008, -.004]], .009, fr); line([[s * (w - .005), -h + .02], [s * (w - .005), h - .02]], .009, fr);
+          line([[s * .07, h - .03], [s * .024, .012], [s * .024, -.012], [s * .07, -h + .03]], .006, acc, zf + .006, G);
         }
-      } else { // AMD: rote Schrägstreifen
-        for (const x of mids) for (const s of [-1, 1]) for (let k = 0; k < (S.x.length > 2 ? 1 : 2); k++) B.box(.011, H * .24, .01, k ? mix(acc, '#000', .35) : acc, x + (k ? .02 : 0) * s, s * H * .345, F, { rz: -.6 });
-        B.box(.014, H * .5, .01, acc, W / 2 - .014, 0, F); B.box(.05, .012, .01, acc, W / 2 - .06, -H / 2 + .016, F, { rz: .3 });
-        if (S.band) { B.box(W * .5, .016, .008, S.band, -W * .02, H / 2 - .016, F); B.box(W * .5, .016, .008, S.band, -W * .02, -H / 2 + .026, F); }
-        if (i == 6) for (let k = 0; k < 3; k++) B.box(.012, .02, D * .8, acc, W * .3 + k * .022, H / 2, 0);
+        if (hi) { letter(B, S.t2, 0, -h + .028, zf + .001, .004, '#d5d8dc'); letter(B, S.t, -w * .5, h + .009, D * .27, .0056, '#e8eaed', { flat: 1 }); for (const s of [-1, 1]) ribs(s * w * .62 - .1, s * w * .62 + .1, '#1b1d21', 9, -h * .8, h * .8, -zf * .2); }
+      } else if (S.art == 'schleife') { // 3060 Ti: schwarze Rippen, silberner Rahmen als offene Schleife
+        plate(all, holes, D * .5, zf - .008, '#1d1f23'); ribs(-.03, .05, '#34383e', hi ? 6 : 3); const o = w - .006, u = h - .006;
+        line([[-.045, u], [-o + .03, u], [-o, u - .03], [-o, -u + .03], [-o + .03, -u], [-.04, -u], [.045, u], [o - .03, u], [o, u - .03], [o, -u + .03], [o - .03, -u], [.05, -u]], .012, fr);
+      } else {
+        const c = S.cut, top = S.art == 'silber' ? fr : body; // AMD und Partnerkarten: Kunststoffhaube
+        plate(S.art == 'kante' ? [[-w, -h + .012], [-w * .3, -h], [0, -h + .014], [w * .3, -h], [w - c, -h], [w, -h + c], [w - .012, 0], [w, h - c], [w - c, h], [w * .3, h], [0, h - .014], [-w * .3, h], [-w, h - .012]] : S.art == 'schwarz' ? [[-w, -h], [w - c, -h], [w, -h + c * 1.4], [w, h - c * 1.4], [w - c, h], [-w, h]] : all, holes, D * .42, zf, S.art == 'silber' ? '#17181b' : body);
+        if (S.art == 'kante') for (const s of [-1, 1]) { line([[-w + .01, s * h * .66], [-w * .6, s * h * .86], [-w * .12, s * h * .84], [0, s * h * .62], [w * .12, s * h * .84], [w * .8, s * h * .8]], .0065, acc, F + .003); if (X.length < 3) line([[0, -.02 * s], [0, -.05 * s]], .03, mix(body, '#fff', .1)); }
+        if (S.art == 'band') for (const s of [-1, 1]) { B.box(W * .97, .022, .008, fr, 0, s * h * .74, F); B.box(W * .55, .006, .01, acc, -W * .2 * s, s * h * .9, F + .002); }
+        if (S.art == 'glatt') for (const x of [-w + .02, 0, w - .02]) for (const s of [-1, 1]) B.box(.034, .012, .008, mix(body, '#fff', .16), x, s * h * .6, F, { rz: s * .5 });
+        if (S.art == 'silber') { // 6800 XT: silberne Mitte zwischen schwarzen Leisten
+          const R = S.r * 1.03, m = hi ? 6 : 3, arc = (x, side) => Array.from({ length: m + 1 }, (_, k) => { const a = (k / m * 2 - 1) * 1.02; return [x + side * Math.cos(a) * R, Math.sin(a) * R]; });
+          for (const [l, q] of [[[[-w + .006, -.074], [-w + .006, .074]], arc(X[0], -1)], [arc(X[0], 1), arc(X[1], -1)], [arc(X[1], 1), arc(X[2], -1)], [arc(X[2], 1), [[w - .006, -.074], [w - .006, .074]]]]) plate([...q, ...l.reverse()], [], .008, F + .006, fr, false);
+          for (const q of [-1, 1]) B.box(W * .98, .008, .008, acc, 0, h + .002, q * D * .44); if (hi) for (const x of X) B.add(new T.RingGeometry(S.r * .99, S.r * 1.07, seg), fr, x, 0, F + .003);
+        }
+        if (S.art == 'schwarz') { // 7900 XTX: silberne Winkel zwischen den Lüftern, drei rote Rippen oben
+          for (const x of [-.1, .1]) for (const s of [-1, 1]) line([[x - .035, s * (h - .016)], [x - .014, s * (h - .034)], [x + .014, s * (h - .034)], [x + .035, s * (h - .016)]], .008, '#aeb4bc', F + .003);
+          for (let k = 0; k < 3; k++) B.box(.011, .02, D * .85, '#ff2036', w * .42 + k * .018, h + .002, 0);
+        }
+        if (hi) letter(B, S.t, S.art == 'silber' || S.art == 'schwarz' ? -.03 : -w * .45, h + .009, D * .29, .0062, '#f2f4f6', { flat: 1 });
       }
-      if (i == 10) { // 5090: goldene Schwingen, Kristallkante, RGB rundum
-        for (const s of [-1, 1]) { B.box(.03, .03, D * 1.05, '#f3d98a', s * W * .47, H / 2, 0, { rz: PI / 4 }); B.box(.012, H * .7, .012, acc, s * (W / 2 + .004), 0, zf * .6, { fx: RGB }); }
-        B.box(W * .8, .014, .014, acc, 0, -H / 2 - .002, zf - .01, { fx: RGB });
-        B.box(W * .86, .02, .03, acc, 0, H / 2 + .012, -.03, { fx: RGB });
-        B.box(W * .5, .03, .05, '#f3d98a', 0, H / 2 + .008, .015);
+      for (const x of X) { // Lüfter: dunkle Blätter und Metallnabe wie beim Original, die besseren Karten mit animiertem Lichtring
+        B.add(new T.CircleGeometry(S.r, seg), '#0b0c0f', x, 0, zf - D * .4);
+        addFan(B, x, 0, zf - D * .16, S.r * .97, { n: hi ? S.n : 7, wide: S.n < 9 ? 1.35 : 1.05, seg, blade: S.art == 'silber' ? '#6b727b' : '#565c65', hub: '#8b9097', ring: C.rgb ? acc : mix(body, '#fff', .22), ringFx: C.rgb ? glow : 0, rz: F + .003, rw: C.rgb ? 1.1 : 1.05 });
       }
-      if (C.rgb && i != 10) { B.box(W * .8, .014, .014, acc, 0, -H / 2 - .002, zf - .01, { fx: RGB }); for (const q of [-1, 1]) B.box(.012, H * .66, .012, acc, q * (W / 2 + .004), 0, zf * .6, { fx: RGB }); } // RGB-Kanten der besseren Karten
-      // LED-Leiste oben (die Kamera schaut von oben darauf), Stromstecker
-      B.box(W * .62, .016, D * .3, acc, -W * .08, H / 2 + .006, D * .12, { fx: glow });
+      if (C.rgb) { B.box(W * .8, .014, .014, acc, 0, -H / 2 - .002, zf - .01, G); for (const q of [-1, 1]) B.box(.012, H * .66, .012, acc, q * (w + .004), 0, zf * .6, G); } // Lichtkanten der besseren Karten
+      // Leuchtstreifen oben (die Kamera schaut von oben darauf), Stromstecker
+      B.box(W * .62, .012, D * .12, acc, -W * .08, H / 2 + .006, -D * .06, G);
       B.box(.07, .026, .034, '#0e0f12', W * .33, H / 2 + .01, -D * .2);
       if (hi) for (let k = 0; k < 3; k++) B.cyl(.006, .006, .06, ['#f2c230', '#22242a', '#f2c230'][k], W * .33 - .018 + k * .018, H / 2 + .045, -D * .2 - .012, { rx: -.5, seg: 5 });
       B.box(W * .9, H * .86, .006, dark, 0, 0, -zf - .002);
-    } else if (i == 11) { // H200: goldener passiver Beschleuniger mit Längsrippen
-      B.box(W, H, D * .8, body, 0, 0, 0);
-      const n = hi ? 11 : 7; for (let k = 0; k < n; k++) B.box(W * .74, H * .4 / n, .016, k % 2 ? '#f0d58d' : '#d9b865', .06, (k - (n - 1) / 2) * H * .82 / n, zf * .8 + .006);
-      B.box(W * .12, H * .8, .02, '#2a2418', -W * .4, 0, zf * .8 + .004); B.box(.02, H * .62, .012, C.acc, -W * .4, 0, zf * .8 + .016, { fx: glow });
-      for (const y of [-1, 1]) B.box(W, .014, D * .86, '#f7e6b5', 0, y * H * .5, 0);
-      B.box(W * .8, .014, .03, C.acc, 0, H / 2 + .012, .01, { fx: glow }); B.box(.03, .03, .012, '#8fe000', W * .44, H * .36, zf * .8 + .012, { fx: LED });
-    } else { // B200: weißes Modul, Spiegelchips, leuchtender Wasserkreislauf
-      B.box(W, H, D * .6, body, 0, 0, -.01); const z = zf * .6 - .01;
-      B.box(W * .92, H * .86, .008, '#23324a', 0, 0, z + .004);
+    } else { // H200 und B200: Rechenmodul mit Spulenreihen. H200 unter goldener Platte, B200 mit zwei offenen Chips und acht Speichern
+      const z = -.012, f = z + D * .16, gold = i == 11, G = { fx: glow }; B.box(W, H, D * .3, '#20262a', 0, 0, z); B.box(W * 1.004, .008, D * .31, '#6f7a3a', 0, -H / 2, z);
       for (const s of [-1, 1]) {
-        B.box(.11, .13, .022, '#eef6ff', s * .064, 0, z + .014); B.box(.085, .1, .006, '#8fb7d6', s * .064, 0, z + .028);
-        for (const y of [-.075, -.025, .025, .075].slice(0, hi ? 4 : 4)) B.box(.034, .036, .02, '#c9a24a', s * .155, y, z + .012);
-        B.cyl(.013, .013, H * .8, '#e08b4a', s * .215, 0, z + .022, { seg: 8 }); B.cyl(.024, .024, .03, '#7ff3ff', s * .255, H * .3, z + .02, { rx: PI / 2, seg: 10, fx: LED });
+        for (let k = 0; k < (hi ? 6 : 4); k++) { const y = (k - (hi ? 2.5 : 1.5)) * H * (hi ? .145 : .21); B.box(.034, H * (hi ? .115 : .16), .026, '#8d8a80', s * W * .36, y, f + .013); if (hi) { B.box(.022, .02, .01, '#14171a', s * W * .295, y, f + .005); B.box(.014, .014, .012, '#b9a37a', s * W * .425, y, f + .006); } }
+        B.box(.02, .07, .03, '#14171d', s * W * .465, -H * .24, f + .015); for (const u of [-1, 1]) B.add(new T.RingGeometry(.006, .013, 10), '#c98a5e', s * W * .25, u * H * .43, f + .002);
       }
-      const t = .012; for (const s of [-1, 1]) { B.box(W * .94, t, t, C.acc, 0, s * H * .44, z + .012, { fx: RGB }); B.box(t, H * .88, t, C.acc, s * W * .465, 0, z + .012, { fx: RGB }); }
-      B.box(W * .8, .016, .034, C.acc, 0, H / 2 + .008, 0, { fx: RGB }); B.box(.012, .13, .01, C.acc, 0, 0, z + .03, { fx: RGB });
+      const p = W * .46, q = H * .86; B.box(p, q, .03, gold ? '#b8a57e' : '#c9cdd1', 0, 0, f + .015); if (hi) for (const s of [-1, 1]) for (const u of [-1, 1]) B.cyl(.007, .007, .006, '#5d5a52', s * p * .45, u * q * .44, f + .032, { rx: PI / 2, seg: 6 });
+      if (gold) B.box(p * .84, q * .78, .014, '#d8c698', 0, .006, f + .036);
+      else { B.box(p * .86, q * .8, .004, '#17464a', 0, .006, f + .031); for (const s of [-1, 1]) { B.box(p * .22, q * .56, .012, '#b9c9dc', s * p * .118, .006, f + .038); for (let k = 0; k < 4; k++) B.box(p * .11, q * .15, .01, '#7f8fa3', s * p * .31, .006 + (k - 1.5) * q * .18, f + .037); } }
+      if (hi) letter(B, S.t, 0, -q * .435, f + .0315, .0044, '#2a2d30');
+      const t = .008; for (const s of [-1, 1]) { B.box(p + .02, t, t, acc, 0, s * (q / 2 + .008), f + .01, G); B.box(t, q + .02, t, acc, s * (p / 2 + .008), 0, f + .01, G); } B.box(W * .8, .014, .03, acc, 0, H / 2 + .008, 0, G);
     }
     return B.geo();
   }
   function farCard(i) { // ganz schlichte Karte für weite Blicke in große Hallen (rund 100 Dreiecke)
-    const C = E.CARDS[i], S = STYLE[i] || {}, B = new Builder(), W = S.w || .6, H = S.h || .27, z = .05, glow = C.rgb ? RGB : LED, metal = i == 13 ? '#b9c1c9' : i == 14 ? '#262046' : S.fr ? mix(C.body, S.fr, .35) : mix(C.body, '#ffffff', .07);
+    const C = E.CARDS[i], S = STYLE[i] || {}, B = new Builder(), W = S.w || .6, H = S.h || .27, z = .05, glow = C.rgb ? RGB : LED, metal = i == 13 ? '#b9c1c9' : i == 14 ? '#262046' : S.fr ? mix(C.body, S.fr, .3) : mix(C.body, '#ffffff', .07);
     B.box(W, H, .1, metal, 0, 0, 0); for (const x of C.fans || i == 13 ? S.x || [-.134, .134] : []) { B.add(new T.CircleGeometry(S.r || .11, 9), '#15171c', x, 0, z + .004); B.add(new T.RingGeometry((S.r || .11) * .92, (S.r || .11) * 1.2, 10), ACC[i], x, 0, z + .006, { fx: glow }); B.add(new T.CircleGeometry((S.r || .11) * .3, 6), ACC[i], x, 0, z + .008, { fx: glow }); }
     if (!C.fans && i != 13) { B.box(W * .8, H * .55, .01, i == 14 ? '#ffd36a' : i == 11 ? '#f0d58d' : '#23324a', 0, 0, z); B.box(W * .5, .03, .012, ACC[i], 0, 0, z + .008, { fx: glow }); }
     B.box(W * .8, .016, .04, ACC[i], 0, H / 2 + .008, .02, { fx: glow }); return B.geo();
@@ -918,7 +932,8 @@ const World = (() => {
     if (racks.length && (Math.random() < J.p || !sta.length)) return go(f, pick(racks), pick(J.rack)); if (!sta.length) { f.act = 'wave'; f.t = 0; f.dur = 2.5; return; }
     const want = pick(J.st), fit = sta.filter(s => s.act == want), ok = sta.filter(s => J.st.includes(s.act)), s = pick(fit.length ? fit : ok.length ? ok : sta); go(f, s, s.act == 'sleep' && f.type ? 'drink' : J.st.includes(s.act) || s.act == 'type' ? s.act : HABIT[f.type] || 'inspect');
   }
-  function start(f) { f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = { insert: 3.4, dust: rnd(3, 5), drink: rnd(5, 8), carry: 1.6, sleep: 12, sweep: rnd(6, 10), type: rnd(6, 11), phone: rnd(6, 10), radio: rnd(5, 9), clip: rnd(5, 9) }[f.act] || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; }
+  function start(f) { f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = { insert: 3.4, dust: rnd(3, 5), drink: rnd(5, 8), carry: 1.6, sleep: 12, sweep: rnd(6, 10), type: rnd(6, 11), phone: rnd(6, 10), radio: rnd(5, 9), clip: rnd(5, 9) }[f.act] || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; once(f); }
+  const PAUSE = ['wave', 'cheer', 'carry', 'stretch', 'scratch'], once = f => { const l = PEOPLE().dur(f.type, f.act); if (l) f.dur = f.act == 'cheer' ? Math.min(l, 3) : l; }; // aufgezeichnete Gesten ausspielen
   function figLod() { // außer Sicht gar nicht, die nächsten sechs fein, alle weiteren einfach
     FR.setFromProjectionMatrix(RM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const f of W.figs) { SPH.center.set(f.x, .9, f.z); SPH.radius = 1.5; f.mesh.visible = FR.intersectsSphere(SPH); f.far = cam.position.distanceTo(SPH.center); if (f.mesh.visible) L.push(f); }
     L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > 5 || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
@@ -935,7 +950,7 @@ const World = (() => {
       else {
         const l = Math.hypot(f.spot.x - f.x, f.spot.z - f.z), m = Math.min(l, .07 * dt); if (l > .001) { f.x += (f.spot.x - f.x) / l * m; f.z += (f.spot.z - f.z) / l * m; } f.v = 0; // den letzten Zentimeter unmerklich
         turn(f, f.act == 'wave' || f.act == 'cheer' ? cur.yaw : f.spot.ry + (f.act == 'sweep' ? Math.sin(f.t * .45) * .55 : 0), dt);
-        if (f.t > f.dur) { if (!f.out && f.act != 'wave' && f.act != 'cheer' && f.act != 'carry' && Math.random() < .2) { f.act = 'wave'; f.t = 0; f.dur = rnd(1.8, 2.8); } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
+        if (f.t > f.dur) { if (!f.out && !PAUSE.includes(f.act) && Math.random() < .28) { f.act = pick(['wave', 'stretch', 'scratch']); f.t = 0; f.dur = rnd(1.8, 2.8); once(f); } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
       }
       show(f, dt); if (f.mesh.visible) figFx(f);
     }
