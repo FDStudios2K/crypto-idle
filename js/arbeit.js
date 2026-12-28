@@ -76,14 +76,14 @@ const Arbeit = (() => {
       add(box(.3, .1, .03, '#1b2027', -.24, 1.72, .045), box(.26, .06, .01, '#7dffb0', -.24, 1.74, .027, { mat: 'glow' }), box(.05, .05, .02, '#ffb02e', .1, 1.74, .035, { mat: 'glow' }), box(.03, .03, .02, '#ff5a5a', .2, 1.75, .035, { mat: 'glow' })); for (let k = 0; k < 5; k++) add(box(.022, .34, .02, ['#c23a30', '#2f6aa8', '#e8b92e', '#23262d', '#3f8f5a'][k], -.3 + k * .1, .2, .045));
       const d = new T.Group(); d.add(box(.76, h - .04, .025, '#aab4be', .38, .07, 0), box(.2, .18, .008, '#ffd23f', .4, 1.3, .015), box(.03, .12, .03, '#30343d', .7, .95, -.02)); d.position.set(.3, 0, .06); d.rotation.y = 1.9; g.add(d);
     }
-    const stat = K.bake(g); if (o.halter && !o.halter.parent) stat.add(o.halter); o.group = stat;
+    const U = window.Ultra && Ultra.arbeit, stat = U ? U(art, A, g.children.filter(c => c.userData.live), P) : K.bake(g); if (o.halter && !o.halter.parent) stat.add(o.halter); o.group = stat;
     if (P.length) { // alle Bildschirme eines Platzes in einem Netz
       const p = [], u = [], ix = [], E = new T.Euler(), v = new T.Vector3(); P.forEach(([w, h, x, y, z, ry, f], k) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(-a * w / 2, b * h / 2, .003).applyEuler(E.set(0, ry, 0)); p.push(x + v.x, y + v.y, z + v.z); u.push((f % 4 + (a + 1) / 2 * .98 + .01) / 4, 1 - ((f >> 2) + (1 - b) / 2 * .98 + .01) / 4); } ix.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); });
       const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); G.setIndex(ix); const m = new T.Mesh(G, schirme()); stat.add(m); o.bild = m;
     }
     if (A.sitz) { // Drehstuhl, rollt mit der Person
       const c = art == 'chefin' ? '#5a3a2a' : art == 'trade' ? '#8f2f3a' : art == 'wache' ? '#30363f' : '#3f6f9f', s = new T.Group(); for (let k = 0; k < 5; k++) { const a = k * PI * .4; s.add(box(.03, .03, .27, '#23262d', Math.sin(a) * .135, .06, Math.cos(a) * .135, { ry: a }), ball(.028, '#15171c', Math.sin(a) * .27, .002, Math.cos(a) * .27)); }
-      s.add(cyl(.025, .025, .32, '#8d96a3', 0, .08, 0), box(.46, .075, .45, c, 0, .385, 0), box(.05, .3, .03, '#23262d', 0, .42, -.27), box(.43, .5, .06, c, 0, .56, -.265, { rx: -.1 })); for (const x of [-1, 1]) s.add(box(.03, .2, .03, '#23262d', x * .25, .42, -.06), box(.05, .025, .24, '#23262d', x * .25, .62, -.02)); o.stuhl = K.bake(s); stat.add(o.stuhl);
+      s.add(cyl(.025, .025, .32, '#8d96a3', 0, .08, 0), box(.46, .075, .45, c, 0, .385, 0), box(.05, .3, .03, '#23262d', 0, .42, -.27), box(.43, .5, .06, c, 0, .56, -.265, { rx: -.1 })); for (const x of [-1, 1]) s.add(box(.03, .2, .03, '#23262d', x * .25, .42, -.06), box(.05, .025, .24, '#23262d', x * .25, .62, -.02)); o.stuhl = U ? Ultra.arbeitsstuhl(art) : K.bake(s); stat.add(o.stuhl);
       const t = K.bake(K.group(cyl(.04, .033, .09, '#f7f4ee', 0, 0, 0), cyl(.035, .035, .004, '#4a2c1c', 0, .087, 0), torus(.024, .006, '#f7f4ee', .045, .045, 0))); t.position.set(-.5, H, .16); t.visible = false; stat.add(t); o.tasse = t;
     }
     stat.traverse(m => { if (m.isMesh && m !== o.bild && m.material !== K.glow) m.castShadow = m.receiveShadow = true; }); return o;

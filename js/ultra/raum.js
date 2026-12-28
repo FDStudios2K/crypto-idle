@@ -8,16 +8,16 @@
   // ---------- Bausteine ----------
   // Möbelmodell. o: { ry, rx, rz, s, farbe (färbt um), glatt, live }. Lädt im Hintergrund und erscheint, sobald es da ist
   const modell = (name, x = 0, y = 0, z = 0, o = {}) => {
-    const g = new T.Group(); g.position.set(x, y, z); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); g.scale.setScalar(o.s || 1);
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); Array.isArray(o.s) ? g.scale.set(...o.s) : g.scale.setScalar(o.s || 1);
     spaeter((glb[name] || (glb[name] = loader.loadAsync(`${U.DIR}moebel/${name}.glb`))).then(q => {
       const m = q.scene.clone(true); m.traverse(k => { if (!k.isMesh) return; k.castShadow = k.receiveShadow = true; for (const a of ['map', 'normalMap', 'roughnessMap']) if (k.material[a]) k.material[a].anisotropy = 8;
         if (o.farbe || o.rau) { k.material = k.material.clone(); if (o.farbe) { const c = new T.Color(o.farbe); k.material.color.setRGB(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); if (o.ohneBild) k.material.map = null; } if (o.rau) k.material.roughness = o.rau; } }); g.add(m); U.neu = true;
     })); return g;
   };
   const bild = (n, rgb) => { const k = n + rgb; if (tex[k]) return tex[k]; const t = new T.TextureLoader().load(`${U.DIR}tex/${n}.webp`, () => { U.neu = true; }); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (rgb) t.encoding = T.sRGBEncoding; return tex[k] = t; };
-  // Fläche mit Bildern: n = Name in img/ultra/tex (n_c Farbe, n_n Relief, n_r Rauheit), ton = Einfärbung, relief = Stärke
+  // Fläche mit Bildern: n = Name in img/ultra/tex (n_c Farbe, n_n Relief, n_r Rauheit), ton = Einfärbung, hell = Helligkeit, relief = Stärke
   const flaechen = {};
-  const flaeche = (n, o = {}) => { const k = n + JSON.stringify(o); if (flaechen[k]) return flaechen[k]; const c = new T.Color(o.ton || '#ffffff'), m = new Mat({ map: bild(n + '_c', 1), normalMap: bild(n + '_n'), roughnessMap: bild(n + '_r'), roughness: o.rau || 1, metalness: 0 }); m.color.setRGB(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); m.normalScale.setScalar(o.relief || 1); m.userData.bleibt = 1; return flaechen[k] = m; };
+  const flaeche = (n, o = {}) => { const k = n + JSON.stringify(o); if (flaechen[k]) return flaechen[k]; const c = new T.Color(o.ton || '#ffffff'), m = new Mat({ map: bild(n + '_c', 1), normalMap: bild(n + '_n'), roughnessMap: bild(n + '_r'), roughness: o.rau || 1, metalness: 0 }); m.color.setRGB(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2).multiplyScalar(o.hell || 1); m.normalScale.setScalar(o.relief || 1); m.userData.bleibt = 1; return flaechen[k] = m; };
   const einfarbig = {}, farbe = (hex, rau = .6, metall = 0, o = {}) => { const k = hex + rau + metall + JSON.stringify(o); if (einfarbig[k]) return einfarbig[k]; const c = new T.Color(hex), m = new Mat({ roughness: rau, metalness: metall, ...o }); m.color.setRGB(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); m.userData.bleibt = 1; return einfarbig[k] = m; };
   const leucht = (hex, k = 1) => { const c = new T.Color(hex); const m = new Mat({ color: 0, roughness: 1 }); m.emissive.setRGB(c.r ** 2.2 * k, c.g ** 2.2 * k, c.b ** 2.2 * k); return m; };
   const setz = (m, x, y, z, o = {}) => { m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = o.schatten !== false; m.receiveShadow = true; return m; };
@@ -61,7 +61,7 @@
       add(an(wand(W + .16, H, putz, loch.map(q => ({ ...q, x: q.x + .08 })), { kachel: 2 }), -.08, 0, -D / 2), an(wand(D, H, akzent, [], { kachel: 2 }), -W / 2, 0, 0, PI / 2));
       add(quader(W + .16, .05, .2, weiss, -.08, H, -D / 2 - .08), quader(.2, .05, D + .16, weiss, -W / 2 - .08, H, -.04), quader(W, .09, .018, weiss, 0, 0, -D / 2 + .009), quader(.018, .09, D, weiss, -W / 2 + .009, 0, 0));
       // Fenster: Rahmen, Sprosse, Fensterbank, Himmel, Vorhänge
-      const f = loch[0], zf = -D / 2 - .06, him = schirm(f.w, f.h, abend, { hell: 2.1 }); him.position.set(f.x, f.y + f.h / 2, zf - .06);
+      const f = loch[0], zf = -D / 2 - .06, him = glas(f.w, f.h); him.position.set(f.x, f.y + f.h / 2, zf - .06);
       add(him, [-1, 1].map(s => quader(.06, f.h, .07, weiss, f.x + s * (f.w / 2 - .03), f.y, zf)), [0, f.h - .06].map(y => quader(f.w, .06, .07, weiss, f.x, f.y + y, zf)), quader(.05, f.h, .06, weiss, f.x, f.y, zf), quader(f.w + .16, .035, .26, weiss, f.x, f.y - .035, -D / 2 + .02));
       const stoff = farbe('#c9b9a4', .95, 0, { side: T.DoubleSide }); add([-1, 1].map(s => vorhang(.52, 1.95, stoff, f.x + s * 1.12, .55, -D / 2 + .12, 6)), setz(new T.Mesh(new T.CylinderGeometry(.013, .013, 2.9, 12), dunkel), f.x, 2.52, -D / 2 + .12, { rz: PI / 2 }), modell('vase', f.x - .55, f.y, -D / 2 + .06, { s: .9 }));
       // Schreibtisch
@@ -95,10 +95,45 @@
       return g;
     },
   };
-  const NEU = { 0: R0 }, fertig = {};
+  // ---------- Bausteine für die weiteren Räume (js/ultra/raum-*.js) ----------
+  // Viele gleiche Modelle: liste = [[x, y, z, ry, s, rx, rz], …], wird als ein Objekt gezeichnet
+  const viele = (name, liste, o = {}) => { const g = new T.Group(); spaeter((glb[name] || (glb[name] = loader.loadAsync(`${U.DIR}moebel/${name}.glb`))).then(q => { q.scene.updateMatrixWorld(true); const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(); q.scene.traverse(k => { if (!k.isMesh) return; const m = new T.InstancedMesh(k.geometry, k.material, liste.length); liste.forEach(([x, y, z, ry = 0, s = 1, rx = 0, rz = 0], i) => m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.setScalar(s)).multiply(k.matrixWorld))); m.castShadow = o.schatten !== false; m.receiveShadow = true; m.frustumCulled = false; g.add(m); }); U.neu = true; })); return g; };
+  // Gerade Rohrleitung mit Bögen
+  const leitung = (pts, r, mat) => { const g = new T.Group(), a = new T.Vector3(), b = new T.Vector3(), up = new T.Vector3(0, 1, 0); for (let i = 1; i < pts.length; i++) { a.set(...pts[i - 1]); b.set(...pts[i]); const d = b.clone().sub(a), l = d.length(), m = new T.Mesh(new T.CylinderGeometry(r, r, l, 14), mat); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(up, d.normalize()); m.castShadow = m.receiveShadow = true; g.add(m); if (i < pts.length - 1) { const k = setz(new T.Mesh(new T.SphereGeometry(r * 1.22, 14, 10), mat), ...pts[i]); g.add(k); } } return g; };
+  const glas = (w, h, o = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), farbe(o.ton || '#c4d8de', .04, .1, { transparent: true, opacity: o.deckung || .2, side: T.DoubleSide, depthWrite: false })); m.castShadow = false; return m; };
+  // Fenster in Wandkoordinaten (x entlang der Wand, z = 0 an der Vorderseite), male = gemalte Aussicht, ohne: durchsichtig
+  const fenster = (f, male, o = {}) => { const m = o.mat || farbe('#efece6', .45), b = o.b || .055, t = -.06, g = gruppe([-1, 1].map(s => quader(b, f.h, .07, m, f.x + s * (f.w / 2 - b / 2), f.y, t)), [0, f.h - b].map(y => quader(f.w, b, .07, m, f.x, f.y + y, t)), quader(f.w + .12, .03, .22, m, f.x, f.y - .03, .02)), him = male ? schirm(f.w, f.h, male, { hell: o.hell || 2 }) : glas(f.w, f.h); for (let i = 1; i <= (o.nx || 0); i++) g.add(quader(b * .75, f.h, .05, m, f.x - f.w / 2 + f.w * i / (o.nx + 1), f.y, t)); for (let i = 1; i <= (o.ny || 0); i++) g.add(quader(f.w, b * .75, .05, m, f.x, f.y + f.h * i / (o.ny + 1), t)); him.position.set(f.x, f.y + f.h / 2, t - .05); g.add(him); return g; };
+  const verlauf = (...farben) => (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); farben.forEach((f, i) => g.addColorStop(i / (farben.length - 1), f)); c.fillStyle = g; c.fillRect(0, 0, w, h); };
+  const tag = (c, w, h) => { verlauf('#8fbce0', '#cfe2ee', '#e9efe9')(c, w, h); const R = rng(4); for (let i = 0; i < 60; i++) { c.fillStyle = ['#4f7a3c', '#5f8c48', '#3f6632'][R() * 3 | 0]; c.beginPath(); c.arc(w * R(), h * (.95 - R() * .22), h * (.05 + R() * .08), 0, 7); c.fill(); } };
+  // Raumhülle: Boden, Sockelplatte, Rückwand, linke Wand, Abdeckung, Leisten. Liefert { g, add, hinten, links }: hinten und links nehmen Teile in Wandkoordinaten auf (links: x = -z des Raums)
+  const huelle = ({ W, D, H, boden, kb = 2, dreh, wandB, wandL, kw = 2, hB = [], hL = [], leiste = farbe('#e8e4dc', .5), kappe = farbe('#e8e4dc', .6), sockel = farbe('#6f6a65', .9), hoch = .09 }) => {
+    const g = new T.Group(), add = (...m) => m.flat(9).forEach(k => k && g.add(k)), hinten = an(new T.Group(), 0, 0, -D / 2), links = an(new T.Group(), -W / 2, 0, 0, PI / 2), auf = q => (...m) => m.flat(9).forEach(k => k && q.add(k));
+    add(quader(W, .14, D, boden, 0, -.14, 0, { kachel: kb, dreh }), quader(W + .32, .3, D + .32, sockel, -.08, -.44, -.08), an(wand(W + .16, H, wandB, hB.map(q => ({ ...q, x: q.x + .08 })), { kachel: kw }), -.08, 0, -D / 2), an(wand(D, H, wandL || wandB, hL, { kachel: kw }), -W / 2, 0, 0, PI / 2), quader(W + .16, .05, .2, kappe, -.08, H, -D / 2 - .08), quader(.2, .05, D + .16, kappe, -W / 2 - .08, H, -.04), hinten, links);
+    if (hoch) for (const [len, loch, q] of [[W, hB, hinten], [D, hL, links]]) { let a = -len / 2; for (const l of [...loch.filter(l => l.y < .1).sort((p, q) => p.x - q.x), { x: len / 2 + 5, w: 10 }]) { const e = l.x - l.w / 2; if (e - a > .02) q.add(quader(e - a, hoch, .018, leiste, (a + e) / 2, 0, .009)); a = l.x + l.w / 2; } }
+    return { g, add, hinten: auf(hinten), links: auf(links), W, D, H };
+  };
+  const licht = (c, i, d, x, y, z) => { const l = new T.PointLight(c, i, d, 1.8); l.position.set(x, y, z); return l; };
+  const brett = (w, t, mat, x, y, z, d = .035) => quader(w, d, t, mat, x, y, z, { kachel: .9 });
+  // Schriftbild auf einer Fläche: leuchtend (hell > 0) oder gedruckt
+  const druck = (w, h, male, o = {}) => { if (o.hell) return schirm(w, h, male, o); const c = document.createElement('canvas'); c.width = Math.round(w * 700); c.height = Math.round(h * 700); male(c.getContext('2d'), c.width, c.height); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), new Mat({ map: t, roughness: o.rau || .6, transparent: !!o.alpha })); m.receiveShadow = true; return m; };
+  const wort = (txt, f, grund, k = .6, art = '700') => (c, w, h) => { if (grund) { c.fillStyle = grund; c.fillRect(0, 0, w, h); } c.fillStyle = f; c.textAlign = 'center'; c.textBaseline = 'middle'; const z = txt.split('\n'); z.forEach((t, i) => { let s = h * k / z.length; c.font = `${art} ${s}px system-ui, sans-serif`; const b = c.measureText(t).width; if (b > w * .9) { s *= w * .9 / b; c.font = `${art} ${s}px system-ui, sans-serif`; } c.fillText(t, w / 2, h * ((i + .5) / z.length * .8 + .1) + s * .04); }); };
+  const laptop = male => { const m = farbe('#b9bcc2', .35, .8), s = schirm(.31, .195, male), d = gruppe(rund(.34, .225, .01, .01, m, 0, 0, 0), s); s.position.set(0, .1125, .0065); d.position.set(0, .012, -.115); d.rotation.x = -.28; const b = rund(.34, .235, .014, .01, m, 0, 0, 0); b.rotation.x = -PI / 2; b.position.set(0, .008, 0); return gruppe(b, quader(.29, .002, .1, farbe('#1d1f24', .6), 0, .0155, -.04), d); };
+  const karton = (...a) => K.bake(gruppe(K.paket(...a)));
+  const sitzkissen = (w, h, d, mat, x, y, z, o) => rund(w, h, d, Math.min(w, h) * .3, mat, x, y, z, o);
+  // Statische Körper mit gleichem Material zu einem Netz zusammenfassen (Modelle, Lichter und Instanzen bleiben)
+  const buendeln = g => {
+    g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), F = new Map(), weg = [], N = new T.Matrix3(), M = new T.Matrix4(), v = new T.Vector3();
+    g.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.geometry.attributes.uv || m.userData.live || Array.isArray(m.material)) return; let k = m.material.uuid + m.castShadow; for (let p = m.parent; p && p !== g; p = p.parent) if (p.userData.live) return; F.has(k) ? F.get(k).push(m) : F.set(k, [m]); });
+    for (const L of F.values()) { if (L.length < 2) continue; const P = [], O = [], V = [], I = []; for (const m of L) { const q = m.geometry, p = q.attributes.position, n = q.attributes.normal, u = q.attributes.uv, b = P.length / 3; M.multiplyMatrices(inv, m.matrixWorld); N.getNormalMatrix(M); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); O.push(v.x, v.y, v.z); V.push(u.getX(i), u.getY(i)); } if (q.index) for (let i = 0; i < q.index.count; i++) I.push(b + q.index.getX(i)); else for (let i = 0; i < p.count; i++) I.push(b + i); weg.push(m); } const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(O, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(V, 2)); G.setIndex(I); const m = new T.Mesh(G, L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = true; g.add(m); }
+    for (const m of weg) { m.parent.remove(m); m.geometry.dispose(); } return g;
+  };
+  const NEU = U.NEU = { 0: R0 }, fertig = {};
+  U.B = { modell, viele, flaeche, farbe, leucht, setz, quader, rund, rohr, walze, gruppe, an, wand, vorhang, schirm, monitor, tastatur, buecher, becher, kurse, konsole, abend, kette, leitung, glas, fenster, verlauf, tag, huelle, licht, brett, druck, wort, laptop, karton, sitzkissen, rng, buendeln };
+  // Lüfter aus dem Original: bunte Gehäuse werden dunkelgrau, helle Teile bleiben hell
+  const matt = geo => { const c = geo.attributes.color; if (!c) return; for (let i = 0; i < c.count; i++) { const r = c.getX(i), g = c.getY(i), b = c.getZ(i), h = Math.max(r, g, b), bunt = h - Math.min(r, g, b); if (bunt > .12 * h) { const v = .13 + h * .06; c.setXYZ(i, v, v * 1.03, v * 1.08); } } c.needsUpdate = true; };
   // Einstieg für js/world.js: liefert statt des Raums die Ultra-Fassung (Lüfter, Staub und Bewegung kommen aus dem Original)
   U.raum = (i, def) => {
     const q = NEU[i]; if (!q || !def || U.O.raeume === false) return def; if (fertig[i]) return fertig[i];
-    return fertig[i] = { ...def, ...q.licht, build() { const alt = def.build(), g = q.bau(def, alt); [...alt.group.children].forEach(c => { if (c.isInstancedMesh || c.isPoints) g.add(c); else c.traverse(m => m.geometry && m.geometry.dispose()); }); return { group: g, tick: alt.tick }; } };
+    return fertig[i] = { ...def, ...q.licht, build() { const alt = def.build(), g = buendeln(q.bau(def, alt)); [...alt.group.children].forEach(c => { if (q.weg && q.weg(c)) return; if (q.behalte && q.behalte(c)) g.add(c); else if (c.isInstancedMesh) { matt(c.geometry); g.add(c); } else if (c.isPoints) g.add(c); else c.traverse(m => m.geometry && m.geometry.dispose()); }); return { group: g, tick: alt.tick }; } };
   };
 })();

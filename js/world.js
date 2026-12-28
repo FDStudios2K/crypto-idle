@@ -283,6 +283,7 @@ const World = (() => {
   for (let r = 9; r >= 0; r--) for (const s of [-1, 1]) SLOTS.cabinet.push([s * .222, .215 + r * .198, .36, -.14, .7]);
   const LOOK = [['#d79a5b', '#8a5a34', '#ffb347'], ['#c4c9d1', '#e0564a', '#ffcf5a'], ['#e2572e', '#3a3f48', '#ffb52e'], ['#f3efe6', '#c98a4e', '#ffd27a'], ['#f2b62c', '#2c2f36', '#ff8a3a'], ['#d8c9a6', '#8a5c38', '#ffc05a'],
     ['#eef1f5', '#4a90e2', '#5ab4ff'], ['#31486b', '#f08a2c', '#ffa63a'], ['#dcebf2', '#d8453b', '#63f0d8'], ['#2b3242', '#3aa0ff', '#3ab0ff'], ['#eef2f6', '#ff8a3a', '#5fe6ff']];
+  if (window.Ultra) [['#a9acb0', '#3b3e43'], ['#8f9297', '#33363b'], ['#2d3036', '#8b8f95'], ['#3a3d43', '#a27c52'], ['#4a4e52', '#25272b'], ['#2f3237', '#8a8d92'], ['#dfe2e5', '#2c2f34'], ['#2a2d32', '#50555c'], ['#d5dade', '#3a3f46'], ['#1e2126', '#3a3f46'], ['#d8dadd', '#2c2f34']].forEach((q, i) => LOOK[i].splice(0, 2, ...q)); // Ultra: Racks in Alu und dunklem Stahl
   function rackGeo(type, loc, per) {
     const [a, b, led] = LOOK[loc] || LOOK[0], R = RACK[type], { w, h, d } = R, B = new Builder(), sl = SLOTS[type];
     const topFan = (x, z, r, y) => { // liegender Lüfter: Blätter drehen in der xz-Ebene

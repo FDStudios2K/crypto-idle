@@ -1,6 +1,8 @@
 Quellen der Grafikstufe „Ultra“ (js/ultra, img/ultra)
 
-1. Möbel und Gegenstände: img/ultra/moebel/*.glb, außer monstera, gummibaum, topfpflanze
+1. Ein Teil der Möbel in img/ultra/moebel: bett, bild-berg, bild-farn, bild-geysir, bild-stadt, bild-welt, hantel, kissen-blau, kissen-gelb,
+   kissen-muster, kiste, kleider, kommode, matte, nachttisch, regal, schreibtisch, sitzsack, stehlampe, stuhl, teppich-rund, teppich,
+   tischlampe, topf, truhe, uhr, vase, wuerfel
    Amazon Berkeley Objects (ABO), Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
    https://creativecommons.org/licenses/by/4.0/
    https://amazon-berkeley-objects.s3.amazonaws.com/index.html
@@ -10,10 +12,10 @@ Quellen der Grafikstufe „Ultra“ (js/ultra, img/ultra)
    Geändert: Dreiecke verringert, Texturen verkleinert und umgewandelt, einzelne Stücke umgefärbt.
 
 2. Pflanzen, Bäume, Umgebungslicht und ein Teil der Oberflächen: Poly Haven, https://polyhaven.com, Lizenz CC0 (gemeinfrei)
-   Pflanzen im Zimmer: potted_plant_01, potted_plant_02, potted_plant_04
+   Alle übrigen Modelle in img/ultra/moebel (Pflanzen, Werkzeug, Regale, Bürotechnik, Sofas, Werkstatt), verkleinert
    Baumbilder (baeume.webp), selbst gerechnet aus: island_tree_01, island_tree_02, tree_small_02, fir_sapling_medium, shrub_02,
    searsia_lucida, flower_gazania, flower_ursinia, flower_empodium, grass_medium_01, food_apple_01, namaqualand_boulder_02, tree_stump_02
-   Räume (tex): painted_plaster_wall, laminate_floor_02, oak_veneer_01
+   Alle Oberflächen der Räume in img/ultra/tex, darunter painted_plaster_wall, laminate_floor_02, oak_veneer_01
    Stadt (stadt): forrest_ground_01, rock_face_03, floor_pavement, grey_roof_tiles_02, box_profile_metal_sheet, gravel_floor
    Umgebungslicht park.hdr aus dem npm-Paket @pmndrs/assets (Poly Haven, CC0)
 
