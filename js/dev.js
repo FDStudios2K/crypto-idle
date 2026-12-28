@@ -79,7 +79,7 @@ window.Dev = (() => {
     mid() {
       const s = E.fresh(), top = E.BUILD_LOC; for (let i = 0; i <= top; i++) s.sites[i] = { own: i < 3 ? 2 : 1, cool: i < top ? 4 : 3 }; fixTop(s);
       Object.assign(s, { eur: E.SITES[top + 1].cost * .15, run: E.SITES[top].cost * 6, life: E.SITES[top].cost * 7, forks: 1, gen: 3, genAll: 8, taps: 2400, blocks: 260, golds: 9, fevers: 14, swaps: 30, fixes: 12, wins: 4, play: 6 * 3600 }); s.perks = { start: 1, hash: 1 };
-      E.CARDS.forEach((c, i) => { if (c.loc < top - 1) s.bought[i] = 25; }); E.STAFF.forEach((m, i) => { if (m.loc <= top) s.staff[i] = Math.max(1, 5 - Math.floor(i * .7)); });
+      E.CARDS.forEach((c, i) => { if (c.loc < top - 1) s.bought[i] = 75; }); E.STAFF.forEach((m, i) => { if (m.loc <= top) s.staff[i] = Math.max(1, 5 - Math.floor(i * .7)); });
       E.PLANTS.forEach((p, i) => { if (p.loc <= top) s.plants[i] = 5 - i * 2; }); s.plots[0] = { b: 0, l: 1 }; s.plots[1] = { b: 2, l: 1 }; fillCards(s, top - 1, 24, [.25, .4, .5]);
       upsOf().forEach(u => { if (u.req.loc != null ? u.req.loc < top : s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; return quiet(s);
     },
@@ -87,7 +87,7 @@ window.Dev = (() => {
       const s = E.fresh(), last = E.SITES.length - 1; s.sites.forEach(x => { x.own = 2; x.cool = 5; }); fixTop(s);
       Object.assign(s, { eur: top() * 2, run: top() * 15, life: top() * 25, forks: 6, gen: 40, genAll: 260, taps: 32000, blocks: 4200, legs: 14, golds: 80, fevers: 90, swaps: 420, fixes: 90, wins: 70, cat: 12, play: 90 * 3600, won: 1 });
       E.PERKS.forEach(p => { s.perks[p.id] = Math.min(p.max, 3); }); s.staff = s.staff.map(() => E.STAFF_MAX); s.train = s.train.map(() => E.TRAIN_MAX); s.plants = s.plants.map((_, i) => E.plantMax(i));
-      s.plots = s.plots.map((_, i) => ({ b: i % E.BUILDS.length, l: i % 3 ? 2 : 3 })); E.CARDS.forEach((_, i) => { s.bought[i] = 25; }); upsOf().forEach(u => { if (u.req.loc != null || s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; fillCards(s, last + 9, 25, [.004, .02, .2]); return quiet(s);
+      s.plots = s.plots.map((_, i) => ({ b: i % E.BUILDS.length, l: i % 3 ? 2 : 3 })); E.CARDS.forEach((_, i) => { s.bought[i] = 75; }); upsOf().forEach(u => { if (u.req.loc != null || s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; fillCards(s, last + 9, 25, [.004, .02, .2]); return quiet(s);
     },
   };
 

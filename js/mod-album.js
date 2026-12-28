@@ -8,7 +8,7 @@
     third: 180,            // 1. Zwischenziel: Sekunden Ertrag (mindestens thirdMin €)
     thirdMin: 100, points: 5, // und Forschungspunkte, falls es sie gibt
     twoThirds: 1, full: 2, // Genesis-Coins (nur zum Ausgeben, zählen nicht für den Dauerbonus)
-    steps: [10, 25, 50, 100, 200], // so viele Karten einer Sorte gekauft: je ein Stern
+    steps: [30, 75, 150, 300, 600], // so viele Karten einer Sorte gekauft: je ein Stern
     starStep: 15,          // alle 15 eingeklebten Sterne 1 Genesis-Coin
   };
   // Kuriositäten: loot 1 = nur aus Paketen, sonst Geheimnis mit Bedingung

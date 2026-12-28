@@ -36,3 +36,6 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - Trading-Bot in `js/mod-bot.js`, getrennt vom eigenen Depot: Blitzhandel als kleines Nebeneinkommen. Ab Stufe 5 der Traderin auf Wunsch längere Trades mit eigenem Budget, das man einzahlt und wieder auszahlen lassen kann.
 - Upgrade „RGB-Beleuchtung“ samt Lichtsäulen im Raum entfernt. Die leere erste Zeile der Deko-Liste hält alte Spielstände gültig.
 - Praktikant klickt selbst: 0,5 (Stufe 1) bis 5 Klicks je Sekunde (Stufe 10, voll geschult). Eigene Klicks geben einen eigenen Boost, Upgrades dafür unter „Upgrades“.
+- Dreimal so viele Kartenplätze und deutlich mehr Racks je Gebäude (Büros ab 16 Racks), dafür kostet und bringt jede Karte nur ein Drittel (`PACK` in `js/engine.js`). Alte Stände rechnet `repack` um, `cardB` gleicht die alten Einzelboni bis zum nächsten Neustart aus.
+- Karten-Upgrades und Mengenboni (`MILE`) gelten für alle Karten gemeinsam. Eine neuere Karte ist dadurch immer stärker als eine ältere.
+- `rgb` an einer Karte (ab RX 7900 XTX): animierte Beleuchtung im Rack und am Bild im Kartenmenü. Räume mit mehr als sechs Racks zeichnen entfernte Karten vereinfacht (`lod` in `js/world.js`).

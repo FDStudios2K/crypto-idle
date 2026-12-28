@@ -318,13 +318,14 @@
       const sg = seg([[1, '×1'], [10, '×10'], [0, 'Max']], v => { amount = v; store.set('amt', v); });
       const list = h('div.list'), hint = h('p.small.mute', { style: 'padding:10px 4px' }), rows = E.CARDS.map((c, i) => cardRow(c, i)); const more = secret(); st(more, 'order', '99'); list.append(...rows.map(r => r.el), more); const pl = h('span.small.mute', { style: 'flex:1;text-align:center;font-weight:600;white-space:nowrap' }); el.append(h('div.tools', {}, sg, pl), list, hint);
       // € je zusätzlichem €/s; ersetzt der Kauf eine alte Karte, zählt nur der Unterschied
-      let lastN = -1; const worth = i => { if (!E.cardOpen(S, i) || E.room(S, D, i) < 1) return Infinity; let g = E.unit(S, D, i); const b = S.bought[i]; if (E.MILE.includes(b + 1)) g += S.cards[i] * g + g; if (D.used >= D.slots) { let w = Infinity; for (const [a] of E.swapPlan(S, D, i).out) w = E.unit(S, D, a); g -= w == Infinity ? 0 : w; } return g > 0 ? (E.netCost(S, D, i) + S.eur * .03 + Math.max(0, netNow) * 5) / g : Infinity; }; // Zuschlag: wer reich ist, soll keine Plätze mit Kleinkram füllen
+      const mbar = h('i'), mt = h('span'), mg = h('b'), all = h('div.allb', {}, h('p', {}, 'Bonus für alle Karten', mg), h('div.mile', {}, h('div.bar', {}, mbar), mt)); list.before(all);
+      let lastN = -1; const worth = i => { if (!E.cardOpen(S, i) || E.room(S, D, i) < 1) return Infinity; let g = E.unit(S, D, i); if (D.used >= D.slots) { let w = Infinity; for (const [a] of E.swapPlan(S, D, i).out) w = E.unit(S, D, a); g -= w == Infinity ? 0 : w; } return g > 0 ? (E.netCost(S, D, i) + S.eur * .03 + Math.max(0, netNow) * 5) / g : Infinity; }; // Zuschlag: wer reich ist, soll keine Plätze mit Kleinkram füllen
       const can = i => S.eur + Math.max(0, netNow) * 20 >= E.netCost(S, D, i);
       function sortNow() { const a = rows.map((_, i) => i).filter(i => E.cardOpen(S, i)).map(i => [i, worth(i), can(i)]).sort((x, y) => y[2] - x[2] || (x[1] == y[1] ? y[0] - x[0] : x[1] - y[1])); a.forEach(([i], k) => rows[i].place(k)); lastN = a.length; } // nur beim Öffnen, damit beim Tippen nichts verrutscht
       function mark() { let b = -1, w = Infinity, bc = false; rows.forEach((_, i) => { const x = worth(i), c = x < Infinity && can(i); if (x < Infinity && (c && !bc || c == bc && x < w)) { b = i; w = x; bc = c; } }); rows.forEach((r, i) => r.best(i == b)); }
       return { show: sortNow, info: () => '', upd() { tx(pl, `${F(D.used)}/${F(D.slots)} Plätze`); cl(pl, 'bad', D.used >= D.slots); at(pl, 'aria-label', 'Belegte Plätze');
         if (rows.filter((_, i) => E.cardOpen(S, i)).length != lastN) sortNow();
-        sg.set(amount); let nx = -1;
+        sg.set(amount); let nx = -1; const N = D.cardN, up = E.MILE.find(m => m[0] > N), lo = E.MILE.filter(m => m[0] <= N).pop()?.[0] || 0; show(all, N); tx(mg, '×' + nf(D.cardG)); sx(mbar, up ? (N - lo) / (up[0] - lo) : 1); tx(mt, up ? `${F(N)}/${F(up[0])} gekauft für ×${nf(up[1])}` : `${F(N)} gekauft`);
         rows.forEach((r, i) => { const o = E.cardOpen(S, i), v = o || reveal(); if (!o && nx < 0) nx = i; show(r.el, v); if (v) r.upd(o); }); show(more, nx >= 0 && !reveal()); if (nx >= 0) { const c = E.CARDS[nx]; more.say(!S.sites[c.loc].own ? E.siteOpen(S, c.loc) ? 'Eine stärkere Karte wartet nach dem nächsten Umzug' : 'Da kommt noch was, aber nicht heute' : c.build ? 'Dafür fehlt dir noch etwas Besonderes' : 'Noch streng geheim'); }
         mark(); tx(hint, D.used >= D.slots && E.CARDS.some((_, i) => E.cardOpen(S, i) && E.room(S, D, i) > 0) ? 'Alles voll. Kaufst du eine stärkere Karte, wird die schwächste automatisch verkauft und die neue eingebaut.' : ''); } };
     },
@@ -443,22 +444,21 @@
   const sold = i => S.bought[i] >= (E.cardMax?.[i] ?? Infinity);
   function cardRow(c, i) {
     const rate = h('b.good'), meta = h('span'), line = h('p.sub', {}, rate, meta), badge = h('em.lohnt', {}, 'Lohnt sich'), cnt = h('i.cnt');
-    const bar = h('i'), mt = h('span'), mile = h('div.mile', {}, h('div.bar', {}, bar), mt), swap = h('p.swap', { html: ic('spin') }), swapT = h('span'); swap.append(swapT);
+    const swap = h('p.swap', { html: ic('spin') }), swapT = h('span'); swap.append(swapT);
     const cond = h('p.cond', { html: ic('lock') }), condT = h('span'); cond.append(condT);
-    const buy = buyBtn(held => buyCards(i, buy, held), { hold: 1, label: c.name + ' kaufen' }), pw = h('div.pw', {}, pic(`img/card-${i}.webp`, () => W('cardIcon', i, 128, 128)), cnt);
-    const el = h('div.item.cardrow', { 'data-k': 'card' + i }, pw, h('div', {}, h('h3', {}, c.name), line, mile, cond), buy, swap, badge); let ord = 50 - i;
+    const buy = buyBtn(held => buyCards(i, buy, held), { hold: 1, label: c.name + ' kaufen' }), pw = h(c.rgb ? 'div.pw.rgb' : 'div.pw', {}, pic(`img/card-${i}.webp`, () => W('cardIcon', i, 128, 128)), cnt);
+    const el = h('div.item.cardrow', { 'data-k': 'card' + i }, pw, h('div', {}, h('h3', {}, c.name), line, cond), buy, swap, badge); let ord = 50 - i;
     return { el, place(k) { ord = k; }, best(on) { show(badge, on); cl(el, 'top1', on); }, upd(open) {
-      cl(el, 'lock', !open); st(el, 'order', String(open ? ord : 60 + i)); show(cond, !open); show(buy, open); show(rate, open); show(swap, false); const all = S.cards[i], next = E.MILE.find(m => m > S.bought[i]); show(cnt, all); tx(cnt, F(all)); show(mile, open); tx(meta, (open || !c.vram ? '' : c.vram + ' GB, ') + E.watt(c.watt * D.cw[i]));
+      cl(el, 'lock', !open); st(el, 'order', String(open ? ord : 60 + i)); show(cond, !open); show(buy, open); show(rate, open); show(swap, false); const all = S.cards[i]; show(cnt, all); tx(cnt, F(all)); tx(meta, (open || !c.vram ? '' : c.vram + ' GB, ') + E.watt(c.watt * D.cw[i]));
       if (!open) { tx(condT, !S.sites[c.loc].own ? atSite(c.loc) : c.forks && S.forks < c.forks ? `Ab ${c.forks} Neustarts` : c.build ? `Braucht ${E.BUILDS.find(b => b.id == c.build)?.name}` : 'Noch gesperrt'); return; }
       tx(rate, eurs(E.unit(S, D, i)));
-      const prev = [...E.MILE].reverse().find(m => m <= S.bought[i]) || 0; sx(bar, next ? (S.bought[i] - prev) / (next - prev) : 1); tx(mt, next ? `${S.bought[i]}/${next} für ×2` : `${S.bought[i]} gekauft`);
       const r = E.room(S, D, i), n = Math.max(1, amount ? Math.min(amount, r) : E.maxBuy(S, D, i, free())); if (sold(i)) buy.set('Ausverkauft', 'Alle gekauft', 1); else if (r < 1) buy.set('Voll', 'Kein Platz', 1); else { const w = E.swapPlan(S, D, i, n); buy.set(E.netCost(S, D, i, n), w.n ? n > 1 ? `${n} tauschen` : 'Tauschen' : n > 1 ? `${n} kaufen` : 'Kaufen'); show(swap, w.n); if (w.n) tx(swapT, `Ersetzt ${w.out.map(([a, m]) => `${F(m)} × ${E.CARDS[a].name}`).join(', ')} (bringt ${eur(w.e)})`); }
     } };
   }
   function buyCards(i, btn, held) {
-    const top0 = S.tops, b0 = S.bought[i], n = act((s, d) => { const r = E.room(s, d, i); return E.buyCard(s, d, i, Math.max(1, amount ? Math.min(amount, r) : E.maxBuy(s, d, i, free())), free()); }); if (!n) return false;
-    W('bought', i, n); worldSet(); sfx(n >= 10 ? 'buyBig' : 'buy'); buzz(12); pop(btn); fly(ptr.x, ptr.y, '+' + n, 'soft'); const m = E.MILE.filter(q => q > b0 && q <= S.bought[i]).pop();
-    if (m) { note(`${E.CARDS[i].name}: ${m} Stück`, 'big', 'Meilenstein, alle davon schürfen ×2'); sfx('level'); W('party'); buzz(40); return held ? false : undefined; } if (S.tops > top0) { note('Neu: ' + E.CARDS[i].name, 'b1', E.CARDS[i].text); if (top0 >= 0) W('party'); }
+    const top0 = S.tops, b0 = D.cardN, n = act((s, d) => { const r = E.room(s, d, i); return E.buyCard(s, d, i, Math.max(1, amount ? Math.min(amount, r) : E.maxBuy(s, d, i, free())), free()); }); if (!n) return false;
+    W('bought', i, n); worldSet(); sfx(n >= 10 ? 'buyBig' : 'buy'); buzz(12); pop(btn); fly(ptr.x, ptr.y, '+' + n, 'soft'); const m = E.MILE.filter(q => q[0] > b0 && q[0] <= b0 + n).pop();
+    if (m) { note(`${F(m[0])} Karten gekauft`, 'big', `Meilenstein, alle Karten schürfen ×${nf(m[1])}`); sfx('level'); W('party'); buzz(40); return held ? false : undefined; } if (S.tops > top0) { note('Neu: ' + E.CARDS[i].name, 'b1', E.CARDS[i].text); if (top0 >= 0) W('party'); }
   }
   function moved(i, alt = '', sale = 0) { sfx('move'); buzz([30, 40, 60]); curSite = i; viewMode = 'site'; worldSet(); if (!wide()) setSheet('closed'); W('focusSite', i); W('celebrate', 'site', i); W('party'); SF('level', i); const l = E.SITES[i], c = E.CARDS.filter((x, k) => x.loc == i && E.cardOpen(S, k)).map(x => x.name).join(', '), hier = E.siteCards(S, i).reduce((a, b) => a + b, 0); if (hier) setTimeout(() => { sfx('buyBig'); note(`${F(D.used)} Karten sind mit umgezogen`, 'good', D.used > hier ? `${nf(hier)} davon stehen im neuen Gebäude` : 'Alle stehen im neuen Gebäude', 4200); }, 1500); if (alt) setTimeout(() => note(sale > 0 ? `${alt} verkauft` : `${alt} gekündigt`, 'good', sale > 0 ? `+${eur(sale)}` : 'Es war nur gemietet'), hier ? 3200 : 1500); note('Willkommen: ' + l.name, 'b3', `Alles ×${nf(l.mult)}, ${l.slots} neue Plätze${c ? ', neu: ' + c : ''}`, 4200); ui(true); }
   function built(i) { const q = S.plots[i], B = E.BUILDS[q.b]; sfx('build'); buzz(35); worldSet(); viewMode = 'map'; if (!wide()) setSheet('half'); W('focusPlot', i); W('celebrate', 'plot', i); note(q.l == 1 ? B.name + ' gebaut' : `${B.name}: Stufe ${q.l}`, 'big', B.eff); ui(true); }

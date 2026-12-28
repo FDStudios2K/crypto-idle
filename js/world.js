@@ -133,7 +133,7 @@ const World = (() => {
       const w = .56, h = .285, d = .16, z = d / 2, m = '#b9c1c9'; B.box(w, h, d, m, 0, 0, 0); B.box(w * .985, h * .93, .012, '#59626d', 0, 0, z);
       for (const s of [-1, 1]) { B.box(w + .012, .02, d + .012, '#e4e9ee', 0, s * (h / 2 - .008), 0); B.box(.022, h, d + .012, '#8e98a3', s * (w / 2 - .008), 0, 0); B.add(new T.CircleGeometry(.118, seg), '#0b0c0f', s * .134, 0, z + .008); addFan(B, s * .134, 0, z + .022, .116, { n: 7, seg, wide: 1.2, blade: '#8d99a6', hub: acc, hubFx: LED, ring: '#dfe5ea', rw: 1.1, rz: z + .02 }); if (hi) for (const u of [-1, 1]) for (const v of [-1, 1]) B.cyl(.008, .008, .012, '#f4f7fa', s * .134 + u * .104, v * .104, z + .012, { rx: PI / 2, seg: 6 }); }
       if (hi) for (let k = 0; k < 9; k++) B.box(.012, .012, d * .8, '#737d88', -w * .4 + k * w * .1, h / 2 + .004, 0);
-      B.box(w * .5, .026, d * .5, '#3a4048', -.08, h / 2 + .012, 0); B.box(w * .42, .012, .02, acc, -.08, h / 2 + .028, d * .16, { fx: LED }); B.box(.012, h * .6, .01, acc, 0, 0, z + .012, { fx: LED }); for (const s of [-1, 1]) B.cyl(.012, .012, .06, s > 0 ? '#e8483a' : '#22262c', .2 + s * .025, h / 2 + .03, -.02, { seg: 6 });
+      B.box(w * .5, .026, d * .5, '#3a4048', -.08, h / 2 + .012, 0); B.box(w * .42, .012, .02, acc, -.08, h / 2 + .028, d * .16, { fx: glow }); B.box(.012, h * .6, .01, acc, 0, 0, z + .012, { fx: glow }); for (const s of [-1, 1]) B.cyl(.012, .012, .06, s > 0 ? '#e8483a' : '#22262c', .2 + s * .025, h / 2 + .03, -.02, { seg: 6 });
       return B.geo();
     }
     if (i == 14) { // Quanten-Prototyp: goldener Kryostat hängt wie ein Leuchter im dunklen Rahmen
@@ -185,6 +185,7 @@ const World = (() => {
         B.box(W * .86, .02, .03, acc, 0, H / 2 + .012, -.03, { fx: RGB });
         B.box(W * .5, .03, .05, '#f3d98a', 0, H / 2 + .008, .015);
       }
+      if (C.rgb && i != 10) { B.box(W * .8, .014, .014, acc, 0, -H / 2 - .002, zf - .01, { fx: RGB }); for (const q of [-1, 1]) B.box(.012, H * .66, .012, acc, q * (W / 2 + .004), 0, zf * .6, { fx: RGB }); } // RGB-Kanten der besseren Karten
       // LED-Leiste oben (die Kamera schaut von oben darauf), Stromstecker
       B.box(W * .62, .016, D * .3, acc, -W * .08, H / 2 + .006, D * .12, { fx: glow });
       B.box(.07, .026, .034, '#0e0f12', W * .33, H / 2 + .01, -D * .2);
@@ -193,9 +194,9 @@ const World = (() => {
     } else if (i == 11) { // H200: goldener passiver Beschleuniger mit Längsrippen
       B.box(W, H, D * .8, body, 0, 0, 0);
       const n = hi ? 11 : 7; for (let k = 0; k < n; k++) B.box(W * .74, H * .4 / n, .016, k % 2 ? '#f0d58d' : '#d9b865', .06, (k - (n - 1) / 2) * H * .82 / n, zf * .8 + .006);
-      B.box(W * .12, H * .8, .02, '#2a2418', -W * .4, 0, zf * .8 + .004); B.box(.02, H * .62, .012, C.acc, -W * .4, 0, zf * .8 + .016, { fx: LED });
+      B.box(W * .12, H * .8, .02, '#2a2418', -W * .4, 0, zf * .8 + .004); B.box(.02, H * .62, .012, C.acc, -W * .4, 0, zf * .8 + .016, { fx: glow });
       for (const y of [-1, 1]) B.box(W, .014, D * .86, '#f7e6b5', 0, y * H * .5, 0);
-      B.box(W * .8, .014, .03, C.acc, 0, H / 2 + .012, .01, { fx: LED }); B.box(.03, .03, .012, '#8fe000', W * .44, H * .36, zf * .8 + .012, { fx: LED });
+      B.box(W * .8, .014, .03, C.acc, 0, H / 2 + .012, .01, { fx: glow }); B.box(.03, .03, .012, '#8fe000', W * .44, H * .36, zf * .8 + .012, { fx: LED });
     } else { // B200: weißes Modul, Spiegelchips, leuchtender Wasserkreislauf
       B.box(W, H, D * .6, body, 0, 0, -.01); const z = zf * .6 - .01;
       B.box(W * .92, H * .86, .008, '#23324a', 0, 0, z + .004);
@@ -774,8 +775,8 @@ const World = (() => {
   const blankCache = {};
   function* enter(loc) {
     leave(); yield; fails.raumtick = fails.figuren = fails.katze = 0; const built = roomOf(loc), def = built.def; yield;
-    const type = RACK[def.rackType] ? def.rackType : 'frame', lod = type == 'cabinet' ? 1 : 0, [w, d] = def.size;
-    W = { loc, def, group: built.group, tick: built.tick, lamps: built.lamps, ghost: built.ghost, size: def.size, type, lod, R: RACK[type], meshes: [], figs: [], cards: [], deco: [], more: [], fault: null, keys: new Set(), fus: fusOf(loc), swap: rnd(30, 55), ready: false, warm: 9 };
+    const type = RACK[def.rackType] ? def.rackType : 'frame', lod = type == 'cabinet' || def.racks.length > 6 ? 1 : 0, [w, d] = def.size;
+    W = { loc, def, group: built.group, tick: built.tick, lamps: built.lamps, ghost: built.ghost, size: def.size, type, lod, R: RACK[type], meshes: [], figs: [], cards: [], deco: [], more: [], fault: null, keys: new Set(), per: def.per || RACK[type].n, fus: fusOf(loc), swap: rnd(30, 55), ready: false, warm: 9 };
     moveOrg(loc); root.add(W.group);
     // Überbelichtung abfangen: Boden soll nicht ausbrennen, sonst gehen die Farben verloren
     const S = def.sun || { color: '#fff', int: .7 }, L = W.L = { bg: new T.Color(def.bg || '#8fc7d8'), sky: new T.Color(def.sky || '#fff'), gr: new T.Color(def.ground || '#a98'), hemi: def.hemi === undefined ? .7 : def.hemi, sun: new T.Color(S.color), int: S.int }, bright = c => c.r * .3 + c.g * .6 + c.b * .1, sum = bright(L.sky) * L.hemi + bright(L.sun) * L.int * SUN0.y, over = sum > 1.04 ? 1.04 / sum : 1; L.hemi *= over; L.int *= over;
@@ -783,7 +784,7 @@ const World = (() => {
     W.racks = def.racks.map(r => ({ x: r.x, z: r.z, ry: r.ry || 0, s: 0, v: 0, lv: 1 })).sort((p, q) => (q.x + q.z * 1.3) - (p.x + p.z * 1.3)); W.mid = new T.Vector3(); for (const r of W.racks) W.mid.add(V1.set(r.x, W.R.h * .5, r.z)); W.mid.divideScalar(W.racks.length); yield;
     const N = W.racks.length; W.rackM = new T.InstancedMesh(rackGeo(type, loc), rigMat, N); W.rackM.castShadow = W.rackM.receiveShadow = true; W.rackM.frustumCulled = false; W.meshes.push(W.rackM); root.add(W.rackM); for (let i = 0; i < N; i++) W.rackM.setColorAt(i, PC.set('#fff'));
     const gp = new T.PlaneGeometry(1, 1); gp.rotateX(-PI / 2); W.glow = new T.InstancedMesh(gp, spill, N); W.glow.frustumCulled = false; W.glow.renderOrder = 1; W.racks.forEach((r, i) => { OB.position.set(r.x + Math.sin(r.ry) * (W.R.d / 2 + .3), .025 + i * .0006, r.z + Math.cos(r.ry) * (W.R.d / 2 + .3)); OB.rotation.set(0, r.ry, 0); OB.scale.set(W.R.w * 1.75, 1, 1.9); OB.updateMatrix(); W.glow.setMatrixAt(i, OB.matrix); W.glow.setColorAt(i, PC.set('#000')); }); root.add(W.glow);
-    W.ct = E.CARDS.map(() => [null, null, null]); W.blank = new T.InstancedMesh(blankCache[type] || (blankCache[type] = blankGeo(type != 'cabinet')), rigMat, N * W.R.n); W.blank.frustumCulled = false; W.blank.receiveShadow = false; W.blank.count = 0; W.meshes.push(W.blank); root.add(W.blank); W.slots = []; for (let i = 0; i < N; i++) SLOTS[type].forEach(s => { OB.position.set(s[0], s[1], s[2]); OB.rotation.set(s[3], 0, 0); OB.scale.setScalar(s[4]); OB.updateMatrix(); W.slots.push({ r: i, m: OB.matrix.clone(), t: -1, i: 0, im: null, pop: 1, wait: 0 }); });
+    W.ct = E.CARDS.map(() => [null, null, null]); W.blank = new T.InstancedMesh(blankCache[type] || (blankCache[type] = blankGeo(type != 'cabinet')), rigMat, N * W.R.n); W.blank.frustumCulled = false; W.blank.receiveShadow = false; W.blank.count = 0; W.meshes.push(W.blank); root.add(W.blank); W.slots = []; for (let i = 0; i < N; i++) SLOTS[type].slice(0, W.per).forEach(s => { OB.position.set(s[0], s[1], s[2]); OB.rotation.set(s[3], 0, 0); OB.scale.setScalar(s[4]); OB.updateMatrix(); W.slots.push({ r: i, m: OB.matrix.clone(), t: -1, i: 0, im: null, pop: 1, wait: 0 }); });
     W.dirty = W.racks.map(() => true); W.first = true; yield;
     safe('katze', () => def.cat && cat(def.cat)); safe('deko', indoor); grid(); yield; syncRoom(2); yield; while (W.more1) { safe('team', () => crew(2)); yield; } W.ready = true; W.warm = 4; tellSite();
   }
@@ -825,7 +826,7 @@ const World = (() => {
     W.racks.forEach((r, i) => {
       if (Math.abs(r.s) > .0005 || Math.abs(r.v) > .005) { const h = Math.min(dt, .03); r.v += (-r.s * 420 - r.v * 15) * h; r.s = clamp(r.s + r.v * h, -.22, .22); W.dirty[i] = true; } else if (r.s) { r.s = r.v = 0; W.dirty[i] = true; }
       if (W.dirty[i]) { OB.position.set(r.x, 0, r.z); OB.rotation.set(0, r.ry, 0); OB.scale.set(1 - r.s * .45, 1 + r.s, 1 - r.s * .45); OB.updateMatrix(); W.rackM.setMatrixAt(i, OB.matrix); W.rackM.instanceMatrix.needsUpdate = true; r.m = (r.m || new T.Matrix4()).copy(OB.matrix); }
-      const c = r.best < 0 ? null : E.CARDS[r.best]; if (c) { PC.set(ACC[r.best]); if (c.rgb) PC.setHSL((now * .22 + r.x * .1) % 1, 1, .55); PC.multiplyScalar((.13 + .22 * r.n / W.R.n) * (1 + U.uFlash.value * .9) * (r == W.fault ? .2 : 1)); if (heat > .05) PC.lerp(V_HOT, heat * .4); } else PC.set('#000'); W.glow.setColorAt(i, PC);
+      const c = r.best < 0 ? null : E.CARDS[r.best]; if (c) { PC.set(ACC[r.best]); if (c.rgb) PC.setHSL((now * .22 + r.x * .1) % 1, 1, .55); PC.multiplyScalar((.13 + .22 * r.n / W.per) * (1 + U.uFlash.value * .9) * (r == W.fault ? .2 : 1)); if (heat > .05) PC.lerp(V_HOT, heat * .4); } else PC.set('#000'); W.glow.setColorAt(i, PC);
     }); W.glow.instanceColor.needsUpdate = true;
     for (const s of W.slots) {
       if (!s.im) continue; const anim = s.t >= 0 && s.pop < 1; if (anim) { if (s.wait > 0) s.wait -= dt; else { s.pop = Math.min(1, s.pop + dt * 2.6); if (s.pop == 1 || !s.did) { s.did = s.pop < 1; if (s.did) { const r = W.racks[s.r]; r.v += .5; TM.multiplyMatrices(r.m, s.m); V1.setFromMatrixPosition(TM); for (let k = 0; k < 4; k++) part(V1.x + Math.sin(r.ry) * .1, V1.y, V1.z + Math.cos(r.ry) * .1, { k: STAR, s: .16 * big(), l: rnd(.3, .6), c: ACC[s.t], vx: rnd(-1, 1), vy: rnd(.2, 1.4), vz: rnd(-1, 1), g: 2 }); } } } }
@@ -862,7 +863,7 @@ const World = (() => {
     for (let s = 0; s < g.length; s++) if (lab[s] != best) g[s] = 1;
     // Arbeitsplätze vor den Racks und Stationen, je mit nächster freier Zelle
     const near = (x, z) => { let b = -1, bd = 1e9; for (let s = 0; s < g.length; s++) if (!g[s]) { const q = cen(s), e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < bd) { bd = e; b = s; } } return [b, Math.sqrt(bd)]; };
-    W.spots = []; W.racks.forEach((r, i) => { const o = W.lod ? 0 : W.R.w * .4, sn = Math.sin(r.ry), cs = Math.cos(r.ry), [c, e] = near(r.x + sn * (W.R.d / 2 + .42) - o * Math.abs(cs), r.z + cs * (W.R.d / 2 + .42) - o * Math.abs(sn)); // seitlich versetzt, damit die Figur die Karten nicht verdeckt
+    W.spots = []; W.racks.forEach((r, i) => { const o = W.type == 'cabinet' ? 0 : W.R.w * .4, sn = Math.sin(r.ry), cs = Math.cos(r.ry), [c, e] = near(r.x + sn * (W.R.d / 2 + .42) - o * Math.abs(cs), r.z + cs * (W.R.d / 2 + .42) - o * Math.abs(sn)); // seitlich versetzt, damit die Figur die Karten nicht verdeckt
       if (c >= 0 && e < .6) { const q = cen(c); W.spots.push({ key: 'r' + i, c, x: q[0], z: q[1], ry: Math.atan2(r.x - q[0], r.z - q[1]), rack: r }); r.spot = W.spots[W.spots.length - 1]; } });
     (W.def.stations || []).forEach((s, i) => { const [c, e] = near(s.x, s.z); if (c < 0) return; const q = cen(c), ok = e < .45; W.spots.push({ key: 's' + i, c, x: ok ? s.x : q[0], z: ok ? s.z : q[1], ry: s.ry || 0, act: s.act || 'inspect' }); });
     { const c = snap(w * .22, d / 2 - .3); W.door = { key: 'door', c, x: cen(c)[0], z: cen(c)[1], ry: PI / 4, act: 'wave' }; } // hier kommt und geht die Belegschaft

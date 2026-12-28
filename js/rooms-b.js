@@ -125,7 +125,7 @@
   };
   room(6, {
     size: [19, 15], bg: '#a8dcec', sky: '#ffffff', ground: '#e8c9a0', hemi: 0.62, sun: { color: '#fff0d2', int: 0.6, pos: [6, 11, 7] }, rackType: 'cabinet',
-    racks: row(4, -1.575, -1.2, 1.05, 0),
+    racks: [-2.4, .8].flatMap(z => row(8, -3.675, z, 1.05, 0)), per: 15,
     items: [
       // Arbeitsplätze an der Korallenwand
       [desk({ n: 2, seed: 4, w: 1.7 }), -8.9, -5, H, 1.7, .8], [desk({ n: 2, seed: 9, w: 1.7, scr: '#ffd35c' }), -8.9, -2.6, H, 1.7, .8], [desk({ n: 2, seed: 17, w: 1.7, acc: '#2bb3a3' }), -8.9, -.2, H, 1.7, .8], [chair('#2bb3a3'), -7.7, -3.8, 2.4, .5, .5], [chair('#ffd35c'), -7.8, -1.4, 1.2, .5, .5],
@@ -188,7 +188,7 @@
   const benches = () => group(box(1.6, .07, .7, '#e0ae74', 0, .68, 0), [-1, 1].map(k => [box(.08, .68, .6, '#1f5fa8', k * .6, 0, 0), box(1.6, .06, .3, '#e0ae74', 0, .4, k * .62), [-.6, .6].map(q => box(.06, .4, .24, '#1f5fa8', q, 0, k * .62))]), mug('#ff5a45', -.3, .75, .1), mug('#4fb6a8', .35, .75, -.1), box(.4, .12, .3, '#d8402f', .05, .75, .12, { ry: .3 }));
   room(7, {
     size: [24, 18], bg: '#efb064', sky: '#fff1d6', ground: '#c98f55', hemi: 0.6, sun: { color: '#ffd296', int: 0.66, pos: [8, 10, 5] }, rackType: 'cabinet',
-    racks: row(6, -2.625, -1.4, 1.05, 0),
+    racks: [-4.6, -1.4, 1.9].flatMap(z => row(8, -3.675, z, 1.05, 0)), per: 15,
     items: [
       [highShelf(1), -9.6, -8.4, 0, 2.9, 1], [highShelf(2), -6.6, -8.4, 0, 2.9, 1], [highShelf(3), -3.6, -8.4, 0, 2.9, 1], [highShelf(4), -0.6, -8.4, 0, 2.9, 1], [highShelf(5), 2.4, -8.4, 0, 2.9, 1],
       [forklift, 7.4, 1.6, -.55 - H / 2, 1.1, 2.9], [packTable, 11.3, -3.4, -H, 1.9, .8], [packTable, 11.3, -1, -H, 1.9, .8], [desk({ top: '#c9d2d9', leg: '#1f5fa8', acc: '#ff7a1a', n: 2, seed: 21 }), -11.45, -3, H, 1.6, .8],
@@ -248,7 +248,7 @@
   const dryRack = () => group([-1.1, 1.1].map(k => [-1, 1].map(q => box(.06, 1, .06, '#8a5a34', k, 0, q * .22, { rx: -q * .42 }))), [-.18, .18].map(q => box(2.4, .05, .05, '#a8683a', 0, .8, q)), range(9, i => [cyl(.02, .06, .32, i % 2 ? '#c9d6df' : '#9fb4c2', -.96 + i * .24, .46, i % 2 ? .18 : -.18, { seg: 5 }), box(.1, .05, .02, '#9fb4c2', -.96 + i * .24, .42, i % 2 ? .18 : -.18)]));
   room(8, {
     size: [24, 20], bg: '#122c4e', sky: '#a9d2ff', ground: '#4fa08e', hemi: 0.64, sun: { color: '#bcd6ff', int: 0.5, pos: [7, 11, 6] }, rackType: 'cabinet',
-    racks: [...row(4, -1.55, -2.7, 1.05, 0), ...row(4, -1.55, 1.3, 1.05, 0)],
+    racks: [-5.4, -2.7, 1.3, 4].flatMap(z => row(8, -3.65, z, 1.05, 0)), per: 15,
     items: [
       [() => container(5.6, '#d9442f', '#b93421', 'ÍSBERG 1'), -3.4, -8.6, 0, 5.7, 2.5], [() => container(3.6, '#ffb62e', '#e0951a', 'STROM', '#4a2a00'), 2.8, -8.6, 0, 3.7, 2.5], [cabin, -9.9, -8, .25, 2, 1.7],
       [geyser, -9, 4.6, 0, 2.7, 2.7], [() => drum(.62, .7, '#ff7a1a'), 7.6, -3.4, .4, 1, 1.2], [() => at(drum(.5, .6, '#2fd6cf'), 0, 0, 0), 8.8, -2.6, H, 1, .9], [() => group(drum(.42, .5, '#ffb81f').rotateX(-H).translateZ(.25).translateY(-.42)), 10.6, 8, 0, .9, .9],
@@ -310,7 +310,7 @@
   const spare9 = () => group(pallet(0, 0, 0, 0, '#c7d0f2'), range(2, i => [box(.5, 1.3, .8, '#26307a', -.29 + i * .58, .14, 0), box(.42, 1.16, .02, '#34e6ff', -.29 + i * .58, .2, .405, GL), range(6, k => box(.36, .05, .02, '#4b5bff', -.29 + i * .58, .28 + k * .18, .41))]));
   room(9, {
     size: [26, 20], bg: '#3246c8', sky: '#f3f6ff', ground: '#8f9bff', hemi: .62, sun: { color: '#ffffff', int: .48, pos: [7, 13, 7] }, rackType: 'cabinet',
-    racks: [...row(8, -3.675, -3.7, 1.05, 0), ...row(8, -3.675, .1, 1.05, 0)],
+    racks: [-6.6, -3.7, .1, 3.2].flatMap(z => row(12, -5.775, z, 1.05, 0)),
     items: [
       [crac, -12.4, -7.4, H, 1.8, .85], [crac, -12.4, -4.8, H, 1.8, .85], [crac, -12.4, -2.2, H, 1.8, .85], [crac, -12.4, .4, H, 1.8, .85],
       [airlock, 10.6, -8.2, 0, 1.95, 1.95], [scanner, 8.7, -7.4, 0, .5, .5], [reception, 9.8, 7.4, 0, 2.5, .95], [tools, -3.4, 5.6, .3, .9, .6], [tools, 8.4, -1.4, H, .9, .6],
@@ -469,7 +469,7 @@
 
   room(10, {
     size: [36, 28], bg: '#5b9bdc', sky: '#f4f8ff', ground: '#8ea0dd', hemi: .62, sun: { color: '#fff6ea', int: .46, pos: [8, 14, 8] }, rackType: 'cabinet', fusion: FUS,
-    racks: ROWS.flatMap(z => row(8, RX, z, 1.05, 0)),
+    racks: range(9, i => ROWS[0] + i * 1.8).flatMap(z => row(8, RX, z, 1.05, 0)),
     items: [
       [null, FUS.x, FUS.z, 0, 7, 7],
       [ticks => { const g = vault(H)(ticks); g.scale.setScalar(1.35); return group(g); }, -17.9, -1.6, H, 4.9, 2.4],
