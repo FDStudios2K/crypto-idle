@@ -65,7 +65,7 @@ window.Dev = (() => {
   function alarm(dir) { act(s => { const c = E.tradable(s, s.coin) ? s.coin : 0; s.market[c].p = dir > 0 ? 1.8 : .5; s.market[c].tr = 0; s.alarmed[c] = dir; if (pins) pins[c] = s.market[c].p; api.emit('alarm', { c, dir }); }); }
   function fork() {
     const s = S(); let t = s, f = E.fork(s), forced = '';
-    if (!f) { t = E.load(JSON.parse(JSON.stringify(s))); for (let i = 1; i <= E.FORK_LOC; i++) if (!t.sites[i].own) t.sites[i].own = 1; t.maxLoc = Math.max(t.maxLoc, E.FORK_LOC); t.run = Math.max(t.run, E.B.genBase * 2); f = E.fork(t); forced = ' (Voraussetzungen ergänzt)'; }
+    if (!f) { t = E.load(JSON.parse(JSON.stringify(s))); for (let i = 1; i <= E.FORK_LOC; i++) if (!t.sites[i].own) t.sites[i].own = 1; t.maxLoc = Math.max(t.maxLoc, E.FORK_LOC); t.run = Math.max(t.run, E.forkRun(t)); f = E.fork(t); forced = ' (Voraussetzungen ergänzt)'; }
     if (f) setState(f, `Neustart: +${num(f.gen - s.gen)} Genesis${forced}`);
   }
 
@@ -81,9 +81,9 @@ window.Dev = (() => {
     at(top) {
       const [h, eur, run, G, forks, cards, staff, plants] = [, [.1, 200, 3405, 0, 0, [15, 3], [], []], [.2, 500, 39e3, 0, 0, [21, 21, 27], [], []], [.3, 7900, 288e3, 0, 0, [33, 33, 36, 48], [3], []], [.4, 8900, 1.77e6, 0, 0, [33, 33, 39, 48, 75], [5, 2], [5]],
         [.6, 385e3, 7.5e6, 0, 0, [48, 48, 51, 48, 75, 72], [8, 4, 1], [8]], [.9, 2e6, 38e6, 0, 0, [63, 66, 72, 60, 75, 90, 105], [10, 6, 4], [10, 2]], [1.5, 3e6, 167e6, 0, 0, [96, 84, 81, 60, 75, 90, 105, 105], [10, 8, 7, 1], [10, 5]],
-        [6.4, 6e6, 480e6, 9, 3, [114, 102, 96, 90, 108, 105, 120, 120, 120], [10, 10, 9, 3], [10, 9, 5]], [15, 15e6, 1.2e9, 34, 9, [141, 132, 126, 123, 120, 117, 120, 129, 129, 123], [10, 10, 10, 3, 2], [10, 10, 8]], [21, 25e6, 1.6e9, 53, 12, [219, 207, 192, 180, 171, 162, 156, 150, 144, 135, 129], [10, 10, 10, 4, 2], [10, 10, 9, 1]]][top];
+        [4.5, 6e6, 480e6, 11, 2, [114, 102, 96, 90, 108, 105, 120, 120, 120], [10, 10, 9, 3], [10, 9, 5]], [8, 15e6, 1.2e9, 20, 3, [141, 132, 126, 123, 120, 117, 120, 129, 129, 123], [10, 10, 10, 3, 2], [10, 10, 8]], [11.5, 25e6, 1.6e9, 35, 4, [219, 207, 192, 180, 171, 162, 156, 150, 144, 135, 129], [10, 10, 10, 4, 2], [10, 10, 9, 1]]][top];
       const s = E.fresh(), put = (a, v, k = 1) => v.forEach((n, i) => { a[i] = n * k; }); for (let i = 0; i <= top; i++) s.sites[i] = { own: 1, cool: i == top ? 3 : 0 }; fixTop(s); put(s.bought, cards, E.DICHT); put(s.staff, staff); put(s.plants, plants);
-      Object.assign(s, { eur, run, life: run * (forks + 1), forks, gen: G ? 3 : 0, genAll: G, taps: 1500 * Math.ceil(h), blocks: 50 * Math.ceil(h), golds: 4 * Math.ceil(h), fevers: 5 * Math.ceil(h), swaps: 60 * top, fixes: 2 * Math.ceil(h), play: h * 3600 }); if (G) s.perks = { start: 2, hash: G > 20 ? 2 : 1, diff: G > 40 ? 2 : 1, ...(G > 20 && { finger: 2, rabatt: 1, cool: 1, move: 1 }) };
+      Object.assign(s, { eur, run, life: run * (forks + 1), forks, gen: G ? 3 : 0, genAll: G, taps: 1500 * Math.ceil(h), blocks: 50 * Math.ceil(h), golds: 4 * Math.ceil(h), fevers: 5 * Math.ceil(h), swaps: 60 * top, fixes: 2 * Math.ceil(h), play: h * 3600 }); if (G) s.perks = { start: 2, hash: G > 15 ? 2 : 1, diff: G > 30 ? 2 : 1, ...(G > 15 && { finger: 2, rabatt: 1, cool: 1, move: 1 }) };
       let left = E.derive(s).slots; for (let i = cards.length - 1; i >= 0 && left > 0; i--) { const n = i ? Math.min(left, s.bought[i]) : left; s.cards[i] = n; left -= n; } s.tops = cards.length - 1; s.buys = s.bought.reduce((a, b) => a + b, 0);
       upsOf().forEach(u => { if ((u.req.loc != null ? u.req.loc <= top : s.bought[u.req.card] >= u.req.n) && u.cost < run * .04) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; return quiet(s);
     },

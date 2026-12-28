@@ -30,7 +30,8 @@ const E = (() => {
     own: .1,             // Bonus, solange das aktuelle Gebäude dir gehört
     back: .9,            // Beim Umzug wird das alte Gebäude verkauft: dieser Anteil des Kaufpreises kommt zurück
     diffBase: 2.8e8, diffExp: 4, diffGen: .15, // Schwierigkeit: bis diffBase * (1 + Genesis)^diffGen geschürft (etwa beim drittletzten Gebäude) bremst nichts, danach (geschürft / Grenze)^diffExp. Handelsgewinne (s.free) zählen nicht mit
-    genBase: 2.6e8, genExp: 0.5, genMul: 3, genLoss: 0.03, genBonus: 0.01, // Genesis-Coins beim Neustart
+    genBase: 2.6e8, genExp: 0.75, genMul: 3.4, genLoss: 0, genBonus: 0.01, genMin: .75, genFirst: 5, // genFirst = erster Neustart ab so viel Genesis, genMin = so viel vom Bisherigen muss ein Neustart mindestens bringen, damit es wenige große Neustarts werden
+    // Genesis-Coins beim Neustart
     turbo: 2, turboAdd: .05, turboHold: 2.5, turboDur: 12, // Mine-Button
     clickA: .25, clickT: 3 / 11, // Praktikant: Klicks je Sekunde = clickA * (1 + Stufe), je Schulung + clickT: Stufe 1 = 0,5, Stufe 3 = 1, Stufe 10 mit 3 Schulungen = 5
     hand: .5, handAdd: .05, handHold: 2, handDur: 8, // Eigenklick-Boost: Aufschlag bei voller Leiste, je eigenem Klick, Haltezeit, Abklingzeit
@@ -485,8 +486,9 @@ const E = (() => {
   // ---------- Imperium verkaufen (Neustart mit dauerhaftem Bonus) ----------
   const FORK_LOC = 4;
   const genGain = s => s.maxLoc < FORK_LOC || topSite(s) < FORK_LOC ? 0 : Math.max(0, Math.floor(B.genMul * (s.run / B.genBase) ** B.genExp - B.genLoss * s.genAll)); // Abzug: ganz kurze Durchgänge bringen später nichts mehr
+  const forkNeed = s => Math.max(B.genFirst, Math.ceil(s.genAll * B.genMin)), forkOk = s => genGain(s) >= forkNeed(s), forkRun = s => B.genBase * ((forkNeed(s) + B.genLoss * s.genAll) / B.genMul) ** (1 / B.genExp) * 1.000001; // forkRun = nötiger Verdienst im Durchlauf; ab so viel Genesis geht der nächste Neustart
   function fork(s) { // gibt den neuen Spielstand zurück oder null
-    const g = Math.floor(genGain(s) * derive(s).genM); if (!g) return null; const f = fresh();
+    const g = Math.floor(genGain(s) * derive(s).genM); if (!g || !forkOk(s)) return null; const f = fresh();
     for (const k of ['ach', 'perks', 'life', 'taps', 'buys', 'swaps', 'blocks', 'legs', 'golds', 'fevers', 'wins', 'tradeSum', 'cat', 'tops', 'minEff', 'upsN', 'maxLoc', 'autark', 'play', 'won', 'auto', 'fixes', 'autoBuy', 'autoTrade', 'homes', 'seen']) f[k] = s[k]; f.market = newMarket(s.market); // Kurse und Grundtrend beginnen neu, das Allzeithoch bleibt
     f.gen = s.gen + g; f.genAll = s.genAll + g; f.forks = s.forks + 1; f.eur = s.perks.start ? perkCash(s.perks.start) : 0; f.staff = s.staff.map(n => Math.min(n, s.perks.keep || 0)); for (const m of MODS) f.x[m.id] = m.fork ? m.fork(s.x[m.id], s, f) || f.x[m.id] : f.x[m.id]; return f;
   }
@@ -608,6 +610,6 @@ const E = (() => {
   return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
     fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, past, history, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
     open, upCost, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
-    genGain, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
+    genGain, forkNeed, forkOk, forkRun, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
 })();
 if (typeof module != 'undefined') module.exports = E;
