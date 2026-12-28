@@ -236,7 +236,7 @@ window.Exchange = (() => {
       b.innerHTML = `${coinHtml(c)}<span class="ex-t"><b>${c.id}</b><span class="ex-s"></span></span><i class="ex-own-dot"></i>`; b.setAttribute('aria-label', c.name);
       el.list.append(b); return { b, c: b.querySelector('.ex-t span'), open: null };
     });
-    keys = []; newsKey = posKey = ''; logDirty = true;
+    keys = []; newsKey = posKey = ''; logDirty = true; layout();
     root.addEventListener('click', onClick);
     el.range.addEventListener('input', () => setPct(+el.range.value)); root.addEventListener('change', onWish); root.addEventListener('keydown', e => { if (e.key == 'Enter' && e.target.closest('.ex-wish')) e.target.blur(); }); el.dist.addEventListener('input', () => { dist = +el.dist.value || 1; key = ''; update(); });
     const ch = el.chart;
@@ -249,6 +249,12 @@ window.Exchange = (() => {
     if (window.ResizeObserver) { ro = new ResizeObserver(() => { key = ''; keys = []; update(); }); ro.observe(root); }
     document.fonts?.ready.then(() => { key = ''; if (root) update(); });
     update();
+  }
+  function layout() { // PC (html.pc): zwei Spalten, links Kurs und Positionen, rechts der Handel. Sonst alles untereinander in der alten Reihenfolge
+    if (!root) return; const pc = document.documentElement.classList.contains('pc'); if (pc == !!root._alle) return;
+    if (!pc) { const [l, r] = root._sp; root.append(...root._alle); l.remove(); r.remove(); root._alle = null; return; }
+    root._alle = [...root.children]; const l = document.createElement('div'), r = document.createElement('div'), right = [el.form, el.dig.closest('section'), el.botX, el.botB]; l.className = 'ex-l'; r.className = 'ex-r';
+    for (const n of root._alle.slice(2)) (right.includes(n) ? r : l).append(n); root.append(l, r); root._sp = [l, r];
   }
   function unmount() { if (!root) return; cancelAnimationFrame(raf); clearTimeout(cheerT); ro?.disconnect(); ro = null; root.remove(); root = null; el = {}; items = []; scrubX = null; }
 
@@ -508,5 +514,5 @@ window.Exchange = (() => {
   }
   function log(e) { if (!e || !E.COINS[e.c] || e.sell == null) return; logDirty = true; logs.unshift({ c: e.c, dir: e.dir, win: +e.win || 0, t: Date.now() }); logs.length = Math.min(logs.length, 6); }
 
-  return { mount, update, unmount, log, select };
+  return { mount, update, unmount, log, select, layout };
 })();

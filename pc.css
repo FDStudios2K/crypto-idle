@@ -1,0 +1,150 @@
+/* PC-Version: gilt nur, wenn index.html die Klasse "pc" setzt (Maus und mindestens 1200 x 560 Bildpunkte, siehe PCQ).
+   Entworfen für Vollbild in 1920 x 1080. Von rechts: feste Leiste mit den Bereichen, daneben das Menü (zuklappbar), links die Welt.
+   Handys und Tablets bekommen von dieser Datei nichts mit: jede Regel beginnt mit html.pc, nur die Zusatzknöpfe werden sonst versteckt. */
+#tabs .pcr,#tabs kbd{display:none}
+
+html.pc{--rail:92px;--feld:clamp(430px,28vw,680px);--side:calc(var(--rail) + var(--feld))}
+html.pc body{font-size:16px}
+html.pc body.breit{--feld:clamp(690px,55vw,1500px);--side:calc(var(--rail) + var(--feld))}
+html.pc body.zu{--side:var(--rail)}
+html.pc *{scrollbar-width:thin;scrollbar-color:#6a5673 transparent}
+html.pc button{cursor:pointer}
+html.pc .btn[disabled],html.pc .btn.off{cursor:default}
+
+/* Welt */
+html.pc #world{cursor:grab}
+html.pc body.pan #world{cursor:grabbing}
+html.pc #top{padding:16px 0 0 16px;max-width:none;width:min(560px,calc(100% - var(--side) - 32px));gap:10px}
+html.pc #money{height:72px;border-radius:20px;padding:0 8px 0 20px;background:#2b1f30e0}
+html.pc #cash{height:72px;gap:3px}
+html.pc #eur{font-size:34px}
+html.pc #net{font-size:16px}
+html.pc #mini{gap:4px}
+html.pc .minib,html.pc #money .round{width:46px;height:46px;border-radius:14px}
+html.pc .minib .ic{width:26px;height:26px}
+html.pc .minib .sym{width:30px;height:30px;font-size:17px}
+html.pc .minib:has(.sym)::after{right:2px;top:8px}
+html.pc .minib:hover,html.pc #money .round:hover{background:#ffffff14;color:var(--ink)}
+html.pc .chip{height:36px;padding:0 14px;border-radius:18px;font-size:15px}
+html.pc .chip .ic{width:19px;height:19px}
+html.pc .chip:hover{filter:brightness(1.12)}
+html.pc #ticker{font-size:15px;padding:6px 14px;min-height:34px}
+html.pc #side{right:calc(var(--side) + 18px);bottom:22px;gap:10px}
+html.pc #side button{width:52px;height:52px}
+html.pc #side .zoom{border-radius:26px}
+html.pc #side button:hover{color:var(--gold)}
+html.pc #where{left:16px;bottom:22px;height:48px;border-radius:24px;background:#2b1f30d9}
+html.pc #where button{width:44px;height:48px;border-radius:24px}
+html.pc #where button:hover{color:var(--gold)}
+html.pc #where .ic{width:22px;height:22px}
+html.pc #where span{font-size:17px;letter-spacing:0;padding:0 4px}
+html.pc #where.solo span{padding:0 20px}
+html.pc #dock,html.pc body.open #dock{--m:132px;height:154px}
+html.pc #mine{bottom:18px}
+html.pc #mine .face .ic{width:52px;height:52px}
+html.pc #mine .face b{font-size:18px}
+html.pc #mine em{font-size:16px;min-width:42px}
+html.pc #mine:hover .face{filter:brightness(1.06)}
+html.pc #ban{left:16px;max-width:560px}
+html.pc .ban b{font-size:19px}
+html.pc .ban small{font-size:15px}
+html.pc .note{font-size:17px;padding:10px 20px}
+html.pc .note small{font-size:15px}
+html.pc .note.b0{font-size:15px;padding:6px 16px}
+html.pc .note.b1,html.pc .note.b2,html.pc .note.big{font-size:23px}
+html.pc .note.b3{font-size:30px}
+html.pc #tip{font-size:16px;padding:10px 16px;max-width:300px}
+
+/* Leiste ganz rechts: bleibt immer an derselben Stelle */
+html.pc #tabs{top:0;bottom:0;right:0;width:var(--rail);height:auto;flex-direction:column;gap:4px;padding:12px 8px;background:#17101a;z-index:31}
+html.pc #tabs .tg{flex:none;flex-direction:column;gap:4px}
+html.pc #tabs button{flex:none;width:100%;height:clamp(62px,8.6vh,88px);gap:7px;font-size:14px;line-height:1.1;letter-spacing:0;border-radius:16px}
+html.pc #tabs button .ic{width:30px;height:30px}
+html.pc #tabs button:hover{color:var(--ink);background:#ffffff0d}
+html.pc #tabs button.on{color:var(--gold);background:#3a2a40}
+html.pc body.zu #tabs button.on{background:none;color:var(--mute)}
+html.pc #tabs kbd{display:block;position:absolute;left:7px;top:5px;font:600 12px/1 var(--txt);color:#9a86a4}
+html.pc #tabs .dot{left:calc(50% + 12px);top:8px;width:13px;height:13px}
+html.pc #tabs .gr{width:48px;height:48px;margin-left:-24px;top:calc(50% - 35px)}
+html.pc #tabs .pcr{display:flex;flex-direction:column;gap:4px;margin-top:auto}
+html.pc #tabs .pcr button{height:clamp(52px,6.6vh,68px);font-size:13px;gap:5px}
+html.pc #tabs .pcr .ic{width:24px;height:24px}
+
+/* Menü */
+html.pc #sheet{top:0;right:var(--rail);width:var(--feld);transition:transform .22s cubic-bezier(.2,.8,.3,1),visibility .22s}
+html.pc body.zu #sheet{transform:translateX(calc(100% + var(--rail)))!important;visibility:hidden}
+html.pc #grip{min-height:72px;padding:14px 18px 8px}
+html.pc #grip h2{font-size:28px}
+html.pc #grip .info{font-size:15px}
+html.pc #grip .round{display:grid}
+html.pc #grip .round:hover{color:var(--ink);background:#ffffff14}
+html.pc #subs{gap:8px}
+html.pc #subs button{font-size:16px;padding:0 17px}
+html.pc #subs button:not(.on):hover{color:var(--ink);background:#453250}
+html.pc .view{padding:4px 18px 28px}
+html.pc .hscroll{margin:0 -18px;padding:0 18px}
+html.pc .list{gap:10px}
+html.pc h3{font-size:20px}
+html.pc .small,html.pc .cond,html.pc .mile,html.pc .swap{font-size:15px}
+html.pc .card{padding:16px 18px}
+html.pc #goal{min-height:46px;font-size:16px;margin-bottom:12px}
+html.pc #goal>b{font-size:17px}
+html.pc .item{grid-template-columns:72px minmax(0,1fr) auto;gap:8px 14px;padding:12px}
+html.pc .item .pic{width:72px;height:72px}
+html.pc .item.cardrow{grid-template-columns:104px minmax(0,1fr) auto}
+html.pc .cardrow .pw .pic{width:104px;height:74px}
+html.pc .item.slim{grid-template-columns:56px minmax(0,1fr) auto}
+html.pc .item.slim .pic{width:56px;height:56px}
+html.pc .item h3{font-size:19px}
+html.pc .item .sub{font-size:15px}
+html.pc .marke{font-size:13px}
+html.pc .lohnt{font-size:14px}
+html.pc .item.fo:hover{background:#443250}
+html.pc .buy{width:136px;min-height:58px}
+html.pc .buy>b{font-size:19px}
+html.pc .buy>small{font-size:14px}
+html.pc .buy.mid{width:142px}
+html.pc .buy.mid>b{font-size:17px}
+html.pc .buy.m2:not(.flat){width:150px}
+html.pc .buy.m2>b{font-size:15px}
+html.pc .buy.flat,html.pc .item.lp .buy:not(.flat){width:auto}
+html.pc .btn:not([disabled]):not(.off):hover,html.pc .seg>button:hover{filter:brightness(1.12)}
+html.pc .seg>button:not(.on):hover{color:var(--ink)}
+html.pc .view .seg.full>button{font-size:15px}
+html.pc .sw small,html.pc .gl>small{font-size:14px}
+html.pc .kv>b{font-size:16px}
+html.pc .ach{font-size:15px}
+html.pc .ach b{font-size:18px}
+
+/* Dialoge */
+html.pc #dlg .box{max-width:540px;padding:26px 28px 20px;gap:16px}
+html.pc #dlg .box.big{max-width:620px}
+html.pc #dlg h2{font-size:28px}
+html.pc #dlg .huge{font-size:52px}
+html.pc .tasten{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;align-items:center}
+html.pc .tasten b{display:flex;gap:5px;flex-wrap:wrap;font-weight:600}
+html.pc .tasten kbd{min-width:32px;padding:5px 9px;border-radius:9px;background:var(--panel2);box-shadow:0 2px 0 #1a1020;font:600 14px/1.2 var(--txt);text-align:center}
+
+/* Börse: links Kurs und Positionen, rechts der Handel */
+html.pc .ex-root{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:14px;align-items:start;font-size:16px}
+html.pc .ex-sum,html.pc .ex-coins{grid-column:1/-1}
+html.pc .ex-l,html.pc .ex-r{display:flex;flex-direction:column;gap:14px;min-width:0}
+html.pc .ex-sum{justify-content:flex-start;gap:4px 40px}
+html.pc .ex-sum>div:last-child{text-align:left}
+html.pc .ex-sum .ex-num{font-size:23px}
+html.pc .ex-chart{height:clamp(220px,46vh,900px)}
+html.pc .ex-btn span{font-size:14px}
+html.pc .ex-root .ex-item:hover{background:var(--x-panel2)}
+html.pc .ex-root .ex-tabs button:not([aria-pressed=true]):hover,html.pc .ex-root .ex-fold:hover{color:var(--x-ink)}
+html.pc .ex-root .ex-btn:not([aria-disabled=true]):hover,html.pc .ex-root .ex-pick button:not(:disabled):hover,html.pc .ex-root .ex-pct button:hover,html.pc .ex-root .ex-dig:hover{filter:brightness(1.1)}
+
+/* Startbild: Vollbild geht im Browser erst nach einem Klick oder Tastendruck */
+html.pc #load{background-position:center 30%}
+html.pc #load b{font-size:84px}
+.pcs{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:72px}
+.pcs .btn{min-width:340px;min-height:64px;font-size:21px;border-radius:18px}
+.pcs .btn.ghost{min-height:52px;font-size:17px;color:var(--mute)}
+.pcs .btn:hover{filter:brightness(1.07);color:var(--ink)}
+.pcs .btn.gold:hover{color:#3a2205}
+.pcs p{font-weight:500;color:#cdb9d6}
+.pcs .btn.gold:focus-visible{outline:3px solid #fff6ea55;outline-offset:3px}
