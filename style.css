@@ -27,6 +27,7 @@ h2{font-size:22px}h3{font-size:18px}p{margin:0}
 .btn.ghost{background:none;box-shadow:inset 0 0 0 2px var(--line)}.btn.ghost:active{box-shadow:inset 0 0 0 2px var(--mute)}
 .btn[disabled],.btn.off{color:var(--mute);background:var(--panel2);box-shadow:0 4px 0 #1a1020}
 .btn.wide{width:100%}
+.card .btn.wide:not(.gold,.hot,.good,.bad,.ghost){background:#543f5d}.card .btn.off,.card .btn[disabled],#dlg .btn[disabled]{background:#2b1f30!important;color:var(--mute);box-shadow:none} /* auf Karten sonst kaum zu erkennen */
 /* Kaufknopf mit Füllstand */
 .buy{flex-direction:column;gap:1px;width:104px;min-height:48px;padding:5px 6px;background:#33243a;box-shadow:0 4px 0 #1a1020;color:var(--ink)}
 .buy>.f{position:absolute;inset:0;background:#6b5222;transform-origin:left;transform:scaleX(0)}
