@@ -345,21 +345,9 @@ window.BuildArt = (() => {
 
   // ================= DEKO =================
   const DECO = {
-    d1(b) { // Gaming-Stuhl
-      b.add(many(5, i => { const a = i * TAU / 5 + .3; return [beam([0, .16, 0], [Math.cos(a) * .55, .1, Math.sin(a) * .55], .05, DARK), ball(.08, '#5b4d6b', Math.cos(a) * .55, -.02, Math.sin(a) * .55)]; }), cyl(.06, .08, .35, STEEL, 0, .12, 0));
-      b.live([box(.8, .16, .8, '#2b2438', 0, 0, 0), box(.2, .22, .84, '#ff3f6a', -.32, -.02, 0), box(.2, .22, .84, '#ff3f6a', .32, -.02, 0), K.box(.72, 1.25, .16, '#2b2438', 0, .1, -.42, { rx: -.16 }), K.box(.18, 1.1, .2, '#ff3f6a', -.33, .18, -.41, { rx: -.16 }), K.box(.18, 1.1, .2, '#ff3f6a', .33, .18, -.41, { rx: -.16 }), K.box(.42, .24, .14, '#ffffff', 0, 1.02, -.42, { rx: -.16 }), [-.47, .47].map(x => [box(.08, .32, .1, STEEL, x, 0, 0), box(.13, .08, .5, '#2b2438', x, .32, .03)])], [0], (o, i, t) => { o.position.y = .48; o.rotation.y = PI / 4 + Math.sin(t * .7) * .55; });
-    },
-    d2(b) { // Zimmerpflanze
-      b.add(cyl(.48, .34, .62, '#ff7a5a'), cyl(.52, .52, .12, '#ff9a78', 0, .55, 0), cyl(.44, .44, .05, '#5a3a2c', 0, .64, 0), [-.13, .13].map(x => box(.07, .1, .04, DARK, x, .3, .43)), box(.16, .04, .04, DARK, 0, .2, .41), cyl(.05, .07, .7, '#5f8a3c', 0, .6, 0, { seg: 6 }));
-      b.live([shape([[0, 0], [.17, .3], [.2, .65], [0, 1.15], [-.2, .65], [-.17, .3]], .03, '#3fa85a', 0, 0, 0), box(.035, 1, .05, '#8fe07a', 0, .02, .015)], many(12, i => i), (o, i, t) => { const u = i / 12; o.position.set(0, .85 + u * .45, 0); o.rotation.set(1.25 - u * .95 + Math.sin(t * 1.4 + i) * .05, i * 2.4, 0, 'YXZ'); o.scale.setScalar(.95 - u * .2); });
-    },
-    d3(b) { // Kaffeemaschine auf Wägelchen
-      b.add(box(1.3, .75, .85, '#c98a52'), box(1.4, .08, .95, '#fff0d8', 0, .75, 0), box(.5, .5, .04, '#a8693c', -.32, .12, .43), box(.5, .5, .04, '#a8693c', .32, .12, .43), box(.85, .22, .6, '#e8493c', -.15, .83, 0), box(.85, .85, .22, '#e8493c', -.15, .83, -.2), box(.9, .28, .62, '#ff6b4a', -.15, 1.5, 0), box(.5, .1, .03, '#8dff8a', -.15, 1.6, .32, G), cyl(.05, .07, .16, STEEL, -.15, 1.36, .1), cyl(.13, .1, .2, '#ffffff', -.15, 1.05, .1), cyl(.11, .11, .01, '#4a2a1c', -.15, 1.245, .1), cyl(.22, .18, .4, '#8a5a34', -.15, 1.78, -.05), many(3, i => cyl(.09, .07, .15, ['#ffd23f', '#6fd3ff', '#ff8fb0'][i], .5, .83, -.25 + i * .25))); b.smoke([[-.15, 1.3, .3, .1, .8]], 5, '#ffffff', .35);
-    },
-    d4(b) { // Büro-Katze auf dem Kratzbaum
-      b.add(box(1.5, .12, 1.2, '#b98050'), cyl(.13, .13, 1.1, '#e2c08a', -.35, .1, -.1), many(5, i => torus(.135, .03, '#c99a5c', -.35, .3 + i * .19, -.1, { rx: PI / 2 })), box(1, .12, .85, '#7b5cd6', -.2, 1.2, 0), cyl(.13, .13, .5, '#e2c08a', .45, .1, .15), cyl(.4, .4, .12, '#ff8fb0', .45, .6, .15), ball(.12, '#ff5a4a', .45, .72, .15),
-        ball(.33, '#ff9a3a', -.25, 1.26, -.02, { s: [1.15, 1, .9] }), ball(.2, '#fff0d8', -.15, 1.3, .14), ball(.25, '#ff9a3a', .05, 1.62, .14), [-1, 1].map(s => cyl(.01, .1, .18, '#ff7a2a', .05 + s * .12, 2.05, .1 - s * .06, { seg: 4 })), [-1, 1].map(s => ball(.045, '#2b2438', .13 + s * .08, 1.83, .34 - s * .06)), ball(.035, '#ff6f8f', .14, 1.76, .38), [-1, 1].map(s => ball(.08, '#fff0d8', .02 + s * .1, 1.28, .3 - s * .02)));
-      b.live([ball(.075, '#ff8a2a', 0, -.075, 0)], many(8, i => i), (o, i, t) => { o.position.set(-.58 - Math.sin(i * .3) * .3, 1.42 - i * .02 + (i / 8) ** 2 * .5, -.05 + Math.sin(t * 2 + i * .35) * .06 * i); });
+    d2(b) { // Zimmerpflanze, gebaut wie die Pflanzen in den Räumen (plant in rooms-b.js)
+      const blatt = (n, len, w, c, y, tilt, seed) => many(n, i => { const m = K.shape([[0, 0], [w, len * .4], [0, len], [-w, len * .4]], .015, c[i % c.length], 0, 0, 0), g = group(m); m.rotation.x = tilt + (i % 3) * .22; g.position.y = y; g.rotation.y = i / n * TAU + seed; return g; });
+      b.add(K.cyl(.26, .19, .4, '#f2efe8', 0, -.16, 0), K.cyl(.23, .23, .02, '#5b4030', 0, .23, 0), K.cyl(.03, .04, .65, '#7a5a3c', 0, .22, 0, { seg: 6 }), blatt(14, .8, .16, ['#2f9e63', '#46b877', '#27835a'], .72, .25, 1), blatt(6, .64, .14, ['#5fcf8d'], .95, .05, 2));
     },
     d5(b) { // Neonschild
       b.add(box(1.7, .14, .7, DARK), [-.7, .7].map(x => box(.1, 2, .1, STEEL, x, .1, -.1)), box(1.9, 1.35, .12, '#2b1f3a', 0, .75, 0), box(1.9, .06, .14, '#ff4fd0', 0, 2.08, 0, G), box(1.9, .06, .14, '#ff4fd0', 0, .72, 0, G), box(.06, 1.35, .14, '#ff4fd0', -.93, .75, 0, G), box(.06, 1.35, .14, '#ff4fd0', .93, .75, 0, G),
@@ -394,6 +382,6 @@ window.BuildArt = (() => {
     plant: (i, lvl) => PL[i](clamp(lvl, 10)),
     building: (id, lvl) => (BLD[id] || BLD.halle)(clamp(lvl, 5)),
     site, scaffold,
-    deco: id => { const b = make(); (DECO[id] || DECO.d2)(b); return b.done({ d1: 1.9, d2: 2.2 }[id]); }
+    deco: id => { const b = make(); (DECO[id] || DECO.d2)(b); return b.done({ d2: 2 }[id]); }
   };
 })();

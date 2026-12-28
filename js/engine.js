@@ -167,19 +167,19 @@ const E = (() => {
     ['Glasfaser-Backbone', 'Null Latenz zum Rest der Welt. Alles +25 %.', 250e6, 8, { all: 1.25 }], ['KI-Vorstand', 'Entscheidet, bevor du fragst. Alles +25 %.', 450e6, 9, { all: 1.25 }],
     ['Quanten-Scheduler', 'Niemand versteht ihn. Alles +30 %.', 370e6, 10, { all: 1.3 }], ['Eigener Satellit', 'Blinkt nachts freundlich. Alles +50 %.', 460e6, 10, { all: 1.5 }],
     [], [], // leere Zeilen halten die Kennungen g14 und folgende in alten Spielständen gültig
-    ['Bessere Nonce', 'Blöcke füllen sich 25 % schneller.', 16e3, 1, { block: 1.25 }], ['Block-Radar', 'Doppelte Chance auf seltene Blöcke.', 200e3, 3, { luck: 2 }],
+    ['Bessere Nonce', 'Blöcke füllen sich 25 % schneller.', 16e3, 1, { block: 1.25 }], ['Block-Radar', '2,5-fache Chance auf seltene Blöcke.', 200e3, 3, { luck: 2.5 }],
     ['Block-Orakel', 'Nochmal 1,5-fache Chance auf seltene Blöcke.', 150e6, 7, { luck: 1.5 }], ['Goldsucher', 'Goldene Coins kommen 30 % öfter.', 84e3, 2, { gold: 1.3 }],
     // kleine, günstige Verbesserungen, damit es am Anfang immer etwas Sinnvolles zu kaufen gibt
     ['Seitenwand abnehmen', 'Kühler, lauter, staubiger. Alles +5 %.', 120, 0, { all: 1.05 }], ['Kabelbinder', 'Hundert Stück, einer fehlt immer. Alles +5 %.', 240, 0, { all: 1.05 }],
     ['Staubsauger', 'Klingt wie ein Triebwerk. Alles +5 %.', 1400, 1, { all: 1.05 }], ['Regal vom Baumarkt', 'Eine Schraube blieb übrig. Alles +5 %.', 1700, 1, { all: 1.05 }], ['Netzwerkkabel', 'Zehn Meter für zwei Meter Weg. Alles +5 %.', 4100, 1, { all: 1.05 }],
-    ['Gebrauchter Switch', 'Alle Lämpchen blinken. Meistens. Alles +5 %.', 8700, 2, { all: 1.05 }], ['Steckdosenplan', 'Endlich weiß jemand, was wo steckt. Alles +5 %.', 12e3, 2, { all: 1.05 }], ['Werkzeugkoffer', 'Der Zehnerschlüssel ist schon weg. Alles +5 %.', 16e3, 2, { all: 1.05 }], ['Alarmanlage', 'Bellt wie ein großer Hund. Alles +5 %.', 22e3, 2, { all: 1.05 }],
+    ['Gebrauchter Switch', 'Alle Lämpchen blinken. Meistens. Alles +5 %.', 8700, 2, { all: 1.05 }], ['Steckdosenplan', 'Endlich weiß jemand, was wo steckt. Alles +5 %.', 12e3, 2, { all: 1.05 }], ['Werkzeugkoffer', 'Der Zehnerschlüssel ist schon weg. Alles +5 %, dein Team wirkt 10 % stärker.', 16e3, 2, { all: 1.05, team: 1.1 }], ['Alarmanlage', 'Bellt wie ein großer Hund. Alles +5 %.', 22e3, 2, { all: 1.05 }],
     ['Lastenrad', 'Sechs Karten passen in den Korb. Alles +5 %.', 38e3, 3, { all: 1.05 }], ['Whiteboard', 'Voller Pfeile, die niemand erklärt. Alles +5 %.', 53e3, 3, { all: 1.05 }], ['Ersatzteillager', 'Drei Schubladen voller Lüfter. Alles +5 %.', 78e3, 3, { all: 1.05 }]]);
   list('strom', 'e', [
     ['Mehrfachsteckdose', 'Bitte nicht hintereinander. Stromkosten −5 %.', 95, 0, { strom: .95 }], ['Netzteile 80 Plus Gold', 'Weniger Abwärme. Stromkosten −5 %.', 13e3, 1, { strom: .95 }],
     ['Smarter Zähler', 'Lädt, wenn es billig ist. Stromkosten −6 %.', 130e3, 3, { strom: .94 }], ['Netzteile 80 Plus Titan', 'Schwer wie Titan. Stromkosten −6 %.', 3.6e6, 5, { strom: .94 }],
     ['Industrietarif', 'Mit Handschlag besiegelt. Stromkosten −8 %.', 96e6, 7, { strom: .92 }], ['Supraleiter-Kabel', 'Sehr kalt, sehr teuer. Stromkosten −10 %.', 800e6, 9, { strom: .9 }]]);
   list('button', 'b', [
-    ['Mechanische Tastatur', 'Mine-Button-Maximum +0,25.', 130, 0, { turbo: .25 }], ['Energydrink-Palette', 'Der Multiplikator hält 5 Sekunden länger.', 740, 0, { dur: 5 }],
+    ['Mechanische Tastatur', 'Mine-Button-Maximum +0,5.', 130, 0, { turbo: .5 }], ['Energydrink-Palette', 'Der Multiplikator hält 5 Sekunden länger.', 740, 0, { dur: 5 }],
     ['Makro-Pad', 'Mine-Button-Maximum +0,25.', 21e3, 2, { turbo: .25 }], ['Glückskatze', 'Kritische Klicks +5 %.', 31e3, 2, { crit: .05 }],
     ['Auto-Klicker', 'Drückt zweimal pro Sekunde für dich.', 110e3, 3, { auto: 2 }], ['Combo-Handschuh', 'Die Combo-Leiste füllt sich 40 % schneller.', 160e3, 3, { comboX: 1.4 }],
     ['Eiserner Daumen', 'Mine-Button-Maximum +0,5.', 700e3, 4, { turbo: .5 }], ['Doppelschicht', 'Der Multiplikator hält 10 Sekunden länger.', 3.6e6, 5, { dur: 10 }],
@@ -197,10 +197,9 @@ const E = (() => {
   list('offline', 'o', [
     ['Nachtmodus', 'Offline-Ertrag +30 %.', 16e3, 1, { off: .3 }], ['Fernwartung', 'Rechnet 4 Stunden länger weiter.', 110e3, 2, { offH: 4 }],
     ['Handy-App', 'Offline-Ertrag +30 %.', 1.2e6, 4, { off: .3 }], ['Notstromaggregat', 'Rechnet 12 Stunden länger weiter.', 30e6, 6, { offH: 12 }], ['Autopilot', 'Offline-Ertrag +40 %.', 710e6, 8, { off: .4 }]]);
-  list('deko', 'd', [ // die leere erste Zeile hält die Kennungen d1 bis d8 in alten Spielständen gültig
-    [], ['Gaming-Stuhl', 'Mine-Button-Maximum +0,25.', 300, 0, { turbo: .25 }],
-    ['Zimmerpflanze', 'Kühlleistung +5 %.', 8700, 1, { cool: 1.05 }], ['Kaffeemaschine', 'Dein Team wirkt 10 % stärker.', 51e3, 2, { team: 1.1 }],
-    ['Büro-Katze', 'Seltene Blöcke 25 % häufiger.', 250e3, 3, { luck: 1.25 }], ['Neonschild', 'Alles +10 %.', 870e3, 4, { all: 1.1 }],
+  list('deko', 'd', [ // leere Zeilen halten die Kennungen d1 bis d8 in alten Spielständen gültig
+    [], [], // d1, d3 und d4 (Gaming-Stuhl, Kaffeemaschine, Büro-Katze) sind auf Wunsch weg, wer sie hatte, bekommt den Preis zurück (OLD_DEKO). Ihre Boni stecken in Tastatur, Werkzeugkoffer und Block-Radar, damit das Spieltempo gleich bleibt
+    ['Zimmerpflanze', 'Kühlleistung +5 %.', 8700, 1, { cool: 1.05 }], [], [], ['Neonschild', 'Alles +10 %.', 870e3, 4, { all: 1.1 }],
     ['Sportwagen vor der Tür', 'Verkaufspreis +5 %.', 11e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles +10 %.', 250e6, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles +20 %.', 410e6, 10, { all: 1.2 }]]);
 
   { // DICHT Karten kosten zusammen genau so viel und steigen so stark im Preis wie vorher eine
@@ -300,7 +299,7 @@ const E = (() => {
     for (const u of UPS) if (u.eff.cards && has(u.id)) G *= u.eff.cards; for (const [q, f] of ALT.mile) if (n >= q * DICHT) G *= f;
     return { ...o, pack: PACK, buys: num(o.buys) * PACK, swaps: num(o.swaps) > 1 ? num(o.swaps) * PACK : num(o.swaps), cardB: b ? Math.min(40, Math.max(1, a / (b * G))) : 1, cards: CARDS.map((_, i) => at(o.cards, i) * PACK), bought: CARDS.map((_, i) => at(o.bought, i) * PACK) };
   }
-  const OLD_UPS = { x2: 1.9e6, x8: 26e6, x9: 440e6 };
+  const OLD_UPS = { x2: 1.9e6, x8: 26e6, x9: 440e6 }, OLD_DEKO = { d1: 300, d3: 51e3, d4: 250e3 };
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
   function load(o) {
     const f = fresh(); if (!o || typeof o != 'object' || o.v !== f.v) return f;
@@ -331,7 +330,7 @@ const E = (() => {
     r.plots = r.plots.map(x => x && BUILDS[x.b] ? { b: x.b, l: lim(x.l, 1, BUILD_MAX) } : null); if (!r.news || !COINS[r.news.c] || !isFinite(r.news.in)) r.news = null;
     r.perks = Object.fromEntries(PERKS.filter(p => r.perks[p.id]).map(p => [p.id, lim(r.perks[p.id], 0, p.max)])); r.ups = Object.fromEntries(UPS.filter(u => r.ups[u.id]).map(u => [u.id, 1])); r.ach = Object.fromEntries(ACH.filter(a => r.ach[a.id]).map(a => [a.id, 1]));
     // Insider-Upgrades gibt es nicht mehr: Kaufpreis zurück, die Oberfläche sagt einmal Bescheid (back)
-    { const v = Object.entries(OLD_UPS).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.back = v; } }
+    for (const [liste, feld] of [[OLD_UPS, 'back'], [OLD_DEKO, 'backD']]) { const v = Object.entries(liste).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts[feld] = v; } }
     if (alt) rebalance(r, r.cardB); r.eco = 3; return r;
   }
 
