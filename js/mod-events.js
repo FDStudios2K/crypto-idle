@@ -90,6 +90,52 @@
       { t: 'Als Sauna ausgeben', text: 'Mutig. Er mag Saunen.', p: .5, win: { fx: { rentM: .5, all: 1.06 }, msg: 'Er kommt mit Handtuch wieder' }, lose: { money: -20, msg: 'Er hat eine Rechnung geschrieben' } }] },
     { id: 'kaffee', name: 'Kaffee im Netzteil', text: 'Der Praktikant war es. Er hat auch schon Entschuldigungskekse geholt.', kind: null, art: 'coffee', r: 0, min: 1, dur: [60, 90], tone: -1, fx: { all: .95 }, money: -18, mild: 'technik', need: s => s.staff[0] > 0 },
     { id: 'einbruch', name: 'Einbruchsversuch', text: 'Jemand wollte die Karten tragen. Er kam bis zur Treppe.', kind: 'police', r: 1, min: 3, dur: [60, 100], tone: -1, money: -40, mild: 'security' },
+    // Netz und Börse
+    { id: 'fork', name: 'Netz spaltet sich', text: 'Aus {c} werden zwei. Beide Hälften halten sich für das Original.', kind: 'hype', art: 'crash', r: 2, min: 1, dur: [100, 160], tone: 0, opts: [
+      { t: 'Beim Original bleiben', text: 'Solide. Der Kurs wackelt nur kurz.', win: { fx: { all: 1.05 }, msg: 'Alles beim Alten' } },
+      { t: 'Neue Kette schürfen', text: 'Kaum Konkurrenz, wenn sie überlebt.', p: .55, win: { fx: { all: 1.45, luck: 1.4 }, msg: 'Die neue Kette läuft' }, lose: { fx: { all: .8 }, msg: 'Nach zwei Blöcken war Schluss' } }] },
+    { id: 'angriff', name: 'Angriff auf das Netz', text: 'Jemand hat die Mehrheit im Netz von {c} und schreibt die Geschichte um.', kind: 'crash', r: 2, min: 2, dur: [90, 140], tone: -1, fx: { block: .8 }, kurs: ['mine', -.35], mild: 'security', opts: [
+      { t: 'Abwarten', text: 'Die Blöcke kommen langsamer.', win: { msg: 'Der Angreifer gibt auf' } },
+      { t: 'Zum Schutz mitschürfen', text: 'Kostet Strom und Nerven. Das Netz ist dankbar.', cost: 15, p: .65, win: { fx: { block: 1.5, luck: 1.5 }, kurs: ['mine', .3], msg: 'Netz verteidigt' }, lose: { fx: { strom: 1.2 }, msg: 'Er hatte mehr Karten' } }] },
+    { id: 'gebuehren', name: 'Gebührenrausch', text: 'Alle wollen gleichzeitig überweisen. Wer schürft, kassiert mit.', kind: 'hype', r: 0, min: 0, dur: [80, 130], tone: 1, fx: { all: 1.25, block: 1.15 } },
+    { id: 'bankrun', name: 'Schlange vor der Bank', text: 'Die Sparkasse hat gerade „technische Probleme“. Viele probieren Crypto.', kind: 'hype', art: 'bank', r: 2, min: 2, dur: [110, 170], tone: 1, kurs: ['all', .28], hype: 1 },
+    { id: 'walkampf', name: 'Duell der Großanleger', text: 'Zwei Riesen handeln gegeneinander. Dazwischen wird es ungemütlich.', kind: 'crash', art: 'hype', r: 1, min: 1, dur: [100, 160], tone: 0, noise: .035, fx: { sell: 1.08 } },
+    { id: 'altwal', name: 'Uralte Coins erwachen', text: 'Nach 14 Jahren bewegt sich ein vergessenes Wallet voller {c}. Alle halten die Luft an.', kind: 'crash', r: 2, min: 1, dur: [80, 130], tone: -1, kurs: ['one', -.6] },
+    // Farm und Alltag
+    { id: 'trojaner', name: 'Erpresser-Virus', text: 'Auf allen Bildschirmen steht: „Zahlen, bitte.“ Immerhin höflich.', kind: 'blackout', r: 1, min: 1, dur: [80, 130], tone: -1, mild: 'security', opts: [
+      { t: 'Sicherung einspielen', text: 'Dauert, klappt aber immer.', win: { fx: { all: .8 }, msg: 'Sicherung läuft ein' } },
+      { t: 'Lösegeld zahlen', text: 'Vielleicht halten sie Wort.', cost: 18, p: .6, win: { msg: 'Alles wieder frei' }, lose: { fx: { all: .75 }, msg: 'Sie wollen noch einmal Geld' } },
+      { t: 'Den Praktikanten fragen', text: 'Er kennt da jemanden.', p: .4, win: { fx: { all: 1.15 }, msg: 'Virus weg, Rechner schneller' }, lose: { fx: { all: .7 }, msg: 'Jetzt läuft überall ein Spiel' } }] },
+    { id: 'festplatte', name: 'Alte Festplatte gefunden', text: 'Ganz unten in einer Kiste liegt sie. Aufschrift: „Wichtig? 2011“.', kind: null, art: 'chip', r: 1, min: 0, dur: [50, 80], tone: 1, opts: [
+      { t: 'Auf dem Flohmarkt verkaufen', text: 'Ein Sammler zahlt sofort.', win: { money: 30, msg: 'An einen Sammler verkauft' } },
+      { t: 'Passwort raten', text: 'Darauf könnte ein Vermögen liegen. Oder Urlaubsfotos.', p: .3, win: { money: 115, msg: 'Passwort war „passwort“' }, lose: { msg: 'Es waren Urlaubsfotos' } },
+      { t: 'Datenretter beauftragen', text: 'Teuer, aber er kann etwas.', cost: 25, p: .65, win: { money: 105, msg: 'Altes Wallet gerettet' }, lose: { msg: 'Der Magnet war keine gute Idee' } }] },
+    { id: 'abwaerme', name: 'Nachbarn wollen Wärme', text: 'Das Freibad nebenan fragt, ob du heizen könntest. Du heizt sowieso.', kind: null, art: 'heat', r: 1, min: 1, dur: [120, 190], tone: 1, opts: [
+      { t: 'Wärme verschenken', text: 'Der Vermieter ist gerührt.', win: { fx: { rentM: .7, cool: 1.1 }, msg: 'Das Freibad ist beliebt' } },
+      { t: 'Wärme verkaufen', text: 'Rohre kosten, danach zahlt das Freibad mit.', cost: 12, win: { fx: { strom: .6, cool: 1.15 }, msg: 'Das Freibad zahlt mit' } },
+      { t: 'Sauna eröffnen', text: 'Vielleicht der Renner des Winters.', cost: 15, p: .6, win: { money: 85, msg: 'Ausverkauft bis Sonntag' }, lose: { fx: { cool: .85 }, msg: 'Der Aufguss lief in die Lüftung' } }] },
+    { id: 'pizza', name: 'Hunger im Team', text: 'Der Kühlschrank ist leer, die Stimmung auch.', kind: null, art: 'coffee', r: 0, min: 1, dur: [90, 140], tone: 0, need: s => s.staff.some(n => n > 0), opts: [
+      { t: 'Auf später vertrösten', text: 'Mit leerem Magen schraubt es sich schlecht.', win: { fx: { all: .94 }, msg: 'Der Magen knurrt lauter als die Lüfter' } },
+      { t: 'Pizza für alle', text: 'Bewährtes Mittel gegen alles.', cost: 6, win: { fx: { all: 1.15, faultM: .5 }, msg: 'Satt und fleißig' } },
+      { t: 'Grillfest', text: 'Großartig, solange die Würstchen nicht am Rack liegen.', cost: 14, p: .75, win: { fx: { all: 1.3, tap: 1.3 }, msg: 'Bestes Team der Stadt' }, lose: { fx: { cool: .8, all: 1.05 }, msg: 'Rauch in der Lüftung' } }] },
+    { id: 'paket', name: 'Streik der Paketboten', text: 'Die Boten sitzen im Kreis und singen. Pakete liegen daneben.', kind: null, art: 'chip', r: 1, min: 0, dur: [110, 170], tone: -1, opts: [
+      { t: 'Abwarten', text: 'Karten sind so lange teurer.', win: { fx: { rabatt: 1.15 }, msg: 'Der Streik geht weiter' } },
+      { t: 'Selbst abholen', text: 'Mit Handkarren und Nachbars Dackel.', cost: 8, win: { fx: { rabatt: .9 }, msg: 'Ab Lager ist es billiger' } }] },
+    { id: 'blitz', name: 'Gewitter über der Farm', text: 'Es blitzt. Die Karten zucken. Du auch.', kind: 'storm', r: 1, min: 1, dur: [70, 120], tone: -1, mild: 'elektriker', opts: [
+      { t: 'Teile ausstecken', text: 'Sicher ist sicher.', win: { fx: { all: .82 }, msg: 'Halbe Kraft, kein Schaden' } },
+      { t: 'Weiterlaufen lassen', text: 'Meistens geht es gut.', p: .65, win: { fx: { all: 1.05 }, msg: 'Kein Einschlag' }, lose: { fx: { all: .8, faultM: 2.5 }, money: -25, msg: 'Einschlag im Nachbarhaus, Funken bei dir' } }] },
+    { id: 'schnee', name: 'Schneechaos', text: 'Zwei Meter Neuschnee. Die Karten sind begeistert, der Lieferdienst nicht.', kind: null, art: 'cold', r: 1, min: 0, dur: [120, 180], tone: 0, fx: { cool: 1.4, all: 1.12, rabatt: 1.12, solar: .5 } },
+    { id: 'finsternis', name: 'Sonnenfinsternis', text: 'Mittags wird es Nacht. Alle schauen hoch, die Blöcke fallen herunter.', kind: null, art: 'sun', r: 3, min: 0, dur: [80, 120], tone: 1, fx: { solar: .1, luck: 3, gold: 2, all: 1.1 } },
+    { id: 'doku', name: 'Fernsehteam kommt', text: '„Wir drehen etwas über die Zukunft. Können Sie dabei blinken?“', kind: 'party', r: 1, min: 2, dur: [90, 140], tone: 1, opts: [
+      { t: 'Kurzes Interview', text: 'Danach klicken alle mit.', win: { fx: { tap: 1.5, gold: 1.3 }, msg: 'Schöner Beitrag, kurz vor dem Wetter' } },
+      { t: 'Ganze Serie drehen', text: 'Bringt Geld, die Lampen brauchen Strom.', p: .7, win: { money: 80, fx: { strom: 1.15 }, msg: 'Staffel zwei bestellt' }, lose: { fx: { all: .9 }, msg: 'Das Kabelteam zog den falschen Stecker' } }] },
+    { id: 'immoflaute', name: 'Flaute bei Gebäuden', text: 'Keiner will mehr Hallen. Außer dir, zufällig.', kind: null, art: 'house', r: 1, min: 2, dur: [130, 200], tone: 1, fx: { move: .85, rentM: .8 } },
+    { id: 'volksentscheid', name: 'Abstimmung über Crypto', text: 'Die Stadt stimmt ab, ob Schürfer den Marktplatz heizen dürfen.', kind: 'party', art: 'bank', r: 1, min: 2, dur: [110, 170], tone: 0, opts: [
+      { t: 'Nicht einmischen', text: 'Es geht knapp aus, wie immer.', win: { fx: { all: 1.06 }, msg: 'Knapp dafür' } },
+      { t: 'Plakate kleben', text: 'Mit Glück gibt es Rabatt auf Strom.', cost: 12, p: .65, win: { fx: { strom: .55, all: 1.1 }, msg: 'Deutliche Mehrheit für dich' }, lose: { fx: { strom: 1.15 }, msg: 'Das Plakat hatte einen Tippfehler' } }] },
+    { id: 'ufo', name: 'Lichter am Himmel', text: 'Etwas Rundes schwebt über der Farm. Deine Karten rechnen plötzlich fremde Zahlen.', kind: 'meteor', art: 'sun', r: 3, min: 3, dur: [100, 150], tone: 1, opts: [
+      { t: 'Höflich winken', text: 'Man winkt zurück. Mit etwas.', win: { fx: { all: 1.25, luck: 2 }, msg: 'Nette Leute' } },
+      { t: 'Eine Karte tauschen', text: 'Ihre Karte sieht sehr ungewöhnlich aus.', cost: 20, p: .65, win: { fx: { all: 1.7, luck: 2 }, msg: 'Die Karte schwebt beim Rechnen' }, lose: { fx: { all: 1.05 }, msg: 'Es war ein Toaster' } }] },
   ];
   const BY = Object.fromEntries(L.map(e => [e.id, e])), C = i => E.COINS[i] ? E.COINS[i].name : 'Bitcoin';
   const fill = (t, c) => t.replace(/\{c\}/g, c == null ? 'deine Währung' : C(c));
@@ -180,7 +226,7 @@
   });
 
   // ---------- Für die Oberfläche ----------
-  const LAB = { all: 'Leistung aller Karten', strom: 'Stromkosten', cool: 'Kühlleistung', rabatt: 'Kartenpreise', rentM: 'Miete', faultM: 'Störungen', heatM: 'Abwärme', luck: 'Chance auf seltene Blöcke', block: 'Blöcke füllen sich', gold: 'Goldene Coins', tap: 'Klickwert', move: 'Gebäudepreise', solar: 'Solarstrom', wind: 'Windstrom' };
+  const LAB = { all: 'Leistung aller Karten', strom: 'Stromkosten', cool: 'Kühlleistung', rabatt: 'Kartenpreise', rentM: 'Miete', faultM: 'Störungen', heatM: 'Abwärme', luck: 'Chance auf seltene Blöcke', block: 'Blöcke füllen sich', gold: 'Goldene Coins', tap: 'Klickwert', move: 'Gebäudepreise', solar: 'Solarstrom', wind: 'Windstrom', sell: 'Verkaufspreis' };
   const pc = f => { const v = Math.round((f - 1) * 100); return (v < 0 ? '−' + -v : '+' + v) + ' %'; };
   const fxRows = f => Object.keys(f).filter(k => LAB[k] && Math.round((f[k] - 1) * 100)).map(k => ({ label: LAB[k], val: pc(f[k]), good: !bad(k, f[k]) }));
   const kRow = (k, c) => k && ({ label: k[0] == 'all' ? 'Alle Kurse' : 'Kurs ' + (c == null ? 'deiner Währung' : C(c)), val: 'ca. ' + pc(Math.exp(k[1] * .9)), good: k[1] > 0 });

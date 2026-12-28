@@ -26,7 +26,7 @@ window.Exchange = (() => {
 .ex-root .ex-news.ex-tip{background:#4b3a1f}
 .ex-news b{display:block;font-size:13px;font-weight:600;color:var(--x-mute)}
 .ex-news.ex-tip b{color:var(--x-gold)}
-.ex-news span span{font-size:15px;display:block}
+.ex-news span span{font-size:15px;display:block;white-space:pre-line}
 .ex-coin{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#1d1420;font:700 21px/1 system-ui,sans-serif;box-shadow:inset 0 0 0 3px rgba(255,255,255,.3),0 3px 0 rgba(0,0,0,.35)}
 .ex-head{display:flex;gap:10px;align-items:center}
 .ex-head .ex-t{flex:1;min-width:0}
@@ -422,12 +422,12 @@ window.Exchange = (() => {
 
   // ---------- Aktualisieren ----------
   function news(s, d) {
-    const tip = E.tipInfo(s), n = tip || s.news, v = !!n, k = v ? `${n.c}${n.dir}${tip ? 'tipp' : n.text}` : 'x', box = root.querySelector('.ex-news');
+    const tip = E.tipInfo(s), n = tip || s.news, v = !!n, k = v ? `${n.c}${n.dir}${tip ? 'tipp' : n.text}` : 'x', run = E.newsRun ? E.newsRun(s) : [], fx = run.map(r => r.rows.map(q => `${q.label} ${q.val}`).join(', ') + `, noch ${Math.floor(r.left / 60)}:${String(Math.floor(r.left % 60)).padStart(2, 0)}`).join('\n'), box = root.querySelector('.ex-news');
     if (k != newsKey) {
       newsKey = k; el.newsI.innerHTML = svg(v ? n.dir > 0 ? I.up : I.down : I.news); box.classList.toggle('ex-pos', !!v && n.dir > 0); box.classList.toggle('ex-neg', !!v && n.dir < 0); box.classList.toggle('ex-tip', !!tip);
     }
-    set(el.newsT, v ? n.text : 'Insider-Infos gibt es bei deinen Kontakten.');
-    set(el.newsH, tip ? tip.title : v ? `${n.shock ? 'Schocknachricht' : 'Nachricht'} zu ${E.COINS[n.c].name}` : 'Nachrichten');
+    set(el.newsT, [v ? n.text : fx ? '' : 'Insider-Infos gibt es bei deinen Kontakten.', fx].filter(Boolean).join('\n'));
+    set(el.newsH, tip ? tip.title : v ? `${n.shock ? 'Schocknachricht' : 'Nachricht'} ${n.all ? 'zum Markt' : 'zu ' + E.COINS[n.c].name}` : fx ? 'Nachrichten wirken noch' : 'Nachrichten');
   }
   const press = (a, v) => root.querySelectorAll(`[data-${a}]`).forEach(b => attr(b, 'aria-pressed', b.dataset[a] == String(v)));
   const vis = (n, v) => { v = !!v; if (n._v !== v) n.classList.toggle('ex-hide', !(n._v = v)); };

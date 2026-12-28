@@ -19,6 +19,7 @@ body:has(.evt-ban) #notes{top:calc(var(--top) + 122px)}
 .evt-opts{display:flex;flex-direction:column;gap:12px}
 .evt-cur{overflow:hidden;padding:0!important}.evt-cur>.t{display:grid;grid-template-columns:112px minmax(0,1fr)}.evt-cur>.t svg{width:112px;height:100%;min-height:92px;display:block}.evt-cur>.t>span{padding:11px 12px;min-width:0}.evt-cur>.t p{margin-top:3px}.evt-cur>div:last-child{padding:12px;display:flex;flex-direction:column;gap:11px}
 .evt-calm{display:flex;gap:12px;align-items:center}.evt-calm svg{width:72px;height:54px;border-radius:12px;flex:none}
+.evt-n1{display:flex;gap:9px;padding:7px 0;font-size:15px;line-height:1.25}.evt-n1+.evt-n1{border-top:1px solid var(--line)}.evt-n1 i{font-style:normal;flex:none}.evt-n1 small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .evt-log{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel2);border-radius:14px;padding:7px 12px 7px 7px}
 .evt-log svg{width:52px;height:42px;border-radius:10px;display:block}.evt-log b{display:block;font-weight:600;font-size:15px;line-height:1.2}.evt-log small{display:block;font-size:13px;line-height:1.3;color:var(--mute)}
 .evt-log{grid-template-columns:52px minmax(0,1fr)}.evt-log>span:last-child{grid-column:2;font:600 14px var(--dig);font-variant-numeric:tabular-nums;white-space:nowrap}.evt-log>span:last-child:empty{display:none}
@@ -102,8 +103,13 @@ body:has(.evt-ban) #notes{top:calc(var(--top) + 122px)}
   }
 
   // ---------- Takt: Chip und offener Dialog, einmal je Sekunde ----------
+  let newsSig = '';
+  function newsChip(a) { // laufende Wirkung der neuesten Nachricht
+    const r = E.newsRun ? E.newsRun(a.s())[0] : null, q = r && r.rows[0], t = r ? `${q.label} ${q.val} ${time(r.left)}` : ''; if (t === newsSig) return; newsSig = t;
+    a.chip('news', r ? { text: t, icon: q.good ? IC.good : IC.bad, kind: q.good ? 'good' : 'warn', onTap: () => a.open('boerse', /schürfen/.test(q.label) && a.s().coin != r.c ? 'coin' : 'events') } : null);
+  }
   function tick() {
-    const a = api(), x = X(); if (!a || !x) return; const cur = x.cur; if (dlg) { if (!dlg.body || dlg.body.isConnected) { if (dlg.live) dlg.live(); } else dlg = null; }
+    const a = api(), x = X(); if (!a || !x) return; newsChip(a); const cur = x.cur; if (dlg) { if (!dlg.body || dlg.body.isConnected) { if (dlg.live) dlg.live(); } else dlg = null; }
     if (!cur) { if (chipSig !== '') { chipSig = ''; a.chip('events', null); } return; }
     const e = EV().by[cur.id], q = x.choice, t = (q ? 'Entscheiden ' + time(q.left) : title(cur) + ' ' + time(cur.dur - cur.t)); if (t === chipSig) return; chipSig = t;
     a.chip('events', { text: t, icon: q ? IC.ask : e.tone < 0 ? IC.bad : IC.good, kind: q ? 'boost' : e.tone < 0 ? 'warn' : e.tone > 0 ? 'good' : '', onTap: details });
@@ -119,12 +125,16 @@ body:has(.evt-ban) #notes{top:calc(var(--top) + 122px)}
       b.append(el.left = mk('evt-left', `<span>${x.choice ? 'Sonst sichere Wahl in' : 'Noch'}</span><div class="bar"><i></i></div><output></output>`));
     } else { card.innerHTML = `<div class="evt-calm">${pic('calm')}<div><h3>Gerade ist alles ruhig</h3><p class="small mute"></p></div></div>`; el.warn = card.querySelector('p'); }
     const n = E.EVENTS.filter(e => x.seen[e.id]).length, sum = Object.values(x.seen).reduce((a, b) => a + b, 0);
-    root.append(card, mk('card', `<div class="kv" style="padding-top:0"><span>Verschiedene Ereignisse erlebt</span><b>${n}</b></div><p class="small mute" style="margin-top:4px">${sum == 1 ? 'Ein Ereignis' : E.fmt(sum) + ' Ereignisse'} insgesamt. Während du weg bist, passiert nichts Schlimmes.</p>`), mk('evt-h', 'Zuletzt passiert', 'h3'));
+    root.append(card, mk('card', `<div class="kv" style="padding-top:0"><span>Verschiedene Ereignisse erlebt</span><b>${n}</b></div><p class="small mute" style="margin-top:4px">${sum == 1 ? 'Ein Ereignis' : E.fmt(sum) + ' Ereignisse'} insgesamt. Während du weg bist, passiert nichts Schlimmes.</p>`), mk('evt-h', 'Nachrichten', 'h3'), el.news = mk('card evt-news'), mk('evt-h', 'Zuletzt passiert', 'h3')); el.newsK = '';
     if (!x.log.length) root.append(mk('empty', 'Noch nichts passiert. Das ändert sich.'));
     x.log.forEach(q => root.append(mk('evt-log', `${pic(art(q.id))}<span><b>${esc(title(q))}</b><small>${esc(q.msg || plain(EV().text(q.id, q.c)))}</small></span><span class="${q.got > 0 ? 'good' : q.got < 0 ? 'bad' : ''}">${Math.abs(q.got) >= .005 ? eur(q.got) : ''}</span>`)));
   }
+  function newsList(s) {
+    const x = s.x.news, run = E.newsRun(s), k = x.log.map(l => l.at + l.t).join() + '|' + run.map(r => r.id + Math.ceil(r.left)).join(); if (k === el.newsK) return; el.newsK = k;
+    el.news.innerHTML = x.log.length ? x.log.slice(0, 6).map((l, i) => { const r = l.id && run.find(r => r.id == l.id && x.log.findIndex(q => q.id == l.id) == i); return `<div class="evt-n1"><i class="${l.dir > 0 ? 'good' : 'bad'}">${l.dir > 0 ? '▲' : '▼'}</i><span>${esc(l.t)}${l.id ? `<small>${r ? inline(r.rows) + ', noch ' + time(r.left) : E.newsRows(l.id, l.c).map(q => esc(q.label + ' ' + q.val)).join(', ') + ', vorbei'}</small>` : ''}</span></div>`; }).join('') : '<p class="small mute">Noch keine Nachrichten.</p>';
+  }
   function update() {
-    const x = X(); if (!root || !x) return; const cur = x.cur, k = [cur && cur.id, cur && cur.opt, !!x.choice, x.log.length, x.log[0] && x.log[0].at, cur && x.seen[cur.id]].join(); if (k !== sig) { sig = k; draw(); }
+    const x = X(); if (!root || !x) return; if (el && el.news && E.newsRun) newsList(api().s()); const cur = x.cur, k = [cur && cur.id, cur && cur.opt, !!x.choice, x.log.length, x.log[0] && x.log[0].at, cur && x.seen[cur.id]].join(); if (k !== sig) { sig = k; draw(); }
     if (cur) { const q = x.choice; time2(el.left, q ? q.left : cur.dur - cur.t, q ? EV().Z.wait : cur.dur); if (el.opts) sync(el.opts); }
     else set(el.warn, x.plan && api().d().warn ? `Timo Schlagzeil flüstert: ${EV().title(x.plan, null)}` : 'Die Welt holt kurz Luft. Lange dauert das nie.');
   }
