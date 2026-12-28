@@ -334,7 +334,7 @@ const World = (() => {
   const freeSkin = m => { m.parent && m.parent.remove(m); m.skeleton.dispose(); };
 
   // ================= Grafikstufen =================
-  const PRESETS = { niedrig: { res: 1, shadows: 'aus', plants: 'wenig', fps: 30, weather: true, crowd: false, sway: false, particles: false }, mittel: { res: 1.5, shadows: 'einfach', plants: 'mittel', fps: 60, weather: true, crowd: true, sway: false, particles: true }, hoch: { res: 2, shadows: 'schoen', plants: 'viel', fps: 60, weather: true, crowd: true, sway: false, particles: true } };
+  const PRESETS = { niedrig: { textures: 'klassisch', res: 1, shadows: 'aus', plants: 'wenig', fps: 30, weather: true, crowd: false, sway: false, particles: false }, mittel: { textures: 'einfach', res: 1.5, shadows: 'einfach', plants: 'mittel', fps: 60, weather: true, crowd: true, sway: false, particles: true }, hoch: { textures: 'leonardo', res: 2, shadows: 'schoen', plants: 'viel', fps: 60, weather: true, crowd: true, sway: false, particles: true } };
   const STEPS = [{ res: 2, shadows: 'schoen', plants: 'viel' }, { res: 1.6, shadows: 'schoen', plants: 'viel' }, { res: 1.6, shadows: 'einfach', plants: 'viel' }, { res: 1.3, shadows: 'einfach', plants: 'mittel' }, { res: 1, shadows: 'einfach', plants: 'mittel' }, { res: 1, shadows: 'einfach', plants: 'wenig' }, { res: .75, shadows: 'einfach', plants: 'wenig' }];
   let gfxWant = { preset: 'auto', textures: 'klassisch', ...PRESETS.hoch }, gfx = { ...gfxWant }, gfxSet = false, AU = { l: 0, t: 0, n: 0, bad: 0, good: 0, wait: 20, cap: 0, hist: [], calm: 4 };
 
@@ -585,19 +585,20 @@ const World = (() => {
   const kind = m => !m || !m.vertexColors || m.map || Array.isArray(m) ? null : m.isMeshBasicMaterial ? 'glow' : (m.userData.o === undefined ? m.opacity : m.userData.o) < .95 ? 'glass' : m.flatShading ? 'flat' : 'lit';
   function statics(g) { const r = []; (function walk(o) { if (o.userData.live) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.attributes.color && kind(o.material)) r.push(o); o.children.forEach(walk); })(g); return r; }
   const PALE = new T.Color('#c9ccd6');
+  const PM = {}, poolMat = q => PM[q] || (PM[q] = ART().poolMat && ART().poolMat(q) || K[q]); // Farben und Flächen wie in der Stadt
   function buildPool(name) {
     const P = pools[name] = pools[name] || { m: {}, key: '' }, by = {}, inv = new T.Matrix4(); mapG.updateMatrixWorld(true); inv.copy(mapG.matrixWorld).invert();
-    for (const k in items) { const o = items[k]; if (o.pool != name) continue; o.g.scale.set(1, 1, 1); o.g.updateMatrixWorld(true); if (!o.st) o.st = statics(o.g); const pale = name == 's' && !o.cover && !(st.sites || [])[o.i] ? .5 : 0; for (const m of o.st) { m.updateWorldMatrix(true, false); const q = kind(m.material); (by[q] = by[q] || []).push([k, m, pale]); } }
+    for (const k in items) { const o = items[k]; if (o.pool != name) continue; o.g.scale.set(1, 1, 1); o.g.updateMatrixWorld(true); if (!o.st) o.st = statics(o.g); const pale = name == 's' && !o.cover && !(st.sites || [])[o.i] ? .2 : 0; for (const m of o.st) { m.updateWorldMatrix(true, false); const q = kind(m.material); (by[q] = by[q] || []).push([k, m, pale]); } }
     for (const q in P.m) { mapG.remove(P.m[q]); P.m[q].geometry.dispose(); } P.m = {}; P.key = '';
     for (const q in by) {
-      const L = by[q].map(([k, m, p]) => ({ k, p, w: new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), g: m.geometry.index ? m.geometry.toNonIndexed() : m.geometry })), n = L.reduce((a, l) => a + l.g.attributes.position.count, 0), G = new T.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), runs = [], nm = new T.Matrix3(); let i = 0;
+      const L = by[q].map(([k, m, p]) => ({ k, p, w: new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), g: m.geometry.index ? m.geometry.toNonIndexed() : m.geometry })), n = L.reduce((a, l) => a + l.g.attributes.position.count, 0), G = new T.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), art = new Uint8Array(n * 4), runs = [], nm = new T.Matrix3(); let i = 0;
       for (const l of L) {
-        const A = l.g.attributes, c = A.position.count, s = i; nm.getNormalMatrix(l.w);
-        for (let j = 0; j < c; j++, i++) { V1.fromBufferAttribute(A.position, j).applyMatrix4(l.w).toArray(pos, i * 3); V1.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize().toArray(nor, i * 3); let r = A.color.getX(j), g = A.color.getY(j), b = A.color.getZ(j); if (l.p) { const y = r * .3 + g * .6 + b * .1; r += ((y + PALE.r) / 2 - r) * l.p * 1.5; g += ((y + PALE.g) / 2 - g) * l.p * 1.5; b += ((y + PALE.b) / 2 - b) * l.p * 1.5; } col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b; }
+        const A = l.g.attributes, c = A.position.count, s = i, mt = l.g.userData.mat || A.mat; if (mt) art.set(mt.array, i * 4); nm.getNormalMatrix(l.w);
+        for (let j = 0; j < c; j++, i++) { V1.fromBufferAttribute(A.position, j).applyMatrix4(l.w).toArray(pos, i * 3); V1.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize().toArray(nor, i * 3); let r = A.color.getX(j), g = A.color.getY(j), b = A.color.getZ(j); const z = Math.floor(r / 2 + .001) * 2; r -= z; if (l.p && !z && q == 'lit') { const y = r * .3 + g * .6 + b * .1; r += ((y + PALE.r) / 2 - r) * l.p * 1.5; g += ((y + PALE.g) / 2 - g) * l.p * 1.5; b += ((y + PALE.b) / 2 - b) * l.p * 1.5; } col[i * 3] = r + z; col[i * 3 + 1] = g; col[i * 3 + 2] = b; }
         const t = runs[runs.length - 1]; if (t && t.k == l.k) t.n += c; else runs.push({ k: l.k, s, n: c });
       }
-      G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(nor, 3)); G.setAttribute('color', new T.BufferAttribute(col, 3));
-      const m = P.m[q] = new T.Mesh(G, [K[q]]); m.frustumCulled = false; m.castShadow = q != 'glow' && q != 'glass'; m.receiveShadow = q != 'glow'; m.userData.runs = runs; mapG.add(m);
+      G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(nor, 3)); G.setAttribute('color', new T.BufferAttribute(col, 3)); if (q == 'lit') G.setAttribute('mat', new T.BufferAttribute(art, 4));
+      const m = P.m[q] = new T.Mesh(G, [poolMat(q)]); m.frustumCulled = false; m.castShadow = q != 'glow' && q != 'glass'; m.receiveShadow = q != 'glow'; m.userData.runs = runs; mapG.add(m);
     }
     dirtyPool[name] = false; shadeDirty = true;
   }
@@ -761,7 +762,7 @@ const World = (() => {
     // Licht zwischen Karte und Raum überblenden
     scene.background.copy(MAPL.bg); hemi.color.copy(MAPL.sky); hemi.groundColor.copy(MAPL.gr); hemi.intensity = MAPL.hemi; sun.color.copy(MAPL.sun); sun.intensity = MAPL.int; SUND.copy(SUNM);
     const k = W && W.L ? smooth(open) : 0, n = MAPL.night; RL.rK.x = k; RL.rK.z = .84; RL.rK.w = .84 - .24 * n; if (k) { // draußen bleibt alles, wie es ist; der Raum hat seine eigenen Lampen
-      const L = W.L, air = AIR[W.loc] || 0, [w, d] = W.size, o = OVER[W.loc] || 0, day = clamp(MAPL.int / .56, .4, 1.15); RL.rB.y = o / 2; RL.rB.z = w / 2 + .12; RL.rB.w = d / 2 + o / 2 + .12;
+      const L = W.L, air = AIR[W.loc] || 0, [w, d] = W.size, o = OVER[W.loc] || 0, day = clamp(MAPL.int / .78, .4, 1.15); RL.rB.y = o / 2; RL.rB.z = w / 2 + .12; RL.rB.w = d / 2 + o / 2 + .12;
       setRL('rSky', LC.copy(L.sky).lerp(MAPL.sky, .14 + air * .4 * n).lerp(COZY, n * .3 * (1 - air)), L.hemi * (1 - n * (.22 + air * .12))); setRL('rGr', LC.copy(L.gr).lerp(MAPL.gr, .12), L.hemi * (1 - n * (.2 + air * .1)));
       setRL('rSun', LC.copy(L.sun).lerp(MAPL.sun, (1 - n) * .3 + air * .5 * n).lerp(COZY, n * .5 * (1 - air)), L.int * (.72 + .28 * day) * (1 - n * (.22 + air * .12))); setRL('rGlow', GLOWC, (.62 - air * .3) * k); RL.rK.y = smooth(n * 1.3);
     }
@@ -827,7 +828,7 @@ const World = (() => {
   const blankCache = {};
   function* enter(loc) {
     leave(); yield; fails.raumtick = fails.figuren = fails.katze = 0; const built = roomOf(loc), def = built.def; yield;
-    const type = RACK[def.rackType] ? def.rackType : 'frame', lod = type == 'cabinet' || def.racks.length > 6 ? 1 : 0, [w, d] = def.size;
+    const type = RACK[def.rackType] ? def.rackType : 'frame', lod = type == 'cabinet' || def.racks.length > 6 || gfxWant.preset == 'niedrig' ? 1 : 0, [w, d] = def.size;
     W = { loc, def, group: built.group, tick: built.tick, lamps: built.lamps, ghost: built.ghost, size: def.size, type, lod, R: RACK[type], plaetze: [], meshes: [], figs: [], cards: [], deco: [], more: [], fault: null, keys: new Set(), per: def.per || RACK[type].n, fus: fusOf(loc), swap: rnd(30, 55), ready: false, warm: 9 };
     moveOrg(loc); root.add(W.group);
     // Überbelichtung abfangen: Boden soll nicht ausbrennen, sonst gehen die Farben verloren
@@ -1059,7 +1060,7 @@ const World = (() => {
   let dtF = 0;
   function figLod() { // außer Sicht gar nicht, die nächsten sechs fein, alle weiteren einfach
     FR.setFromProjectionMatrix(RM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const f of W.figs) { SPH.center.set(f.x, .9, f.z); SPH.radius = 1.5; f.mesh.visible = FR.intersectsSphere(SPH); f.far = cam.position.distanceTo(SPH.center); if (f.mesh.visible) L.push(f); }
-    L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > 5 || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
+    L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > ({ niedrig: 1, mittel: 3 }[gfxWant.preset] || 5) || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
   }
   function figTick(dt) {
     dtF = dt; safe('plaetze', () => platzTick(dt));
@@ -1287,10 +1288,10 @@ const World = (() => {
     if (!old || ['plants', 'sway', 'textures', 'crowd', 'weather', 'particles'].some(k => old[k] !== g[k]) || applyGfx.first !== 0) { applyGfx.first = 0; for (const M of [ART(), window.WorldFx]) if (M && M.setGfx) safe('grafik', () => M.setGfx({ ...g })); }
   }
   const low = (k, a, b) => { const o = { shadows: ['aus', 'einfach', 'schoen'], plants: ['wenig', 'mittel', 'viel'] }[k]; return o[Math.min(o.indexOf(a), o.indexOf(b))] || b; }; // die Vorgabe der Oberfläche ist die Obergrenze
-  const stepGfx = l => ({ ...gfxWant, shadows: low('shadows', gfxWant.shadows, STEPS[l].shadows), plants: low('plants', gfxWant.plants, STEPS[l].plants), ...(l >= 5 && gfxWant.crowd ? { crowd: false } : {}), res: Math.min(gfxWant.res, STEPS[l].res) });
-  const effect = l => { const s = stepGfx(l); return [Math.min(s.res, window.devicePixelRatio || 1), s.shadows, s.plants, l >= 5].join(); }; // Stufen ohne sichtbaren Unterschied überspringen
+  const stepGfx = l => ({ ...gfxWant, shadows: low('shadows', gfxWant.shadows, STEPS[l].shadows), plants: low('plants', gfxWant.plants, STEPS[l].plants), ...(l >= 3 && gfxWant.textures == 'leonardo' ? { textures: 'einfach' } : {}), ...(l >= 5 && gfxWant.crowd ? { crowd: false } : {}), res: Math.min(gfxWant.res, STEPS[l].res) });
+  const effect = l => { const s = stepGfx(l); return [Math.min(s.res, window.devicePixelRatio || 1), s.shadows, s.plants, s.textures, l >= 5].join(); }; // Stufen ohne sichtbaren Unterschied überspringen
   function setGfx(o = {}) {
-    const p = o.preset || gfxWant.preset; gfxWant = { ...PRESETS.hoch, textures: gfxWant.textures, ...(PRESETS[p] || PRESETS.hoch), ...clean(o), preset: p }; gfxSet = true;
+    const p = o.preset || gfxWant.preset; gfxWant = { ...PRESETS.hoch, ...(PRESETS[p] || PRESETS.hoch), ...clean(o), preset: p }; gfxSet = true;
     AU = { l: p == 'auto' ? AU.l : 0, t: 0, n: 0, bad: 0, good: 0, wait: 20, cap: 0, hist: [], calm: 2 }; applyGfx(p == 'auto' ? stepGfx(AU.l) : { ...gfxWant });
   }
   const clean = o => { const r = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) r[k] = o[k]; return r; };
