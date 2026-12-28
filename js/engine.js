@@ -29,8 +29,8 @@ const E = (() => {
     buy: 3,              // Kaufpreis eines Gebäudes als Vielfaches der Kaution
     own: .1,             // Bonus, solange das aktuelle Gebäude dir gehört
     back: .9,            // Beim Umzug wird das alte Gebäude verkauft: dieser Anteil des Kaufpreises kommt zurück
-    diffBase: 4.5e8, diffExp: 3, diffGen: .45, // Schwierigkeit: bis diffBase * (1 + Genesis)^diffGen geschürft (etwa beim drittletzten Gebäude) bremst nichts, danach (geschürft / Grenze)^diffExp. Handelsgewinne (s.free) zählen nicht mit
-    genBase: 2.6e8, genExp: 0.45, genMul: 3, genLoss: 0.2, genBonus: 0.01, // Genesis-Coins beim Neustart
+    diffBase: 2.8e8, diffExp: 4, diffGen: .15, // Schwierigkeit: bis diffBase * (1 + Genesis)^diffGen geschürft (etwa beim drittletzten Gebäude) bremst nichts, danach (geschürft / Grenze)^diffExp. Handelsgewinne (s.free) zählen nicht mit
+    genBase: 2.6e8, genExp: 0.5, genMul: 3, genLoss: 0.03, genBonus: 0.01, // Genesis-Coins beim Neustart
     turbo: 2, turboAdd: .05, turboHold: 2.5, turboDur: 12, // Mine-Button
     clickA: .25, clickT: 3 / 11, // Praktikant: Klicks je Sekunde = clickA * (1 + Stufe), je Schulung + clickT: Stufe 1 = 0,5, Stufe 3 = 1, Stufe 10 mit 3 Schulungen = 5
     hand: .5, handAdd: .05, handHold: 2, handDur: 8, // Eigenklick-Boost: Aufschlag bei voller Leiste, je eigenem Klick, Haltezeit, Abklingzeit
@@ -58,11 +58,11 @@ const E = (() => {
     { name: 'Dachboden-Loft', cost: 85e3, slots: 90, mult: 1.5, watt: 200, text: 'Heiß im Sommer. Und jetzt auch im Winter.' },
     { name: 'Hinterhof-Werkstatt', cost: 420e3, slots: 120, mult: 1.55, watt: 280, text: 'Endlich ein Starkstromanschluss.' },
     { name: 'Älteres Büro', cost: 2.1e6, slots: 180, mult: 1.6, watt: 320, text: 'Teppich von 1987, Faxgerät inklusive.' },
-    { name: 'Büroetage', cost: 12e6, slots: 240, mult: 1.65, watt: 320, text: 'Mit Obstkorb, Tischkicker und Skyline.' },
-    { name: 'Lagerhalle', cost: 60e6, slots: 360, mult: 1.7, watt: 400, text: 'Ab jetzt kommen die Karten auf Paletten.' },
-    { name: 'Container-Farm Island', cost: 240e6, slots: 480, mult: 1.75, watt: 380, text: 'Erdwärme rein, Nordlicht drüber, Coins raus.' },
-    { name: 'Serverhalle', cost: 580e6, slots: 960, mult: 1.8, watt: 560, text: 'Doppelboden, Kaltgang, Zutritt nur mit Handscan.' },
-    { name: 'Alpenbunker', cost: 900e6, slots: 1920, mult: 2, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
+    { name: 'Büroetage', cost: 13e6, slots: 240, mult: 1.65, watt: 320, text: 'Mit Obstkorb, Tischkicker und Skyline.' },
+    { name: 'Lagerhalle', cost: 80e6, slots: 360, mult: 1.7, watt: 400, text: 'Ab jetzt kommen die Karten auf Paletten.' },
+    { name: 'Container-Farm Island', cost: 330e6, slots: 480, mult: 1.75, watt: 380, text: 'Erdwärme rein, Nordlicht drüber, Coins raus.' },
+    { name: 'Serverhalle', cost: 700e6, slots: 960, mult: 1.8, watt: 560, text: 'Doppelboden, Kaltgang, Zutritt nur mit Handscan.' },
+    { name: 'Alpenbunker', cost: 980e6, slots: 1920, mult: 2, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
   ];
 
   // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung an der Karte, rack = Rechenmodul ohne eigenes RGB, dafür leuchtet das ganze Rack ----------
@@ -119,7 +119,7 @@ const E = (() => {
     { id: 'gas', name: 'Gaskraftwerk', cost: 240e3, watt: 2e3, loc: 7, text: 'Laut, warm, zuverlässig.' },
     { id: 'wasser', name: 'Wasserkraft', cost: 1e6, watt: 5e3, loc: 9, text: 'Der Fluss arbeitet jetzt für dich.' },
     { id: 'atom', name: 'Mini-Atomreaktor', cost: 9.1e6, watt: 2e4, loc: 10, text: 'Klein genug fürs Gewerbegebiet.' },
-    { id: 'fusion', name: 'Fusionskraftwerk', cost: 2.2e9, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
+    { id: 'fusion', name: 'Fusionskraftwerk', cost: 8e9, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
   ];
   const PLANT_MAX = 10, plantMax = i => PLANTS[i].max || PLANT_MAX; // inf: unendlich Energie, steht im Alpenbunker
 
@@ -249,7 +249,7 @@ const E = (() => {
   // g = Grundtrend der Währung (logarithmisch), v = Unruhe (0 = üblich), tr = Schub von außen, a = gleitendes Mittel, ath = Allzeithoch (bleibt über Neustarts). s.mk: v für den Gesamtmarkt, t = Trendzeit in s
   const newMarket = alt => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, u: c.fix ? 0 : (Math.random() - .5) * 2, q: c.fix ? 0 : (Math.random() - .5) * .5, f: 0, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1 })), newMk = () => ({ t: 0, v: 0, c: 0 });
   const fresh = () => ({
-    v: 4, eco: 2, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
+    v: 4, eco: 3, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
     cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), pack: PACK, cardB: 1, ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
     staff: STAFF.map(() => 0), train: STAFF.map(() => 0), autoBuy: false, autoTrade: true,
@@ -272,10 +272,14 @@ const E = (() => {
   // Geld und Bestände schrumpfen wie der Preis des nächsten Ziels: Man bleibt genauso nah dran wie vorher
   function revalue(o) {
     // verdientes Geld seit dem Neustart: gleiche Schwierigkeit, davor gleich viele Genesis-Coins wie bisher
-    const run = Math.max(1, +o.run || 0), at = 2.5e11 * (1 + (+o.genAll || 0)) ** B.diffGen * 1.6 ** (+o.perks?.diff || 0), x = (run - (+o.free || 0)) / at, D = B.diffBase / 2.5e11 * at, z = (x > 1 ? D * x ** (2.5 / B.diffExp) * run / (x * at) : Math.min(D * run / Math.max(1, run - (+o.free || 0)), Math.max(neuGeld(run), run > 6e9 ? B.genBase * (run / 6e10) ** (.4 / B.genExp) : 0))) / run;
+    const run = Math.max(1, +o.run || 0), G = 1 + (+o.genAll || 0), P = 1.6 ** (+o.perks?.diff || 0), at = 2.5e11 * G ** .45 * P, x = (run - (+o.free || 0)) / at, D = B.diffBase * G ** B.diffGen * P, z = (x > 1 ? D * x ** (2.5 / B.diffExp) * run / (x * at) : Math.min(D * run / Math.max(1, run - (+o.free || 0)), Math.max(neuGeld(run), run > 6e9 ? B.genBase * (run / 6e10) ** (.4 / B.genExp) : 0))) / run;
     const t = altOrt(o), k = siteScale(t + 1), n = (v, q = k) => typeof v == 'number' && isFinite(v) ? v * q : v, r = { ...o, eur: n(o.eur), run: n(o.run, z), life: neuGeld(o.life), free: n(o.free, z), home: n(o.home, siteScale(t)), tradeSum: n(o.tradeSum) };
     for (const q of ['wallet', 'paid']) if (Array.isArray(o[q])) r[q] = o[q].map(v => n(v)); if (o.free === undefined) delete r.free;
     if (o.x && typeof o.x == 'object') { r.x = JSON.parse(JSON.stringify(o.x)); if (Array.isArray(r.x.immo?.paid)) r.x.immo.paid = r.x.immo.paid.map((v, i) => n(v, siteScale(i))); for (const m of MODS) if (m.revalue && r.x[m.id]) try { m.revalue(r.x[m.id], n); } catch (e) { } } return r;
+  }
+  // Version 13 bis 17: die Schwierigkeit setzte anders ein. Verdientes seit dem Neustart so umrechnen, dass sie gleich bleibt
+  function restretch(o) {
+    const G = 1 + (+o.genAll || 0), P = 1.6 ** (+o.perks?.diff || 0), run = +o.run || 0, free = +o.free || 0, x = (run - free) / (4.5e8 * G ** .45 * P), at = B.diffBase * G ** B.diffGen * P, neu = x > 1 ? at * x ** (3 / B.diffExp) : Math.min(run - free, at); return { ...o, run: neu + free, free };
   }
   // Ertrag nach dem Umrechnen: war der Stand stärker ausgebaut, als es jetzt zu den Preisen passt, gleicht cardB das bis zum nächsten Neustart aus
   function rebalance(s, altB) {
@@ -301,7 +305,7 @@ const E = (() => {
       return r;
     };
     if (Array.isArray(o.cards) && o.cards.some(Array.isArray)) o = unstar(o);
-    if (!o.pack) o = repack(o); const alt = !(o.eco >= 2); if (alt) o = revalue(o);
+    if (!o.pack) o = repack(o); const alt = !(o.eco >= 2); if (alt) o = revalue(o); else if (o.eco == 2) o = restretch(o);
     const r = fill({ ...f, x: {} }, { ...o, x: undefined }); r.x = Object.fromEntries(MODS.map(m => { let v; try { v = o.x?.[m.id] ? m.load ? m.load(JSON.parse(JSON.stringify(o.x[m.id]))) : o.x[m.id] : null; } catch (e) { } return [m.id, v || f.x[m.id]]; }));
     const nr = (v, lo, hi, z) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, hist = v => Array.isArray(v) ? v.filter(x => typeof x == 'number' && x > 0 && isFinite(x)).slice(-120) : [];
     r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0) || COINS[i].fix) return g; const p = clampP(m.p); return { p, g: nr(m.g, -1, 6, Math.log(trend(r))), v: nr(m.v, -2, 2, 0), u: nr(m.u, -3, 3, 0), q: nr(m.q, -.5, .5, 0), f: Math.round(nr(m.f, -400, 400, 0)), tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)) }; });
@@ -322,7 +326,7 @@ const E = (() => {
     r.perks = Object.fromEntries(PERKS.filter(p => r.perks[p.id]).map(p => [p.id, lim(r.perks[p.id], 0, p.max)])); r.ups = Object.fromEntries(UPS.filter(u => r.ups[u.id]).map(u => [u.id, 1])); r.ach = Object.fromEntries(ACH.filter(a => r.ach[a.id]).map(a => [a.id, 1]));
     // Insider-Upgrades gibt es nicht mehr: Kaufpreis zurück, die Oberfläche sagt einmal Bescheid (back)
     { const v = Object.entries(OLD_UPS).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.back = v; } }
-    if (alt) rebalance(r, r.cardB); r.eco = 2; return r;
+    if (alt) rebalance(r, r.cardB); r.eco = 3; return r;
   }
 
   // ---------- Kurse ----------
