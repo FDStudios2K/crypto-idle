@@ -41,7 +41,7 @@ window.Dev = (() => {
 
   // ---------- Eingriffe in den Stand ----------
   const total = s => s.cards.reduce((a, c) => a + c.reduce((x, y) => x + y, 0), 0), fixTop = s => { s.maxLoc = Math.max(s.maxLoc, E.topSite(s)); };
-  function setSite(s, i, own) { if (!i && !own) own = 1; if (own && !s.sites[i].own) E.rentSite(s, E.derive(s), i, true); if (own == 2 && s.sites[i].own == 1) E.buySite(s, E.derive(s), i, true); s.sites[i].own = own; if (!own) s.sites[i].cool = 0; fixTop(s); }
+  function setSite(s, i, own) { if (!i && !own) own = 1; if (own && !s.sites[i].own) E.rentSite(s, E.derive(s), i, true); if (own == 2 && s.sites[i].own == 1) E.buySite(s, E.derive(s), i, true); s.sites[i].own = own; s.sites[i].v = 0; if (!own) s.sites[i].cool = 0; fixTop(s); }
   function giveCard(s, i, n) { s.cards[i][star] = Math.max(0, s.cards[i][star] + n); if (n > 0) { s.bought[i] += n; s.buys += n; s.tops = Math.max(s.tops, i); } }
   const upsOf = k => E.UPS.filter(u => !k || u.kind == k);
   function setUps(s, list, n) { list.forEach((u, i) => { if (i < n) { if (!s.ups[u.id]) E.buyUp(s, u, true); } else delete s.ups[u.id]; }); }

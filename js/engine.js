@@ -2,8 +2,10 @@
    s = Spielstand (reines JSON), d = E.derive(s) = daraus berechnete Werte; nach jeder Änderung neu berechnen. */
 const E = (() => {
   // ---------- Erweiterungen ----------
-  // E.use({ id, fresh(), load(roh), pre(s,d), derive(s,d), tick(s,d,dt,emit,rnd), fork(alterTeil, altS, neuS), offline(s,d,sek) }) ; eigener Zustand liegt in s.x[id]
+  // E.use({ id, fresh(), load(roh), pre(s,d), derive(s,d), tick(s,d,dt,emit,rnd), market(s,d,rnd,emit) je Kursschritt (2 s), bought(s,d,i,preis) nach Hauskauf, fork(alterTeil, altS, neuS), offline(s,d,sek) }) ; eigener Zustand liegt in s.x[id]
   const MODS = [], use = m => (MODS.push(m), m), hook = (k, ...a) => { for (const m of MODS) if (m[k]) try { m[k](...a); } catch (e) { if (!m.err) console.error('Modul ' + m.id, e); m.err = 1; } };
+  // Anknüpfungen für mod-immo.js und mod-trade.js: Hauspreis-Faktor je Standort, in Positionen gebundenes Handelslimit je Währung
+  const ext = { house: () => 1, bound: () => 0 };
   const freshX = () => Object.fromEntries(MODS.map(m => [m.id, m.fresh ? m.fresh() : {}]));
   // ---------- Zahlen ----------
   const MAX = 999999999999999;              // mehr Geld gibt es nirgends, so bleibt jede Zahl höchstens 15-stellig
@@ -28,13 +30,15 @@ const E = (() => {
     diffBase: 5500, diffExp: 0.76, diffGen: 0.6, // Schwierigkeit = (1 + verdient / (diffBase * (1 + Genesis)^diffGen))^diffExp
     genBase: 2.4e6, genExp: 0.4, genMul: 3, genLoss: 0.2, genBonus: 0.01, // Genesis-Coins beim Neustart
     turbo: 2, turboAdd: .05, turboHold: 2.5, turboDur: 12, // Mine-Button
+    clickA: .25, clickT: 3 / 11, // Praktikant: Klicks je Sekunde = clickA * (1 + Stufe), je Schulung + clickT: Stufe 1 = 0,5, Stufe 3 = 1, Stufe 10 mit 3 Schulungen = 5
+    hand: .5, handAdd: .05, handHold: 2, handDur: 8, // Eigenklick-Boost: Aufschlag bei voller Leiste, je eigenem Klick, Haltezeit, Abklingzeit
     fever: 2, feverT: 10, combo: 2.5, crit: .05, critMul: 10,
-    block: 14, blockSec: 3, tradeCap: 90, fee: .02, off: .6, offH: 8,
+    block: 14, blockSec: 3, tradeCap: 1800, capMin: 1000, fee: .02, off: .6, offH: 8,
     skew: .035, trendMax: 4, trendT: 17,  // Kurse: Grundtrend steigt je Durchgang auf höchstens das trendMax-fache, anfangs ln(trendMax)/trendT = 8 % je Spielstunde
     trendDiff: .65,      // so viel vom Grundtrend frisst die mitwachsende Schwierigkeit wieder auf
     mktAll: .6, mktOwn: .65, noise: .03, avgT: 300, // Ausschlag des Gesamtmarkts / der einzelnen Währung (logarithmisch, mal vol), Grundrauschen, Trägheit des gleitenden Mittels (Schritte zu 2 s)
     damp: .6,            // steigt ein Kurs über sein Mittel, schürfen alle mit: der Ertrag wächst nur mit dieser Potenz
-    holdCap: 1.5, spread: .6, botPart: .5, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen; Anteil des Limits, den der Bot nutzt
+    holdCap: 1.5, spread: .6, botPart: .1, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen; Anteil des Limits, den der Bot nutzt
     costMax: .7,         // Strom und Miete höchstens dieser Anteil des Ertrags beim aktuellen Kurs (Karten laufen im Crash auf Sparflamme)
   };
 
@@ -125,7 +129,7 @@ const E = (() => {
 
   // ---------- Team: Stufe 0 bis 10, Schulung 0 bis 3 (verstärkt die Wirkung um je 50 %) ----------
   const STAFF = [
-    { id: 'praktikant', img: 0, name: 'Praktikant', eff: 'Drückt den Mine-Button für dich, Karten +2 %', cost: 1600, loc: 1, text: 'Schraubt, fegt, holt Kaffee.' },
+    { id: 'praktikant', img: 0, name: 'Praktikant', eff: 'Klickt den Mine-Button von allein, Karten +2 %', cost: 1600, loc: 1, text: 'Schraubt, fegt, holt Kaffee.' },
     { id: 'technik', img: 1, name: 'Technikerin', eff: 'Behebt Störungen schneller, Karten +3 %', cost: 13e3, loc: 2, text: 'Hört am Lüfter, was fehlt.' },
     { id: 'tester', img: 2, name: 'Testerin', eff: 'Blöcke füllen sich 8 % schneller', cost: 190e3, loc: 3, text: 'Prüft jede Karte mit dem Tablet.' },
     { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Kühlleistung +8 %', cost: 1.5e6, loc: 4, text: 'Trägt auch im August Mütze.' },
@@ -170,7 +174,9 @@ const E = (() => {
     ['Eiserner Daumen', 'Mine-Button-Maximum +0,5.', 1.1e6, 4, { turbo: .5 }], ['Doppelschicht', 'Der Multiplikator hält 10 Sekunden länger.', 12e6, 5, { dur: 10 }],
     ['Fieberkurve', 'Fieber hält 5 Sekunden länger.', 20e6, 5, { feverT: 5 }], ['Kleeblatt im Gehäuse', 'Kritische Klicks +5 %.', 120e6, 6, { crit: .05 }],
     ['Exoskelett-Handschuh', 'Mine-Button-Maximum +0,5.', 890e6, 7, { turbo: .5 }], ['Klick-Roboter', 'Drückt noch dreimal pro Sekunde für dich.', 4.9e9, 8, { auto: 3 }],
-    ['Neuro-Interface', 'Mine-Button-Maximum +0,5.', 57e9, 9, { turbo: .5 }]]);
+    ['Neuro-Interface', 'Mine-Button-Maximum +0,5.', 57e9, 9, { turbo: .5 }],
+    ['Handcreme', 'Eigenklick-Boost +0,25.', 2500, 1, { hand: .25 }], ['Fingerhanteln', 'Eigenklick-Boost +0,25.', 60e3, 3, { hand: .25 }], ['Klick-Trainer', 'Eigenklick-Boost +0,5.', 4e6, 5, { hand: .5 }],
+    ['Profi-Handgelenk', 'Eigenklick-Boost +0,5.', 300e6, 7, { hand: .5 }], ['Daumen aus Titan', 'Eigenklick-Boost +1.', 20e9, 9, { hand: 1 }]]);
   list('boerse', 'x', [
     ['Kursalarm', 'Meldet sich, wenn ein Kurs sehr hoch oder sehr niedrig steht.', 4100, 1, { alarm: 1 }], ['Depot-Konto', 'Handelslimit ×1,25.', 20e3, 2, { cap: 1.25 }],
     ['Insider-Newsletter', 'Zeigt Nachrichten, bevor sie den Kurs bewegen.', 230e3, 3, { insider: 1 }], ['Rabattbroker', 'Handelsgebühr halbiert.', 1.5e6, 4, { fee: .5 }],
@@ -232,11 +238,11 @@ const E = (() => {
   const newMarket = alt => COINS.map((_, i) => ({ p: 1, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1, o: 0, to: 0, ph: 0, n: 40 + i * 9 })), newMk = () => ({ t: 0, z: 0, to: 0, ph: 0, n: 80, c: 0 });
   const fresh = () => ({
     v: 4, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, alarmed: {},
-    sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), // own: 0 nicht, 1 gemietet, 2 gekauft
+    sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0, v: 0 })), // own: 0 nie bezogen, 1 gemietet, 2 gekauft; v: 0 selbst genutzt, 1 vermietet, 2 abgegeben (gekündigt oder verkauft, own ist dann 1)
     cards: CARDS.map(() => Array(STARS + 1).fill(0)), bought: CARDS.map(() => 0), ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
     staff: STAFF.map(() => 0), train: STAFF.map(() => 0), autoMerge: false, autoBuy: false, autoTrade: true,
     ach: {}, gen: 0, genAll: 0, perks: {}, run: 0, life: 0, taps: 0, buys: 0, merges: 0, blocks: 0, legs: 0, golds: 0, fevers: 0, wins: 0, tradeSum: 0,
-    forks: 0, cat: 0, tops: -1, minEff: 1, upsN: 0, maxLoc: 0, autark: 0, block: 0, bull: 0, turbo: 0, hold: 0, combo: 0, fever: 0,
+    forks: 0, cat: 0, tops: -1, minEff: 1, upsN: 0, maxLoc: 0, autark: 0, block: 0, bull: 0, turbo: 0, hold: 0, own: 0, ownH: 0, combo: 0, fever: 0,
     goldIn: 45, fault: 0, faultIn: 120, fixes: 0, play: 0, t: Date.now(), won: 0, seen: {}, x: freshX(),
   });
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
@@ -254,9 +260,9 @@ const E = (() => {
     // Unsinnige Werte aus beschädigten Ständen begrenzen
     const lim = (x, lo, hi, ganz = true) => { x = Number(x); return isFinite(x) ? Math.min(hi, Math.max(lo, ganz ? Math.floor(x) : x)) : lo; }, BIG = MAX, sign = Math.sign(+r.tradeSum) || 1, ts = lim(Math.abs(r.tradeSum), 0, BIG, false) * sign;
     for (const k in f) if (typeof f[k] == 'number' && k != 'tops') r[k] = lim(r[k], 0, BIG, false); r.v = f.v; r.tradeSum = ts; r.tops = lim(r.tops, -1, CARDS.length - 1);
-    r.coin = lim(r.coin, 0, COINS.length - 1); r.turbo = Math.min(1, r.turbo); r.block = Math.min(20, r.block); r.combo = Math.min(99, r.combo); for (const k of ['fever', 'bull', 'hold', 'fault']) r[k] = Math.min(600, r[k]); for (const k of ['goldIn', 'faultIn', 'newsIn']) r[k] = Math.min(300, r[k]);
+    r.coin = lim(r.coin, 0, COINS.length - 1); r.turbo = Math.min(1, r.turbo); r.own = Math.min(1, r.own); r.ownH = Math.min(10, r.ownH); r.block = Math.min(20, r.block); r.combo = Math.min(99, r.combo); for (const k of ['fever', 'bull', 'hold', 'fault']) r[k] = Math.min(600, r[k]); for (const k of ['goldIn', 'faultIn', 'newsIn']) r[k] = Math.min(300, r[k]);
     r.wallet = r.wallet.map(x => lim(x, 0, BIG, false)); r.paid = r.paid.map(x => lim(x, 0, BIG, false));
-    r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5) })); r.maxLoc = lim(Math.max(r.maxLoc, topSite(r)), 0, SITES.length - 1);
+    r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5), v: i == topSite(r) ? 0 : lim(x.v, 0, 2) })).map(x => (x.v == 1 && x.own != 2 || x.v == 2 && x.own != 1 ? { ...x, v: 0 } : x)); r.maxLoc = lim(Math.max(r.maxLoc, topSite(r)), 0, SITES.length - 1);
     r.cards = r.cards.map(a => a.map(x => lim(x, 0, 1e6))); r.bought = r.bought.map(x => lim(x, 0, 1e4)); r.plants = r.plants.map((x, i) => lim(x, 0, plantMax(i))); r.staff = r.staff.map(x => lim(x, 0, STAFF_MAX)); r.train = r.train.map(x => lim(x, 0, TRAIN_MAX));
     r.plots = r.plots.map(x => x && BUILDS[x.b] ? { b: x.b, l: lim(x.l, 1, BUILD_MAX) } : null); if (!r.news || !COINS[r.news.c] || !isFinite(r.news.in)) r.news = null;
     r.perks = Object.fromEntries(PERKS.filter(p => r.perks[p.id]).map(p => [p.id, lim(r.perks[p.id], 0, p.max)])); r.ups = Object.fromEntries(UPS.filter(u => r.ups[u.id]).map(u => [u.id, 1])); r.ach = Object.fromEntries(ACH.filter(a => r.ach[a.id]).map(a => [a.id, 1]));
@@ -278,19 +284,21 @@ const E = (() => {
   }
 
   // ---------- Abgeleitete Werte ----------
+  const inUse = (s, i) => s.sites[i].own > 0 && !s.sites[i].v;                      // hier stehen eigene Karten
   const topSite = s => { let t = 0; s.sites.forEach((x, i) => { if (x.own) t = i; }); return t; };
+  const internRate = (l, t) => l ? B.clickA * (1 + l) * (1 + B.clickT * t) : 0; // Klicks je Sekunde
   function derive(s) {
-    const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, merge: 0, autoMerge: 0, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
+    const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, hand: B.hand, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, merge: 0, autoMerge: 0, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
       plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn
     hook('pre', s, d); d.genM = d.gen;
     for (const u of UPS) if (s.ups[u.id]) {
       const e = u.eff; if (e.card != null) { d.card[e.card] *= e.m; if (e.w) d.cw[e.card] *= e.w; continue; }
-      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (['turbo', 'dur', 'crit', 'auto', 'feverT', 'off', 'offH', 'merge', 'autoMerge', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
+      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'merge', 'autoMerge', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
     }
     const p = k => s.perks[k] || 0, b = id => sum(s.plots.map(x => x && BUILDS[x.b].id == id ? x.l : 0));
     d.team *= 1 + .12 * b('campus'); const w = i => s.staff[i] * (1 + .5 * s.train[i]) * d.team; // Wirkung eines Berufs in "Stufen"
     d.staffPow = STAFF.map((_, i) => w(i));
-    d.auto += .2 * w(0); d.all *= (1 + .02 * w(0)) * (1 + .03 * w(1)) * (1 + .03 * w(7)) * 1.15 ** b('labor'); d.fix = 1 + .4 * w(1); d.block *= 1 + .08 * w(2);
+    d.auto += internRate(s.staff[0], s.train[0]); d.all *= (1 + .02 * w(0)) * (1 + .03 * w(1)) * (1 + .03 * w(7)) * 1.15 ** b('labor'); d.fix = 1 + .4 * w(1); d.block *= 1 + .08 * w(2);
     d.cool *= (1 + .08 * w(3)) * (1 + .15 * p('cool')) * (1 + .2 * b('turm')); d.cap *= (1 + .05 * w(4)) * (1 + .1 * b('boerse')); d.sell *= 1 + .04 * b('boerse');
     d.strom *= .98 ** w(5) * .95 ** b('umspann'); d.off = Math.min(2.2, d.off + .04 * w(6)); d.faultSlow = 1 + .1 * w(6); d.bot += s.staff[4];
     d.turbo += .2 * p('finger'); d.luck *= 1 + .25 * p('luck'); d.offH += 4 * p('night'); d.rabatt *= 1 - .05 * p('rabatt'); d.move = (d.move || 1) * (1 - .08 * p('move'));
@@ -298,23 +306,24 @@ const E = (() => {
     d.achN = Object.keys(s.ach).length; d.top = topSite(s); d.owned = s.sites.filter(x => x.own == 2).length; d.halls = b('halle');
     d.diffAt = B.diffBase * (1 + s.genAll) ** B.diffGen * 1.6 ** p('diff'); d.diff = (1 + s.run / d.diffAt) ** B.diffExp * trend(s) ** B.trendDiff;
     d.mult = d.all * SITES[d.top].mult * (1 + B.own * d.owned) * (1 + .02 * d.achN) * (1 + B.genBonus * s.genAll) * 1.15 ** p('hash') / d.diff;
-    d.slots = sum(SITES.map((l, i) => s.sites[i].own ? l.slots : 0)) + 120 * d.halls; d.used = sum(s.cards.map(sum));
+    d.slots = sum(SITES.map((l, i) => inUse(s, i) ? l.slots : 0)) + 120 * d.halls; d.used = sum(s.cards.map(sum));
     d.watt = 0; d.raw = 0;
     s.cards.forEach((c, i) => c.forEach((n, k) => { if (n) { d.watt += n * CARDS[i].watt * d.cw[i] * B.starW ** k; d.raw += n * CARDS[i].rate * d.card[i] * B.star ** k; } })); d.raw *= d.mult;
-    d.coolCap = (sum(SITES.map((l, i) => s.sites[i].own ? l.slots * l.watt * .5 * (1 + .28 * s.sites[i].cool) : 0)) + d.halls * 120 * 900) * d.cool;
+    d.coolCap = (sum(SITES.map((l, i) => inUse(s, i) ? l.slots * l.watt * .5 * (1 + .28 * s.sites[i].cool) : 0)) + d.halls * 120 * 900) * d.cool;
     d.eff = d.watt * d.heatM > d.coolCap ? Math.max(.4, Math.sqrt(d.coolCap / (d.watt * d.heatM))) : 1;
     d.sites = d.raw * d.eff * (s.fault > 0 ? .85 : 1);               // Bruttoertrag bei Normalkurs, ohne Boosts
     const coin = COINS[s.coin]; d.price = mineRate(s, s.coin) / coin.yield; d.cps = d.sites * coin.yield; d.gross = d.cps * d.price * d.sell; // €/s bei Auto-Verkauf
     d.norm = d.cps * avg(s, s.coin) * d.sell;                      // dasselbe beim mittleren Kurs: Maß für Limits und Preise, damit man sie nicht im Crash drücken kann
     d.gen = sum(PLANTS.map((q, i) => q.watt * s.plants[i] * (q.inf ? 1 : d.plantW[i]))); d.grid = Math.max(0, d.watt - d.gen); d.autark = d.watt > 0 ? Math.min(1, d.gen / d.watt) : 0;
     d.stromCost = d.sites * B.strom * d.strom * (d.watt ? d.grid / d.watt : 0);
-    d.rent = sum(SITES.map((l, i) => s.sites[i].own == 1 ? (l.rent || l.cost * B.rent) : 0)); d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
-    { const x = d.stromCost + d.rent, m = d.gross * B.costMax; if (x > m) { d.stromCost *= m / x; d.rent *= m / x; } } d.cost = d.stromCost + d.rent; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
-    d.fee = B.fee * d.feeM; d.tradeCap = Math.max(50, d.norm * B.tradeCap / Math.max(1, COINS.filter((_, i) => coinOpen(s, i)).length) ** B.spread) * d.cap; // höchstens so viele € je Währung investiert
+    d.rent = sum(SITES.map((l, i) => s.sites[i].own == 1 && inUse(s, i) ? (l.rent || l.cost * B.rent) : 0)); d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
+    { const x = d.stromCost + d.rent, m = d.gross * B.costMax; if (x > m) { d.stromCost *= m / x; d.rent *= m / x; } } d.cost = d.stromCost + d.rent; d.miet = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
+    d.fee = B.fee * d.feeM; d.tradeCap = Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((_, i) => coinOpen(s, i)).length) ** B.spread) * d.cap; // höchstens so viele € je Währung investiert
     hook('derive', s, d); return d;
   }
   const turboMult = (s, d) => 1 + (d.turbo - 1) * s.turbo;            // aktueller Multiplikator des Mine-Buttons
-  const boost = (s, d) => turboMult(s, d) * (s.fever > 0 ? B.fever : 1) * (s.bull > 0 ? 3 : 1);
+  const handMult = (s, d) => 1 + d.hand * s.own;                     // Eigenklick-Boost: nur durch eigenes Klicken
+  const boost = (s, d) => turboMult(s, d) * handMult(s, d) * (s.fever > 0 ? B.fever : 1) * (s.bull > 0 ? 3 : 1);
   const unit = (s, d, i, k = 0) => CARDS[i].rate * d.card[i] * d.mult * B.star ** k * COINS[s.coin].yield * d.price * d.sell; // €/s einer Karte
   const tapVal = (s, d) => (1 + s.genAll * .5 + d.gross * .03) * d.tap;
 
@@ -331,7 +340,7 @@ const E = (() => {
   const coinOpen = (s, i) => s.maxLoc >= COINS[i].loc;
   const setCoin = (s, i) => coinOpen(s, i) && (s.coin = i, true);
   // Börse: für e Euro kaufen / Anteil f (0..1) verkaufen. Rückgabe: tatsächlicher Betrag bzw. {e, win}
-  const buyRoom = (s, d, i) => Math.max(0, Math.min(s.eur, d.tradeCap - s.paid[i]));
+  const buyRoom = (s, d, i) => Math.max(0, Math.min(s.eur, d.tradeCap - s.paid[i] - ext.bound(s, i)));
   // Der Verkaufsbonus steckt auch im Kaufpreis, sonst wäre Kaufen und sofort Verkaufen ein Geldhahn
   function buyCoin(s, d, i, e) { e = Math.min(e, buyRoom(s, d, i)); if (!(e > 0) || !coinOpen(s, i)) return 0; s.eur -= e; s.wallet[i] += e * (1 - d.fee) / (price(s, i) * d.sell); s.paid[i] += e; return e; }
   function sellCoin(s, d, i, f = 1) {
@@ -341,8 +350,8 @@ const E = (() => {
 
   // ---------- Mine-Button ----------
   function tap(s, d, rnd = Math.random, auto) {
-    const crit = rnd() < d.crit; if (!auto) s.taps++;
-    s.turbo = Math.min(auto ? Math.max(s.turbo, .6) : 1, s.turbo + B.turboAdd * (crit ? 3 : 1)); s.hold = B.turboHold;
+    const crit = rnd() < d.crit; if (!auto) { s.taps++; s.own = Math.min(1, s.own + B.handAdd * (crit ? 2 : 1)); s.ownH = B.handHold; }
+    s.turbo = Math.min(auto ? Math.max(s.turbo, Math.min(1, .5 + .05 * s.staff[0] + (s.staff[0] ? 0 : .1))) : 1, s.turbo + B.turboAdd * (crit ? 3 : 1)); s.hold = B.turboHold;
     let fever = false; if (!auto && s.fever <= 0) { s.combo += B.combo * d.comboX * (crit ? 4 : 1); if (s.combo >= 100) { s.combo = 0; s.fever = d.feverT; s.fevers++; fever = true; } }
     return { v: cash(s, tapVal(s, d) * (crit ? B.critMul : 1) * (s.fever > 0 ? B.fever : 1)), crit, fever };
   }
@@ -364,11 +373,14 @@ const E = (() => {
   }
   const canMerge = (s, d, i, k) => !!d.merge && k < STARS && s.cards[i][k] >= 3;
   function merge(s, d, i, k) { if (!canMerge(s, d, i, k)) return false; s.cards[i][k] -= 3; s.cards[i][k + 1]++; s.merges++; return true; }
+  // Vorschau und Ausführung für eine Kartensorte: alles, was geht. Rückgabe { from, to: Kartenzahl vorher/nachher, f: Leistung nachher/vorher, best: höchster neuer Stern, add: zusätzliche Leistung in Einheiten einer normalen Karte }
+  function mergePlan(s, i) { const c = [...s.cards[i]], p = a => sum(a.map((n, k) => n * B.star ** k)), a = p(c), from = sum(c); let best = 0; for (let k = 0; k < STARS; k++) { const n = Math.floor(c[k] / 3); if (n) { c[k] -= n * 3; c[k + 1] += n; best = k + 1; } } return { from, to: sum(c), f: a ? p(c) / a : 1, best, add: p(c) - a }; }
+  function mergeCard(s, d, i) { let n = 0; for (let k = 0; k < STARS; k++) while (merge(s, d, i, k)) n++; return n; }
   function mergeAll(s, d) { let n = 0; for (let i = 0; i < CARDS.length; i++) for (let k = 0; k < STARS; k++) while (merge(s, d, i, k)) n++; return n; }
   // Karten eines Standorts für die 3D-Ansicht: beste Karten zuerst in den neuesten Standort. Rückgabe: 15 Zahlen
   function siteCards(s, site) {
     const all = []; s.cards.forEach((c, i) => c.forEach((n, k) => n && all.push([i, k, n]))); all.sort((a, b) => pow(b[0], b[1]) - pow(a[0], a[1]));
-    let skip = 0; for (let i = SITES.length - 1; i > site; i--) if (s.sites[i].own) skip += SITES[i].slots; let need = s.sites[site].own ? SITES[site].slots : 0; const r = CARDS.map(() => 0);
+    let skip = 0; for (let i = SITES.length - 1; i > site; i--) if (inUse(s, i)) skip += SITES[i].slots; let need = inUse(s, site) ? SITES[site].slots : 0; const r = CARDS.map(() => 0);
     for (const [i, , n] of all) { const a = Math.min(skip, n); skip -= a; const b = Math.min(need, n - a); r[i] += b; need -= b; if (!need) break; } return r;
   }
 
@@ -376,12 +388,13 @@ const E = (() => {
   const pay = (s, c, free) => free || s.eur >= c && (s.eur -= c, true);
   const open = (s, u) => !s.ups[u.id] && (u.req.loc == null || s.sites[u.req.loc].own > 0) && (u.req.card == null || s.bought[u.req.card] >= u.req.n);
   function buyUp(s, u, free) { if (s.ups[u.id] || !free && !open(s, u) || !pay(s, u.cost, free)) return false; s.ups[u.id] = 1; s.upsN++; return true; }
-  const siteCost = (s, d, i) => SITES[i].cost * d.move, siteBuyCost = (s, d, i) => (SITES[i].cost || 400) * B.buy * d.move;
+  const siteCost = (s, d, i) => SITES[i].cost * d.move, siteBuyCost = (s, d, i) => (SITES[i].cost || 400) * B.buy * d.move * ext.house(s, i);
   const siteOpen = (s, i) => !s.sites[i].own && s.sites[i - 1]?.own > 0;                     // der Reihe nach
-  function rentSite(s, d, i, free) { if (!siteOpen(s, i) && !free || s.sites[i].own || !pay(s, siteCost(s, d, i), free)) return false; s.sites[i].own = 1; s.maxLoc = Math.max(s.maxLoc, i); return true; }
-  function buySite(s, d, i, free) { if (s.sites[i].own != 1 || !pay(s, siteBuyCost(s, d, i), free)) return false; s.sites[i].own = 2; return true; }
+  // Umzug: alle Karten werden verschmolzen (auch ohne Lötkolben) und ziehen ins neue Gebäude, die besten zuerst (siteCards)
+  function rentSite(s, d, i, free) { if (!siteOpen(s, i) && !free || s.sites[i].own || !pay(s, siteCost(s, d, i), free)) return false; s.sites[i].own = 1; s.maxLoc = Math.max(s.maxLoc, i); mergeAll(s, { merge: 1 }); return true; }
+  function buySite(s, d, i, free) { const c = siteBuyCost(s, d, i); if (s.sites[i].own != 1 || !pay(s, c, free)) return false; s.sites[i].own = 2; s.sites[i].v = 0; hook('bought', s, d, i, c); return true; }
   const coolCost = (s, i) => nice((SITES[i].cost ? SITES[i].cost * .06 : 60) * B.coolMul ** s.sites[i].cool);
-  function buyCool(s, i, free) { const x = s.sites[i]; if (!x.own || x.cool >= 5 || !pay(s, coolCost(s, i), free)) return false; x.cool++; return true; }
+  function buyCool(s, i, free) { const x = s.sites[i]; if (!inUse(s, i) || x.cool >= 5 || !pay(s, coolCost(s, i), free)) return false; x.cool++; return true; }
   const plantOpen = (s, i) => s.sites[PLANTS[i].loc].own > 0 && (!PLANTS[i].forks || s.forks >= PLANTS[i].forks), plantCost = (s, i) => PLANTS[i].inf ? PLANTS[i].cost : nice(PLANTS[i].cost * B.plantGrow ** s.plants[i]);
   function buyPlant(s, i, free) { if (!free && !plantOpen(s, i) || s.plants[i] >= plantMax(i) || !pay(s, plantCost(s, i), free)) return false; s.plants[i]++; return true; }
   const buildOpen = s => s.sites[BUILD_LOC].own > 0;
@@ -425,15 +438,16 @@ const E = (() => {
       if (d.alarm) { const x = Math.log(s.market[i].p / avg(s, i)) / band(i), a = x < -1.4 ? -1 : x > 1.4 ? 1 : 0; if (a && s.alarmed[i] != a) emit('alarm', { c: i, dir: a }); s.alarmed[i] = Math.abs(x) < .5 ? 0 : a || s.alarmed[i] || 0; }
       // Trading-Bot und Traderin: günstig kaufen, teuer verkaufen, nie mit Verlust. Je Stufe eine Währung
       if (d.bot && s.autoTrade && i < d.bot) {
-        if (z < 0 && s.eur > d.norm * 30) { const e = buyCoin(s, d, i, Math.min(s.eur * .1, d.tradeCap * .1, d.tradeCap * B.botPart - s.paid[i])); if (e > d.tradeCap * .01) emit('bot', { c: i, buy: e }); }
+        if (z < 0 && s.eur > d.norm * 30) { const e = buyCoin(s, d, i, Math.min(s.eur * .1, d.tradeCap * B.botPart * .2, d.tradeCap * B.botPart - s.paid[i])); if (e > d.tradeCap * B.botPart * .02) emit('bot', { c: i, buy: e }); }
         else if (z > 0 && s.wallet[i] > 0 && holdVal(s, i) * (1 - d.fee) * d.sell > s.paid[i]) { const r = sellCoin(s, d, i); if (r.e) emit('bot', { c: i, sell: r.e, win: r.win }); }
       } });
+    hook('market', s, d, rnd, emit);
   }
   // emit(name, daten): block {r,v} | gold | fault | fixed | news n | insider n | alarm {c,dir} | bot {c,buy|sell,win} | auto {n,v}
   function tick(s, d, dt, emit = () => {}, rnd = Math.random) {
-    const f = boost(s, d); mine(s, d, d.sites * f * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
+    const f = boost(s, d); mine(s, d, d.sites * f * dt); if (d.miet) cash(s, d.miet * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
     s.play += dt; s.minEff = Math.min(s.minEff, d.eff); if (d.watt > 5000 && d.autark >= 1) s.autark = 1;
-    if (s.hold > 0) s.hold -= dt; else s.turbo = Math.max(0, s.turbo - dt / d.dur);
+    if (s.hold > 0) s.hold -= dt; else s.turbo = Math.max(0, s.turbo - dt / d.dur); if (s.ownH > 0) s.ownH -= dt; else s.own = Math.max(0, s.own - dt / B.handDur);
     s.combo = Math.max(0, s.combo - dt * 5); s.bull = Math.max(0, s.bull - dt); s.fever = Math.max(0, s.fever - dt);
     if (d.auto) { s._a = Math.min(50, (s._a || 0) + d.auto * dt); let n = 0, v = 0; while (s._a >= 1) { s._a--; n++; v += tap(s, d, rnd, true).v; } if (n) emit('auto', { n, v }); }
     if (d.used) s.block += dt / B.block * d.block * (s.turbo > .5 ? 1.5 : 1);
@@ -457,16 +471,16 @@ const E = (() => {
   function offline(s, now = Date.now()) {
     if (!isFinite(now)) now = Date.now(); s.fault = 0; const sec = Math.max(0, (now - s.t) / 1000) || 0, d = derive(s), t = Math.min(sec, d.offH * 3600); s.t = now; if (sec < 1) return { sec, t, capped: false, e: 0 };
     const G = trend(s), mk = s.market[s.coin], p0 = mk.p; mk.p = G; let e = 0; // abwesend zählt der Kurs auf dem Grundtrend, ohne Ausschläge
-    const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * COINS[s.coin].yield * q.sell * G * q.off - q.cost * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
+    const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * COINS[s.coin].yield * q.sell * G * q.off - (q.cost - q.miet) * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
     mk.p = p0; const n = Math.floor(Math.min(1800, sec / 2)); // höchstens die letzte Stunde Kursverlauf, der Rest nur als Grundtrend
     { const g = trend(s); s.mk.t += Math.max(0, t - n * 2); const f = trend(s) / g; for (const m of s.market) { m.p = clampP(m.p * f); m.a = clampP(m.a * f); if (f > 1.02) m.h = []; } }
     for (let i = 0; i < n; i++) market(s, { ...d, bot: 0, alarm: 0, insider: 0 }, Math.random, () => {});
-    hook('offline', s, d, sec); s.fault = 0; s.turbo = s.combo = s.fever = s.bull = 0; return { sec, t, capped: sec > t, e };
+    hook('offline', s, d, sec); s.fault = 0; s.own = s.turbo = s.combo = s.fever = s.bull = 0; return { sec, t, capped: sec > t, e };
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, SITES, CARDS, STARS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
-    fresh, load, derive, topSite, turboMult, boost, unit, tapVal, cash, mine, price, holdVal, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, buyCard, canMerge, merge, mergeAll, siteCards,
+  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, SITES, CARDS, STARS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+    fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, buyCard, canMerge, merge, mergePlan, mergeCard, mergeAll, siteCards,
     open, buyUp, siteCost, siteBuyCost, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
 })();

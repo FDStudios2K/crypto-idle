@@ -17,3 +17,10 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - Spielstand: wird alle paar Sekunden im Browser des Geräts gespeichert (`cryptominer.main`). Die Cloud-Speicherung gibt es nur im Claude-Konto; außerhalb steht in den Einstellungen „Nur auf diesem Gerät gespeichert“. Mit „Sichern“ und „Laden“ lässt sich der Stand als Text auf ein anderes Gerät mitnehmen.
 - „© FDStudios“ steht in den Einstellungen unten rechts und auf dem Ladebild.
 - Nach jeder Änderung am Spiel `python3 sw.py` aufrufen, sonst liefert der Service Worker alte Dateien.
+
+## Stand 28.12.2026
+
+- Börse neu aufgebaut: Kerzencharts (5 Minuten bis 1 Tag) mit Schnitten, Bändern und RSI, Handelslimits mal 20. Regeln in `js/mod-trade.js`: Long und Short mit Hebel bis 10×, Stopp, Gewinnziel, nachziehender Stopp, Aufträge bei Wunschkurs, Sparplan. Die ganze Positionsgröße zählt zum Handelslimit.
+- Immobilien in `js/mod-immo.js`: Hauspreise schwanken langsam und nach Nachrichten. Alte Gebäude kann man kündigen, vermieten oder verkaufen (`s.sites[i].v`).
+- Umzug: alle Karten werden verschmolzen und ziehen ins neue Gebäude. Verschmelzen zeigt vorher, was herauskommt.
+- Praktikant klickt selbst: 0,5 (Stufe 1) bis 5 Klicks je Sekunde (Stufe 10, voll geschult). Eigene Klicks geben einen eigenen Boost, Upgrades dafür unter „Upgrades“.

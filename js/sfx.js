@@ -95,10 +95,11 @@ window.Sfx = (() => {
   // ---------- Geräusche ----------
   const S = {
     tap(t, x) { // steigt mit der Combo die Tonleiter hoch und tänzelt dabei
-      walk = R() < .3 ? -walk : [0, 1, 2, -1][Math.floor(R() * 4)]; const m = pen(Math.round(x * 11) + walk, 60) + (R() - .5) * .12, v = .26 + R() * .07, pan = (R() - .5) * .4;
-      wood(m, t, v, { pan, wet: .06 + x * .12 }); thud(t, .16, 120, .07); if (x > .55) bell(m + 12, t + .01, .03 + x * .04, { d: .3, pan });
+      walk = R() < .3 ? -walk : [0, 1, 2, -1][Math.floor(R() * 4)]; const m = pen(Math.round(x * 11) + walk, 60) + (R() - .5) * .12, v = .085 + R() * .025, pan = (R() - .5) * .4;
+      wood(m, t, v, { pan, wet: .06 + x * .12 }); thud(t, .045, 120, .06); if (x > .55) bell(m + 12, t + .01, .01 + x * .014, { d: .3, pan });
     },
-    crit(t, x) { thud(t, .5, 190, .2); const b = 4 + Math.round((x || 0) * 4); run([0, 2, 4, 7], t, .042, (n, a, i) => { wood(pen(b + n, 60), a, .3); bell(pen(b + n, 72), a, .06 + i * .02, { d: .55 }); }); },
+    auto(t) { osc('sine', hz(60 + PENTA[Math.floor(R() * 3)]), t, .016, .07, { pan: (R() - .5) * .3 }); }, // Praktikant klickt: kaum hörbar
+    crit(t, x) { thud(t, .2, 190, .16); const b = 4 + Math.round((x || 0) * 4); run([0, 2, 4, 7], t, .042, (n, a, i) => { wood(pen(b + n, 60), a, .13); bell(pen(b + n, 72), a, .03 + i * .01, { d: .55 }); }); },
     buy(t) { thud(t, .34, 170, .12); click(t, .2); const k = Math.floor(R() * 3); wood(pen(3 + k), t + .012, .3); coin(pen(6 + k), t + .06, .16); },
     buyBig(t) { thud(t, .6, 150, .3); hiss(t, .1, .25, 500, { to: 3000, a: .05 }); run([0, 2, 3, 5, 7], t + .02, .06, (n, a) => wood(pen(n), a, .28, { wet: .15 })); coin(84, t + .34, .18); coin(88, t + .43, .14, { pan: .3 }); },
     merge(t) { osc('triangle', 196, t, .16, .3, { to: 784, glide: .2, lp: 1400, wet: .2 }); hiss(t, .1, .2, 600, { to: 5000, a: .08 }); thud(t + .2, .42, 200, .18); bell(79, t + .2, .2, { d: .9 }); bell(84, t + .25, .13, { d: 1 }); },
@@ -151,7 +152,7 @@ window.Sfx = (() => {
   function play(name, x = 0) {
     if (!on || !S[name]) return; if (!live()) return wake();
     const t = ctx.currentTime + .004; if (t - (lastAt[name] ?? -9) < (GAP[name] ?? .03)) return;
-    const soft = name == 'tap' || name == 'coin' || name == 'tabs'; if (voices > (soft ? MAXV : MAXV * 2.5)) return; lastAt[name] = t;
+    const soft = name == 'tap' || name == 'auto' || name == 'coin' || name == 'tabs'; if (voices > (soft ? MAXV : MAXV * 2.5)) return; lastAt[name] = t;
     try { S[name](t, +x || 0); } catch (e) { }
   }
 
