@@ -150,6 +150,7 @@
   const fresh = () => ({ cur: null, next: Z.first, last: null, seen: {}, choice: null, plan: null, log: [] });
   E.use({
     id: 'events', fresh,
+    revalue(x, n) { for (const l of [x.cur, ...(x.log || [])]) if (l) l.got = n(l.got); if (x.choice && Array.isArray(x.choice.cost)) x.choice.cost = x.choice.cost.map(v => n(v)); },
     load(o) {
       const x = fresh(); if (!o || typeof o != 'object') return x; const co = c => Number.isInteger(c) && E.COINS[c] ? c : null;
       x.next = num(o.next, 0, 600, 200); x.last = BY[o.last] ? o.last : null; x.plan = BY[o.plan] ? o.plan : null;

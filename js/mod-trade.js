@@ -90,6 +90,7 @@ const Trade = (() => {
   E.ext.bound = bound;
   E.use({
     id: 'trade', fresh, market: step,
+    revalue(x, n) { for (const p of x.pos || []) { p.m = n(p.m); p.fee = n(p.fee); } for (const l of x.log || []) l.win = n(l.win); if (x.st) { x.st.sum = n(x.st.sum); x.st.best = n(x.st.best); } },
     load(o) {
       const f = fresh(), P = [.001, 1e3], coin = v => Number.isInteger(v) && v >= 0 && v < N, arr = v => Array.isArray(v) ? v.filter(q => q && typeof q == 'object' && coin(q.c)) : [], lev = v => Z.lev.includes(v) ? v : 1;
       f.pos = arr(o.pos).filter(p => p.en > 0 && p.m > 0).slice(0, Z.maxPos).map(p => ({ id: Math.floor(lim(p.id, 1, 1e12, 1)), c: p.c, dir: p.dir < 0 ? -1 : 1, lev: lev(p.lev), m: lim(p.m, 0, E.MAX), en: lim(p.en, ...P, 1), fee: lim(p.fee, 0, E.MAX), sl: lim(p.sl, 0, 1e3), tp: lim(p.tp, 0, 1e3), tr: lim(p.tr, 0, 1), top: lim(p.top, ...P, p.en) }));
