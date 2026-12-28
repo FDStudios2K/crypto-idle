@@ -1,4 +1,4 @@
-/* Handel für Fortgeschrittene (kein DOM): Long und Short mit Hebel, Stop-Loss und Verkauf bei Wunschkurs, Aufträge bei Wunschkurs, Sparplan, Kerzen für die Charts.
+/* Handel für Fortgeschrittene (kein DOM): Long und Short mit Hebel, Stop-Loss und Take-Profit, Limit- und Stop-Orders, Sparplan, Kerzen für die Charts.
    Zustand s.x.trade = { pos, ord, g:{Währung: {sl, tp, abs}} (Bestand automatisch verkaufen, Kursfaktoren), plan:{Währung: Anteil des Geldes je Minute}, log, st:{n,won,sum,best}, id, n (Schritte zu 2 s), k:[je Währung {a bis f}] }.
    Kerzen: flache Listen [hoch, tief, schluss, ...] als Kursfaktor (wie m.p), die letzte ist noch offen. Eröffnung = Schluss der Kerze davor.
    Eine Position belegt das Handelslimit mit ihrer ganzen Größe (Einsatz mal Hebel): Hebel spart Geld, hebt aber nicht das Limit.
@@ -26,7 +26,7 @@ const Trade = (() => {
     const have = s.eur / (1 + lev * feeOf(d)), norm = Math.min(have, (d.tradeCap - s.paid[c] - bound(s, c)) / lev); if (!risk || tipped(s, c)) return Math.max(0, norm);
     const used = X(s).pos.reduce((a, p) => a + p.m, 0); return Math.max(0, norm, Math.min(have, (s.eur + used) * Z.all - used));
   }
-  // o = { c, dir 1|-1, lev, e Einsatz, slAt, tpAt Wunschkurse als Kursfaktor (0 = aus) oder sl, tp als Anteil vom Einsatz, tr Nachziehen }
+  // o = { c, dir 1|-1, lev, e Einsatz, slAt, tpAt feste Kurse als Kursfaktor (0 = aus) oder sl, tp als Anteil vom Einsatz, tr Nachziehen }
   function open(s, d, o) {
     const x = X(s), lev = Math.min(maxLev(s), Z.lev.includes(o.lev) ? o.lev : 1), m = Math.min(+o.e || 0, room(s, d, o.c, lev, o.risk)); if (!(m >= .01) || !E.tradable(s, o.c) || x.pos.length >= Z.maxPos) return null;
     const en = s.market[o.c].p, fee = m * lev * feeOf(d), dir = o.dir < 0 ? -1 : 1, at = v => en * (1 + dir * v / lev); s.eur = Math.max(0, s.eur - m - fee);
@@ -37,8 +37,9 @@ const Trade = (() => {
     s.eur = Math.min(E.MAX, s.eur + e); if (win > 0) { s.free = Math.min(E.MAX, s.free + win); s.run = Math.min(E.MAX, s.run + win); s.life = Math.min(E.MAX, s.life + win); s.wins++; x.st.won++; } s.tradeSum += win; x.st.n++; x.st.sum += win; x.st.best = Math.max(x.st.best, win);
     const r = { c: p.c, dir: p.dir, lev: p.lev, e, win, m: p.m, why, gap }; x.log.unshift({ c: r.c, dir: r.dir, lev: r.lev, win, why }); x.log.length = Math.min(12, x.log.length); return r;
   }
-  // Auftrag: o = { c, k 'buy'|'sell'|'long'|'short', at Kursfaktor, f Anteil des Möglichen, lev, sl, tp, tr }
+  // Order: o = { c, k 'buy'|'sell'|'long'|'short', at Kursfaktor, f Anteil des Möglichen, lev, sl, tp, tr }
   function order(s, o) { const x = X(s), p = s.market[o.c].p; if (x.ord.length >= Z.maxOrd || !(o.at > 0) || Math.abs(o.at / p - 1) < .001) return null; const r = { id: x.id++, c: o.c, k: o.k, at: o.at, up: o.at > p, f: lim(o.f, .01, 1, 1), lev: o.lev || 1, sl: o.sl || 0, tp: o.tp || 0, slAt: o.slAt || 0, tpAt: o.tpAt || 0, tr: !!o.tr, risk: x.risk && o.k != 'buy' && o.k != 'sell' }; x.ord.push(r); return r; }
+  const kind = o => (o.k == 'buy' || o.k == 'long') == !!o.up ? 'Stop' : 'Limit'; // wie an der Börse: günstiger kaufen oder teurer verkaufen als jetzt = Limit, sonst Stop
   const cancel = (s, id) => { const x = X(s), n = x.ord.length; x.ord = x.ord.filter(o => o.id != id); return x.ord.length < n; };
   function fire(s, d, o) { // Rückgabe: { e, win } oder null, wenn gerade nichts ging
     if (o.k == 'buy') { const e = E.buyCoin(s, d, o.c, E.buyRoom(s, d, o.c) * o.f); if (e) renew(s, o.c); return e ? { e } : null; }
@@ -46,18 +47,18 @@ const Trade = (() => {
     const p = open(s, d, { c: o.c, dir: o.k == 'short' ? -1 : 1, lev: o.lev, e: room(s, d, o.c, Math.min(o.lev, maxLev(s)), !!o.risk) * o.f, risk: !!o.risk, sl: o.sl, tp: o.tp, slAt: o.slAt, tpAt: o.tpAt, tr: o.tr }); return p ? { e: p.m } : null;
   }
 
-  // Stop-Loss und automatischer Verkauf stehen immer als fester Wunschkurs (Kursfaktor, 0 = aus)
-  // Prüft Wunschkurse gegen den Kurs q. Rückgabe: '' oder 'sl' | 'tp' (falsche Seite vom Kurs) | 'ko' (Stop-Loss hinter der K.O.-Schwelle ko)
+  // Stop-Loss und Take-Profit stehen immer als fester Kurs (Kursfaktor, 0 = aus)
+  // Prüft beide gegen den Kurs q. Rückgabe: '' oder 'sl' | 'tp' (falsche Seite vom Kurs) | 'ko' (Stop-Loss hinter der K.O.-Schwelle ko)
   const wrong = (dir, q, sl, tp, ko = 0) => sl > 0 && dir * (q - sl) <= 0 ? 'sl' : tp > 0 && dir * (tp - q) <= 0 ? 'tp' : sl > 0 && ko > 0 && dir * (sl - ko) <= 0 ? 'ko' : '';
   // Normaler Bestand: löst einmal aus, dann ist es wieder aus
   const stopAt = g => g.sl || 0, goalAt = g => g.tp || 0;
   function setGuard(s, c, o) { const x = X(s), sl = lim(o?.sl, 0, 1e4), tp = lim(o?.tp, 0, 1e4), w = wrong(1, s.market[c].p, sl, tp); if (w) return w; if (sl || tp) x.g[c] = { sl, tp, abs: 1 }; else delete x.g[c]; return ''; }
-  const renew = (s, c) => { const g = X(s).g[c], p = s.market[c].p; if (!g) return; if (g.sl >= p) g.sl = 0; if (g.tp && g.tp <= p) g.tp = 0; if (!g.sl && !g.tp) delete X(s).g[c]; }; // beim Kauf schon überholte Wunschkurse fallen weg
+  const renew = (s, c) => { const g = X(s).g[c], p = s.market[c].p; if (!g) return; if (g.sl >= p) g.sl = 0; if (g.tp && g.tp <= p) g.tp = 0; if (!g.sl && !g.tp) delete X(s).g[c]; }; // beim Kauf schon überholte Kurse fallen weg
   function guards(s, d, emit) {
     const x = X(s); for (const c in x.g) { const g = x.g[c], p = s.market[c].p; if (!(s.wallet[c] > 0)) continue;
       const why = g.sl && p <= g.sl ? 'sl' : g.tp && p >= g.tp ? 'tp' : ''; if (!why) continue; const gap = why == 'tp' ? 0 : Math.max(0, 1 - p / g.sl), r = E.sellCoin(s, d, +c, 1); delete x.g[c]; emit('trade', { c: +c, dir: 1, lev: 1, e: r.e, win: r.win, why, gap }); }
   }
-  // Wunschkurse einer offenen Position ändern, Rückgabe wie wrong
+  // Stop-Loss und Take-Profit einer offenen Position ändern, Rückgabe wie wrong
   function protect(s, id, sl, tp) { const p = X(s).pos.find(p => p.id == id); if (!p) return 'weg'; const w = wrong(p.dir, s.market[p.c].p, sl, tp, liqAt(p)); if (!w) Object.assign(p, { sl: sl || 0, tp: tp || 0, tr: 0 }); return w; }
 
   const setPlan = (s, c, v) => { if (v > 0) X(s).plan[c] = v; else delete X(s).plan[c]; };
@@ -91,7 +92,7 @@ const Trade = (() => {
       if (why) emit('trade', close(s, d, p.id, why, why == 'sl' || why == 'trail' ? Math.max(0, D * (1 - q / p.sl)) : 0));
     }
     guards(s, d, emit);
-    for (const o of [...x.ord]) { const q = s.market[o.c].p; if (o.up ? q < o.at : q > o.at) continue; cancel(s, o.id); const r = fire(s, d, o); emit('trade', { why: 'order', c: o.c, k: o.k, ok: !!r, e: r ? r.e : 0, win: r ? r.win : undefined }); }
+    for (const o of [...x.ord]) { const q = s.market[o.c].p; if (o.up ? q < o.at : q > o.at) continue; cancel(s, o.id); const r = fire(s, d, o); emit('trade', { why: 'order', typ: kind(o), c: o.c, k: o.k, ok: !!r, e: r ? r.e : 0, win: r ? r.win : undefined }); }
     if (x.n % 30 == 0) for (const c in x.plan) E.buyCoin(s, d, +c, s.eur * x.plan[c]);
   }
   E.ext.bound = bound;
@@ -121,6 +122,6 @@ const Trade = (() => {
   function all(s, i, now = Date.now()) {
     const y = candles(s, i, 'f'), edge = y[0].ago + y[0].len, v = E.history({ market: { [i]: { p: y[0].o } } }, i, now - edge * 1e3), r = []; for (let j = 0; j + 1 < v.length; j += 3) { const q = v.slice(j, j + 4), p = q.map(e => e[1]), e = q[q.length - 1]; r.push({ o: p[0], h: Math.max(...p), l: Math.min(...p), c: e[1], ago: (now - e[0]) / 1e3, len: (e[0] - q[0][0]) / 1e3 }); } return [...r, ...y];
   }
-  return { Z, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
+  return { Z, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, kind, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
 })();
 if (typeof globalThis != 'undefined') globalThis.Trade = Trade;
