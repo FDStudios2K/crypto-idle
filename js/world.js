@@ -82,7 +82,7 @@ const World = (() => {
       #ifdef USE_INSTANCING
         ph=instanceMatrix[3].x*3.1+instanceMatrix[3].y*5.3+instanceMatrix[3].z*2.3;
       #endif
-      bool blade = fx.z>.5 && fx.z<1.5 || fx.z>4.5; vKa=color.rg; vKt=vec3(1.);
+      bool blade = fx.z>.5 && fx.z<1.5 || fx.z>4.5 && fx.z<5.5; vKa=color.rg; vKt=vec3(1.);
       #ifdef USE_INSTANCING_COLOR
         vKt=instanceColor;
       #endif
@@ -102,7 +102,7 @@ const World = (() => {
       vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }`)
       .replace('#include <emissivemap_fragment>', `
       vec2 kax=dFdx(vKa),kay=dFdy(vKa);
-      if(vFx.x>3.5){ vec3 k=textureGrad(uKarte,vKa,kax,kay).rgb*vKt; diffuseColor.rgb=k*.38; totalEmissiveRadiance+=k*(.2+.42*uOn); }
+      if(vFx.x>3.5){ vec4 kt=textureGrad(uKarte,vKa,kax,kay); vec3 k=kt.rgb*vKt; if(vFx.x>5.5){ k*=kt.a; totalEmissiveRadiance+=hue(vKa.x*9.+uT*.22+vFx.z*.05)*(1.-kt.a)*uOn; } diffuseColor.rgb=k*.38; totalEmissiveRadiance+=k*(.2+.42*uOn); }
       else if(vFx.x>2.5){ vec3 h=hue(vFx.y+uT*.22+vFx.z*.05); h=mix(h,vec3(1.),.12+uFlash*.35); diffuseColor.rgb=h*.12; totalEmissiveRadiance+=h*uOn; }
       else if(vFx.x>1.5){ float b=.82+.12*sin(uT*2.6+vFx.z*2.); totalEmissiveRadiance+=vColor*(b+uFlash*.7)*uOn; diffuseColor.rgb*=.35; }
       if(uWave.w>.01){ float wd=(vFx.w-uWave.z)*(vFx.w<uWave.z?.55:1.6),wv=exp(-wd*wd)*uWave.w; totalEmissiveRadiance+=uWaveC*wv*(vFx.x>1.5?1.1:.13); }
@@ -136,13 +136,17 @@ const World = (() => {
   // Karte mit Vorderseite aus dem Bild: flacher Körper, darauf das Foto, die Lüfter als eigene Scheiben, die sich drehen, darüber das RGB
   function fotoCard(i, lod) {
     const C = E.CARDS[i], S = STYLE[i], B = new Builder(), W = S.w || .6, f0 = S.foto[0], H = f0 ? clamp(W * f0[2] / f0[3] * 232 / 512, .245, .28) : S.h || .27, D = S.d || .1, zf = D / 2, w = W / 2, h = H / 2, seg = [28, 16, 9][lod], acc = ACC[i], glow = C.rgb ? RGB : LED;
-    const c0 = i % 2 * 512, r0 = (i >> 1) * 232, X = u => (u / 512 - .5) * W, Y = v => (.5 - v / 232) * H, uv = (x, y) => [(c0 + clamp((x / W + .5) * 512, 2, 510)) / 1488, (r0 + clamp((.5 - y / H) * 232, 2, 230)) / 1624];
+    const c0 = i % 2 * 512, r0 = (i >> 1) * 232, X = u => (u / 512 - .5) * W, Y = v => (.5 - v / 232) * H, uv = (x, y) => [(c0 + clamp((x / W + .5) * 512, 2, 510)) / 1488, (r0 + clamp((.5 - y / H) * 232, 2, 230)) / 1798];
+    if (lod == 2) { // von weitem reichen drei Flächen: Vorderseite aus dem kleinen Feld (RGB steckt in der Durchsichtigkeit), Oberseite, Leuchtstreifen
+      const a = i % 7 * 192, b = 1624 + (i / 7 | 0) * 87, t = C.fans ? D : .05; B.add(new T.PlaneGeometry(W, H), '#fff', 0, 0, t / 2, { fx: [0, 0, 6, 0], uv: (x, y) => [(a + clamp((x / W + .5) * 192, 1.5, 190.5)) / 1488, (b + clamp((.5 - y / H) * 87, 1.5, 85.5)) / 1798] });
+      B.add(new T.PlaneGeometry(W, t), mix(C.body, '#fff', .1), 0, h, 0, { rx: -PI / 2 }); if (C.fans) B.add(new T.PlaneGeometry(W * .62, .02), acc, -W * .08, h + .004, 0, { rx: -PI / 2, fx: glow }); return B.geo();
+    }
     const side = S.fr && S.art != 'band' && S.art != 'silber' ? mix(S.fr, '#000', .5) : mix(C.body, '#fff', .06), c = lod == 2 ? 0 : C.fans ? Math.min(S.cut || .02, .035) : .008;
     const sh = new T.Shape(); if (c) { sh.moveTo(-w + c, -h); sh.lineTo(w - c, -h); sh.quadraticCurveTo(w, -h, w, -h + c); sh.lineTo(w, h - c); sh.quadraticCurveTo(w, h, w - c, h); sh.lineTo(-w + c, h); sh.quadraticCurveTo(-w, h, -w, h - c); sh.lineTo(-w, -h + c); sh.quadraticCurveTo(-w, -h, -w + c, -h); }
     const dick = C.fans ? D : .03, z = C.fans ? zf : .012; if (c) B.add(new T.ExtrudeGeometry(sh, { depth: dick, bevelEnabled: false, curveSegments: lod ? 2 : 5 }), side, 0, 0, z - dick); else B.box(W, H, dick, side, 0, 0, z - dick / 2);
     B.add(c ? new T.ShapeGeometry(sh, lod ? 2 : 5) : new T.PlaneGeometry(W, H), '#fff', 0, 0, z + .0015, { fx: [0, 0, 4, 0], uv });
     for (const [u, v, a, b] of S.foto) { // Lüfter aus dem Bild, darunter ist das Foto dunkel
-      const x = X(u), y = Y(v), r = (a / 512 * W + b / 232 * H) / 2; B.add(new T.CircleGeometry(r, seg), '#fff', x, y, z + .003, { fx: [x, y, 5, 0], uv: (p, q) => [(1140 + i % 2 * 232 + (p - x) / r * 111) / 1488, (r0 + 116 - (q - y) / r * 111) / 1624] });
+      const x = X(u), y = Y(v), r = (a / 512 * W + b / 232 * H) / 2; B.add(new T.CircleGeometry(r, seg), '#fff', x, y, z + .003, { fx: [x, y, 5, 0], uv: (p, q) => [(1140 + i % 2 * 232 + (p - x) / r * 111) / 1488, (r0 + 116 - (q - y) / r * 111) / 1798] });
       if (C.rgb) B.add(new T.RingGeometry(r * .955, r * 1.055, seg + 4), acc, x, y, z + .005, { fx: glow });
     }
     if (C.rgb) for (const p of lod < 2 && S.licht || []) for (let k = 2; k < p.length; k += 2) { const [a, b, q, d] = [X(p[k - 2]), Y(p[k - 1]), X(p[k]), Y(p[k + 1])]; B.add(new T.PlaneGeometry(Math.hypot(q - a, d - b) + .003, .0065), acc, (a + q) / 2, (b + d) / 2, z + .005, { rz: Math.atan2(d - b, q - a), fx: glow }); }
