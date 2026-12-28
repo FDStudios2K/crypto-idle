@@ -38,7 +38,7 @@ const World = (() => {
   }
   class Builder {
     constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.b = []; }
-    // o: rx ry rz, s (Zahl oder [x,y,z]), fx [cx,cy,art,w], along (Farbverlauf entlang x für RGB), bone
+    // o: rx ry rz, s (Zahl oder [x,y,z]), fx [cx,cy,art,w], uv (Funktion, Stelle in front.webp statt Farbe, für art 4 und 5), along (Farbverlauf entlang x für RGB), bone
     add(g, color, x = 0, y = 0, z = 0, o = {}) {
       if (this.thin) g = thin(g);
       if (g.index) g = g.toNonIndexed();
@@ -46,7 +46,7 @@ const World = (() => {
       M4.compose(V1.set(x, y, z), Q.setFromEuler(EU), Array.isArray(s) ? V2.set(...s) : V2.set(s, s, s)); g.applyMatrix4(M4);
       const c = new T.Color(color), P = g.attributes.position.array, N = g.attributes.normal.array, fx = o.fx || [0, 0, 0, 0];
       for (let i = 0; i < P.length; i += 3) {
-        this.p.push(P[i], P[i + 1], P[i + 2]); this.n.push(N[i], N[i + 1], N[i + 2]); this.c.push(c.r, c.g, c.b);
+        this.p.push(P[i], P[i + 1], P[i + 2]); this.n.push(N[i], N[i + 1], N[i + 2]); if (o.uv) this.c.push(...o.uv(P[i], P[i + 1]), 0); else this.c.push(c.r, c.g, c.b);
         this.f.push(fx[0], fx[1], fx[2], fx[2] == 3 ? P[i] * 1.3 + P[i + 1] * .8 : fx[3]); this.b.push(o.bone || 0);
       }
       g.dispose(); return this;
@@ -68,19 +68,25 @@ const World = (() => {
   }
 
   // ================= Material für Karten und Racks (Lüfter und LEDs laufen im Shader) =================
-  const U = { uT: { value: 0 }, uFan: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uOn: { value: 1 }, uWave: { value: new T.Vector4() }, uWaveC: { value: new T.Vector3(1, 1, 1) } };
+  const U = { uT: { value: 0 }, uFan: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uOn: { value: 1 }, uWave: { value: new T.Vector4() }, uWaveC: { value: new T.Vector3(1, 1, 1) }, uKarte: { value: (() => { const t = new T.DataTexture(new Uint8Array([46, 48, 53, 255]), 1, 1); t.needsUpdate = true; return t; })() } };
+  // Vorderseiten der Karten (form.foto in js/marken.js), kommen aus den echten Kartenbildern
+  if (E.CARDS.some(c => c.form && c.form.foto)) { const t = new T.TextureLoader().load(`img/karten/${MARKEN.aktiv}/front.webp`, () => { U.uKarte.value = t; }); t.flipY = false; t.anisotropy = 8; }
   const rigMat = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x555a66, shininess: 38 });
   rigMat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 fx; varying vec4 vFx; uniform float uFan; uniform vec4 uWave;
+      attribute vec4 fx; varying vec4 vFx; varying vec2 vKa; varying vec3 vKt; uniform float uFan; uniform vec4 uWave;
       vec2 turn(vec2 p, float a){ float c=cos(a), s=sin(a); return vec2(c*p.x-s*p.y, s*p.x+c*p.y); }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
       float ph=0.;
       #ifdef USE_INSTANCING
         ph=instanceMatrix[3].x*3.1+instanceMatrix[3].y*5.3+instanceMatrix[3].z*2.3;
       #endif
-      bool blade = fx.z>.5 && fx.z<1.5; float fa=uFan+ph;
+      bool blade = fx.z>.5 && fx.z<1.5 || fx.z>4.5; vKa=color.rg; vKt=vec3(1.);
+      #ifdef USE_INSTANCING_COLOR
+        vKt=instanceColor;
+      #endif
+      float fa=uFan+ph;
       if(blade){ if(fx.w>.5) objectNormal.xz=turn(objectNormal.xz,fa); else objectNormal.xy=turn(objectNormal.xy,-fa); }
       vFx=vec4(fx.z,fx.w,ph,0.);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -92,10 +98,12 @@ const World = (() => {
       #endif
       wq=modelMatrix*wq; vFx.w=length(wq.xz-uWave.xy)+wq.y*.35; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vFx; uniform float uT,uHeat,uFlash,uOn; uniform vec4 uWave; uniform vec3 uWaveC;
+      varying vec4 vFx; varying vec2 vKa; varying vec3 vKt; uniform sampler2D uKarte; uniform float uT,uHeat,uFlash,uOn; uniform vec4 uWave; uniform vec3 uWaveC;
       vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }`)
       .replace('#include <emissivemap_fragment>', `
-      if(vFx.x>2.5){ vec3 h=hue(vFx.y+uT*.22+vFx.z*.05); h=mix(h,vec3(1.),.12+uFlash*.35); diffuseColor.rgb=h*.12; totalEmissiveRadiance+=h*uOn; }
+      vec2 kax=dFdx(vKa),kay=dFdy(vKa);
+      if(vFx.x>3.5){ vec3 k=textureGrad(uKarte,vKa,kax,kay).rgb*vKt; diffuseColor.rgb=k*.38; totalEmissiveRadiance+=k*(.2+.42*uOn); }
+      else if(vFx.x>2.5){ vec3 h=hue(vFx.y+uT*.22+vFx.z*.05); h=mix(h,vec3(1.),.12+uFlash*.35); diffuseColor.rgb=h*.12; totalEmissiveRadiance+=h*uOn; }
       else if(vFx.x>1.5){ float b=.82+.12*sin(uT*2.6+vFx.z*2.); totalEmissiveRadiance+=vColor*(b+uFlash*.7)*uOn; diffuseColor.rgb*=.35; }
       if(uWave.w>.01){ float wd=(vFx.w-uWave.z)*(vFx.w<uWave.z?.55:1.6),wv=exp(-wd*wd)*uWave.w; totalEmissiveRadiance+=uWaveC*wv*(vFx.x>1.5?1.1:.13); }
       totalEmissiveRadiance+=vec3(.55,.09,.0)*uHeat*(.6+.4*sin(uT*5.+vFx.z*3.));`);
@@ -125,6 +133,27 @@ const World = (() => {
   }
   const NC15 = E.CARDS.length;
   const ACC = E.CARDS.map(c => c.leucht || c.acc); // kräftigere Leuchtfarbe, damit die Marken auch von weitem trennbar sind
+  // Karte mit Vorderseite aus dem Bild: flacher Körper, darauf das Foto, die Lüfter als eigene Scheiben, die sich drehen, darüber das RGB
+  function fotoCard(i, lod) {
+    const C = E.CARDS[i], S = STYLE[i], B = new Builder(), W = S.w || .6, f0 = S.foto[0], H = f0 ? clamp(W * f0[2] / f0[3] * 232 / 512, .245, .28) : S.h || .27, D = S.d || .1, zf = D / 2, w = W / 2, h = H / 2, seg = [28, 16, 9][lod], acc = ACC[i], glow = C.rgb ? RGB : LED;
+    const c0 = i % 2 * 512, r0 = (i >> 1) * 232, X = u => (u / 512 - .5) * W, Y = v => (.5 - v / 232) * H, uv = (x, y) => [(c0 + clamp((x / W + .5) * 512, 2, 510)) / 1488, (r0 + clamp((.5 - y / H) * 232, 2, 230)) / 1624];
+    const side = S.fr && S.art != 'band' && S.art != 'silber' ? mix(S.fr, '#000', .5) : mix(C.body, '#fff', .06), c = lod == 2 ? 0 : C.fans ? Math.min(S.cut || .02, .035) : .008;
+    const sh = new T.Shape(); if (c) { sh.moveTo(-w + c, -h); sh.lineTo(w - c, -h); sh.quadraticCurveTo(w, -h, w, -h + c); sh.lineTo(w, h - c); sh.quadraticCurveTo(w, h, w - c, h); sh.lineTo(-w + c, h); sh.quadraticCurveTo(-w, h, -w, h - c); sh.lineTo(-w, -h + c); sh.quadraticCurveTo(-w, -h, -w + c, -h); }
+    const dick = C.fans ? D : .03, z = C.fans ? zf : .012; if (c) B.add(new T.ExtrudeGeometry(sh, { depth: dick, bevelEnabled: false, curveSegments: lod ? 2 : 5 }), side, 0, 0, z - dick); else B.box(W, H, dick, side, 0, 0, z - dick / 2);
+    B.add(c ? new T.ShapeGeometry(sh, lod ? 2 : 5) : new T.PlaneGeometry(W, H), '#fff', 0, 0, z + .0015, { fx: [0, 0, 4, 0], uv });
+    for (const [u, v, a, b] of S.foto) { // Lüfter aus dem Bild, darunter ist das Foto dunkel
+      const x = X(u), y = Y(v), r = (a / 512 * W + b / 232 * H) / 2; B.add(new T.CircleGeometry(r, seg), '#fff', x, y, z + .003, { fx: [x, y, 5, 0], uv: (p, q) => [(1140 + i % 2 * 232 + (p - x) / r * 111) / 1488, (r0 + 116 - (q - y) / r * 111) / 1624] });
+      if (C.rgb) B.add(new T.RingGeometry(r * .955, r * 1.055, seg + 4), acc, x, y, z + .005, { fx: glow });
+    }
+    if (C.rgb) for (const p of lod < 2 && S.licht || []) for (let k = 2; k < p.length; k += 2) { const [a, b, q, d] = [X(p[k - 2]), Y(p[k - 1]), X(p[k]), Y(p[k + 1])]; B.add(new T.PlaneGeometry(Math.hypot(q - a, d - b) + .003, .0065), acc, (a + q) / 2, (b + d) / 2, z + .005, { rz: Math.atan2(d - b, q - a), fx: glow }); }
+    if (C.fans) {
+      if (lod < 2) { B.box(W * .32, .025, .008, '#e3b94e', -W * .18, -h - .008, -zf + .006); B.box(.014, H * 1.12, D * 1.02, '#b4bac1', -w - .008, .008, 0); }
+      if (!lod) { B.box(.03, .02, D * .9, '#b4bac1', -w + .004, H * .57, 0); letter(B, S.t, S.art == 'silber' || S.art == 'schwarz' ? -.03 : -w * .45, h + .002, D * .29, .0062, '#f2f4f6', { flat: 1 }); for (let k = 0; k < 3; k++) B.cyl(.006, .006, .06, ['#f2c230', '#22242a', '#f2c230'][k], W * .33 - .018 + k * .018, h + .045, -D * .2 - .012, { rx: -.5, seg: 5 }); }
+      if (lod < 2) B.box(.07, .026, .034, '#0e0f12', W * .33, h + .01, -D * .2);
+      B.box(W * .62, .01, D * .1, acc, -W * .08, h + .004, -D * .1, { fx: glow });
+    }
+    return B.geo();
+  }
   function cardGeo(i, lod) {
     const C = E.CARDS[i], S = STYLE[i] || {}, B = new Builder(), W = S.w || .6, H = S.h || .27, D = S.d || .1, hi = !lod, seg = hi ? 24 : 14;
     const body = mix(C.body, '#ffffff', .12), dark = mix(C.body, '#000000', .55), acc = ACC[i], glow = C.rgb ? RGB : LED, zf = D / 2;
@@ -238,7 +267,7 @@ const World = (() => {
     B.box(.075, .016, .012, open ? '#2f8f78' : '#2a8a86', .215, -.092, .004, { fx: LED }); B.box(.3, .01, .01, '#1f5f6a', -.05, .117, .003, { fx: LED }); return B.geo();
   }
   // lod: 0 volle Karte, 1 einfacher (Schränke, nah), 2 fern
-  const cardCache = {}, getCard = (i, lod) => cardCache[i + '_' + lod] || (cardCache[i + '_' + lod] = lod == 2 ? farCard(i) : cardGeo(i, lod));
+  const cardCache = {}, getCard = (i, lod) => cardCache[i + '_' + lod] || (cardCache[i + '_' + lod] = (STYLE[i] || {}).foto ? fotoCard(i, lod) : lod == 2 ? farCard(i) : cardGeo(i, lod));
 
   // ================= Racks =================
   const RACK = { frame: { w: 1.3, h: 1.25, d: .6, n: 6 }, shelf: { w: 1.7, h: 1.9, d: .6, n: 10 }, cabinet: { w: 1, h: 2.2, d: .9, n: 20 } };
@@ -517,13 +546,13 @@ const World = (() => {
       fragmentShader: 'uniform sampler2D m; varying vec4 c; varying vec2 k; void main(){ vec2 u=(vec2(mod(k.x+.01,4.),floor((k.x+.01)/4.))); u=(floor(u)+clamp(gl_PointCoord,.02,.98))/vec2(4.,2.); float a=texture2D(m,vec2(u.x,1.-u.y)).a*c.a; gl_FragColor=vec4(c.rgb*a,a*k.y); }',
     })); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts); for (let i = 0; i < NP; i++) P.a.push({ l: 0 });
     // Lichtring für seltene Blöcke, liegt flach am Boden
-    const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hx = hc.getContext('2d'), hg = hx.createRadialGradient(64, 64, 0, 64, 64, 64); hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(.62, 'rgba(255,255,255,.1)'); hg.addColorStop(.86, 'rgba(255,255,255,1)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); hx.fillStyle = hg; hx.fillRect(0, 0, 128, 128);
-    const pg = new T.PlaneGeometry(2, 2); pg.rotateX(-PI / 2); for (let i = 0; i < 3; i++) { const m = new T.Mesh(pg, new T.MeshBasicMaterial({ map: i ? HALO[0].m.material.map : new T.CanvasTexture(hc), transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, side: T.DoubleSide })); m.visible = false; m.renderOrder = 4; m.frustumCulled = false; scene.add(m); HALO.push({ m, t: 1, T: 1, r: 1 }); }
+    const hc = K.soft(128, [[0, 255, 255, 255, 0], [.62, 255, 255, 255, 26], [.86, 255, 255, 255, 255], [1, 255, 255, 255, 0]]);
+    const pg = new T.PlaneGeometry(2, 2); pg.rotateX(-PI / 2); for (let i = 0; i < 3; i++) { const m = new T.Mesh(pg, new T.MeshBasicMaterial({ map: i ? HALO[0].m.material.map : hc, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, side: T.DoubleSide })); m.visible = false; m.renderOrder = 4; m.frustumCulled = false; scene.add(m); HALO.push({ m, t: 1, T: 1, r: 1 }); }
     conf = new T.InstancedMesh(new T.PlaneGeometry(1, .6), new T.MeshBasicMaterial({ side: T.DoubleSide }), NK); conf.frustumCulled = false; conf.count = 0; const q = ['#ff4d6d', '#ffd23f', '#3ddc97', '#4ab8ff', '#b46bff', '#ff8c42'].map(c => new T.Color(c)); for (let i = 0; i < NK; i++) { KF.a.push({ l: 0 }); conf.setColorAt(i, q[i % 6]); } scene.add(conf);
     // Warnschild
     const w = document.createElement('canvas'); w.width = w.height = 128; const x = w.getContext('2d'); x.lineJoin = 'round'; x.beginPath(); x.moveTo(64, 16); x.lineTo(116, 108); x.lineTo(12, 108); x.closePath(); x.lineWidth = 20; x.strokeStyle = '#fff'; x.stroke(); x.lineWidth = 10; x.strokeStyle = x.fillStyle = '#ff3b30'; x.stroke(); x.fill(); x.fillStyle = '#fff'; x.fillRect(57, 44, 14, 34); x.beginPath(); x.arc(64, 93, 8, 0, 7); x.fill();
     warn = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(w), depthTest: false, transparent: true })); warn.renderOrder = 9; warn.visible = false; scene.add(warn);
-    spill = new T.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    spill = new T.MeshBasicMaterial({ map: K.soft(64, Array.from({ length: 9 }, (_, i) => [i / 8, 255, 255, 255, 255 * (1 - i / 8) ** 2])), transparent: true, depthWrite: false, blending: T.AdditiveBlending });
   }
   const PC = new T.Color(), big = () => clamp(cur.d / 13, 1, 2.4) * fxk; // in großen Hallen werden Effekte größer, damit man sie sieht
   // solid 0 = additiv leuchtend, 1 = deckend
@@ -850,7 +879,7 @@ const World = (() => {
     W.racks.forEach((r, i) => {
       if (Math.abs(r.s) > .0005 || Math.abs(r.v) > .005) { const h = Math.min(dt, .03); r.v += (-r.s * 420 - r.v * 15) * h; r.s = clamp(r.s + r.v * h, -.22, .22); W.dirty[i] = true; } else if (r.s) { r.s = r.v = 0; W.dirty[i] = true; }
       if (W.dirty[i]) { OB.position.set(r.x, 0, r.z); OB.rotation.set(0, r.ry, 0); OB.scale.set(1 - r.s * .45, 1 + r.s, 1 - r.s * .45); OB.updateMatrix(); W.rackM.setMatrixAt(i, OB.matrix); W.rackM.instanceMatrix.needsUpdate = true; r.m = (r.m || new T.Matrix4()).copy(OB.matrix); if (W.lichtM) { if (!r.licht) OB.matrix.makeScale(0, 0, 0); W.lichtM.setMatrixAt(i, OB.matrix); W.lichtM.instanceMatrix.needsUpdate = true; } }
-      const c = r.best < 0 ? null : E.CARDS[r.best]; if (c) { PC.set(ACC[r.best]); if (c.rgb || c.rack) PC.setHSL((now * .22 + r.x * .1) % 1, 1, .55); PC.multiplyScalar((c.rack ? .2 : .13 + .22 * r.n / W.per) * (1 + U.uFlash.value * .9) * (r == W.fault ? .2 : 1)); if (heat > .05) PC.lerp(V_HOT, heat * .4); } else PC.set('#000'); W.glow.setColorAt(i, PC);
+      const c = r.best < 0 ? null : E.CARDS[r.best]; if (c) { PC.set(ACC[r.best]); if (c.rgb || c.rack) PC.setHSL((now * .22 + r.x * .1) % 1, .75, .62); PC.multiplyScalar((c.rack ? .2 : .06 + .12 * r.n / W.per) * (1 + U.uFlash.value * .9) * (r == W.fault ? .2 : 1)); if (heat > .05) PC.lerp(V_HOT, heat * .4); } else PC.set('#000'); W.glow.setColorAt(i, PC);
     }); W.glow.instanceColor.needsUpdate = true;
     for (const s of W.slots) {
       if (!s.im) continue; const anim = s.t >= 0 && s.pop < 1; if (anim) { if (s.wait > 0) s.wait -= dt; else { s.pop = Math.min(1, s.pop + dt * 2.6); if (s.pop == 1 || !s.did) { s.did = s.pop < 1; if (s.did) { const r = W.racks[s.r]; r.v += .5; TM.multiplyMatrices(r.m, s.m); V1.setFromMatrixPosition(TM); for (let k = 0; k < 4; k++) part(V1.x + Math.sin(r.ry) * .1, V1.y, V1.z + Math.cos(r.ry) * .1, { k: STAR, s: .16 * big(), l: rnd(.3, .6), c: ACC[s.t], vx: rnd(-1, 1), vy: rnd(.2, 1.4), vz: rnd(-1, 1), g: 2 }); } } } }
