@@ -707,7 +707,7 @@ window.MapArt = (() => {
     if (bs) { h = SH[i](bs[0] + e, bs[1] + e, q) * sy; q.scale.set((w + e) / (bs[0] + e), sy, (d + e) / (bs[1] + e)); } else h = SH[i](w + e, d + e, q);
     wallKind(g, ['wall_plaster', 'wall_plaster', 'wall_plaster', 'wall_plaster', 'wall_brick', 'wall_plaster', 'wall_plaster', 'metal_sheet', 'metal_sheet', 'wall_plaster', 'wall_plaster'][i]); const b = K.bake(g), M = new Map();
     b.traverse(o => { if (!o.isMesh) return; if (!M.has(o.material)) { const own = ![K.lit, K.glow, K.flat, K.glass].includes(o.material), m = own ? o.material : o.material === K.lit ? (mark(o.geometry), facade(patch('shell'))) : o.material.clone(); m.transparent = true; M.set(o.material, m); } o.material = M.get(o.material); });
-    b.userData.mats = [...M.values()]; return { group: b, h, label: [0, h + 1.5, 0] };
+    b.userData.mats = [...M.values()]; if (i == 10 && ULTRA) b.userData.mats.forEach(m => { m.defines = { ...m.defines, FELSBERG: '' }; }); return { group: b, h, label: [0, h + 1.5, 0] };
   }
   // ---------- Bildpflanzen im Bild halten, Tarnung ----------
   let COV = {}, LROOT = null; const top = o => { while (o.parent) o = o.parent; return o; };
