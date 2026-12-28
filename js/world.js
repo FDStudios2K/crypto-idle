@@ -284,6 +284,7 @@ const World = (() => {
   const LOOK = [['#d79a5b', '#8a5a34', '#ffb347'], ['#c4c9d1', '#e0564a', '#ffcf5a'], ['#e2572e', '#3a3f48', '#ffb52e'], ['#f3efe6', '#c98a4e', '#ffd27a'], ['#f2b62c', '#2c2f36', '#ff8a3a'], ['#d8c9a6', '#8a5c38', '#ffc05a'],
     ['#eef1f5', '#4a90e2', '#5ab4ff'], ['#31486b', '#f08a2c', '#ffa63a'], ['#dcebf2', '#d8453b', '#63f0d8'], ['#2b3242', '#3aa0ff', '#3ab0ff'], ['#eef2f6', '#ff8a3a', '#5fe6ff']];
   if (window.Ultra) [['#a9acb0', '#3b3e43'], ['#8f9297', '#33363b'], ['#2d3036', '#8b8f95'], ['#3a3d43', '#a27c52'], ['#4a4e52', '#25272b'], ['#2f3237', '#8a8d92'], ['#dfe2e5', '#2c2f34'], ['#2a2d32', '#50555c'], ['#d5dade', '#3a3f46'], ['#1e2126', '#3a3f46'], ['#d8dadd', '#2c2f34']].forEach((q, i) => LOOK[i].splice(0, 2, ...q)); // Ultra: Racks in Alu und dunklem Stahl
+  // Racks leuchten nicht selbst (Wunsch von Frank), RGB kommt nur von Karten mit rgb in E.CARDS
   function rackGeo(type, loc, per) {
     const [a, b, led] = LOOK[loc] || LOOK[0], R = RACK[type], { w, h, d } = R, B = new Builder(), sl = SLOTS[type];
     const topFan = (x, z, r, y) => { // liegender Lüfter: Blätter drehen in der xz-Ebene
@@ -294,13 +295,13 @@ const World = (() => {
     };
     if (type == 'cabinet') {
       const dk = mix(a, '#000', .72), in1 = '#15181e';
-      for (const s of [-1, 1]) { B.box(.045, h - .06, d, a, s * (w / 2 - .0225), h / 2, 0); B.box(.05, h - .1, .03, b, s * (w / 2 - .025), h / 2, d / 2); B.box(.016, h - .16, .012, led, s * (w / 2 - .025), h / 2, d / 2 + .018, { fx: LED }); }
+      for (const s of [-1, 1]) { B.box(.045, h - .06, d, a, s * (w / 2 - .0225), h / 2, 0); B.box(.05, h - .1, .03, b, s * (w / 2 - .025), h / 2, d / 2); }
       B.box(w, .06, d, a, 0, h - .03, 0); B.box(w, .1, d, dk, 0, .05, 0); B.box(w * .98, h - .1, .03, in1, 0, h / 2, -d / 2 + .02); B.box(w - .1, h - .1, .02, in1, 0, h / 2, .16);
       for (let r = 0; r < 11; r++) B.box(w - .09, .012, .16, '#59606c', 0, .108 + r * .198, .36); B.box(.016, h - .16, .1, '#2a2f38', 0, h / 2, .34);
       if (per <= 16) { // die beiden unteren Fächer: Notstrom statt leerer Böden
         for (const y of [.12, .318]) { B.box(w - .1, .184, .04, dk, 0, y + .092, .4); for (let i = 0; i < 6; i++) B.box(.05, .09, .012, '#0c0e13', -.33 + i * .075, y + .092, .422); B.box(.17, .07, .012, led, .26, y + .1, .422, { fx: LED }); B.box(.09, .02, .03, '#8d97a5', .26, y + .035, .43); }
       }
-      topFan(-.23, -.05, .17, h + .004); topFan(.23, -.05, .17, h + .004); B.box(w * .8, .014, .03, led, 0, h + .004, d / 2 - .05, { fx: LED }); B.box(w * .9, .05, .1, b, 0, h + .02, -d / 2 + .08);
+      topFan(-.23, -.05, .17, h + .004); topFan(.23, -.05, .17, h + .004); B.box(w * .9, .05, .1, b, 0, h + .02, -d / 2 + .08);
     } else {
       const sh = type == 'shelf', p = sh ? .05 : .042, rows = sh ? 5 : 3, step = sh ? .355 : .335, y0 = sh ? .1 : .205;
       for (const x of [-1, 1]) {
@@ -309,7 +310,6 @@ const World = (() => {
       }
       B.box(w, p, p, a, 0, h - p / 2, -d / 2 + p / 2); B.box(w - .06, p * .8, p * .8, a, 0, h - p / 2, d / 2 - p / 2);
       for (let r = 0; r < rows; r++) { const y = y0 + r * step; B.box(w - .05, .022, .05, b, 0, y, .17); B.box(w - .05, .022, .05, b, 0, y, .05); B.box(w - .05, .024, .024, a, 0, y + .2, -d / 2 + p / 2); }
-      B.box(w * .5, .012, .014, led, 0, h + .004, d / 2 - p / 2, { fx: LED });
       // Grundplatte mit Mainboard, Netzteil und bunten Riserkabeln
       B.box(w - .06, .025, d - .06, mix(b, '#000', .2), 0, .075, 0); const m = -d / 2 + .16;
       if (!sh) {
@@ -323,15 +323,6 @@ const World = (() => {
         B.add(new T.TubeGeometry(c, 6, .012, 4), cols[(r * 2 + (s > 0)) % 5]);
       }
     }
-    return B.geo();
-  }
-
-  // Lichtrahmen für Racks mit Rechenmodulen (rack in CARDS): leuchtende Kanten, Lichtlinien zwischen den Böden, heller Sockel. Hängt als eigenes Netz über dem Rack
-  function rackLight(type) {
-    const R = RACK[type], { w, h, d } = R, B = new Builder(), F = { fx: RGB }, z = d / 2 + .03, cab = type == 'cabinet', rows = cab ? 10 : type == 'shelf' ? 5 : 3, y0 = cab ? .108 : type == 'shelf' ? .1 : .205, st = cab ? .198 : type == 'shelf' ? .355 : .335;
-    for (const s of [-1, 1]) { B.box(.034, h - .05, .03, '#fff', s * (w / 2 - .012), h / 2, z, F); B.box(.02, h - .1, .02, '#fff', s * (w / 2 + .012), h / 2, -d / 2 + .05, F); B.box(.02, .02, d, '#fff', s * (w / 2 + .008), h + .012, 0, F); B.box(.02, .024, d, '#fff', s * (w / 2 + .012), .03, 0, F); }
-    B.box(w, .034, .03, '#fff', 0, h - .01, z, F); B.box(w, .034, .03, '#fff', 0, .04, z, F); B.box(w, .02, .02, '#fff', 0, h + .012, -d / 2, F);
-    for (let r = 1; r < rows; r++) B.box(w - .1, .01, .012, '#fff', 0, y0 + r * st, cab ? d / 2 : .2, F);
     return B.geo();
   }
 
@@ -819,7 +810,7 @@ const World = (() => {
   const OWN = new Set([K.lit, K.flat, K.glow, K.glass]);
   function trash(o) { o.traverse(m => { m.geometry && m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); if (m.isLight && m.dispose) m.dispose(); for (const q of [].concat(m.material || [])) if (!OWN.has(q) && !q.userData.bleibt) { for (const k of ['map', 'alphaMap', 'emissiveMap']) q[k] && q[k].dispose(); q.dispose(); } }); }
   function leave() {
-    if (!W) return; for (const f of W.figs) { lass(f); f.P.dispose(); } for (const p of W.plaetze) WORK().weg(p); W.catM && freeSkin(W.catM); for (const m of W.meshes) if (m) { root.remove(m); m.dispose(); } W.rackM && W.rackM.geometry.dispose(); W.lichtM && W.lichtM.geometry.dispose();
+    if (!W) return; for (const f of W.figs) { lass(f); f.P.dispose(); } for (const p of W.plaetze) WORK().weg(p); W.catM && freeSkin(W.catM); for (const m of W.meshes) if (m) { root.remove(m); m.dispose(); } W.rackM && W.rackM.geometry.dispose();
     if (W.fu && W.fu.g) { root.remove(W.fu.g); trash(W.fu.g); } if (W.glow) { root.remove(W.glow); W.glow.geometry.dispose(); W.glow.dispose(); } for (const o of W.deco || []) { root.remove(o.g); trash(o.g); } root.remove(W.group);
     for (const p of P.a) p.l = 0; warn.visible = false; pend = []; W = null;
   }
@@ -844,7 +835,7 @@ const World = (() => {
     const S = def.sun || { color: '#fff', int: .7 }, L = W.L = { bg: new T.Color(def.bg || '#8fc7d8'), sky: new T.Color(def.sky || '#fff'), gr: new T.Color(def.ground || '#a98'), hemi: def.hemi === undefined ? .7 : def.hemi, sun: new T.Color(S.color), int: S.int }, bright = c => c.r * .3 + c.g * .6 + c.b * .1, sum = bright(L.sky) * L.hemi + bright(L.sun) * L.int * SUN0.y, over = sum > 1.04 ? 1.04 / sum : 1; L.hemi *= over; L.int *= over;
     // Racks, vorderste zuerst bestücken
     W.racks = def.racks.map(r => ({ x: r.x, z: r.z, ry: r.ry || 0, s: 0, v: 0, lv: 1 })).sort((p, q) => (q.x + q.z * 1.3) - (p.x + p.z * 1.3)); W.mid = new T.Vector3(); for (const r of W.racks) W.mid.add(V1.set(r.x, W.R.h * .5, r.z)); W.mid.divideScalar(W.racks.length); yield;
-    const N = W.racks.length; W.rackM = new T.InstancedMesh(rackGeo(type, loc, W.per), rigMat, N); W.rackM.castShadow = W.rackM.receiveShadow = true; W.rackM.frustumCulled = false; W.meshes.push(W.rackM); root.add(W.rackM); W.lichtM = null; for (let i = 0; i < N; i++) W.rackM.setColorAt(i, PC.set('#fff'));
+    const N = W.racks.length; W.rackM = new T.InstancedMesh(rackGeo(type, loc, W.per), rigMat, N); W.rackM.castShadow = W.rackM.receiveShadow = true; W.rackM.frustumCulled = false; W.meshes.push(W.rackM); root.add(W.rackM); for (let i = 0; i < N; i++) W.rackM.setColorAt(i, PC.set('#fff'));
     const gp = new T.PlaneGeometry(1, 1); gp.rotateX(-PI / 2); W.glow = new T.InstancedMesh(gp, spill, N); W.glow.frustumCulled = false; W.glow.renderOrder = 1; W.racks.forEach((r, i) => { OB.position.set(r.x + Math.sin(r.ry) * (W.R.d / 2 + .3), .025 + i * .0006, r.z + Math.cos(r.ry) * (W.R.d / 2 + .3)); OB.rotation.set(0, r.ry, 0); OB.scale.set(W.R.w * 1.75, 1, 1.9); OB.updateMatrix(); W.glow.setMatrixAt(i, OB.matrix); W.glow.setColorAt(i, PC.set('#000')); }); root.add(W.glow);
     W.ct = E.CARDS.map(() => [null, null, null]); W.blank = new T.InstancedMesh(blankCache[type] || (blankCache[type] = blankGeo(type != 'cabinet')), rigMat, N * W.R.n); W.blank.frustumCulled = false; W.blank.receiveShadow = false; W.blank.count = 0; W.meshes.push(W.blank); root.add(W.blank); W.slots = []; for (let i = 0; i < N; i++) SLOTS[type].slice(0, W.per).forEach(s => { OB.position.set(s[0], s[1], s[2]); OB.rotation.set(s[3], 0, 0); OB.scale.setScalar(s[4]); OB.updateMatrix(); W.slots.push({ r: i, m: OB.matrix.clone(), t: -1, i: 0, im: null, pop: 1, wait: 0 }); });
     W.dirty = W.racks.map(() => true); W.first = true; yield;
@@ -864,8 +855,7 @@ const World = (() => {
     const cnt = Array(NC15).fill(0); list.forEach(t => cnt[t]++);
     let fresh = 0; W.slots.forEach((s, i) => { const t = i < list.length ? list[i] : -1; if (t != s.t) { s.t = t; if (t >= 0) { s.pop = W.first || still ? 1 : 0; s.wait = W.first ? 0 : Math.min(fresh++ * .035, .7); } } });
     W.cnt = cnt; W.first = false; W.re = true; safe('pruefstand', pruefling);
-    W.racks.forEach((r, i) => { const h = {}; let n = 0; for (const s of W.slots) if (s.r == i && s.t >= 0) { h[s.t] = (h[s.t] || 0) + 1; n++; } const b = Object.keys(h).sort((x, y) => h[y] - h[x] || y - x)[0]; r.n = n; r.best = b === undefined ? -1 : +b; r.licht = r.best >= 0 && !!E.CARDS[r.best].rack; W.dirty[i] = true; });
-    if (!W.lichtM && W.racks.some(r => r.licht)) { W.lichtM = new T.InstancedMesh(rackLight(W.type), rigMat, W.racks.length); W.lichtM.frustumCulled = false; W.meshes.push(W.lichtM); root.add(W.lichtM); } if (W.lichtM) W.lichtM.visible = W.racks.some(r => r.licht);
+    W.racks.forEach((r, i) => { const h = {}; let n = 0; for (const s of W.slots) if (s.r == i && s.t >= 0) { h[s.t] = (h[s.t] || 0) + 1; n++; } const b = Object.keys(h).sort((x, y) => h[y] - h[x] || y - x)[0]; r.n = n; r.best = b === undefined ? -1 : +b; W.dirty[i] = true; });
   }
   // Detailstufe je Schrank (0 außer Sicht, 1 nah, 2 fern) und Plätze der Instanzen danach vergeben
   function cardMesh(t, lv) {
@@ -890,8 +880,8 @@ const World = (() => {
     if (W.re || frame % 5 == 0) levels(); const touched = new Set();
     W.racks.forEach((r, i) => {
       if (Math.abs(r.s) > .0005 || Math.abs(r.v) > .005) { const h = Math.min(dt, .03); r.v += (-r.s * 420 - r.v * 15) * h; r.s = clamp(r.s + r.v * h, -.22, .22); W.dirty[i] = true; } else if (r.s) { r.s = r.v = 0; W.dirty[i] = true; }
-      if (W.dirty[i]) { OB.position.set(r.x, 0, r.z); OB.rotation.set(0, r.ry, 0); OB.scale.set(1 - r.s * .45, 1 + r.s, 1 - r.s * .45); OB.updateMatrix(); W.rackM.setMatrixAt(i, OB.matrix); W.rackM.instanceMatrix.needsUpdate = true; r.m = (r.m || new T.Matrix4()).copy(OB.matrix); if (W.lichtM) { if (!r.licht) OB.matrix.makeScale(0, 0, 0); W.lichtM.setMatrixAt(i, OB.matrix); W.lichtM.instanceMatrix.needsUpdate = true; } }
-      const c = r.best < 0 ? null : E.CARDS[r.best]; if (c) { PC.set(ACC[r.best]); if (c.rgb || c.rack) PC.setHSL((now * .22 + r.x * .1) % 1, .75, .62); PC.multiplyScalar((c.rack ? .2 : .06 + .12 * r.n / W.per) * (1 + U.uFlash.value * .9) * (r == W.fault ? .2 : 1)); if (heat > .05) PC.lerp(V_HOT, heat * .4); } else PC.set('#000'); W.glow.setColorAt(i, PC);
+      if (W.dirty[i]) { OB.position.set(r.x, 0, r.z); OB.rotation.set(0, r.ry, 0); OB.scale.set(1 - r.s * .45, 1 + r.s, 1 - r.s * .45); OB.updateMatrix(); W.rackM.setMatrixAt(i, OB.matrix); W.rackM.instanceMatrix.needsUpdate = true; r.m = (r.m || new T.Matrix4()).copy(OB.matrix); }
+      const c = r.best < 0 ? null : E.CARDS[r.best]; if (c) { PC.set(ACC[r.best]); if (c.rgb) PC.setHSL((now * .22 + r.x * .1) % 1, .75, .62); PC.multiplyScalar((.06 + .12 * r.n / W.per) * (1 + U.uFlash.value * .9) * (r == W.fault ? .2 : 1)); if (heat > .05) PC.lerp(V_HOT, heat * .4); } else PC.set('#000'); W.glow.setColorAt(i, PC);
     }); W.glow.instanceColor.needsUpdate = true;
     for (const s of W.slots) {
       if (!s.im) continue; const anim = s.t >= 0 && s.pop < 1; if (anim) { if (s.wait > 0) s.wait -= dt; else { s.pop = Math.min(1, s.pop + dt * 2.6); if (s.pop == 1 || !s.did) { s.did = s.pop < 1; if (s.did) { const r = W.racks[s.r]; r.v += .5; TM.multiplyMatrices(r.m, s.m); V1.setFromMatrixPosition(TM); for (let k = 0; k < 4; k++) part(V1.x + Math.sin(r.ry) * .1, V1.y, V1.z + Math.cos(r.ry) * .1, { k: STAR, s: .16 * big(), l: rnd(.3, .6), c: ACC[s.t], vx: rnd(-1, 1), vy: rnd(.2, 1.4), vz: rnd(-1, 1), g: 2 }); } } } }
