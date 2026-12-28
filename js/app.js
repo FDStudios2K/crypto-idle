@@ -201,9 +201,9 @@
   const ask = (title, text, yes, fn, cls = 'hot') => dialog({ title, body: h('p', {}, text), acts: [['Abbrechen', ''], [yes, cls, fn]] });
 
   function breakdown() {
-    const r = { g: kv('Ertrag der Karten'), b: kv('Boosts gerade'), s: kv('Strom'), m: kv('Miete'), t: kv('Blitzhandel'), n: kv('Bleibt übrig'), d: kv('Netzwerk-Schwierigkeit'), h: kv('Drosselung durch Hitze'), w: kv('Strombedarf'), x: kv('Je Klick') }, t = h('p.small.mute');
+    const r = { g: kv('Ertrag der Karten'), b: kv('Boosts gerade'), s: kv('Strom'), m: kv('Miete'), k: kv('Schweigegeld'), t: kv('Blitzhandel'), n: kv('Bleibt übrig'), d: kv('Netzwerk-Schwierigkeit'), h: kv('Drosselung durch Hitze'), w: kv('Strombedarf'), x: kv('Je Klick') }, t = h('p.small.mute');
     dialog({ title: 'Deine Einnahmen', body: h('div', {}, Object.values(r), t), upd() {
-      const f = E.boost(S, D); r.g.set(eurs(D.gross), 'good'); r.b.set('×' + nf(f), f > 1 ? 'goldt' : 'mute'); r.s.set('−' + eur(D.stromCost) + '/s', 'bad'); r.m.set('−' + eur(D.rent) + '/s', 'bad'); r.t.set(eurs(D.botE), 'good'); show(r.t, D.botE > 0); r.n.set(eurs(D.gross * f - D.cost + D.botE), D.gross * f + D.botE >= D.cost ? 'good' : 'bad'); r.d.set('÷' + nf(D.diff), D.diff > 1.5 ? 'bad' : ''); r.h.set(D.eff < 1 ? 'auf ' + pct(D.eff) : 'keine', D.eff < 1 ? 'bad' : 'good'); r.w.set(E.watt(D.watt)); r.x.set(eur(E.tapVal(S, D)));
+      const f = E.boost(S, D); r.g.set(eurs(D.gross), 'good'); r.b.set('×' + nf(f), f > 1 ? 'goldt' : 'mute'); r.s.set('−' + eur(D.stromCost) + '/s', 'bad'); r.m.set('−' + eur(D.rent) + '/s', 'bad'); r.k.set('−' + eur(D.hush || 0) + '/s', 'bad'); show(r.k, D.hush > 0); r.t.set(eurs(D.botE), 'good'); show(r.t, D.botE > 0); r.n.set(eurs(D.gross * f - D.cost + D.botE), D.gross * f + D.botE >= D.cost ? 'good' : 'bad'); r.d.set('÷' + nf(D.diff), D.diff > 1.5 ? 'bad' : ''); r.h.set(D.eff < 1 ? 'auf ' + pct(D.eff) : 'keine', D.eff < 1 ? 'bad' : 'good'); r.w.set(E.watt(D.watt)); r.x.set(eur(E.tapVal(S, D)));
       tx(t, `${D.rent < rentRaw() * .98 ? `Miete kostet nie mehr als ${pct(E.B.rentMax * (D.rentM || 1))} vom Ertrag. ` : ''}${!E.holds(S) ? '' : 'Du hältst deine Coins, das Geld kommt erst beim Verkauf. '}${D.gen ? `Eigener Strom deckt ${pct(D.autark)}. ` : ''}Ein gekauftes Gebäude kostet keine Miete. ${D.diff < 1.05 ? 'Die Netzwerk-Schwierigkeit bremst dich noch nicht' : 'Die Schwierigkeit steigt mit dem, was du schürfst'}${avail('boni') ? ', ein Neustart mit Genesis-Coins setzt sie zurück' : ''}.`); } });
   }
 
@@ -338,7 +338,7 @@
       el.append(h('div.tools', {}, fbar), allB, list, empty, fold, done); fbar.style.minWidth = 0; fbar.parentNode.style.display = 'block';
       return { info: () => `${Object.keys(S.ups).length} gekauft`, upd() {
         let n = 0, m = 0, can = 0, sum = 0; const has = {}; fb.forEach(b => cl(b, 'gold', b.k == kind));
-        for (const r of rows) { const f = kind == 'alle' || r.u.kind == kind, o = E.open(S, r.u), g = !!S.ups[r.u.id]; if (o) has[r.u.kind] = 1; show(r.e, f && o); show(r.dn, f && g && open); if (f && o) { n++; r.b.set(r.u.cost, 'Kaufen'); if (free() || S.eur >= sum + r.u.cost) { can++; sum += r.u.cost; } } if (f && g) m++; }
+        for (const r of rows) { const f = kind == 'alle' || r.u.kind == kind, o = E.open(S, r.u), g = !!S.ups[r.u.id]; if (o) has[r.u.kind] = 1; show(r.e, f && o); show(r.dn, f && g && open); if (f && o) { n++; const c = E.upCost(S, r.u); r.b.set(c, 'Kaufen'); if (free() || S.eur >= sum + c) { can++; sum += c; } } if (f && g) m++; }
         show(allB, can > 1); tx(allB, `Alle ${can} kaufen: ${eur(sum)}`); show(empty, !n); tx(empty, 'Gerade nichts Neues hier. Mehr gibt es mit neuen Standorten und mehr Karten.'); show(fold, m); tx(fold.firstChild, `Gekauft (${m})`); cl(fold, 'on', open);
         fb.forEach(b => show(b, b.k == 'alle' || has[b.k] || b.k == kind || rows.some(r => r.u.kind == b.k && S.ups[r.u.id]))); } };
     },
@@ -488,7 +488,7 @@
     { ok: () => S.eur >= E.netCost(S, D, 0) || S.buys > 0, at: () => sheet == 'closed' || wide() ? mine : null, t: () => S.taps < 3 ? 'Tippe auf den goldenen Knopf' : `Noch ${F(Math.max(1, Math.ceil(E.cardCost(S, D, 0) - S.eur - .01)))} € bis zur ersten Karte` },
     { ok: () => S.buys > 0, at: () => inView('shop', '[data-k=card0] .buy') || tabB.karten, t: () => 'Kauf hier deine erste Karte', hint: 'karten' },
     { ok: () => S.seen.zoom, at: () => bMap, t: () => 'Schau mal von oben', side: 1 },
-    { ok: () => S.upsN > 0, at: () => { const u = E.UPS.filter(u => E.open(S, u)).sort((a, b) => a.cost - b.cost)[0]; return !u || S.eur < u.cost ? null : inView('ups', `[data-k="${u.id}"] .buy`) || tabB.ups; }, t: () => 'Zeit für dein erstes Upgrade', hint: 'ups' },
+    { ok: () => S.upsN > 0, at: () => { const u = E.UPS.filter(u => E.open(S, u)).sort((a, b) => a.cost - b.cost)[0]; return !u || S.eur < E.upCost(S, u) ? null : inView('ups', `[data-k="${u.id}"] .buy`) || tabB.ups; }, t: () => 'Zeit für dein erstes Upgrade', hint: 'ups' },
   ];
   function bubble(u) {
     const e = u && !dlg && !ban && sheet != 'full' && u.at(), r = e && e.getBoundingClientRect(), on = r && r.width > 0 && r.top > moneyB && r.bottom <= H + 2; show(tip, on); if (!on) return; tx(tip, u.t()); cl(tip, 'l', u.side);
@@ -505,7 +505,7 @@
   }
   function dots() {
     sight();
-    const m = S.eur, up = E.UPS.some(u => u.cost <= m && E.open(S, u)), loc = E.SITES.some((_, i) => E.siteOpen(S, i) && E.siteCost(S, D, i) <= m || E.inUse(S, i) && S.sites[i].cool < E.COOL.length && D.eff < 1 && E.coolCost(S, i) <= m || S.sites[i].own == 1 && E.inUse(S, i) && E.siteBuyCost(S, D, i) <= m), plant = E.PLANTS.some((_, i) => D.autark < 1 && E.plantOpen(S, i) && S.plants[i] < pMax(i) && E.plantCost(S, i) <= m);
+    const m = S.eur, up = E.UPS.some(u => E.upCost(S, u) <= m && E.open(S, u)), loc = E.SITES.some((_, i) => E.siteOpen(S, i) && E.siteCost(S, D, i) <= m || E.inUse(S, i) && S.sites[i].cool < E.COOL.length && D.eff < 1 && E.coolCost(S, i) <= m || S.sites[i].own == 1 && E.inUse(S, i) && E.siteBuyCost(S, D, i) <= m), plant = E.PLANTS.some((_, i) => D.autark < 1 && E.plantOpen(S, i) && S.plants[i] < pMax(i) && E.plantCost(S, i) <= m);
     const plot = E.buildOpen(S) && S.plots.some((x, i) => x ? x.l < E.BUILD_MAX && E.buildCost(S, x.b, i) <= m : E.BUILDS.some((_, b) => E.buildCost(S, b, i) <= m)), boni = E.PERKS.some(p => S.gen >= E.perkCost(S, p) && (S.perks[p.id] || 0) < p.max) || genG() >= Math.max(3, S.genAll);
     const d = { karten: E.CARDS.some((_, i) => E.cardOpen(S, i) && !sold(i) && E.room(S, D, i) > 0 && E.netCost(S, D, i) <= m), ups: up, bau: loc || plant || plot, team: E.STAFF.some((_, i) => E.staffOpen(S, i) && S.staff[i] < E.STAFF_MAX && E.staffCost(S, i) <= m || E.trainOpen(S, i) && E.trainCost(S, i) <= m), boerse: false, mehr: boni };
     for (const k in d) cl(tabB[k].dot, 'on', d[k]); cl(subB.loc, 'has', loc); cl(subB.plant, 'has', plant); cl(subB.plot, 'has', plot); cl(subB.boni, 'has', boni);
