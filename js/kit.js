@@ -156,5 +156,5 @@ const K = (() => {
     }
     return out;
   }
-  return { firma: 'FD MINING', lit, flat, glow, glass, paint, box, cyl, ball, torus, shape, group, at, panel, soft, paket, bake, KINDS, tex, skin, assign, theme, addArt, texOn: g => GR[g].on };
+  return { lit, flat, glow, glass, paint, box, cyl, ball, torus, shape, group, at, panel, soft, paket, bake, KINDS, tex, skin, assign, theme, addArt, texOn: g => GR[g].on };
 })();
