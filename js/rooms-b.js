@@ -139,7 +139,6 @@
         range(38, i => range(3, k => box(.485, .02, d / 3 - .015, ['#efc894', '#e8bd85', '#f4d2a3', '#e3b47a'][Math.floor(r() * 4)], x + .25 + i * .5, -.02, z + (k + .5) * d / 3))),
         box(6.2, .02, 3.9, '#4d7477', 0, 0, -.5), box(5.9, .022, 3.6, '#5d8588', 0, 0, -.5), box(3.6, .02, 3.2, '#c8b391', 4.2, .006, 5), box(4.4, .02, 3.8, '#6f9196', -6.8, 0, 4.9), range(7, i => box(.12, .024, 3.8, '#d9d6cb', -8.5 + i * .6, 0, 4.9)), box(4.6, .02, 4, '#c4a693', 6.9, 0, -5.3), box(4.2, .02, 5, '#93ab97', 7.3, 0, 2.1),
         at(cl, x + .05, 2.5, 1.8, H),
-        sign(2.6, .62, null, '#ffffff', K.firma, x + .02, 2.35, -2.6, { ry: H, alpha: true, f: .8 }),
         panel(1.7, 1, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); text(c, 'Wachstum', w * .31, h * .16, h * .16, '#2f7de0'); c.lineWidth = 5; c.strokeStyle = '#ff6b4a'; c.beginPath(); [[.08, .85], [.25, .7], [.4, .76], [.6, .45], [.75, .5], [.93, .16]].forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](w * a, h * b)); c.stroke();['#ffd35c', '#7fe0c4', '#ff9ec2'].forEach((k, i) => { c.fillStyle = k; c.fillRect(w * (.62 + i * .12), h * .7, w * .09, h * .18); }); }, x + .07, 1.35, 4.6, { ry: H, lit: true }), box(.05, 1.1, 1.8, '#30363d', x + .02, 1.3, 4.6),
         fans(ticks, [[x + .14, 2.75, -5.2, H], [x + .14, 2.75, .4, H], [x + .14, 2.75, 3, H], [x + .14, 2.75, 5.9, H], [x + .14, 2.75, 6.8, H], [x + .14, 2.75, -6.4, H]], .24, '#ffffff', '#2bb3a3'),
         [6, 7.8].map(k => lamp('#c29a45', 2.3, 1)(k, -6)), [-1.3, .1].map(k => lamp('#a8583f', 2.3, 1)(k, -6.8)), vac, plane,
@@ -347,11 +346,9 @@
     }
   });
 
-  // ================= 10 Alpenbunker, ENDZIEL: helle Riesenhalle im Fels, Tresortor, Platz für die Fusion =================
-  const vault = ry => ticks => {
-    const wheel = live(torus(.42, .055, '#ffc72e', 0, 0, .1), range(3, i => box(.07, .84, .06, '#ffc72e', 0, -.42, .1, { rz: i * PI / 3 })), disc(.13, .2, '#e9eef0', 0, 0, .1)); wheel.position.set(0, 1.85, .62); ticks.push(t => { wheel.rotation.set(0, ry, 0); wheel.rotateZ(Math.sin(t * .35) * 2.2); });
-    return group(disc(2.05, .3, '#5d6670', 0, 1.85, .05, { seg: 32 }), range(20, i => { const a = i * PI / 10; return box(.61, .2, .04, i % 2 ? '#20262e' : '#ffc72e', Math.sin(a) * 1.9, 1.75 + Math.cos(a) * 1.9, .21, { rz: -a }); }), disc(1.66, .36, '#c5ced4', 0, 1.85, .2, { seg: 32 }), disc(1.38, .1, '#9fabb4', 0, 1.85, .42, { seg: 32 }), disc(1.05, .12, '#d9e0e4', 0, 1.85, .46, { seg: 28 }), range(12, i => { const a = i * PI / 6; return disc(.09, .12, '#6b7680', Math.sin(a) * 1.52, 1.85 + Math.cos(a) * 1.52, .4, { seg: 8 }); }), range(4, i => { const a = i * H + H / 2; return box(.18, .7, .1, '#ff5a45', Math.sin(a) * .78, 1.5 + Math.cos(a) * .78, .5, { rz: -a }); }), [-.7, .7].map(y => box(.4, .34, .36, '#5d6670', -1.75, 1.7 + y, .3)), wheel, box(2.6, .06, .9, '#5d6670', 0, 0, .55), stripes(12, 2.6, .012, .3, '#20262e', '#ffc72e', 0, .055, .8));
-  };
+  // ================= 10 Alpenbunker, ENDZIEL: helle Riesenhalle im Fels, Platz für die Fusion =================
+  // Zugang zum Bunker: schlichte Stahltür mit Handrad, passend zum versteckten Eingang draußen (SH[10] in js/mapart.js)
+  const stahltuer = () => group(box(1.7, 2.5, .16, '#5d6670', 0, 0, .06), box(1.34, 2.28, .1, '#aab4bb', 0, .04, .12), box(1.1, .8, .04, '#98a3ab', 0, .22, .18), box(1.1, .8, .04, '#98a3ab', 0, 1.3, .18), torus(.17, .025, '#ffc72e', .3, 1.16, .26), box(.32, .035, .03, '#ffc72e', .3, 1.143, .245), box(.035, .32, .03, '#ffc72e', .3, 1, .245), [.35, 1.75].map(y => cyl(.05, .05, .24, '#5d6670', -.69, y, .19)), box(.3, .1, .1, '#ffcf66', 0, 2.62, .1, G), box(1.7, .03, .6, '#5d6670', 0, 0, .45));
   const spring = ticks => {
     const water = swarm(ticks, 26, new T.IcosahedronGeometry(.11, 0), new T.MeshLambertMaterial({ color: '#d9fbff', emissive: '#2a7f96', flatShading: true }), (i, t, d) => { const p = (i / 26 + t * .55) % 1, a = i * 1.7; if (p < .75) { const q = p / .75; d.position.set(Math.sin(a) * .28, 1.95 - q * q * 1.65, -.75 + q * .55); d.scale.set(.9, 1.7, .9); } else { const q = (p - .75) * 4; d.position.set(Math.sin(a) * (.3 + q * .5), .32 + Math.sin(q * PI) * .16, -.15 + Math.cos(a) * q * .45); d.scale.setScalar(1 - q); } });
     const ring = live(torus(.3, .018, '#eafeff', 0, 0, 0, { rx: H, ...G })); ring.position.set(0, .33, -.05); ticks.push(t => { const s = .5 + (t * .7 % 1) * 1.8; ring.scale.set(s, 1, s); });
@@ -466,7 +463,7 @@
     racks: ROWS.flatMap(z => row(NX, RX, z, 1.05, 0)),
     items: [
       [null, FUS.x, FUS.z, 0, 7, 7],
-      [ticks => { const g = vault(H)(ticks); g.scale.setScalar(1.35); return group(g); }, -17.9, -1.6, H, 4.9, 2.4],
+      [stahltuer, -17.9, -1.6, H, 2, 1.6],
       // Kommandostand
       [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#c07a45', scr: '#34e6ff', n: 3, w: 2.3, seed: 61 }), -7.6, -12.4, .22, 2.3, .8], [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#c07a45', scr: '#5cff9d', n: 3, w: 2.3, seed: 68 }), -4.6, -12.8, 0, 2.3, .8], [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#c07a45', scr: '#ffd23c', n: 3, w: 2.3, seed: 75 }), -1.6, -12.4, -.22, 2.3, .8], [consoleDesk, -4.6, -10.2, 0, 2.65, .8],
       // Technik an den Wänden
@@ -506,16 +503,16 @@
         // Doppelboden mit offener Schnittkante
         tiles, box(W, .03, d, '#aab6ea', 0, -.05, 0), box(W - .6, .7, d - .6, '#18205c', -.3, -.8, -.3), box(W + .1, .2, d + .1, '#26307a', 0, -1.05, 0), range(25, i => box(.12, .8, .12, '#dfe5ff', x + .06 + i * (W - .12) / 24, -.85, d / 2 - .07)), range(20, i => box(.12, .8, .12, '#dfe5ff', W / 2 - .07, -.85, z + .1 + i * (d - .2) / 19)),
         range(3, i => [box(W - .1, .08, .08, cable[i], 0, -.75 + i * .16, d / 2 - .24, i < 1 ? G : {}), box(.08, .08, d - .1, cable[i], W / 2 - .24, -.75 + i * .16, 0, i < 1 ? G : {})]), box(W, .06, .04, '#34e6ff', 0, -.12, d / 2 + .02, G), box(.04, .06, d, '#34e6ff', W / 2 + .02, -.12, 0, G),
-        // Hallenwände vor dem Fels, Stahlrippen, Nische fürs Tresortor
-        wall(W, 0, z - .1, 0), wall(9.4, x - .1, -9.3, H), wall(12.6, x - .1, 7.7, H), [-17.7, -10, .6, 7.3, 12, 17.7].map(k => rib(k, z + .15, 0)), [-13.7, -4.9, 1.7, 9.9].map(k => rib(x + .15, k, H)),
-        box(7, 3.3, .14, '#26307a', -4.6, 1.85, z + .22), box(.12, 1, 4.6, '#d8402f', x + .3, 4.2, 5.8), sign(4.3, .85, '#d8402f', '#ffffff', 'TRESORRAUM', x + .37, 4.28, 5.8, { ry: H, f: .75 }), sign(3.4, .6, null, '#4b5bff', 'KÜHLUNG', x + .08, 2.2, -11.4, { ry: H, alpha: true, f: .8 }),
+        // Hallenwände vor dem Fels, Stahlrippen
+        wall(W, 0, z - .1, 0), wall(28, x - .1, 0, H), [-17.7, -10, .6, 7.3, 12, 17.7].map(k => rib(k, z + .15, 0)), [-13.7, -4.9, 1.7, 9.9].map(k => rib(x + .15, k, H)),
+        box(7, 3.3, .14, '#26307a', -4.6, 1.85, z + .22), box(.12, 1, 4.6, '#d8402f', x + .3, 4.2, 5.8), sign(4.3, .85, '#d8402f', '#ffffff', 'PAUSENBEREICH', x + .37, 4.28, 5.8, { ry: H, f: .75 }), sign(3.4, .6, null, '#4b5bff', 'KÜHLUNG', x + .08, 2.2, -11.4, { ry: H, alpha: true, f: .8 }),
         // Kaltgänge: Bodengitter, Glastüren
         [0, 2, 4, 6].map(k => ROWS[k] + 1.02).map(q => [range(18, i => box(.75, .012, .06, '#d6fbff', RX + i * 1.05, .002, q, G)), box(.06, 2.2, 1.1, '#a8f0ff', RX - .62, 0, q, GL), [-.55, .55].map(k => box(.09, 2.3, .09, '#4b5bff', RX - .62, 0, q + k)), box(.1, .1, 1.2, '#4b5bff', RX - .62, 2.25, q)]), [7.25, 8.05].map(q => box(RL, .012, .06, '#1fd0ff', mid, .002, q, G)),
         TRASSE.map(tray), [-.28, .28].map(k => box(.04, .1, 13.4, '#c7d0f2', busX + k, 2.9, -1.2)), range(17, i => box(.6, .03, .06, '#c7d0f2', busX, 2.9, -7.4 + i * .77)), [-.28, .28].map(k => box(1.6, .1, .04, '#c7d0f2', 5.6, 2.9, FUS.z + k)), range(2, i => box(.06, .03, .6, '#c7d0f2', 5.3 + i * .7, 2.9, FUS.z)), [[busX, -8.2], [busX, 5.4], [6.1, -2.9]].map(([a, b]) => [cyl(.07, .09, 2.9, '#4b5bff', a, 0, b, { seg: 8 }), cyl(.2, .2, .05, '#26307a', a, 0, b)]),
         // Fundament der Fusion mit Warnring
         cyl(3.42, 3.46, .1, '#b9c0d6', FUS.x, 0, FUS.z, { seg: 40 }), range(48, i => { const a = i * PI / 24; return box(.43, .012, .26, i % 2 ? '#20262e' : '#ffc72e', FUS.x + Math.sin(a) * 3.27, .1, FUS.z + Math.cos(a) * 3.27, { ry: a }); }), [-1, 1].map(k => [box(7.2, .01, .08, '#ff8a3c', FUS.x, .001, FUS.z + k * 3.6), box(.08, .01, 7.2, '#ff8a3c', FUS.x + k * 3.6, .001, FUS.z)]),
-        // Fahrweg vom Tresortor durch die Halle
-        [-1, 1].map(k => stripes(10, 4.6, .012, .22, '#20262e', '#ffc72e', -14.2, .002, -1.6 + k * 2.6)), range(9, i => box(1, .01, .12, '#4b5bff', -10.5 + i * 3, .001, 8.6)), [-4, 8].map(k => K.shape([[0, 0], [-.6, .35], [-.6, -.35]], .008, '#4b5bff', k, .003, 9.2, { rx: -H })), stripes(60, 30, .012, .3, '#20262e', '#ffc72e', 1.5, .002, 13.75), stripes(44, 22, .012, .3, '#20262e', '#ffc72e', 17.75, .002, 2.6, H),
+        // Fahrweg vom Eingang durch die Halle
+        [-1, 1].map(k => stripes(10, 4.6, .012, .22, '#20262e', '#ffc72e', -14.2, .002, -1.6 + k * 1.1)), range(9, i => box(1, .01, .12, '#4b5bff', -10.5 + i * 3, .001, 8.6)), [-4, 8].map(k => K.shape([[0, 0], [-.6, .35], [-.6, -.35]], .008, '#4b5bff', k, .003, 9.2, { rx: -H })), stripes(60, 30, .012, .3, '#20262e', '#ffc72e', 1.5, .002, 13.75), stripes(44, 22, .012, .3, '#20262e', '#ffc72e', 17.75, .002, 2.6, H),
         range(22, i => box(.16, .03, .95, '#8a5230', 2.2 + i * .5, .005, 12.9)), [-.33, .33].map(k => box(11.2, .06, .05, '#aeb8c0', 7.4, .02, 12.9 + k)),
         fans(ticks, [[x + .45, 4.6, -8, H], [x + .45, 4.6, -10.6, H], [3, 4.7, z + .3, 0], [5, 4.7, z + .3, 0], [x + .45, 4.6, -12.6, H], [9.6, 4.7, z + .3, 0]], .62, '#4b5bff', '#8df3ff'), bot, fusion(ticks),
         pools([[mid, .02, -4.4, 21, 6.5, '#1f8dff', .5], [mid, .02, 3.6, 21, 6.5, '#1f8dff', .5], [mid, .02, 7.7, 20, 2.6, '#1f8dff', .35], [-4.6, 3, z + .3, 12, 6, '#5b7bff', .35, 'z'], [-14.6, .02, -1.6, 6, 6, '#ffb35c', .3], [-16, .02, 11.6, 5, 5, '#4fe3f2', .35], [-12.6, .02, 10.6, 5, 4, '#ffb35c', .25], [9.6, .1, -12, 3.6, 3.6, '#28d6ff', .4], [14.6, .02, -11, 6, 4, '#7a7bff', .3]]),
