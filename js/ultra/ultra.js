@@ -34,7 +34,7 @@ const Ultra = (() => {
   // ---------- Schattenbild in zwei Lagen: Stehendes wird nur bei Änderungen gezeichnet, Bewegtes (Autos, Zug, Tiere, Leute) kommt in jedem Bild frisch dazu ----------
   const LG = { fest: null, dyn: new Set(), liste: { visible: true, layers: new T.Layers(), children: [] }, n: 0 };
   const kopie = new SM({ vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,u);}', uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, blending: T.NoBlending });
-  const zurueck = new SM({ vertexShader: kopie.vertexShader, fragmentShader: '#include <packing>\nvarying vec2 u;uniform sampler2D t;void main(){vec4 c=texture2D(t,u);gl_FragColor=c;gl_FragDepthEXT=min(1.,unpackRGBAToDepth(c));}', uniforms: { t: { value: null } }, depthFunc: T.AlwaysDepth, blending: T.NoBlending });
+  const zurueck = new SM({ vertexShader: 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: '#include <packing>\nvarying vec2 u;uniform sampler2D t;void main(){vec4 c=texture2D(t,u);gl_FragColor=c;gl_FragDepthEXT=min(1.,unpackRGBAToDepth(c));}', uniforms: { t: { value: null } }, depthFunc: T.AlwaysDepth, blending: T.NoBlending });
   // Was sich in drei Prüfungen nacheinander bewegt hat, gilt als bewegt, nach langer Ruhe wieder als stehend. userData.dyn legt es fest.
   function pruefen(sc) {
     const neu = []; let alle = 0, um = 0; sc.traverseVisible(o => {
@@ -43,19 +43,71 @@ const Ultra = (() => {
       if (d.sk != k) { d.sk = k; um++; d.sz = Math.max(0, d.sz) + 1; if (d.sz >= 3 && !LG.dyn.has(o)) neu.push([o, 1]); } else { d.sz = Math.min(0, d.sz) - 1; if (d.sz < -40 && LG.dyn.has(o)) neu.push([o, 0]); } });
     if (um > alle * .4) return false; for (const [o, an] of neu) an ? LG.dyn.add(o) : LG.dyn.delete(o); for (const o of LG.dyn) { let p = o; while (p.parent) p = p.parent; if (p !== sc) LG.dyn.delete(o); } return neu.length > 0;
   }
+
+  // ---------- Nur zeichnen, was im Bild liegt. Sammelnetze (Bäume, Laternen, Häuserteile, Möbel) werden je Exemplar geprüft, der Rest bleibt weg. Aus einem Raum heraus fällt so fast die ganze Stadt aus der Rechnung, das Bild bleibt gleich. ----------
+  // Jedes Netz hat zwei verkürzte Fassungen seiner Listen: 0 für die Kamera, 1 für das Schattenlicht. Sie werden nur neu gefüllt, wenn sich der Blick oder das Netz ändert, und nur während des Zeichnens eingesetzt.
+  const SB = { an: true, lauf: false, L: [], n: 0, r: new WeakMap(), f: new T.Frustum(), key: ['', ''], g: [], E: [[], []] }, m0 = new T.Matrix4(), m1 = new T.Matrix4(), v0 = new T.Vector3(), v8 = new T.Vector3(), v9 = new T.Vector3(), RND = 1.12;
+  const eigenKugel = new WeakMap(); function huell(g) { // Kugel um ein einzelnes Exemplar (geometry.boundingSphere gilt bei Pflanzen für das ganze Feld)
+    const p = g.attributes.position; let k = eigenKugel.get(p); if (k) return k; const b = new T.Box3().setFromBufferAttribute(p), c = b.getCenter(new T.Vector3()); let q = 0; for (let i = 0; i < p.count; i++) q = Math.max(q, v0.fromBufferAttribute(p, i).distanceToSquared(c)); eigenKugel.set(p, k = [c.x, c.y, c.z, Math.sqrt(q) * RND + .02]); return k; }
+  const dehnung = e => Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+  function netze(sc) { const L = []; sc.traverse(o => { if (o.isInstancedMesh && !o.userData.dyn && !o.isSkinnedMesh && o.geometry.attributes.position) L.push(o); }); return L; }
+  const listen = g => { const r = []; for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute) r.push(k); return r; };
+  function kugelnVon(o, q) { // Mittelpunkt und Radius je Exemplar, in den Koordinaten des Netzes
+    const n = o.instanceMatrix.count, a = o.instanceMatrix.array, [x, y, z, r] = huell(o.geometry); if (!q.k || q.k.length != n * 4) q.k = new Float32Array(n * 4); const K = q.k;
+    for (let i = 0, j = 0; i < n; i++, j += 16) { K[i * 4] = a[j] * x + a[j + 4] * y + a[j + 8] * z + a[j + 12]; K[i * 4 + 1] = a[j + 1] * x + a[j + 5] * y + a[j + 9] * z + a[j + 13]; K[i * 4 + 2] = a[j + 2] * x + a[j + 6] * y + a[j + 10] * z + a[j + 14];
+      K[i * 4 + 3] = r * Math.sqrt(Math.max(a[j] * a[j] + a[j + 1] * a[j + 1] + a[j + 2] * a[j + 2], a[j + 4] * a[j + 4] + a[j + 5] * a[j + 5] + a[j + 6] * a[j + 6], a[j + 8] * a[j + 8] + a[j + 9] * a[j + 9] + a[j + 10] * a[j + 10])); } }
+  const kurz = a => { const q = new T.InstancedBufferAttribute(new a.array.constructor(a.array.length), a.itemSize, a.normalized); q.setUsage(T.DynamicDrawUsage); return q; };
+  const ziehe = (a, b, I, n) => { const s = a.itemSize, A = a.array, B = b.array; for (let i = 0; i < n; i++) { const p = I[i] * s, t = i * s; for (let e = 0; e < s; e++) B[t + e] = A[p + e]; } b.updateRange.offset = 0; b.updateRange.count = n * s; b.needsUpdate = true; };
+  let IX = new Uint32Array(1024);
+  function sieben(o, w, neu) { // w: 0 Kamera, 1 Licht
+    let q = SB.r.get(o); if (!q) SB.r.set(o, q = { v: -1, still: 0, F: [{}, {}] }); const g = o.geometry, im = o.instanceMatrix, F = q.F[w];
+    if (q.v != im.version || q.p != g.attributes.position) { const erst = q.v < 0; q.still = erst || q.p != g.attributes.position ? q.still : Math.min(40, q.still + 4); q.v = im.version; q.p = g.attributes.position; q.F[0].ok = q.F[1].ok = q.da = false; } else if (q.still > 0 && w == 0) q.still--;
+    F.weg = false; F.n = -1; if (q.still >= 24) return F.ok = false, F; if (!q.da) { kugelnVon(o, q); q.da = true; } // ab 24 bewegt es sich ständig: ganz zeichnen
+    let st = o.count + '|' + g.id; const LI = listen(g); if (o.instanceColor) st += '|' + o.instanceColor.version; for (const k of LI) st += '|' + g.attributes[k].version;
+    if (!neu && F.ok && F.st === st) { F.n = F.m; F.weg = F.m == 0; return F; }
+    const P = SB.pl, K = q.k, n = Math.min(o.count, K.length / 4), e = o.matrixWorld.elements, dn = dehnung(e); if (IX.length < n) IX = new Uint32Array(n * 2); let m = 0;
+    for (let i = 0; i < n; i++) { const a = K[i * 4], b = K[i * 4 + 1], c = K[i * 4 + 2], r = K[i * 4 + 3] * dn, x = e[0] * a + e[4] * b + e[8] * c + e[12], y = e[1] * a + e[5] * b + e[9] * c + e[13], z = e[2] * a + e[6] * b + e[10] * c + e[14]; let d = true; for (let p = 0; p < 24; p += 4) if (P[p] * x + P[p + 1] * y + P[p + 2] * z + P[p + 3] < -r) { d = false; break; } if (d) IX[m++] = i; }
+    F.ok = true; F.st = st; if (m == n) { F.m = F.n = -1; return F; } F.m = F.n = m; F.weg = m == 0; if (!m) return F;
+    if (!F.im || F.im.array.length != im.array.length) F.im = kurz(im); ziehe(im, F.im, IX, m); if (o.instanceColor) { if (!F.ic || F.ic.array.length != o.instanceColor.array.length) F.ic = kurz(o.instanceColor); ziehe(o.instanceColor, F.ic, IX, m); }
+    let G = (F.G || (F.G = new Map())).get(g); if (!G) { G = new T.BufferGeometry(); for (const k in g.attributes) if (!LI.includes(k)) G.setAttribute(k, g.attributes[k]); G.index = g.index; G.groups = g.groups; G.boundingSphere = g.boundingSphere; F.A = F.A || {}; for (const k of LI) { const a = F.A[k]; G.setAttribute(k, a && a.array.length == g.attributes[k].array.length ? a : F.A[k] = kurz(g.attributes[k])); } F.G.set(g, G); }
+    for (const k of LI) ziehe(g.attributes[k], G.attributes[k], IX, m); F.g = G; return F;
+  }
+  const ebenen = pv => { SB.f.setFromProjectionMatrix(pv); return SB.f.planes.flatMap(p => [p.normal.x, p.normal.y, p.normal.z, p.constant]); };
+  function setzeEin(w, pv) { // Fassung w prüfen und einsetzen
+    heraus(); const k = Array.from(pv.elements, v => v.toFixed(5)).join(), neu = k != SB.key[w], Z = SB.E[w]; SB.key[w] = k; SB.pl = ebenen(pv); Z.length = 0;
+    for (const o of SB.L) { if (LG.dyn.has(o) || o.layers.mask == 0) continue; const F = sieben(o, w, neu); if (F.n >= 0) Z.push([o, F]); } tausche(w);
+  }
+  function tausche(w) { for (const [o, F] of SB.E[w]) { if (F.weg) { SB.g.push([o, 0, o.layers.mask]); o.layers.mask = 0; continue; } SB.g.push([o, 1, o.count, o.instanceMatrix, o.instanceColor, o.geometry]); o.count = F.n; o.instanceMatrix = F.im; if (o.instanceColor) o.instanceColor = F.ic; o.geometry = F.g; } }
+  function heraus() { for (const [o, art, a, b, c, d] of SB.g) if (art) { o.count = a; o.instanceMatrix = b; o.instanceColor = c; o.geometry = d; } else o.layers.mask = a; SB.g.length = 0; }
+
+  // Kugeln (Welt) um alles, was ein bewegtes Ding zeichnet, null = unbekannt
+  function dynKugeln(o) {
+    const e = o.matrixWorld.elements, R = []; if (o.userData.fleet) { for (const p of o.userData.fleet.uA) R.push([e[0] * p.x + e[8] * p.z + e[12], e[13] + .9, e[2] * p.x + e[10] * p.z + e[14], 4]); return R; }
+    if (o.isSkinnedMesh) return [[e[12], e[13] + 1, e[14], 1.7]]; if (!o.isMesh || !o.geometry.attributes.position) return null; const [x, y, z, r] = huell(o.geometry);
+    if (!o.isInstancedMesh) return [[e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], r * dehnung(e)]]; if (o.count > 64) return null;
+    for (let i = 0; i < o.count; i++) { m0.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); const a = m0.elements; R.push([a[0] * x + a[4] * y + a[8] * z + a[12], a[1] * x + a[5] * y + a[9] * z + a[13], a[2] * x + a[6] * y + a[10] * z + a[14], r * dehnung(a)]); } return R;
+  }
+  const drin = (P, x, y, z, r) => { for (let p = 0; p < 24; p += 4) if (P[p] * x + P[p + 1] * y + P[p + 2] * z + P[p + 3] < -r) return false; return true; };
+  const flicken = new T.Mesh(new T.BufferGeometry(), null), FS = new T.Scene(); flicken.frustumCulled = false; FS.add(flicken); flicken.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(6 * 3 * 256), 3).setUsage(T.DynamicDrawUsage));
+
   function lagen(ren) {
-    const sm = ren.shadowMap, alt = sm.render, leer = ren.clear; sm.render = function (lichter, sc, cam) {
+    const sm = ren.shadowMap, alt = sm.render, leer = ren.clear; let vor = null; sm.render = function (lichter, sc, cam) { try { schatten(lichter, sc, cam); } finally { if (SB.lauf) { heraus(); tausche(0); } } }; // zurück auf die Fassung der Kamera
+    function schatten(lichter, sc, cam) {
       if (!lichter.length || !sm.enabled) return; const sh = lichter[0].shadow; if (LG.n++ % 15 == 0 && pruefen(sc)) sm.needsUpdate = true;
       if (sm.needsUpdate || !sh.map || !LG.fest) {
-        sm.needsUpdate = true; for (const o of LG.dyn) o.castShadow = false; alt.call(sm, lichter, sc, cam); for (const o of LG.dyn) o.castShadow = true; const w = sh.map.width, h = sh.map.height;
+        sm.needsUpdate = true; for (const o of LG.dyn) o.castShadow = false; if (SB.lauf) { sh.updateMatrices(lichter[0]); setzeEin(1, m1.multiplyMatrices(sh.camera.projectionMatrix, sh.camera.matrixWorldInverse)); } alt.call(sm, lichter, sc, cam); heraus(); vor = []; for (const o of LG.dyn) o.castShadow = true; const w = sh.map.width, h = sh.map.height;
         if (!LG.fest || LG.fest.width != w) { if (LG.fest) LG.fest.dispose(); LG.fest = new T.WebGLRenderTarget(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }); }
         const z = ren.getRenderTarget(), ac = ren.autoClear; ren.autoClear = false; kopie.uniforms.t.value = sh.map.texture; quad.material = kopie; ren.setRenderTarget(LG.fest); ren.render(qs, qc); ren.setRenderTarget(z); ren.autoClear = ac; LG.voll = true;
       } else LG.voll = false;
-      const L = LG.liste.children; L.length = 0; for (const o of LG.dyn) { let p = o, v = true; while (p) { if (!p.visible) { v = false; break; } p = p.parent; } if (v) L.push(o); }
-      if (!L.length && LG.voll) return; sm.needsUpdate = true;
-      ren.clear = () => { ren.clear = leer; const ac = ren.autoClear; ren.autoClear = false; zurueck.uniforms.t.value = LG.fest.texture; quad.material = zurueck; ren.render(qs, qc); ren.autoClear = ac; };
+      // Bewegte Dinge, deren Schatten im Bild liegen kann. Aufgefrischt werden nur die Stellen, an denen sie eben standen und jetzt stehen
+      sh.updateMatrices(lichter[0]); const S = m1.multiplyMatrices(sh.camera.projectionMatrix, sh.camera.matrixWorldInverse).elements, tx = 2 / sh.map.width, R = [], L = LG.liste.children, sd = v8.setFromMatrixPosition(lichter[0].matrixWorld).sub(v9.setFromMatrixPosition(lichter[0].target.matrixWorld)).normalize(), P = SB.vp && ebenen(SB.vp); let alles = !SB.an; L.length = 0;
+      for (const o of LG.dyn) { let p = o, v = true; while (p) { if (!p.visible) { v = false; break; } p = p.parent; } if (!v) continue; const K = SB.an ? dynKugeln(o) : null; if (!K) { alles = true; L.push(o); continue; }
+        if (P && !K.some(([x, y, z, r]) => { const h = Math.max(0, y + 3) / Math.max(.15, sd.y); for (let i = 0; i < 4; i++) { const t = h * (i + .5) / 4; if (drin(P, x - sd.x * t, y - sd.y * t, z - sd.z * t, r + h / 8 + .3)) return true; } return false; })) continue;
+        L.push(o); for (const [x, y, z, r] of K) { const u = S[0] * x + S[4] * y + S[8] * z + S[12], w = S[1] * x + S[5] * y + S[9] * z + S[13], q = r * Math.hypot(S[0], S[4], S[8]) + tx * 3; if (Math.abs(u) < 1 + q && Math.abs(w) < 1 + q) R.push([u, w, q]); } }
+      const Q = vor; vor = alles ? null : R; if (Q && !Q.length && !L.length) { sm.needsUpdate = false; return; } sm.needsUpdate = true; // Q: wo zuletzt Bewegtes stand, null = überall
+      ren.clear = () => { ren.clear = leer; const ac = ren.autoClear; ren.autoClear = false; zurueck.uniforms.t.value = LG.fest.texture; if (Q && Q.length <= 256) { const p = flicken.geometry.attributes.position; Q.forEach(([x, y, q], i) => { const a = x - q, b = x + q, c = y - q, d = y + q; p.array.set([a, c, 0, b, c, 0, b, d, 0, a, c, 0, b, d, 0, a, d, 0], i * 18); }); p.needsUpdate = true; flicken.geometry.setDrawRange(0, Q.length * 6); flicken.material = zurueck; if (Q.length) ren.render(FS, qc); } else { quad.material = zurueck; ren.render(qs, qc); } ren.autoClear = ac; };
       try { alt.call(sm, lichter, LG.liste, cam); } finally { ren.clear = leer; sm.needsUpdate = false; }
-    };
+    }
   }
 
   // ---------- Umgebungslicht ----------
@@ -109,9 +161,9 @@ const Ultra = (() => {
   const KB = { value: 1.25 }; for (const k of ['standard', 'physical']) T.ShaderLib[k].uniforms.uKE = KE; for (const k of ['basic', 'sprite']) T.ShaderLib[k].uniforms.uKB = KB; const cl = T.UniformsUtils.clone;
   T.UniformsUtils.clone = s => { const r = cl(s); if (s.uKE) r.uKE = KE; if (s.uKB) r.uKB = KB; return r; };
   function bild(r, sc, cam, i) {
-    if (!ren) lagen(r); ren = r; if (Ultra.fern) Ultra.fern(i.raum > .5 ? 0 : i.d); ren.getDrawingBufferSize(sz); const q = targets(sz.x, sz.y); licht(sc, i); const auto = ren.autoClear;
+    if (!ren) lagen(r); ren = r; if (Ultra.fern) Ultra.fern(i.raum > .5 ? 0 : i.d); ren.getDrawingBufferSize(sz); const q = targets(sz.x, sz.y), neu = Ultra.neu; licht(sc, i); const auto = ren.autoClear;
     for (const s of i.schilder) if (s) { s.userData.v = s.visible; s.visible = false; }
-    KB.value = i.raum > .5 ? 1.25 : .3 + 1.1 * (i.nacht || 0); ren.setRenderTarget(q.main); ren.render(sc, cam); KB.value = 1; const info = { calls: ren.info.render.calls, tris: ren.info.render.triangles };
+    KB.value = i.raum > .5 ? 1.25 : .3 + 1.1 * (i.nacht || 0); ren.setRenderTarget(q.main); if (SB.an) { if (SB.n++ % 30 == 0 || neu) SB.L = netze(sc); sc.updateMatrixWorld(); cam.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; SB.vp = (SB.vp || new T.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); setzeEin(0, SB.vp); SB.lauf = true; } try { ren.render(sc, cam); } finally { SB.lauf = false; heraus(); sc.matrixWorldAutoUpdate = true; } KB.value = 1; const info = { calls: ren.info.render.calls, tris: ren.info.render.triangles };
     const w2 = q.a.width, h2 = q.a.height;
     if (O.ao) { run(P.ao, q.a, { tD: q.main.depthTexture, iP: cam.projectionMatrixInverse, px: [1 / w2, 1 / h2], R: i.raum > .5 ? .55 : Math.max(1.2, Math.min(9, i.d * .03)), far: cam.far, pk: .5 * cam.projectionMatrix.elements[5] }); for (let k = 0; k < 2; k++) { run(P.blur, q.b, { t: q.a.texture, d: [1 / w2, 0] }); run(P.blur, q.a, { t: q.b.texture, d: [0, 1 / h2] }); } }
     let s = q.main.texture, W = sz.x, H = sz.y; q.d.forEach((d, k) => { run(P.down, d, { t: s, px: [1 / W, 1 / H], th: k ? 0 : 1.05 }); s = d.texture; W = d.width; H = d.height; });
@@ -132,6 +184,6 @@ const Ultra = (() => {
   }
   const OS = new T.Scene(); OS.matrixAutoUpdate = false; OS.matrixWorldAutoUpdate = false;
 
-  return { O, Z, P, L, DIR, bild, pixel, laden, warte: [], ready: () => Promise.all([...Object.values(env).filter(e => e.then), ...Ultra.warte]).then(() => new Promise(r => setTimeout(r, 50))) };
+  return { O, Z, P, L, DIR, SB, LG, bild, pixel, laden, warte: [], ready: () => Promise.all([...Object.values(env).filter(e => e.then), ...Ultra.warte]).then(() => new Promise(r => setTimeout(r, 50))) };
 })();
 window.Ultra = Ultra;

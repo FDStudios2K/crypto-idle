@@ -1227,9 +1227,15 @@ const World = (() => {
   }
 
   // ================= Schleife =================
+  // Framecap: gezeichnet wird bei jedem n-ten Bild des Monitors, das läuft gleichmäßig (165 Hz und 60 ergeben 55). Passt das schlecht (75 oder 144 Hz), entscheidet die Uhr.
+  // Am PC reichen ohne Eingabe 30 Bilder. Eingaben und Kamerafahrten schalten sofort wieder hoch.
+  const RUHE = 30; let hz = 60, hzM = 60, tv = 0, takte = [], zahl = 0, due = 0, rege = 0, ruhig = false; const teil = (h, z) => { const q = h / z, n = q < 1.12 ? 1 : Math.ceil(q - .12); return n > 1 && h / n < z * .82 ? 0 : n; }; // 0 = nach der Uhr
+  const regt = () => { rege = performance.now(); }; for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'focus']) addEventListener(e, regt, { capture: true, passive: true });
+  const leerlauf = () => !!(gfx.spar !== false && window.PCQ && PCQ.matches && performance.now() - rege > (document.hasFocus() ? 8000 : 2000) && !fly && !zoomer && !gest && !ptr.size && !vel.x && !vel.z && !job && !reveals.length && !builds.length && !conf.visible);
+  function dran(t) { const d = t - tv; tv = t; if (d > 0 && d < 100) { takte.push(d); if (takte.length > 40) { hz = 1000 / takte.sort((a, b) => a - b)[20]; hzM = Math.max(hzM, hz); takte = []; } } ruhig = leerlauf(); const z = ruhig ? Math.min(RUHE, gfx.fps) : gfx.fps, n = teil(hz, z); zahl++; if (n ? zahl < n : t < due - 500 / hz && due < t + 500) return false; zahl = 0; due = clamp(due, t - 1000 / z, t + 500 / hz) + 1000 / z; return true; }
   function step(t) {
-    raf = requestAnimationFrame(step); let ms = t - last; if (!(ms > 0) || ms < 1000 / gfx.fps - 5) return; // Begrenzung auf 30 oder 60 Bilder
-    last = t; let dt = ms / 1000; if (dt < 1) fps += (1 / dt - fps) * .06; dt = Math.min(dt, .05); now += dt; draw(dt); safe('auto', () => autoGfx(ms));
+    raf = requestAnimationFrame(step); let ms = t - last; if (!(ms > 0) || !dran(t)) return;
+    last = t; let dt = ms / 1000; if (dt < 1) fps += (1 / dt - fps) * .06; dt = Math.min(dt, .05); now += dt; draw(dt); if (ruhig) AU.calm = Math.max(AU.calm, 1); else safe('auto', () => autoGfx(ms));
   }
   function draw(dt) {
     frame++; safe('groesse', () => resize()); safe('kamera', () => view(dt)); if (!land) return; safe('raeume', () => rooms(dt)); safe('kamera', () => look(0));
@@ -1311,7 +1317,7 @@ const World = (() => {
   const clean = o => { const r = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) r[k] = o[k]; return r; };
   function autoGfx(ms) { // ms: echte Bilddauer
     if (gfxWant.preset != 'auto') return; if (ms > 250 || job || fly && fly.T > 1.5) { AU.calm = Math.max(AU.calm, .6); return; } const dt = ms / 1000; if ((AU.calm -= dt) > 0) return;
-    AU.t += dt; AU.n++; if (AU.t < 2) return; const f = AU.n / AU.t; AU.t = AU.n = 0; const goal = Math.min(gfxWant.fps, AU.cap || 999);
+    AU.t += dt; AU.n++; if (AU.t < 2) return; const f = AU.n / AU.t; AU.t = AU.n = 0; const goal = Math.min(gfxWant.fps, AU.cap || 999, hzM > 66 ? hzM / (teil(hzM, gfxWant.fps) || 1) : 999);
     if (f < goal * .78) { AU.good = 0; if (++AU.bad < 2) return; AU.bad = 0; if (AU.l == STEPS.length - 1) return; AU.hist.push(f); const H = AU.hist, h = H.length;
       if (AU.up) { AU.wait = Math.min(600, AU.wait * 2.5); AU.up = 0; } // der Versuch nach oben war zu viel
       if (h > 2 && f > 27.5 && f < 31.5 && Math.abs(H[h - 3] - f) < 1.5 || h > 4 && f > 24 && f < H[0] * 1.1) { AU.cap = f; AU.l = AU.from || 0; AU.hist = []; applyGfx(stepGfx(AU.l)); AU.calm = 1.5; return; } // weniger Grafik hilft nicht: Das Gerät selbst begrenzt (Stromsparmodus)
@@ -1334,8 +1340,8 @@ const World = (() => {
   return {
     init, set, tap, block, party, pause, quality, setGfx, gfx: () => ({ ...gfxWant, now: { ...gfx }, stufe: AU.l }), resetView, focus, cardIcon, focusSite, showMap, focusPlant, focusPlot, celebrate, setInsets, zoomBy, rotateBy, panBy, hook, ctx, light, toScreen, pickable, unpick, visitor,
     bought: (i, n = 1) => { if (W && W.ready) pend.push({ i, n, t: 0, c: W.cnt ? W.cnt[i] : 0 }); },
-    info: () => ({ fps: Math.round(fps), calls, tris, dpr, ziel: gfx.fps, stufe: gfxWant.preset == 'auto' ? AU.l : -1, open: +open.toFixed(2), site: W ? W.loc : -1, dist: Math.round(cur.d) }),
-    _: { get W() { return W; }, get ren() { return ren; }, get cam() { return cam; }, get org() { return org; }, get fly() { return fly; }, get gest() { return gest; }, get signs() { return signs; }, get reveals() { return reveals; }, get job() { return job; }, items, cur, vel, ground, siteView, homeView, roomBounds, ins, light: MAPL, RL, autoGfx, get AU() { return AU; }, mapView, visitors, cardGeo, getCard, rackGeo, get crowd() { return crowdG; }, fusHitOn: () => fusLvl(), draw: dt => { now += dt; draw(dt); }, spare }, // nur für Tests
+    info: () => ({ fps: Math.round(fps), calls, tris, dpr, ziel: gfx.fps, hz: Math.round(hz), ruhig, stufe: gfxWant.preset == 'auto' ? AU.l : -1, open: +open.toFixed(2), site: W ? W.loc : -1, dist: Math.round(cur.d) }),
+    _: { get W() { return W; }, get ren() { return ren; }, get cam() { return cam; }, get org() { return org; }, get fly() { return fly; }, get gest() { return gest; }, get signs() { return signs; }, get reveals() { return reveals; }, get job() { return job; }, items, cur, vel, ground, siteView, homeView, roomBounds, ins, light: MAPL, RL, autoGfx, get AU() { return AU; }, mapView, visitors, cardGeo, getCard, rackGeo, get crowd() { return crowdG; }, fusHitOn: () => fusLvl(), draw: dt => { now += dt; draw(dt); }, dran, spare }, // nur für Tests
   };
 })();
 window.World = World;

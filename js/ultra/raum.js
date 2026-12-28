@@ -3,13 +3,16 @@
 (() => {
   const T = THREE, U = Ultra, PI = Math.PI, loader = new U.L.GLTFLoader(), glb = {}, tex = {}, Mat = T.MeshStandardMaterial; loader.setMeshoptDecoder(U.L.MeshoptDecoder);
   const spaeter = p => { U.warte.push(p.catch(e => console.error('Ultra-Modell', e))); return p; };
+  // Glas aus den Modellen: die Lichtbrechung von three.js zeichnet dafür in jedem Bild die ganze Szene ein zweites Mal, deshalb hier einfach durchsichtig. Wein und Flaschen decken stärker als klare Scheiben
+  const klar = m => { if (!m.transmission) return; const c = m.color, bunt = m.map || Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) > .1; m.transmission = 0; m.transparent = true; m.depthWrite = false; m.opacity = bunt ? .72 : .16; m.needsUpdate = true; };
+  const holen = name => glb[name] || (glb[name] = loader.loadAsync(`${U.DIR}moebel/${name}.glb`).then(q => { q.scene.traverse(k => { if (k.isMesh) klar(k.material); }); return q; }));
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   // ---------- Bausteine ----------
   // Möbelmodell. o: { ry, rx, rz, s, farbe (färbt um), glatt, live }. Lädt im Hintergrund und erscheint, sobald es da ist
   const modell = (name, x = 0, y = 0, z = 0, o = {}) => {
     const g = new T.Group(); g.position.set(x, y, z); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); Array.isArray(o.s) ? g.scale.set(...o.s) : g.scale.setScalar(o.s || 1);
-    spaeter((glb[name] || (glb[name] = loader.loadAsync(`${U.DIR}moebel/${name}.glb`))).then(q => {
+    spaeter(holen(name).then(q => {
       const m = q.scene.clone(true); m.traverse(k => { if (!k.isMesh) return; k.castShadow = k.receiveShadow = true; for (const a of ['map', 'normalMap', 'roughnessMap']) if (k.material[a]) k.material[a].anisotropy = 8;
         if (o.farbe || o.rau) { k.material = k.material.clone(); if (o.farbe) { const c = new T.Color(o.farbe); k.material.color.setRGB(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); if (o.ohneBild) k.material.map = null; } if (o.rau) k.material.roughness = o.rau; } }); g.add(m); U.neu = true;
     })); return g;
@@ -97,7 +100,7 @@
   };
   // ---------- Bausteine für die weiteren Räume (js/ultra/raum-*.js) ----------
   // Viele gleiche Modelle: liste = [[x, y, z, ry, s, rx, rz], …], wird als ein Objekt gezeichnet
-  const viele = (name, liste, o = {}) => { const g = new T.Group(); spaeter((glb[name] || (glb[name] = loader.loadAsync(`${U.DIR}moebel/${name}.glb`))).then(q => { q.scene.updateMatrixWorld(true); const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(); q.scene.traverse(k => { if (!k.isMesh) return; const m = new T.InstancedMesh(k.geometry, k.material, liste.length); liste.forEach(([x, y, z, ry = 0, s = 1, rx = 0, rz = 0], i) => m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.setScalar(s)).multiply(k.matrixWorld))); m.castShadow = o.schatten !== false; m.receiveShadow = true; m.frustumCulled = false; g.add(m); }); U.neu = true; })); return g; };
+  const viele = (name, liste, o = {}) => { const g = new T.Group(); spaeter(holen(name).then(q => { q.scene.updateMatrixWorld(true); const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(); q.scene.traverse(k => { if (!k.isMesh) return; const m = new T.InstancedMesh(k.geometry, k.material, liste.length); liste.forEach(([x, y, z, ry = 0, s = 1, rx = 0, rz = 0], i) => m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.setScalar(s)).multiply(k.matrixWorld))); m.castShadow = o.schatten !== false; m.receiveShadow = true; m.frustumCulled = false; g.add(m); }); U.neu = true; })); return g; };
   // Gerade Rohrleitung mit Bögen
   const leitung = (pts, r, mat) => { const g = new T.Group(), a = new T.Vector3(), b = new T.Vector3(), up = new T.Vector3(0, 1, 0); for (let i = 1; i < pts.length; i++) { a.set(...pts[i - 1]); b.set(...pts[i]); const d = b.clone().sub(a), l = d.length(), m = new T.Mesh(new T.CylinderGeometry(r, r, l, 14), mat); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(up, d.normalize()); m.castShadow = m.receiveShadow = true; g.add(m); if (i < pts.length - 1) { const k = setz(new T.Mesh(new T.SphereGeometry(r * 1.22, 14, 10), mat), ...pts[i]); g.add(k); } } return g; };
   const glas = (w, h, o = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), farbe(o.ton || '#c4d8de', .04, .1, { transparent: true, opacity: o.deckung || .2, side: T.DoubleSide, depthWrite: false })); m.castShadow = false; return m; };
