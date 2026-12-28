@@ -116,26 +116,19 @@ const World = (() => {
     B.add(new T.CircleGeometry(r * .17, 10), o.hub, cx, cy, z + .019, { fx: o.hubFx });
     if (o.ring) B.add(new T.RingGeometry(r * .97, r * (o.rw || 1.1), seg + 4), o.ring, cx, cy, (o.rz || z) + .002, { fx: o.ringFx });
   }
-  // Bauformen nach den echten Karten. r: Lüfterradius, x: Lüfterpositionen, art: Haube, fr: Rahmenfarbe, n: Lüfterblätter, t: Schrift auf der Karte
-  const STYLE = [
-    { art: 'kante', r: .108, x: [-.135, .135], w: .58, cut: .04, n: 9, t: 'RADEON' }, { art: 'band', r: .108, x: [-.14, .14], cut: .016, n: 9, fr: '#a9adb4', t: 'RADEON' }, { art: 'glatt', r: .106, x: [-.122, .122], w: .52, cut: .012, n: 9, t: 'RADEON' },
-    { art: 'silber', r: .087, x: [-.193, 0, .193], w: .61, cut: .012, n: 9, fr: '#c3c7cc', t: 'RADEON' }, { art: 'schleife', r: .097, x: [-.143, .143], w: .58, cut: .04, n: 9, fr: '#c6cad0', t: 'RTX 3060 TI' }, { art: 'platte', r: .098, x: [.17], cut: .035, n: 9, fr: '#a39c93', t: 'RTX 3080' },
-    { art: 'schwarz', r: .092, x: [-.2, 0, .2], w: .63, cut: .05, n: 9, h: .285, d: .12, t: 'RADEON' }, { art: 'platte', r: .114, x: [.165], w: .62, cut: .035, n: 7, fr: '#9d958b', h: .285, d: .14, t: 'RTX 4080' },
-    { art: 'platte', r: .118, x: [.165], w: .63, cut: .035, n: 7, fr: '#b0a698', h: .295, d: .155, t: 'RTX 4090' }, { art: 'doppel', r: .114, x: [-.175, .175], w: .61, cut: .035, n: 7, fr: '#8f8a86', h: .275, d: .1, t: 'RTX 5080' },
-    { art: 'doppel', r: .12, x: [-.182, .182], w: .635, cut: .035, n: 7, fr: '#a7a09a', h: .29, d: .115, t: 'RTX 5090' }, { t: 'H200' }, { t: 'B200' }, { t: 'ANTMINER', r: .083, x: [-.088, .088] },
-  ];
+  // Bauform je Karte aus js/marken.js. r: Lüfterradius, x: Lüfterpositionen, art: Haube, fr: Rahmenfarbe, n: Lüfterblätter, t und t2: Schrift auf der Karte
+  const STYLE = E.CARDS.map(c => c.form || {});
   // Schrift aus kleinen Flächen (3 × 5 Punkte je Zeichen, waagerechte Punkte zusammengefasst)
-  const FONT = { A: '75755', R: '65655', D: '65556', E: '74647', O: '75557', N: '65555', T: '72222', X: '55255', I: '72227', M: '57755', ' ': '00000', 0: '75557', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 8: '75757', 9: '75717', H: '55755', B: '65656' };
+  const FONT = { A: '75755', R: '65655', D: '65556', E: '74647', O: '75557', N: '65555', T: '72222', X: '55255', I: '72227', M: '57755', ' ': '00000', 0: '75557', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 8: '75757', 9: '75717', H: '55755', B: '65656', U: '55557', J: '11157', W: '55775', K: '55655', G: '74757', L: '44447', 1: '26227' };
   function letter(B, text, x, y, z, px, col, o = {}) { // x = Mitte, flat = liegt auf der Oberkante
     let q = x - (text.length * 4 - 1) * px / 2; for (const ch of text) { [...(FONT[ch] || '00000')].forEach((v, r) => { for (let k = 0; k < 3; k++) { let n = 0; while (k + n < 3 && +v >> (2 - k - n) & 1) n++; if (n) { const u = (2 - r) * px; B.add(new T.PlaneGeometry(px * n, px), col, q + (k + n / 2) * px, o.flat ? y : y + u, o.flat ? z - u : z, o.flat ? { rx: -PI / 2 } : o); k += n; } } }); q += 4 * px; }
   }
   const NC15 = E.CARDS.length;
-  // Leuchtfarben: NVIDIA satt grün statt gelblich, damit die Marken auch von weitem trennbar sind
-  const ACC = E.CARDS.map((c, i) => ({ 4: '#58c800', 5: '#5ad600', 7: '#4fdc0a', 8: '#46ea14', 9: '#2ef53c', 10: '#6dff3a' })[i] || c.acc);
+  const ACC = E.CARDS.map(c => c.leucht || c.acc); // kräftigere Leuchtfarbe, damit die Marken auch von weitem trennbar sind
   function cardGeo(i, lod) {
     const C = E.CARDS[i], S = STYLE[i] || {}, B = new Builder(), W = S.w || .6, H = S.h || .27, D = S.d || .1, hi = !lod, seg = hi ? 24 : 14;
     const body = mix(C.body, '#ffffff', .12), dark = mix(C.body, '#000000', .55), acc = ACC[i], glow = C.rgb ? RGB : LED, zf = D / 2;
-    if (i == 13) { // Antminer: langer Alukasten, vorn zwei Lüfter mit Drahtgitter, Netzteil obendrauf
+    if (i == 13) { // ASIC-Miner: langer Alukasten, vorn zwei Lüfter mit Drahtgitter, Netzteil obendrauf
       const w = .4, h = .19, d = .2, z = d / 2, y = -.045, m = '#c3c8cd'; B.box(w, h, d, m, 0, y, 0); for (const s of [-1, 1]) { B.box(.012, h * .97, d * .9, '#a4abb2', s * (w / 2 + .003), y, -.01); if (hi) for (const u of [-1, 1]) B.box(.018, .008, d * .9, '#8a929a', s * (w / 2 + .002), y + u * .05, -.01); }
       for (const s of [-1, 1]) {
         const x = s * .098; B.box(.19, .186, .03, '#17191d', x, y, z + .012); B.add(new T.CircleGeometry(.084, seg), '#08090b', x, y, z + .0285);
@@ -186,14 +179,14 @@ const World = (() => {
           line([[s * (w - .02), h - .005], [s * .06, h - .005], [s * .008, .004]], .009, fr); line([[s * (w - .02), -h + .005], [s * .06, -h + .005], [s * .008, -.004]], .009, fr); line([[s * (w - .005), -h + .02], [s * (w - .005), h - .02]], .009, fr);
           line([[s * .07, h - .03], [s * .024, .012], [s * .024, -.012], [s * .07, -h + .03]], .006, acc, zf + .006, G);
         }
-        if (hi) { letter(B, S.t.slice(4), 0, -h + .028, zf + .001, .004, '#d5d8dc'); letter(B, S.t, -w * .5, h + .009, D * .27, .0056, '#e8eaed', { flat: 1 }); for (const s of [-1, 1]) ribs(s * w * .62 - .1, s * w * .62 + .1, '#1b1d21', 9, -h * .8, h * .8, -zf * .2); }
+        if (hi) { letter(B, S.t2, 0, -h + .028, zf + .001, .004, '#d5d8dc'); letter(B, S.t, -w * .5, h + .009, D * .27, .0056, '#e8eaed', { flat: 1 }); for (const s of [-1, 1]) ribs(s * w * .62 - .1, s * w * .62 + .1, '#1b1d21', 9, -h * .8, h * .8, -zf * .2); }
       } else if (S.art == 'schleife') { // 3060 Ti: schwarze Rippen, silberner Rahmen als offene Schleife
         plate(all, holes, D * .5, zf - .008, '#1d1f23'); ribs(-.03, .05, '#34383e', hi ? 6 : 3); const o = w - .006, u = h - .006;
         line([[-.045, u], [-o + .03, u], [-o, u - .03], [-o, -u + .03], [-o + .03, -u], [-.04, -u], [.045, u], [o - .03, u], [o, u - .03], [o, -u + .03], [o - .03, -u], [.05, -u]], .012, fr);
       } else {
         const c = S.cut, top = S.art == 'silber' ? fr : body; // AMD und Partnerkarten: Kunststoffhaube
         plate(S.art == 'kante' ? [[-w, -h + .012], [-w * .3, -h], [0, -h + .014], [w * .3, -h], [w - c, -h], [w, -h + c], [w - .012, 0], [w, h - c], [w - c, h], [w * .3, h], [0, h - .014], [-w * .3, h], [-w, h - .012]] : S.art == 'schwarz' ? [[-w, -h], [w - c, -h], [w, -h + c * 1.4], [w, h - c * 1.4], [w - c, h], [-w, h]] : all, holes, D * .42, zf, S.art == 'silber' ? '#17181b' : body);
-        if (S.art == 'kante') for (const s of [-1, 1]) { line([[-w + .01, s * h * .66], [-w * .6, s * h * .86], [-w * .12, s * h * .84], [0, s * h * .62], [w * .12, s * h * .84], [w * .8, s * h * .8]], .0065, acc, F + .003); line([[0, -.02 * s], [0, -.05 * s]], .03, mix(body, '#fff', .1)); }
+        if (S.art == 'kante') for (const s of [-1, 1]) { line([[-w + .01, s * h * .66], [-w * .6, s * h * .86], [-w * .12, s * h * .84], [0, s * h * .62], [w * .12, s * h * .84], [w * .8, s * h * .8]], .0065, acc, F + .003); if (X.length < 3) line([[0, -.02 * s], [0, -.05 * s]], .03, mix(body, '#fff', .1)); }
         if (S.art == 'band') for (const s of [-1, 1]) { B.box(W * .97, .022, .008, fr, 0, s * h * .74, F); B.box(W * .55, .006, .01, acc, -W * .2 * s, s * h * .9, F + .002); }
         if (S.art == 'glatt') for (const x of [-w + .02, 0, w - .02]) for (const s of [-1, 1]) B.box(.034, .012, .008, mix(body, '#fff', .16), x, s * h * .6, F, { rz: s * .5 });
         if (S.art == 'silber') { // 6800 XT: silberne Mitte zwischen schwarzen Leisten
@@ -939,7 +932,8 @@ const World = (() => {
     if (racks.length && (Math.random() < J.p || !sta.length)) return go(f, pick(racks), pick(J.rack)); if (!sta.length) { f.act = 'wave'; f.t = 0; f.dur = 2.5; return; }
     const want = pick(J.st), fit = sta.filter(s => s.act == want), ok = sta.filter(s => J.st.includes(s.act)), s = pick(fit.length ? fit : ok.length ? ok : sta); go(f, s, s.act == 'sleep' && f.type ? 'drink' : J.st.includes(s.act) || s.act == 'type' ? s.act : HABIT[f.type] || 'inspect');
   }
-  function start(f) { f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = { insert: 3.4, dust: rnd(3, 5), drink: rnd(5, 8), carry: 1.6, sleep: 12, sweep: rnd(6, 10), type: rnd(6, 11), phone: rnd(6, 10), radio: rnd(5, 9), clip: rnd(5, 9) }[f.act] || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; }
+  function start(f) { f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = { insert: 3.4, dust: rnd(3, 5), drink: rnd(5, 8), carry: 1.6, sleep: 12, sweep: rnd(6, 10), type: rnd(6, 11), phone: rnd(6, 10), radio: rnd(5, 9), clip: rnd(5, 9) }[f.act] || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; once(f); }
+  const PAUSE = ['wave', 'cheer', 'carry', 'stretch', 'scratch'], once = f => { const l = PEOPLE().dur(f.type, f.act); if (l) f.dur = f.act == 'cheer' ? Math.min(l, 3) : l; }; // aufgezeichnete Gesten ausspielen
   function figLod() { // außer Sicht gar nicht, die nächsten sechs fein, alle weiteren einfach
     FR.setFromProjectionMatrix(RM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const f of W.figs) { SPH.center.set(f.x, .9, f.z); SPH.radius = 1.5; f.mesh.visible = FR.intersectsSphere(SPH); f.far = cam.position.distanceTo(SPH.center); if (f.mesh.visible) L.push(f); }
     L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > 5 || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
@@ -956,7 +950,7 @@ const World = (() => {
       else {
         const l = Math.hypot(f.spot.x - f.x, f.spot.z - f.z), m = Math.min(l, .07 * dt); if (l > .001) { f.x += (f.spot.x - f.x) / l * m; f.z += (f.spot.z - f.z) / l * m; } f.v = 0; // den letzten Zentimeter unmerklich
         turn(f, f.act == 'wave' || f.act == 'cheer' ? cur.yaw : f.spot.ry + (f.act == 'sweep' ? Math.sin(f.t * .45) * .55 : 0), dt);
-        if (f.t > f.dur) { if (!f.out && f.act != 'wave' && f.act != 'cheer' && f.act != 'carry' && Math.random() < .2) { f.act = 'wave'; f.t = 0; f.dur = rnd(1.8, 2.8); } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
+        if (f.t > f.dur) { if (!f.out && !PAUSE.includes(f.act) && Math.random() < .28) { f.act = pick(['wave', 'stretch', 'scratch']); f.t = 0; f.dur = rnd(1.8, 2.8); once(f); } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
       }
       show(f, dt); if (f.mesh.visible) figFx(f);
     }

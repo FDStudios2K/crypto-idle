@@ -67,23 +67,23 @@ const E = (() => {
   // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung ----------
   const PACK = 3;
   const CARDS = [
-    { name: 'RX 580', brand: 'AMD', line: 'Radeon', vram: 8, watt: 185, cost: 25, rate: 0.25, loc: 0, body: '#2b2c31', acc: '#e8352e', fans: 2, text: 'Gebraucht gekauft, riecht nach Keller.' },
-    { name: 'RX 5600 XT', brand: 'AMD', line: 'Radeon', vram: 6, watt: 150, cost: 75, rate: 0.5, loc: 0, body: '#45474e', acc: '#ff5a3c', fans: 2, text: 'Leise, solide, leicht staubig.' },
-    { name: 'RX 6600', brand: 'AMD', line: 'Radeon', vram: 8, watt: 132, cost: 190, rate: 0.9, loc: 1, body: '#2f3137', acc: '#ff2f45', fans: 2, text: 'Die sparsamste der Familie.' },
-    { name: 'RX 6800 XT', brand: 'AMD', line: 'Radeon', vram: 16, watt: 300, cost: 420, rate: 1.35, loc: 2, body: '#1b1c20', acc: '#ff3b30', fans: 3, text: 'Drei Lüfter, null Reue.' },
-    { name: 'RTX 3060 Ti', brand: 'NVIDIA', line: 'GeForce', vram: 8, watt: 200, cost: 680, rate: 1.65, loc: 3, body: '#8d949c', acc: '#76b900', fans: 2, text: 'Deine erste grüne Karte.' },
-    { name: 'RTX 3080', brand: 'NVIDIA', line: 'GeForce', vram: 10, watt: 320, cost: 1100, rate: 1.95, loc: 4, body: '#4c5058', acc: '#8fdc00', fans: 2, text: '2020 unbezahlbar, heute auch.' },
-    { name: 'RX 7900 XTX', brand: 'AMD', line: 'Radeon', vram: 24, watt: 355, cost: 1600, rate: 2.25, loc: 5, body: '#1f2024', acc: '#ff1f3d', rgb: 1, fans: 3, text: 'Das rote Flaggschiff.' },
-    { name: 'RTX 4080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 320, cost: 2300, rate: 2.55, loc: 6, body: '#474b52', acc: '#8fe000', rgb: 1, fans: 2, text: 'Passt nicht mehr in jedes Regal.' },
-    { name: 'RTX 4090', brand: 'NVIDIA', line: 'GeForce', vram: 24, watt: 450, cost: 3500, rate: 2.9, loc: 7, body: '#42454c', acc: '#a4f000', rgb: 1, fans: 3, text: 'So groß wie ein Schuhkarton.' },
-    { name: 'RTX 5080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 360, cost: 5500, rate: 3.3, loc: 8, body: '#34363b', acc: '#b6ff2e', rgb: 1, fans: 2, text: 'Schlank, schnell, sündhaft teuer.' },
-    { name: 'RTX 5090', brand: 'NVIDIA', line: 'GeForce', vram: 32, watt: 575, cost: 9000, rate: 3.8, loc: 9, body: '#2f3136', acc: '#c8ff3a', fans: 3, rgb: 1, text: 'Der Endgegner unter den Grafikkarten.' },
-    { name: 'H200', brand: 'NVIDIA', line: 'Tensor Core', vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, body: '#b79a5b', acc: '#ffe08a', rgb: 1, fans: 0, text: 'Kommt mit eigenem Sicherheitsdienst.' },
-    { name: 'B200', brand: 'NVIDIA', line: 'Tensor Core', vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, body: '#d9dde2', acc: '#7ff3ff', fans: 0, rgb: 1, text: 'Rechnet schneller, als du klicken kannst.' },
-    { name: 'Antminer S21', brand: 'Bitmain', vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', body: '#aeb6bd', acc: '#ff9d2e', rgb: 1, fans: 2, text: 'Kann nur eins. Das aber brutal.' },
-    { name: 'Quanten-Prototyp', brand: '', vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, body: '#10131f', acc: '#c58bff', fans: 0, rgb: 1, text: 'Schürft gleichzeitig und gar nicht.' },
+    { vram: 8, watt: 185, cost: 25, rate: 0.25, loc: 0, fans: 2 }, // 0
+    { vram: 6, watt: 150, cost: 75, rate: 0.5, loc: 0, fans: 2 }, // 1
+    { vram: 8, watt: 132, cost: 190, rate: 0.9, loc: 1, fans: 2 }, // 2
+    { vram: 16, watt: 300, cost: 420, rate: 1.35, loc: 2, fans: 3 }, // 3
+    { vram: 8, watt: 200, cost: 680, rate: 1.65, loc: 3, fans: 2 }, // 4
+    { vram: 10, watt: 320, cost: 1100, rate: 1.95, loc: 4, fans: 2 }, // 5
+    { vram: 24, watt: 355, cost: 1600, rate: 2.25, loc: 5, rgb: 1, fans: 3 }, // 6
+    { vram: 16, watt: 320, cost: 2300, rate: 2.55, loc: 6, rgb: 1, fans: 2 }, // 7
+    { vram: 24, watt: 450, cost: 3500, rate: 2.9, loc: 7, rgb: 1, fans: 3 }, // 8
+    { vram: 16, watt: 360, cost: 5500, rate: 3.3, loc: 8, rgb: 1, fans: 2 }, // 9
+    { vram: 32, watt: 575, cost: 9000, rate: 3.8, loc: 9, fans: 3, rgb: 1 }, // 10
+    { vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, rgb: 1, fans: 0 }, // 11
+    { vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, fans: 0, rgb: 1 }, // 12
+    { vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', rgb: 1, fans: 2 }, // 13
+    { vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, fans: 0, rgb: 1 }, // 14
   ];
-  CARDS.forEach(c => { c.marke = [c.brand, c.line].filter(Boolean).join(' '); c.full = [c.marke, c.name].filter(Boolean).join(' '); }); // marke = "NVIDIA GeForce", full = "NVIDIA GeForce RTX 5090"
+  CARDS.forEach((c, i) => { const m = MARKEN.satz.karten[i]; Object.assign(c, m, { marke: [m.brand, m.line].filter(Boolean).join(' '), full: [m.brand, m.line, m.name].filter(Boolean).join(' '), bild: `img/karten/${MARKEN.aktiv}/card-${i}.webp` }); }); // Name, Texte, Farben, Bild und Bauform stehen in js/marken.js
   const MILE = [[25, .25], [75, .25], [150, .25], [300, .25], [600, .25], [1200, .25], [2000, .25], [3500, .25]]; // so viele Karten insgesamt gekauft: zusätzlicher Bonus, siehe Topf in derive
   const COOL = ['Fenster auf', 'Tischventilator', 'Klimaanlage', 'Wasserkühlung', 'Immersionskühlung'];
 
@@ -156,7 +156,7 @@ const E = (() => {
   const list = (kind, pre, rows) => rows.forEach(([name, text, cost, loc, eff], k) => name && up(pre + k, kind, name, text, cost, eff, { loc }));
   list('technik', 'g', [
     ['Mining-Software 2.0', 'Ohne Werbebanner. Alles +10 %.', 400, 0, { all: 1.1 }], ['Mining-Pool beitreten', 'Zusammen findet man mehr. Alles +15 %.', 9900, 1, { all: 1.15 }],
-    ['Linux statt Windows', 'Keine Updates mehr um vier Uhr. Alles +15 %.', 48e3, 2, { all: 1.15 }], ['Dual-Mining', 'Zwei Rechenwege gleichzeitig. Alles +15 %.', 210e3, 3, { all: 1.15 }],
+    [...MARKEN.satz.texte.linux, 48e3, 2, { all: 1.15 }], ['Dual-Mining', 'Zwei Rechenwege gleichzeitig. Alles +15 %.', 210e3, 3, { all: 1.15 }],
     ['Geschäftskonto', 'Der Bankberater duzt dich jetzt. Alles +20 %.', 1e6, 4, { all: 1.2 }], ['Eigener Pool', 'Jetzt zahlen die anderen Gebühren. Alles +20 %.', 5e6, 5, { all: 1.2 }],
     ['Eigene Firmware', 'Drei Entwickler, null Schlaf. Alles +20 %.', 23e6, 6, { all: 1.2 }], ['Palettenrabatt', 'Karten kosten 10 % weniger.', 190e6, 7, { rabatt: .9 }],
     ['Glasfaser-Backbone', 'Null Latenz zum Rest der Welt. Alles +25 %.', 250e6, 8, { all: 1.25 }], ['KI-Vorstand', 'Entscheidet, bevor du fragst. Alles +25 %.', 450e6, 9, { all: 1.25 }],
@@ -231,7 +231,7 @@ const E = (() => {
   ach('leg', 'Legendär', 'Einen legendären Block gefunden', s => s.legs >= 1); ach('leg10', 'Glückspilz', '10 legendäre Blöcke gefunden', s => s.legs >= 10);
   [[1, 'Goldgriff'], [15, 'Goldfinger'], [60, 'König Midas']].forEach(([n, t]) => ach('gold' + n, t, `${n} goldene Coins gefangen`, s => s.golds >= n));
   [[1, 'Fieber'], [50, 'Dauerfieber']].forEach(([n, t]) => ach('fev' + n, t, `${n} Mal die Combo-Leiste gefüllt`, s => s.fevers >= n));
-  ach('nv', 'Grün statt Rot', 'Erste NVIDIA-Karte gekauft', s => s.tops >= 4); ach('5090', 'Der Endgegner', 'Erste RTX 5090 gekauft', s => s.tops >= 10); ach('quant', 'Schrödingers Miner', 'Den Quanten-Prototyp gekauft', s => s.tops >= 14);
+  ach('nv', ...MARKEN.satz.texte.nv, s => s.tops >= 4); ach('5090', ...MARKEN.satz.texte.top, s => s.tops >= 10); ach('quant', 'Schrödingers Miner', 'Den Quanten-Prototyp gekauft', s => s.tops >= 14);
   ach('hot', 'Spiegelei', 'Karten auf unter 75 % gedrosselt', s => s.minEff < .75);
   [[1, 'Erster Trade'], [50, 'Daytrader']].forEach(([n, t]) => ach('trade' + n, t, `${n} Mal mit Gewinn verkauft`, s => s.wins >= n));
   ach('cat', 'Katzenmensch', 'Die Katze 10 Mal gestreichelt', s => s.cat >= 10);
