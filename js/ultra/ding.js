@@ -15,8 +15,8 @@
     mat(o) { return new T.Matrix4().compose(V(o.x || 0, o.y || 0, o.z || 0), new T.Quaternion().setFromEuler(E0.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), Array.isArray(o.s) ? V(...o.s) : V(o.s || 1, o.s || 1, o.s || 1)); }
     // Rohes Netz übernehmen. farbe: '#rrggbb', '*' (jedes Exemplar eigene Farbe) oder '*#rrggbb' (eigene Farbe mal diese)
     roh(P, N, Uv, I, stoff, farbe, o = {}) {
-      const [la, sk, ra, me, li] = ST[stoff], tint = farbe[0] == '*', c = new T.Color(tint ? farbe.slice(1) || '#ffffff' : farbe), m = this.lage.clone().multiply(this.mat(o)), nm = new T.Matrix3().getNormalMatrix(m), b = this.nr, v = V(), sp = m.determinant() < 0;
-      for (let i = 0; i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.set(N[i], N[i + 1], N[i + 2]).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); const k = o.farbe ? o.farbe(P[i], P[i + 1], P[i + 2], c) : c; this.c.push(k.r, k.g, k.b); this.d.push(la + (tint || k === U.TINT ? 100 : 0), o.rau ?? ra, o.metall ?? me, o.licht ?? li); }
+      const [la, sk, ra, me, li] = ST[stoff], z = 1.01 + (this.nr * .618034 % 1) * .98, tint = farbe[0] == '*', c = new T.Color(tint ? farbe.slice(1) || '#ffffff' : farbe), m = this.lage.clone().multiply(this.mat(o)), nm = new T.Matrix3().getNormalMatrix(m), b = this.nr, v = V(), sp = m.determinant() < 0;
+      for (let i = 0; i < P.length; i += 3) { v.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.set(N[i], N[i + 1], N[i + 2]).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); const k = o.farbe ? o.farbe(P[i], P[i + 1], P[i + 2], c) : c; this.c.push(k.r, k.g, k.b); this.d.push(la + (tint || k === U.TINT ? 100 : 0), o.rau ?? ra, o.metall ?? me, o.licht ?? (stoff == 'fenster' ? z : li)); }
       for (let i = 0; i < Uv.length; i += 2) this.u.push(Uv[i] * sk * (o.kachel || 1), Uv[i + 1] * sk * (o.kachel || 1)); for (let i = 0; i < I.length; i += 3) sp ? this.i.push(b + I[i], b + I[i + 2], b + I[i + 1]) : this.i.push(b + I[i], b + I[i + 1], b + I[i + 2]); return this;
     }
     geo(g, ku, kv, stoff, farbe, o) { const a = g.attributes, uv = Array.from(a.uv.array); for (let i = 0; i < uv.length; i += 2) { uv[i] *= ku; uv[i + 1] *= kv; } const I = g.index ? Array.from(g.index.array) : Array.from({ length: a.position.count }, (_, i) => i); return this.roh(Array.from(a.position.array), Array.from(a.normal.array), uv, I, stoff, farbe, o); }
@@ -69,26 +69,26 @@
   const stoff = U.dingstoff = () => {
     if (mat) return mat; mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); mat.shadowSide = T.DoubleSide; mat.customProgramCacheKey = () => 'ding';
     mat.onBeforeCompile = s => { Object.assign(s.uniforms, SE, U.un, { uT: zt });
-      s.vertexShader = VK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD4=aD;vQ=uv;vT4=vec4(1.,1.,1.,0.);\n#ifdef USE_INSTANCING\nvT4=iT;\n#endif\n').replace('#include <project_vertex>', WEG);
+      s.vertexShader = VK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD4=aD;vQ=uv;vT4=vec4(1.,1.,1.,0.);\n#ifdef USE_INSTANCING\nvT4=iT;\n#endif\nif(aD.w>1.005){float z=aD.w;\n#ifdef USE_INSTANCING\nz+=dot(floor(instanceMatrix[3].xz),vec2(.37,.73));\n#endif\nz=fract(z);vD4.w=step(.42,z)*(.3+.5*z);}\n').replace('#include <project_vertex>', WEG);
       let f = s.fragmentShader; f = 'uniform mediump sampler2DArray uC,uN;uniform float uDa,uSnow,uNight,uT;varying vec4 vD4,vT4;varying vec2 vQ;varying vec3 vW5,vN5;float oR,oM,oB=0.,oL=0.;\n' + RAUSCH + U.LICHTKEGEL + `
         vec3 umf(vec2 xy,vec2 a,vec2 b,vec3 N,vec3 P){vec3 px=dFdx(P),py=dFdy(P),q1=cross(py,N),q0=cross(N,px);vec3 t=q1*a.x+q0*b.x,u=q1*a.y+q0*b.y;float d=max(dot(t,t),dot(u,u));if(d<1e-20)return N;float k=inversesqrt(d);return normalize(N+t*k*xy.x+u*k*xy.y);}\n` + f;
       f = f.replace('#include <color_fragment>', `float kl=vD4.x,ti=step(50.,kl);kl-=100.*ti;vec3 k=vColor*mix(vec3(1.),vT4.rgb,ti);oR=vD4.y;oM=vD4.z;oL=vD4.w;vec2 qa=dFdx(vQ),qb=dFdy(vQ),oN=vec2(0.);float up=normalize(vN5).y,g0=dot(k,vec3(.3,.59,.11));
         ${ECHT ? 'k=mix(vec3(g0),k,.84);' : 'k=mix(vec3(g0),k,1.25);k*=1.06;'}
         if(kl>=0.&&kl<29.&&uDa>.5){vec3 t=textureGrad(uC,vec3(vQ,kl),qa,qb).rgb,m=textureLod(uC,vec3(.5,.5,kl),12.).rgb;float l=dot(t,vec3(.3,.59,.11))/max(.03,dot(m,vec3(.3,.59,.11)));k*=mix(vec3(l),t/max(m,vec3(.03)),.35);vec3 n=textureGrad(uN,vec3(vQ,kl),qa,qb).rgb;oN=n.xy*2.-1.;oR=mix(oR,n.z,.6);k*=.88+.22*nn(vW5.xz*.7+vW5.y*.9);}
-        else if(kl>29.5&&kl<30.5){float z=hh(floor(vW5.xz*.6+vW5.y)+.5);oB=.16+.14*z;oL*=step(.35,z);}
+        else if(kl>29.5&&kl<30.5){oB=.18+.1*nn(vW5.xz*.4+vW5.y*.5);}
         else if(kl>30.5&&kl<31.5){float s=nn(vQ*vec2(5.,70.)),r=nn(vQ*vec2(9.,130.)+7.);k*=.62+.5*s+.28*r;oN=vec2(0.,(s-.5)*1.6);}
         else if(kl>31.5&&kl<32.5){vec2 w=sin(vQ*420.);float fw=1.-smoothstep(.002,.008,fwidth(vQ.x)+fwidth(vQ.y));k*=1.+.07*w.x*w.y*fw;k*=.93+.12*nn(vQ*3.);}
         else if(kl>32.5&&kl<33.5){k*=.94+.08*nn(vQ*4.);oN=vec2(nn(vQ*7.),nn(vQ*7.+9.))-.5;}
         else if(kl>33.5&&kl<34.5){vec2 w=abs(fract(vQ*8.)-.5);float fw=fwidth(vQ.x)+fwidth(vQ.y);if(fw<.06&&max(w.x,w.y)<.42)discard;if(fw>=.06&&hh(floor(gl_FragCoord.xy))>.35)discard;}
         else if(kl>34.5){vec2 p=vW5.xz*2.6;oN=vec2(nn(p+uT*.5)-nn(p+vec2(.2,0.)+uT*.5),nn(p+uT*.5)-nn(p+vec2(0.,.2)+uT*.5))*1.4;oB=.12;}
         else k*=.95+.08*nn(vW5.xz*1.3+vW5.y);
-        float sn=max(vT4.a,uSnow);if(sn>.01&&kl<33.5&&oL<.5){float r=nn(vW5.xz*1.1)*.7+nn(vW5.xz*4.)*.3,w=smoothstep(r*.6,r*.6+.25,sn)*smoothstep(.45,.72,up);k=mix(k,vec3(.82,.865,.93)*(.95+.07*nn(vW5.xz*1.7)),w);oR=mix(oR,.85,w);oM*=1.-w;oB*=1.-w;oN*=1.-w;}
+        float sn=max(vT4.a,uSnow);if(sn>.01&&kl<33.5&&kl<29.){float r=nn(vW5.xz*1.1)*.7+nn(vW5.xz*4.)*.3,w=smoothstep(r*.6,r*.6+.25,sn)*smoothstep(.45,.72,up);k=mix(k,vec3(.82,.865,.93)*(.95+.07*nn(vW5.xz*1.7)),w);oR=mix(oR,.85,w);oM*=1.-w;oB*=1.-w;oN*=1.-w;}
         diffuseColor.rgb=k;`)
         .replace('#include <lights_physical_fragment>', `if(dot(oN,oN)>0.)normal=umf(oN*vec2(1.,-1.),qa,qb,normal,-vViewPosition);roughnessFactor=clamp(oR,.05,1.);metalnessFactor=oM;
         #if NUM_HEMI_LIGHTS > 0
         if(oB>0.)totalEmissiveRadiance+=pow(hemisphereLights[0].skyColor/3.14159*vec3(.78,.9,1.05),vec3(1./2.2))*oB;
         #endif
-        #include <lights_physical_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*kegel(vW5,normalize(vN5))*3.2+vec3(1.,.72,.38)*oL*uNight*1.7;`); s.fragmentShader = f; };
+        #include <lights_physical_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*kegel(vW5,normalize(vN5))*3.2+mix(vec3(1.,.56,.2),vec3(1.,.72,.38),oL)*oL*uNight*1.7;`); s.fragmentShader = f; };
     return mat;
   };
   // Echte Modelle (GLB) bekommen Schnee und Laternenlicht dazu
@@ -97,7 +97,8 @@
       s.fragmentShader = 'uniform float uSnow;varying vec4 vT4;varying vec3 vW5,vN5;\n' + RAUSCH + U.LICHTKEGEL + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vT4.rgb*.82;float sw=0.;{float sn=max(vT4.a,uSnow);if(sn>.01){float r=nn(vW5.xz*1.1)*.7+nn(vW5.xz*4.)*.3;sw=smoothstep(r*.6,r*.6+.25,sn)*smoothstep(.45,.72,normalize(vN5).y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.72,.84),sw);}}').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*kegel(vW5,normalize(vN5))*3.2;'); }; m.needsUpdate = true; glbM.set(m, m); return m; };
 
   // ---------- Platzhalter einsammeln und zeichnen ----------
-  const L = new Map(), orte = {}; let gebaut = false;
+  const L = new Map(), orte = {}, wo = {}; U.finde = t => Object.keys(wo).filter(n => n.includes(t)).map(n => [n, ...wo[n].slice(0, 6).map(([m]) => [m.elements[12] | 0, m.elements[14] | 0].join(':'))].join(' ')); // U.finde('haus') nennt die Stellen auf der Karte
+  let gebaut = false;
   U.D = (name, o = {}, x = 0, y = 0, z = 0, ry = 0, s = 1) => { const g = new T.Group(); g.userData.ding = { name, ...o }; g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); return g; };
   U.setze = (name, m, o = {}) => { if (!L.has(name)) L.set(name, []); L.get(name).push([m.clone(), o]); };
   U.sammle = (g, ort) => { const F = []; g.traverse(q => q.userData.ding && F.push(q)); if (!F.length) return; g.updateMatrixWorld(true); for (const q of F) { const { name, ...o } = q.userData.ding; U.setze(name, q.matrixWorld, ort ? { ...o, ort } : o); q.userData.ding = null; q.parent && q !== g && q.parent.remove(q); } };
@@ -105,7 +106,7 @@
   const tint = L => { const a = new Float32Array(L.length * 4), c = new T.Color(); L.forEach(([, o], i) => { c.set(o.farbe || '#ffffff'); a.set([c.r, c.g, c.b, o.sn || 0], i * 4); }); return new T.InstancedBufferAttribute(a, 4); };
   const inst = (g, m, L, root, vor) => { const q = new T.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); q.setAttribute('iT', tint(L)); const o = new T.InstancedMesh(q, m, L.length), M = new T.Matrix4(); L.forEach(([w, p], i) => { M.copy(w); if (vor) M.multiply(vor); if (p.ort) { (orte[p.ort.key] = orte[p.ort.key] || []).push([o, i, vor ? M.clone() : w, p.ort]); M.scale(V(1e-4, 1e-4, 1e-4)); } o.setMatrixAt(i, M); }); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; root.add(o); return o; };
   U.baue = (root, u) => { if (!SE) { SE = u.SE; zt = u.U; }
-    for (const [n, l] of L) { if (ART[n]) inst(geo(n), stoff(), l, root); else if (GLB[n]) { const [datei, vor, knoten] = GLB[n]; U.warte.push(U.holGlb(datei).then(q => { const sz = q.scene; sz.updateMatrixWorld(true); sz.traverse(k => { if (!k.isMesh) return; if (knoten && k.name != knoten && k.parent.name != knoten) return; inst(k.geometry, glbStoff(k.material), l, root, (vor || new T.Matrix4()).clone().multiply(k.matrixWorld)); }); U.neu = true; }).catch(e => console.error('Ultra-Ding', n, e))); } else console.error('Ultra: Ding fehlt', n); }
+    for (const [n, l] of L) { wo[n] = l; if (ART[n]) inst(geo(n), stoff(), l, root); else if (GLB[n]) { const [datei, vor, knoten] = GLB[n]; U.warte.push(U.holGlb(datei).then(q => { const sz = q.scene; sz.updateMatrixWorld(true); sz.traverse(k => { if (!k.isMesh) return; if (knoten && k.name != knoten && k.parent.name != knoten) return; inst(k.geometry, glbStoff(k.material), l, root, (vor || new T.Matrix4()).clone().multiply(k.matrixWorld)); }); U.neu = true; }).catch(e => console.error('Ultra-Ding', n, e))); } else console.error('Ultra: Ding fehlt', n); }
     L.clear(); const alt = U.deckung, M = new T.Matrix4(), O = new T.Matrix4(); U.deckung = (k, s) => { alt && alt(k, s); s = Math.max(1e-4, s); for (const [o, i, w, p] of orte[k] || []) { M.makeTranslation(p.x, p.y, p.z).multiply(O.makeScale(s, s, s)).multiply(w); o.setMatrixAt(i, M); o.instanceMatrix.needsUpdate = true; } U.neu = true; }; };
   const lade = {}; let GL = null; U.holGlb = n => lade[n] || (GL || (GL = new U.L.GLTFLoader(), GL.setMeshoptDecoder(U.L.MeshoptDecoder)), lade[n] = GL.loadAsync(U.DIR + n + '.glb'));
   // Bewegte Dinge: ein Netz mit n Exemplaren (wie live() im Spiel) oder ein einzelnes
