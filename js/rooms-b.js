@@ -2,7 +2,7 @@
    Möbel stehen in `items` als [Bauteil, x, z, Drehung, Breite, Tiefe]; daraus entstehen Bild UND Sperrfläche (blocks),
    beides passt also immer zusammen. Breite 0 = nur Zierde, keine Sperrfläche. */
 (() => {
-  const T = THREE, { box, cyl, ball, torus, shape, at, panel } = K, group = (...m) => K.group(m.flat(9).filter(o => o && o.isObject3D)), PI = Math.PI, H = PI / 2, G = { mat: 'glow' }, F = { mat: 'flat' }, GL = { mat: 'glass' };
+  const MB = Moebel, T = THREE, { box, cyl, ball, torus, shape, at, panel } = K, group = (...m) => K.group(m.flat(9).filter(o => o && o.isObject3D)), PI = Math.PI, H = PI / 2, G = { mat: 'glow' }, F = { mat: 'flat' }, GL = { mat: 'glass' };
   window.ROOMS = window.ROOMS || [];
 
   // ---------- Werkzeuge ----------
@@ -69,21 +69,17 @@
   // ---------- Requisiten (Ursprung am Boden, Vorderseite +z) ----------
   const screen = (w, h, acc, x, y, z, seed = 3, o = {}) => { const r = rng(seed * 7919), n = 7; let v = .3; return at(group(box(w, h, .05, o.frame || '#20262e', 0, 0, 0), box(w * .92, h * .88, .01, o.bg || '#10233a', 0, h * .06, .026, G), range(n, i => { v = Math.min(.72, Math.max(.1, v + (r() - .42) * .3)); return box(w * .07, h * (.08 + r() * .14), .01, r() > .35 ? acc : '#ff5f6d', (i - 3) * w * .115, h * (.08 + v * .85), .033, G); })), x, y, z, o.ry || 0); };
   const mug = (c, x, y, z) => group(cyl(.045, .04, .09, c, x, y, z, { seg: 8 }), torus(.03, .009, c, x + .05, y + .05, z, { seg: 8 }));
-  const desk = (o = {}) => () => {
-    const w = o.w || 1.6, d = .75, t = o.top || '#e9c48e', l = o.leg || '#f4f4f0', n = o.n || 1;
-    return group(box(w, .06, d, t, 0, .7, 0), [-1, 1].map(k => box(.06, .7, d * .85, l, k * (w / 2 - .08), 0, 0)), box(.4, .5, .6, o.acc || '#ff6b4a', w / 2 - .32, .18, 0),
-      range(n, i => { const x = (i - (n - 1) / 2) * .66 - .1; return [box(.05, .16, .05, '#3a424c', x, .76, -.18), box(.26, .02, .16, '#3a424c', x, .76, -.18), screen(.6, .38, o.scr || '#46e6a0', x, .88, -.16, i + (o.seed || 2))]; }),
-      box(.46, .025, .15, '#fdfdfb', -.1, .76, .14), box(.42, .01, .11, '#aeb8c2', -.1, .785, .14), box(.07, .03, .1, '#fdfdfb', .24, .76, .15), mug(o.acc || '#ff6b4a', -w / 2 + .18, .76, .1), o.extra);
-  };
-  const chair = c => () => group(range(5, i => at(box(.05, .04, .26, '#3a424c', 0, .02, .12), Math.sin(i * PI * .4) * .12, .05, Math.cos(i * PI * .4) * .12, i * PI * .4)), cyl(.03, .03, .36, '#8b949e', 0, .06, 0, { seg: 6 }), box(.46, .08, .44, c, 0, .4, 0), box(.42, .46, .07, c, 0, .52, -.22, { rx: -.12 }));
+  // Möbel kommen aus js/moebel.js
+  const desk = MB.tisch;
+  const chair = MB.stuhl;
   const leafs = (n, len, w, c, y, tilt, seed = 1) => range(n, i => { const b = K.shape([[0, 0], [w, len * .4], [0, len], [-w, len * .4]], .015, c[i % c.length], 0, 0, 0), g = group(b); b.rotation.x = tilt + (i % 3) * .22; g.position.y = y; g.rotation.y = i / n * PI * 2 + seed; return g; });
-  const plant = (o = {}) => () => { const s = o.s || 1, g = group(cyl(.24, .17, .36, o.pot || '#ffffff', 0, 0, 0), cyl(.21, .21, .02, '#5b4030', 0, .35, 0), cyl(.025, .035, .5 * s, '#7a5a3c', 0, .34, 0, { seg: 6 }), leafs(o.n || 12, .62 * s, .13 * s, ['#2f9e63', '#46b877', '#27835a'], .42 + .32 * s, .25, 1), leafs(5, .5 * s, .11 * s, ['#5fcf8d'], .6 + .3 * s, .05, 2)); return g; };
+  const plant = MB.pflanze;
   const palm = (pot = '#e0b04b') => () => group(cyl(.3, .22, .45, pot), cyl(.27, .27, .02, '#4c3527', 0, .44, 0), range(5, i => cyl(.05, .065, .28, i % 2 ? '#9b7650' : '#87643f', i * .025, .45 + i * .26, 0, { seg: 7 })), at(group(leafs(9, 1, .13, ['#1f9a68', '#35b982', '#157a53'], 0, .75, 0), leafs(6, .8, .11, ['#56d39b'], 0, .3, .4)), .12, 1.72, 0));
-  const sofa = (c, c2, w = 1.9) => () => group(box(w, .24, .8, c, 0, .12, 0, { tex: 'fabric' }), box(w, .5, .22, c, 0, .3, -.32, { tex: 'fabric' }), [-1, 1].map(k => box(.2, .32, .8, c, k * (w / 2 - .1), .26, 0, { tex: 'fabric' })), [-1, 1].map(k => box(w / 2 - .24, .13, .54, c2, k * (w / 4 - .1), .35, .1, { tex: 'fabric' })), [-1, 1].map(k => [-1, 1].map(q => cyl(.03, .02, .12, '#6b4a30', k * (w / 2 - .12), 0, q * .3, { seg: 6 }))), box(.34, .34, .1, '#ffd35c', w / 2 - .4, .5, -.1, { rx: -.3, rz: .2 }));
-  const lamp = (c, y, len) => (x, z) => group(cyl(.012, .012, len, '#30363d', x, y + .2, z, { seg: 5 }), cyl(.07, .26, .22, c, x, y, z), ball(.09, '#fff3c4', x, y - .07, z, G));
+  const sofa = (c, w = 1.9, o = {}) => MB.sofa(c, { w, ...o });
+  const lamp = MB.leuchte;
   const crate = (w, h, d, c, x, y, z, ry = 0) => K.paket(w, h, d, x, y, z, ry, Math.round(w * 50 + h * 90 + Math.abs(x) * 7 + y * 4));
   const pallet = (x = 0, y = 0, z = 0, ry = 0, c = '#d9a45e') => at(group([-.5, 0, .5].map(k => box(.12, .1, .95, '#b98144', k, 0, 0)), range(5, i => box(1.2, .035, .15, c, 0, .1, -.4 + i * .2))), x, y, z, ry);
-  const barrel = (c, x, z) => group(cyl(.28, .28, .85, c, x, 0, z), [.22, .55].map(y => torus(.285, .02, '#ffffff', x, y, z, { rx: H, seg: 14 })), cyl(.25, .25, .02, '#39424c', x, .85, z));
+  const barrel = (c, x, z) => at(MB.fass(c), x, 0, z);
   const cone = (x, z) => group(box(.34, .04, .34, '#e8590c', x, 0, z), cyl(.03, .13, .42, '#ff7a1a', x, .04, z, { seg: 10 }), cyl(.075, .1, .11, '#ffffff', x, .19, z, { seg: 10 }));
   const stripes = (n, w, h, d, a, b, x, y, z, ry = 0) => at(group(range(n, i => box(w / n + .001, h, d, i % 2 ? a : b, (i + .5 - n / 2) * w / n, 0, 0))), x, y, z, ry);
   const tube = (c, pts, r = .05, o = G) => group(pts.slice(1).map((p, i) => { const a = new T.Vector3(...pts[i]), b = new T.Vector3(...p), l = a.distanceTo(b), m = cyl(r, r, l, c, 0, 0, 0, { seg: 8, ...o }); m.position.copy(a).lerp(b, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize()); return m; }), pts.slice(1, -1).map(p => ball(r * 1.12, c, p[0], p[1] - r * 1.12, p[2], o)));
@@ -105,39 +101,23 @@
   };
 
   // ================= 6 Büroetage: Vormittagslicht, Eiche, Koralle, Türkis =================
-  const kicker = ticks => {
-    const rods = range(6, i => { const b = i % 2; return live(cyl(.014, .014, 1.15, '#dfe6ec', 0, -.575, 0, { rx: H, seg: 6 }), cyl(.03, .03, .14, '#20262e', 0, -.07, (b ? 1 : -1) * .62, { rx: H, seg: 8 }), range(3, k => [box(.05, .15, .06, b ? '#ff5a45' : '#2f7de0', 0, -.12, (k - 1) * .22), ball(.03, '#ffe0c2', 0, .02, (k - 1) * .22)])); });
-    rods.forEach((g, i) => { g.position.set(-.5 + i * .2, .9, 0); ticks.push(t => { g.rotation.z = Math.sin(t * (1.3 + i * .37) + i * 2) > .75 ? Math.sin(t * 14) * .9 : 0; }); });
-    return group([-1, 1].map(k => [-1, 1].map(q => box(.1, .55, .1, '#30363d', k * .58, 0, q * .3))), box(1.4, .28, .06, '#ff6b4a', 0, .55, .38), box(1.4, .28, .06, '#ff6b4a', 0, .55, -.38), [-1, 1].map(k => box(.06, .28, .76, '#ff6b4a', k * .67, .55, 0)), box(1.3, .08, .72, '#2fa866', 0, .55, 0), box(.015, .006, .7, '#ffffff', 0, .631, 0), torus(.11, .008, '#ffffff', 0, .635, 0, { rx: H }), [-1, 1].map(k => box(.03, .1, .24, '#20262e', k * .64, .66, 0)), ball(.028, '#ffffff', .13, .63, .1), rods);
-  };
-  const waterCooler = () => group(box(.4, .9, .38, '#ffffff', 0, 0, 0), box(.3, .26, .04, '#c4ced8', 0, .5, .18), box(.05, .05, .07, '#2f7de0', -.07, .68, .21), box(.05, .05, .07, '#ff5a45', .07, .68, .21), cyl(.15, .17, .36, '#66c8f2', 0, .94, 0), cyl(.06, .15, .06, '#66c8f2', 0, .9, 0), cyl(.17, .17, .03, '#3aa6dd', 0, 1.1, 0), cyl(.05, .05, .26, '#fdfdfb', .26, .6, .05, { seg: 8 }));
-  const fruit = (x, y, z) => at(group(cyl(.24, .15, .12, '#c98a4b', 0, 0, 0), torus(.24, .022, '#a86d33', 0, .12, 0, { rx: H }), [['#ff4b3e', -.09, .02], ['#ffa62b', .08, .07], ['#7ccf3f', .06, -.09], ['#ff4b3e', -.05, -.1], ['#ffa62b', -.02, .11]].map(([c, a, b]) => ball(.075, c, a, .1, b)), [0, 1, 2].map(i => torus(.13, .028, '#ffdc3d', .02, .22, -.03 + i * .035, { arc: 1.9, seg: 8, rz: .6 }))), x, y, z);
-  const highTable = () => group(cyl(.3, .32, .04, '#30363d'), cyl(.035, .035, .9, '#30363d', 0, .04, 0), cyl(.52, .52, .05, '#ff6b4a', 0, .92, 0, { seg: 24 }), fruit(0, .97, -.05), mug('#2bb3a3', .3, .97, .18), mug('#ffd35c', -.3, .97, .2));
-  const bean = c => () => group(ball(.42, c, 0, -.06, .05, { s: [1, .62, 1] }), ball(.32, c, 0, .12, -.2, { s: [1.1, .95, .7] }));
-  const kitchen = () => group(box(2.6, .85, .6, '#2bb3a3', 0, 0, 0), box(2.7, .06, .66, '#fff8ec', 0, .85, 0), range(4, i => [box(.6, .7, .02, '#38c7b5', -.96 + i * .64, .08, .3), box(.2, .025, .03, '#fff8ec', -.96 + i * .64, .68, .32)]), box(.42, .5, .4, '#30363d', -.8, .91, 0), box(.32, .1, .02, '#ff6b4a', -.8, 1.22, .21, G), mug('#ffffff', -.8, .93, .24), box(.5, .34, .36, '#e8edf0', .1, .91, 0), box(.32, .22, .02, '#20262e', .04, .97, .19), range(4, i => mug(['#ff6b4a', '#ffd35c', '#2f7de0', '#ffffff'][i], .6 + i * .14, .91, .05)));
-  const printer = () => group(box(.75, .7, .6, '#eef2f4', 0, 0, 0), box(.75, .16, .6, '#4a5561', 0, .7, 0), box(.5, .02, .3, '#ffffff', 0, .87, .1, { rx: .12 }), box(.18, .1, .02, '#46e6a0', .22, .73, .31, G), box(.55, .03, .24, '#cfd8de', 0, .4, .36), box(.4, .03, .2, '#ffffff', 0, .43, .36));
-  const glassWall = () => group(box(3.4, 2.2, .04, '#bff0ee', 0, .06, 0, GL), box(3.4, .06, .08, '#ffffff', 0, 0, 0), box(3.4, .07, .08, '#ffffff', 0, 2.26, 0), range(4, i => box(.06, 2.3, .08, '#ffffff', -1.67 + i * 1.113, 0, 0)), range(3, i => box(.9, .12, .05, '#ff6b4a', -1.1 + i * 1.1, 1.15, 0)));
-  const meeting = () => group(box(2.6, .07, 1.1, '#fff8ec', 0, .7, 0), [-.8, .8].map(k => box(.5, .7, .3, '#2bb3a3', k, 0, 0)), [-.85, 0, .85].map((k, i) => [at(chair(['#ffd35c', '#ff6b4a', '#2f7de0'][i])(), k, 0, -.95), at(chair(['#2f7de0', '#ffd35c', '#2bb3a3'][i])(), k, 0, .95, PI)]), [-.7, .3, .9].map((k, i) => box(.3, .015, .22, ['#ffd35c', '#ffffff', '#7fe0c4'][i], k, .77, (i % 2 - .5) * .4, { ry: i * .3 })), mug('#ff6b4a', -.2, .77, .25), mug('#2f7de0', .6, .77, -.3), cyl(.13, .15, .05, '#30363d', 0, .77, 0), ball(.03, '#46e6a0', 0, .8, 0, G));
-  const coffee = () => group(cyl(.45, .45, .04, '#e9c48e', 0, .36, 0, { seg: 20 }), range(3, i => cyl(.02, .02, .36, '#30363d', Math.sin(i * 2.1) * .27, 0, Math.cos(i * 2.1) * .27, { seg: 5 })), box(.3, .03, .22, '#2f7de0', .05, .4, 0, { ry: .4 }), mug('#ffffff', -.2, .4, .1));
-  const pingpong = ticks => {
-    const b = live(ball(.035, '#ffffff', 0, -.035, 0)); ticks.push(t => { const p = (t * .8) % 2, k = p < 1 ? p : 2 - p, u = (p % 1); b.position.set(7.3 + Math.sin(t * .7) * .3, .84 + Math.abs(Math.sin((u * 1.5 + .25) * PI)) * .34, 2 + (k - .5) * 2.4); });
-    return group(box(2.7, .06, 1.5, '#2f7de0', 0, .74, 0), box(2.7, .065, .03, '#ffffff', 0, .74, 0), [-1, 1].map(k => [box(.03, .065, 1.5, '#ffffff', k * 1.33, .74, 0), box(2.7, .065, .03, '#ffffff', 0, .74, k * .735), [-1, 1].map(q => box(.07, .74, .07, '#30363d', k * 1.05, 0, q * .55))]), box(.02, .16, 1.65, '#f4f4f0', 0, .8, 0), disc(.09, .02, '#ff5a45', 1, .83, .4, { rx: 0 }), box(.13, .02, .04, '#e9c48e', .88, .82, .4), b);
-  };
+  const waterCooler = MB.wasser, highTable = MB.stehtisch, bean = MB.sack, kitchen = MB.kueche(), printer = MB.drucker, meeting = MB.konferenz(), coffee = MB.couchtisch, kicker = MB.kicker, pingpong = MB.tennis;
+  const glassWall = () => group(box(3.4, 2.2, .04, '#bff0ee', 0, .06, 0, GL), box(3.4, .06, .08, '#ffffff', 0, 0, 0), box(3.4, .07, .08, '#ffffff', 0, 2.26, 0), range(4, i => box(.06, 2.3, .08, '#ffffff', -1.67 + i * 1.113, 0, 0)), range(3, i => box(1.05, .16, .045, '#f3f6f4', -1.113 + i * 1.113, 1.12, 0, GL)));
   room(6, {
     size: [19, 15], bg: '#a8dcec', sky: '#ffffff', ground: '#e8c9a0', hemi: 0.62, sun: { color: '#fff0d2', int: 0.6, pos: [6, 11, 7] }, rackType: 'cabinet',
     racks: [[-4.2, 8], [-2, 8], [.2, 7], [2.4, 7]].flatMap(([z, n]) => row(n, -3.65, z, 1.05, 0)), per: 16,
     items: [
       // Arbeitsplätze an der Korallenwand
-      [desk({ n: 2, seed: 4, w: 1.7 }), -8.9, -5, H, 1.7, .8], [desk({ n: 2, seed: 9, w: 1.7, scr: '#ffd35c' }), -8.9, -2.6, H, 1.7, .8], [desk({ n: 2, seed: 17, w: 1.7, acc: '#2bb3a3' }), -8.9, -.2, H, 1.7, .8], [chair('#2bb3a3'), -7.7, -3.8, 2.4, .5, .5], [chair('#ffd35c'), -7.8, -1.4, 1.2, .5, .5],
-      [desk({ n: 2, seed: 14, w: 1.8 }), -5.2, -6.8, 0, 1.8, .8], [chair('#ff6b4a'), -3.8, -6.1, -.8, .5, .5], [kitchen, -.6, -7.05, 0, 2.7, .66], [waterCooler, -9.15, 1.8, H, .6, .5],
+      [desk({ n: 2, seed: 4, w: 1.7 }), -8.9, -5, H, 1.7, .8], [desk({ n: 2, seed: 9, w: 1.7, scr: '#e0b357' }), -8.9, -2.6, H, 1.7, .8], [desk({ n: 2, seed: 17, w: 1.7, acc: '#b9795c' }), -8.9, -.2, H, 1.7, .8], [chair('#3f7275'), -7.7, -3.8, 2.4, .5, .5], [chair('#b98f3e'), -7.8, -1.4, 1.2, .5, .5],
+      [desk({ n: 2, seed: 14, w: 1.8 }), -5.2, -6.8, 0, 1.8, .8], [chair('#a8583f'), -3.8, -6.1, -.8, .5, .5], [kitchen, -.6, -7.05, 0, 2.7, .66], [waterCooler, -9.15, 1.8, H, .6, .5],
       // Besprechung hinter Glas
-      [glassWall, 4.4, -5.7, H, 3.4, .12], [meeting, 6.9, -5.3, 0, 3.2, 2.5], [plant({ s: 1.2, pot: '#2bb3a3' }), 9, -7, 0, .5, .5],
+      [glassWall, 4.4, -5.7, H, 3.4, .12], [meeting, 6.9, -5.3, 0, 3.2, 2.5], [plant({ s: 1.2, pot: '#3f7275' }), 9, -7, 0, .5, .5],
       // Lounge
-      [sofa('#ff7f62', '#ff9a80', 2), -8.85, 4.6, H, 2, .85], [sofa('#2bb3a3', '#4fcabb', 2), -6.3, 6.7, PI, 2, .85], [coffee, -6.6, 4.5, 0, .9, .9], [plant({ s: .9, pot: '#ff6b4a' }), -8.9, 6.7, 0, .5, .5],
+      [sofa('#b0634c', 2, { seite: -1 }), -8.85, 4.6, H, 2, .85], [sofa('#3f7275', 2), -6.3, 6.7, PI, 2, .85], [coffee, -6.6, 4.5, 0, .9, .9], [plant({ s: .9, pot: '#b9795c' }), -8.9, 6.7, 0, .5, .5],
       // Spielecke
-      [kicker, 4.2, 5, 0, 1.45, 1.3], [highTable, .4, 5.3, 0, 1, 1], [pingpong, 7.3, 2, H, 2.8, 1.5], [bean('#ffd35c'), 8.6, 6.4, -.8, .85, .85], [bean('#2f7de0'), 8.7, 5, -1.4, .7, .8], [printer, 8.9, -1.9, 0, .75, .72],
-      [plant({ s: 1.25, pot: '#ffd35c' }), -8.9, -6.9, 0, .5, .5], [plant({ s: 1.35, pot: '#ffffff' }), 2.3, -7, 0, .5, .5], [plant({ s: 1, pot: '#ffd35c' }), -2.8, -7, 0, .5, .5], [plant({ s: 1, pot: '#ff6b4a' }), 6.2, 6.9, 0, .5, .5],
-      [() => { const q = rng(8); return group([0, .4, .8].map(y => box(1.9, .04, .34, '#e9c48e', 0, y, 0)), [-.93, 0, .93].map(a => box(.04, .84, .34, '#e9c48e', a, 0, 0)), [.04, .44].map(y => range(20, i => i % 10 < 9 && q() > .15 && box(.06, .2 + q() * .12, .24, ['#ff6b4a', '#2bb3a3', '#ffd35c', '#2f7de0', '#ffffff'][Math.floor(q() * 5)], -.84 + i * .09, y, 0))), at(plant({ s: .6, pot: '#ffffff' })(), -.6, .82, 0).translateY(0), box(.4, .26, .03, '#30363d', .3, .84, 0, { rx: -.15 }), box(.34, .2, .01, '#ffd35c', .3, .87, .018, { rx: -.15 })); }, -2.4, 7, 0, 1.9, .4],
+      [kicker, 4.2, 5, 0, 1.45, 1.3], [highTable, .4, 5.3, 0, 1, 1], [pingpong, 7.3, 2, H, 2.8, 1.5], [bean('#b98f3e'), 8.6, 6.4, -.8, .85, .85], [bean('#4a6f94'), 8.7, 5, -1.4, .7, .8], [printer, 8.9, -1.9, 0, .75, .72],
+      [plant({ s: 1.25, pot: '#d8cdb8' }), -8.9, -6.9, 0, .5, .5], [plant({ s: 1.35, pot: '#ebe7df' }), 2.3, -7, 0, .5, .5], [plant({ s: 1, pot: '#d8cdb8' }), -2.8, -7, 0, .5, .5], [plant({ s: 1, pot: '#b9795c' }), 6.2, 6.9, 0, .5, .5],
+      [MB.regal(8), -2.4, 7, 0, 1.9, .4],
     ],
     stations: [{ x: -8.05, z: -5, ry: -H, act: 'type' }, { x: -8.05, z: -2.6, ry: -H, act: 'type' }, { x: -8.05, z: -.2, ry: -H, act: 'type' }, { x: -5.3, z: -5.95, ry: PI, act: 'type' }, { x: -1.4, z: -6.3, ry: PI, act: 'drink' }, { x: -8.4, z: 1.8, ry: -H, act: 'drink' }, { x: 4.2, z: 6.1, ry: PI, act: 'inspect' }, { x: 1.1, z: 6, ry: -2.4, act: 'drink' }, { x: -4.2, z: 3.45, ry: .6, act: 'phone' }, { x: 2.6, z: 1.3, ry: 2.6, act: 'sweep' }, { x: 8.9, z: -1.1, ry: PI, act: 'carry' }, { x: 7.3, z: .2, ry: 0, act: 'inspect' }],
     cat: { x: -8.75, y: .48, z: 4.1 },
@@ -156,12 +136,12 @@
         panel(W, 2.45, city(false), 0, .55, z - .19, { px: 80 }), range(12, i => box(.09, 2.45, .16, '#ffffff', x + .05 + i * (W - .1) / 11, .55, z - .05)), box(W, .06, .1, '#ffffff', 0, 2.2, z - .06),
         box(.2, 3.3, d, '#ff8f73', x - .1, 0, 0), box(.21, 1.1, d, '#fff6e6', x - .1, 0, 0), box(.26, .08, d + .05, '#ffffff', x - .1, 3.3, 0), box(.05, .06, d, '#e9c48e', x + .02, 1.1, 0), box(W + .2, .45, d + .2, '#d79a63', -.1, -.47, -.1),
         range(38, i => range(3, k => box(.485, .02, d / 3 - .015, ['#efc894', '#e8bd85', '#f4d2a3', '#e3b47a'][Math.floor(r() * 4)], x + .25 + i * .5, -.02, z + (k + .5) * d / 3))),
-        box(6.2, .02, 3.9, '#2bb3a3', 0, 0, -.5), box(5.9, .022, 3.6, '#3cc9b7', 0, 0, -.5), box(3.6, .02, 3.2, '#ffd9a8', 4.2, .006, 5), box(4.4, .02, 3.8, '#7fd3e8', -6.8, 0, 4.9), range(7, i => box(.12, .024, 3.8, '#ffffff', -8.5 + i * .6, 0, 4.9)), box(4.6, .02, 4, '#ffb8a3', 6.9, 0, -5.3), box(4.2, .02, 5, '#b9e6c9', 7.3, 0, 2.1),
+        box(6.2, .02, 3.9, '#4d7477', 0, 0, -.5), box(5.9, .022, 3.6, '#5d8588', 0, 0, -.5), box(3.6, .02, 3.2, '#c8b391', 4.2, .006, 5), box(4.4, .02, 3.8, '#6f9196', -6.8, 0, 4.9), range(7, i => box(.12, .024, 3.8, '#d9d6cb', -8.5 + i * .6, 0, 4.9)), box(4.6, .02, 4, '#c4a693', 6.9, 0, -5.3), box(4.2, .02, 5, '#93ab97', 7.3, 0, 2.1),
         at(cl, x + .05, 2.5, 1.8, H),
         sign(2.6, .62, null, '#ffffff', 'HASHWERK', x + .02, 2.35, -2.6, { ry: H, alpha: true, f: .8 }),
         panel(1.7, 1, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); text(c, 'Plan 2.0', w * .28, h * .16, h * .16, '#2f7de0'); c.lineWidth = 5; c.strokeStyle = '#ff6b4a'; c.beginPath(); [[.08, .85], [.25, .7], [.4, .76], [.6, .45], [.75, .5], [.93, .16]].forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](w * a, h * b)); c.stroke();['#ffd35c', '#7fe0c4', '#ff9ec2'].forEach((k, i) => { c.fillStyle = k; c.fillRect(w * (.62 + i * .12), h * .7, w * .09, h * .18); }); }, x + .07, 1.35, 4.6, { ry: H, lit: true }), box(.05, 1.1, 1.8, '#30363d', x + .02, 1.3, 4.6),
         fans(ticks, [[x + .14, 2.75, -5.2, H], [x + .14, 2.75, .4, H], [x + .14, 2.75, 3, H], [x + .14, 2.75, 5.9, H], [x + .14, 2.75, 6.8, H], [x + .14, 2.75, -6.4, H]], .24, '#ffffff', '#2bb3a3'),
-        [6, 7.8].map(k => lamp('#ffd35c', 2.3, 1)(k, -6)), [-1.3, .1].map(k => lamp('#ff6b4a', 2.3, 1)(k, -6.8)), vac, plane,
+        [6, 7.8].map(k => lamp('#c29a45', 2.3, 1)(k, -6)), [-1.3, .1].map(k => lamp('#a8583f', 2.3, 1)(k, -6.8)), vac, plane,
         pools([[-4, .04, 1.8, 3, 7, '#ffe2a0', .3], [.6, .04, 2.6, 3, 7, '#ffe2a0', .25], [6.9, .04, -5, 5, 4, '#ffd98a', .22]]),
       ];
     }
@@ -171,13 +151,13 @@
   const forklift = ticks => {
     const fork = live([-1, 1].map(k => box(.1, .04, .9, '#8c96a0', k * .2, 0, 1.25)), box(.7, .35, .06, '#5a646e', 0, 0, .8), pallet(0, .04, 1.3), crate(.8, .5, .7, '#d49a5b', 0, .18, 1.3)); fork.position.y = .12;
     let y0; ticks.push(t => { y0 = y0 ?? fork.position.y; fork.position.y = y0 + Math.max(0, Math.sin(t * .5)) * .3; });
-    return group(box(.85, .45, 1.3, '#ffb81f', 0, .2, -.1), box(.85, .3, .45, '#30363d', 0, .6, -.55), box(.5, .12, .45, '#30363d', 0, .62, .02), box(.5, .4, .1, '#30363d', 0, .7, -.22), [-1, 1].map(k => [box(.05, .75, .05, '#30363d', k * .38, .62, .42), box(.05, .55, .05, '#30363d', k * .38, .85, -.6), box(.06, 1.35, .08, '#5a646e', k * .24, .1, .7)]), box(.86, .05, 1.1, '#30363d', 0, 1.36, -.1), cyl(.06, .06, .08, '#ff7a1a', .3, 1.4, -.5, G), torus(.13, .02, '#20262e', 0, .92, .34, { rx: -.7 }), [[-.4, .4, .25], [.4, .4, .25], [-.4, -.5, .2], [.4, -.5, .2]].map(([x, z, r]) => [cyl(r, r, .17, '#20262e', x, r - .085, z, { rz: H }), cyl(r * .5, r * .5, .19, '#ffb81f', x, r - .095, z, { rz: H, seg: 8 })]), stripes(6, .86, .14, .02, '#20262e', '#ffb81f', 0, .28, -.76), fork);
+    return group(MB.stapler(), fork);
   };
   // Palettenregal: je Fach eine Palette mit ordentlich gestapelten Kartons
   const highShelf = seed => () => { const r = rng(seed * 991), fach = (x, y) => { const k = r(), n = Math.floor(r() * 12), P = (w, h, d, a, b, i = 0) => K.paket(w, h, d, x + a, y + .16 + b, 0, 0, n + i);
       return [box(.82, .025, .8, '#c98f4f', x, y + .13, 0), [-.32, 0, .32].map(q => box(.09, .08, .78, '#b98144', x + q, y + .05, 0)), k < .1 ? null : k < .4 ? [P(.38, .3, .72, -.2, 0), P(.38, .3, .72, .2, 0, 1), P(.38, .3, .72, -.2, .305, 2), r() > .4 && P(.38, .3, .72, .2, .305, 3)] : k < .7 ? P(.74, .56, .72, 0, 0) : [P(.78, .32, .74, 0, 0), P(.5, .24, .6, -.1, .325, 1)]]; };
     return group([-1.4, 1.4].map(x => [[-.45, .45].map(z => box(.09, 3.4, .09, '#1f5fa8', x, 0, z)), range(4, i => box(.04, .04, .9, '#1f5fa8', x, .5 + i * .8, 0))]), [.12, 1.2, 2.28].map(y => [[-.45, .45].map(z => box(2.8, .1, .06, '#ff7a1a', 0, y, z)), box(2.8, .03, .85, '#aab4bc', 0, y + .06, 0), [-.9, 0, .9].map(x => fach(x, y + .04))])); };
-  const packTable = () => group(box(1.9, .07, .75, '#e0ae74', 0, .74, 0), [-.85, .85].map(x => [-.3, .3].map(z => box(.07, .74, .07, '#1f5fa8', x, 0, z))), box(1.7, .04, .6, '#1f5fa8', 0, .22, 0), crate(.5, .32, .42, '#d49a5b', -.5, .81, 0, .15), crate(.4, .25, .3, '#c4874a', -.4, .26, 0), torus(.09, .035, '#4fb6a8', .15, .9, .1, { seg: 12 }), box(.4, .02, .28, '#ffffff', .55, .81, .08, { ry: .2 }), cyl(.05, .05, .14, '#ff5a45', .3, .81, -.2));
+  const packTable = MB.packtisch;
   const jack = () => group([-1, 1].map(k => box(.16, .07, 1.15, '#ff5a45', k * .24, .06, .1)), box(.66, .3, .22, '#ff5a45', 0, .06, -.52), cyl(.025, .025, .9, '#20262e', 0, .3, -.72, { rx: -.3, seg: 6 }), torus(.11, .02, '#20262e', 0, 1.18, -.87, { rx: -.3, seg: 10 }), cyl(.07, .07, .14, '#20262e', 0, 0, -.55, { rz: H }), pallet(0, .03, .15, 0), crate(.55, .45, .5, '#d49a5b', -.2, .17, .1), crate(.45, .35, .6, '#e0ae74', .32, .17, .2));
   const rollDoor = (w, h, open) => group(box(w + .4, .4, .35, '#ff7a1a', 0, h, .1), [-1, 1].map(k => box(.16, h, .22, '#ff7a1a', k * (w / 2 + .1), 0, .06)), box(w, h, .02, '#ffd58a', 0, 0, .012, G), range(Math.round((1 - open) * h / .16), i => box(w, .15, .05, i % 2 ? '#e9eef0' : '#d3dce0', 0, h - .16 * (i + 1), .05)), stripes(10, w, .1, .07, '#20262e', '#ffc72e', 0, h * open - .02, .06), [-1, 1].map(k => stripes(5, .9, .14, .14, '#20262e', '#ffc72e', k * (w / 2 + .1), .45, .16).rotateZ(H)));
   const stack = seed => () => { const r = rng(seed * 577), n = seed * 3, top = r() > .4; return group(pallet(), [0, 1].map(e => [-.29, .29].map((q, i) => K.paket(.56, .36, .86, q, .14 + e * .365, 0, 0, n + i + e * 2))), top && K.paket(.56, .36, .86, -.29, .87, 0, 0, n + 5)); };
@@ -197,21 +177,21 @@
       box(.62, .4, .02, dk, 2.62, .56, .485), K.paket(.4, .26, .22, 2.62, .6, .44, 0, 1), box(.7, .04, .3, st, 2.62, .54, .56), sign(.62, .17, '#16203a', '#5df0b0', 'PACKSTATION', 2.66, 1.24, .486, { px: 220, f: .5 }), box(.07, .1, .02, '#46e6a0', 3.08, .9, .485, G), cyl(.045, .045, .12, '#46e6a0', 3.05, 1.65, .3, { mat: 'glow', seg: 10 }),
       m, naht, ampel);
   };
-  const vending = () => group(box(1, 1.9, .7, '#ff5a45', 0, 0, 0), box(.62, 1.2, .02, '#fff1c9', -.12, .55, .35, G), range(4, y => range(4, i => box(.09, .18, .03, ['#2f7de0', '#4fb6a8', '#ff7a1a', '#ffc72e'][(i + y) % 4], -.34 + i * .145, .62 + y * .28, .365))), box(.16, .3, .02, '#30363d', .36, 1.1, .355), box(.6, .16, .03, '#30363d', -.12, .25, .35));
-  const benches = () => group(box(1.6, .07, .7, '#e0ae74', 0, .68, 0), [-1, 1].map(k => [box(.08, .68, .6, '#1f5fa8', k * .6, 0, 0), box(1.6, .06, .3, '#e0ae74', 0, .4, k * .62), [-.6, .6].map(q => box(.06, .4, .24, '#1f5fa8', q, 0, k * .62))]), mug('#ff5a45', -.3, .75, .1), mug('#4fb6a8', .35, .75, -.1), box(.4, .12, .3, '#d8402f', .05, .75, .12, { ry: .3 }));
+  const vending = MB.automat;
+  const benches = MB.bankgruppe;
   room(7, {
     size: [24, 18], bg: '#efb064', sky: '#fff1d6', ground: '#c98f55', hemi: 0.6, sun: { color: '#ffd296', int: 0.66, pos: [8, 10, 5] }, rackType: 'cabinet',
     racks: range(5, i => -5.4 + i * 2).flatMap(z => row(9, -4.2, z, 1.05, 0)), per: 16,
     items: [
       [highShelf(1), -9.6, -8.4, 0, 2.9, 1], [highShelf(2), -6.6, -8.4, 0, 2.9, 1], [highShelf(3), -3.6, -8.4, 0, 2.9, 1], [highShelf(4), -0.6, -8.4, 0, 2.9, 1], [highShelf(5), 2.4, -8.4, 0, 2.9, 1],
-      [forklift, 7.4, 1.6, -.55 - H / 2, 1.1, 2.9], [packTable, 11.3, -3.4, -H, 1.9, .8], [packTable, 11.3, -1, -H, 1.9, .8], [desk({ top: '#c9d2d9', leg: '#1f5fa8', acc: '#ff7a1a', n: 2, seed: 21 }), -11.45, -3, H, 1.6, .8],
+      [forklift, 7.4, 1.6, -.55 - H / 2, 1.1, 2.9], [packTable, 11.3, -3.4, -H, 1.9, .8], [packTable, 11.3, -1, -H, 1.9, .8], [desk({ leg: '#3f5f78', acc: '#b9795c', n: 2, seed: 21 }), -11.45, -3, H, 1.6, .8],
       [belt, -8.4, 2.6, 0, 6.4, 1], // Förderband aus Tor 1
       [() => group(range(5, i => pallet(0, i * .14, 0, (i % 2) * .06))), -11, 7.9, 0, 1.25, 1.05], [stack(1), -9.2, 7.9, .05, 1.3, 1.1], [stack(2), -7.4, 7.9, -.04, 1.3, 1.1], [stack(3), -5.6, 7.9, .06, 1.3, 1.1],
       [jack, 1.6, 6, H + .2, .8, 1.9], [() => group(barrel('#2f7de0', -.3, 0), barrel('#ff5a45', .32, .05), barrel('#2f7de0', .02, .5)), 11, 7.9, 0, 1.25, 1.1], [stack(4), 9.2, 8, 0, 1.3, 1.1],
       [() => group(pallet(), box(1.05, .9, .85, '#bfe6ea', 0, .14, 0), [.35, .7].map(y => box(1.07, .05, .87, '#ffffff', 0, y, 0)), box(.4, .3, .01, '#ff7a1a', .2, .5, .43)), 5.2, 7.9, 0, 1.25, 1],
       [vending, -11.55, 5.1, H, 1.1, .8], [benches, -9.4, 5.3, 0, 1.7, 1.6],
       [() => cone(0, 0), 5.4, 3.6, 0, .36, .36], [() => cone(0, 0), 9.6, .6, 0, .36, .36], [() => cone(0, 0), 4.8, -7.6, 0, .36, .36], [() => cone(0, 0), 9.2, -7.6, 0, .36, .36],
-      [() => group(box(1.1, 1.9, .5, '#4fb6a8', 0, 0, 0), range(3, i => [box(.34, 1.8, .02, '#63cbbd', -.36 + i * .36, .05, .25), box(.03, .16, .03, '#ffffff', -.26 + i * .36, .95, .27), box(.2, .02, .02, '#2f8d81', -.36 + i * .36, 1.6, .262)]), crate(.4, .3, .35, '#d49a5b', .2, 1.9, 0)), -11.7, -5.4, H, 1.1, .5],
+      [MB.spinde, -11.7, -5.4, H, 1.1, .5],
     ],
     stations: [{ x: -10.6, z: -3, ry: -H, act: 'type' }, { x: 10.5, z: -3.4, ry: H, act: 'carry' }, { x: 10.5, z: -1, ry: H, act: 'inspect' }, { x: -7, z: -7.2, ry: PI, act: 'inspect' }, { x: .4, z: -7.2, ry: PI, act: 'inspect' }, { x: -6.2, z: 3.6, ry: PI, act: 'carry' }, { x: -10.6, z: 5.1, ry: -H, act: 'drink' }, { x: -3.6, z: 5.6, ry: 1, act: 'sweep' }, { x: 3.4, z: 4.8, ry: -1.2, act: 'phone' }, { x: 7, z: -6.6, ry: PI, act: 'drink' }, { x: 7.6, z: 5, ry: -2.8, act: 'inspect' }],
     cat: { x: -11, y: .72, z: 7.9 },
@@ -248,7 +228,7 @@
     return group(cyl(1.15, 1.35, .14, '#c7d8df', 0, 0, 0, { seg: 11, mat: 'flat' }), cyl(.95, .95, .03, '#e9a95f', 0, .14, 0, { seg: 11 }), cyl(.82, .82, .035, '#2fd6cf', 0, .145, 0, { seg: 20 }), cyl(.45, .45, .04, '#0f97b0', 0, .15, 0, { seg: 14 }), range(12, i => ball(.14 + (i % 3) * .06, ['#8d9fab', '#a9bac4', '#75879a'][i % 3], Math.sin(i * .5236) * 1.18, 0, Math.cos(i * .5236) * 1.18, F)), puffs);
   };
   const cabin = () => group(box(2, 1.5, 1.6, '#d8402f', 0, 0, 0), range(7, i => box(.03, 1.5, .02, '#b83223', -.85 + i * .28, 0, .81)), K.shape([[-1, 0], [1, 0], [0, .8]], 1.6, '#d8402f', 0, 1.5, -.8), [-1, 1].map(k => box(1.5, .14, 1.95, '#f7fcff', k * .56, 1.85, 0, { rz: -k * .675 })), box(.5, 1.05, .05, '#ffffff', -.5, 0, .82), box(.4, .95, .06, '#24526e', -.5, 0, .83), box(.66, .56, .05, '#ffffff', .4, .55, .82), box(.54, .44, .06, '#ffcf66', .4, .61, .83, G), box(.04, .5, .08, '#ffffff', .4, .58, .84), box(.6, .04, .08, '#ffffff', .4, .8, .84), box(.24, .6, .24, '#5a646e', .55, 2, -.3), box(.3, .08, .3, '#f7fcff', .55, 2.6, -.3));
-  const snowmobile = () => group(box(.44, .22, 1.3, '#20262e', 0, .08, -.1), box(.5, .26, .8, '#ff5a45', 0, .28, .35), K.shape([[0, 0], [.55, 0], [.1, .3]], .4, '#ff5a45', .2, .5, .72, { ry: H }), box(.34, .16, .75, '#30363d', 0, .3, -.35), box(.4, .2, .03, '#bfe9ff', 0, .62, .4, { rx: -.5 }), cyl(.02, .02, .6, '#30363d', 0, .35, .2, { rz: H, seg: 6 }), [-1, 1].map(k => [box(.11, .04, .9, '#ffb81f', k * .36, .01, .65), cyl(.02, .02, .3, '#5a646e', k * .32, .04, .6, { seg: 5, rz: k * .3 }), box(.1, .06, .03, '#fff6c9', k * .13, .38, .76, G)]));
+  const snowmobile = () => MB.schneemobil();
   const pole = () => group(cyl(.04, .05, 1.5, '#39424c', 0, 0, 0, { seg: 7 }), box(.2, .24, .2, '#ffd166', 0, 1.5, 0, G), box(.26, .05, .26, '#39424c', 0, 1.74, 0), box(.24, .05, .24, '#f7fcff', 0, 1.79, 0), box(.24, .04, .24, '#39424c', 0, 1.47, 0));
   const fir = (s = 1, snow = 1) => group(cyl(.05 * s, .07 * s, .3 * s, '#6b4a30', 0, 0, 0, { seg: 6 }), [0, 1, 2].map(i => [cyl(0, (.5 - i * .12) * s, .55 * s, '#23705a', 0, (.22 + i * .32) * s, 0, { seg: 7, mat: 'flat' }), snow && cyl(0, (.3 - i * .07) * s, .31 * s, '#f1faff', 0, (.48 + i * .32) * s, 0, { seg: 7, mat: 'flat' })]));
   const peak = (r, h, x, z, c, ry = 0, seg = 6) => at(group(cyl(0, r, h, c, 0, -.4, 0, { seg, mat: 'flat' }), cyl(0, r * .47, h * .455, '#eef8ff', 0, -.4 + h * .555, 0, { seg, mat: 'flat', ry: .12 })), x, 0, z, ry);
@@ -265,7 +245,7 @@
     items: [
       [() => container(5.6, '#d9442f', '#b93421', 'ÍSBERG 1'), -3.4, -8.6, 0, 5.7, 2.5], [() => container(3.6, '#ffb62e', '#e0951a', 'STROM', '#4a2a00'), 2.8, -8.6, 0, 3.7, 2.5], [cabin, -9.9, -8, .25, 2, 1.7],
       [geyser, -9, 4.6, 0, 2.7, 2.7], [() => drum(.62, .7, '#ff7a1a'), 7.6, -3.4, .4, 1, 1.2], [() => at(drum(.5, .6, '#2fd6cf'), 0, 0, 0), 8.8, -2.6, H, 1, .9], [() => group(drum(.42, .5, '#ffb81f').rotateX(-H).translateZ(.25).translateY(-.42)), 10.6, 8, 0, .9, .9],
-      [snowmobile, 7.4, 5.8, -.9, .9, 1.8], [desk({ top: '#c98f4f', leg: '#5a646e', acc: '#ffb62e', n: 2, w: 1.5, seed: 30 }), -6.6, -2.2, H, 1.5, .8], [tub, -10, -2.6, 0, 1.9, 1.9], [radome, 9.6, -7.6, 0, 2.5, 2.5], [dryRack, 11, .6, H, 2.4, .8],
+      [snowmobile, 7.4, 5.8, -.9, .9, 1.8], [desk({ acc: '#a5483a', n: 2, w: 1.5, seed: 30 }), -6.6, -2.2, H, 1.5, .8], [tub, -10, -2.6, 0, 1.9, 1.9], [radome, 9.6, -7.6, 0, 2.5, 2.5], [dryRack, 11, .6, H, 2.4, .8],
       ...lit8.map(([a, b]) => [pole, a, b, 0, .3, .3]),
       [() => group(ball(.4, '#7d90a3', 0, -.15, 0, { ...F, s: [1.3, .8, 1] }), ball(.28, '#93a6b6', .4, -.1, .2, F), ball(.3, '#f3fbff', -.05, .16, 0, { ...F, s: [1.2, .5, .9] })), -3.6, 8.2, 0, 1.4, 1],
       [() => group(box(1, .9, .7, '#4f9a86', 0, 0, 0), box(1.06, .1, .76, '#f7fcff', 0, .9, 0), range(5, i => box(.7, .05, .02, '#2f6e5e', 0, .2 + i * .1, .36)), box(.3, .26, .01, '#ffc72e', .28, .58, .36), K.shape([[0, 0], [.05, .1], [.01, .1], [.06, .2], [-.04, .08], [0, .08]], .01, '#20262e', .27, .61, .365)), 6.6, -7.6, 0, 1.1, .8],
@@ -309,7 +289,7 @@
   });
 
   // ================= 9 Serverhalle: weißer Doppelboden, Ultramarin, eisblauer Kaltgang =================
-  const crac = () => group(box(1.7, 2, .8, '#f6f8ff', 0, 0, 0), box(1.72, .14, .82, '#4b5bff', 0, 1.88, 0), box(1.72, .1, .82, '#26307a', 0, 0, 0), range(6, i => box(1.4, .035, .02, '#b9c4ea', 0, .25 + i * .09, .41)), box(.3, .18, .02, '#34e6ff', .55, 1.62, .41, G), box(.06, .06, .02, '#ff3fa4', -.65, 1.68, .41, G));
+  const crac = MB.klima();
   const scanner = ticks => {
     const hand = live(box(.17, .16, .012, '#34e6ff', 0, -.12, 0, G), range(4, i => box(.032, .13 + (i % 3 ? .04 : 0), .012, '#34e6ff', -.066 + i * .044, .03, 0, G)), box(.032, .13, .012, '#34e6ff', .115, -.09, 0, { ...G, rz: -.7 })), line = live(box(.36, .014, .02, '#ff3fa4', 0, 0, 0, G));
     const tilt = group(box(.46, .54, .06, '#26307a', 0, -.27, -.04), box(.4, .48, .02, '#0b1238', 0, -.24, -.005, G), hand, line); tilt.position.set(0, 1.02, .02); tilt.rotation.x = -.7; hand.position.z = .015; line.position.z = .03;
@@ -317,9 +297,9 @@
     return group(cyl(.1, .14, .9, '#f6f8ff'), cyl(.24, .26, .05, '#4b5bff'), tilt);
   };
   const airlock = () => group(cyl(.95, .95, .06, '#4b5bff', 0, 0, 0, { seg: 24 }), cyl(.95, .95, .14, '#f6f8ff', 0, 2.3, 0, { seg: 24 }), torus(.96, .03, '#34e6ff', 0, 2.28, 0, { rx: H, ...G }), torus(.96, .03, '#34e6ff', 0, .08, 0, { rx: H, ...G }), cyl(.9, .9, 2.24, '#bfefff', 0, .06, 0, { seg: 24, ...GL }), [-1, 1].map(k => box(.07, 2.24, .07, '#f6f8ff', k * .64, .06, .64)));
-  const tools = () => group([.12, .5].map(y => box(.8, .05, .5, '#4b5bff', 0, y, 0)), [-1, 1].map(k => [-1, 1].map(q => [box(.04, .75, .04, '#dfe5ff', k * .38, .08, q * .23), ball(.05, '#26307a', k * .38, 0, q * .23)])), box(.45, .1, .3, '#ff3fa4', -.1, .55, 0), box(.12, .03, .03, '#26307a', -.1, .67, 0), [0, 1, 2].map(i => torus(.11, .025, ['#34e6ff', '#ffd23c', '#ff3fa4'][i], .2, .19 + i * .05, 0, { rx: H, seg: 12 })), box(.3, .2, .24, '#26307a', -.18, .17, 0));
-  const reception = () => group(box(2.4, .9, .5, '#ffffff', 0, 0, .15), box(2.5, .06, .62, '#4b5bff', 0, .9, .15), box(2.2, .05, .02, '#34e6ff', 0, .3, .41, G), box(2.4, .7, .5, '#dfe5ff', 0, 0, -.3), [-.5, .25].map((x, i) => at(screen(.5, .32, '#34e6ff', 0, .72, 0, i + 40), x, .02, -.28, 0)));
-  const lounge = () => group(at(sofa('#4b5bff', '#6f7dff', 1.9)(), 0, 0, -.9), at(sofa('#ff3fa4', '#ff6fbd', 1.4)(), -1.6, 0, .25, H), cyl(.42, .42, .05, '#ffffff', 0, .36, .35), cyl(.05, .2, .36, '#26307a', 0, 0, .35), mug('#ffd23c', -.12, .41, .4), mug('#34e6ff', .16, .41, .25));
+  const tools = MB.wagen;
+  const reception = MB.tresen();
+  const lounge = () => group(at(sofa('#4a5a9c', 1.9, { kissen: '#aeb6c4' })(), 0, 0, -.9), at(sofa('#7d8797', 1.4, { kissen: '#4a5a9c' })(), -1.6, 0, .25, H), at(MB.couchtisch(), 0, 0, .35));
   const spare9 = () => group(pallet(0, 0, 0, 0), range(2, i => [box(.5, 1.3, .8, '#26307a', -.29 + i * .58, .14, 0), box(.42, 1.16, .02, '#34e6ff', -.29 + i * .58, .2, .405, GL), range(6, k => box(.36, .05, .02, '#4b5bff', -.29 + i * .58, .28 + k * .18, .41))]));
   room(9, {
     size: [26, 20], bg: '#3246c8', sky: '#f3f6ff', ground: '#8f9bff', hemi: .62, sun: { color: '#ffffff', int: .48, pos: [7, 13, 7] }, rackType: 'cabinet',
@@ -327,12 +307,12 @@
     items: [
       [crac, -12.4, -7.4, H, 1.8, .85], [crac, -12.4, -4.8, H, 1.8, .85], [crac, -12.4, -2.2, H, 1.8, .85], [crac, -12.4, .4, H, 1.8, .85],
       [airlock, 10.6, -8.2, 0, 1.95, 1.95], [scanner, 8.7, -7.4, 0, .5, .5], [reception, 9.8, 7.4, 0, 2.5, .95], [tools, -3.4, 5.6, .3, .9, .6], [tools, 8.4, -1.4, H, .9, .6],
-      ...[-3.4, 0, 3.4].map((k, i) => [desk({ top: '#ffffff', leg: '#4b5bff', acc: '#ff3fa4', scr: ['#34e6ff', '#ffd23c', '#5cff9d'][i], n: 3, w: 2.2, seed: 50 + i * 7 }), k, -9.4, 0, 2.2, .8]),
+      ...[-3.4, 0, 3.4].map((k, i) => [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#5566ad', scr: ['#34e6ff', '#ffd23c', '#5cff9d'][i], n: 3, w: 2.2, seed: 50 + i * 7 }), k, -9.4, 0, 2.2, .8]),
       [() => group(range(3, i => [cyl(.17, .17, 1.35, '#ff4d4d', -.42 + i * .42, 0, 0), ball(.17, '#ff4d4d', -.42 + i * .42, 1.18, 0), cyl(.05, .05, .16, '#ffd23c', -.42 + i * .42, 1.5, 0, { seg: 8 })]), box(1.35, .08, .1, '#26307a', 0, .85, .16)), -12.5, 2.4, H, 1.4, .5],
-      [() => group(range(4, i => [box(.8, .8, .7, '#f6f8ff', -1.28 + i * .85, 0, 0), box(.6, .1, .02, '#5cff9d', -1.28 + i * .85, .6, .36, G), range(3, k => box(.6, .04, .02, '#b9c4ea', -1.28 + i * .85, .2 + k * .1, .36))]), box(3.45, .05, .75, '#ffd23c', 0, .8, 0)), -12.4, 5.4, H, 3.45, .8],
+      [() => group(range(4, i => [MB.rund(.82, .78, .68, '#e9ebee', -1.28 + i * .853, .04, 0, .02, { tex: 'glatt' }), box(.74, .3, .012, '#f4f5f6', -1.28 + i * .853, .1, .342, { tex: 'glatt' }), box(.74, .3, .012, '#f4f5f6', -1.28 + i * .853, .43, .342, { tex: 'glatt' }), [.34, .67].map(y => box(.22, .014, .02, '#8d959c', -1.28 + i * .853, y, .352, { tex: 'glatt' }))]), box(3.38, .05, .6, '#2d3238', 0, 0, 0), MB.platte(3.45, .75, .035, MB.EICHE, 0, .82, 0, .02, { tex: 'moebel' }), MB.laptop(-.9, .855, .02, .2), MB.buch(.22, .3, .02, '#4a5a9c', .25, .855, .05, .3), MB.tasse('#ebe7df', .6, .855, .12), K.at(MB.pflanze({ s: .55 })(), 1.35, .855, -.1)), -12.4, 5.4, H, 3.45, .8],
       [() => group(pallet(0, 0, 0, 0), range(4, i => crate(1, .24, .75, i % 2 ? '#6f7dff' : '#4b5bff', 0, .14 + i * .25, 0, (i % 3) * .05))), -10.4, 8.8, 0, 1.25, 1], [() => group(pallet(0, 0, 0, 0), range(2, i => crate(1, .24, .75, i % 2 ? '#ff3fa4' : '#4b5bff', 0, .14 + i * .25, 0, i * .08))), -8.7, 9, 0, 1.25, 1],
       [spare9, 11.9, -4.4, -H, 1.25, 1], [spare9, 11.9, -2.7, -H, 1.25, 1], [lounge, 3.9, 7.6, 0, 3.8, 2.8],
-      [plant({ s: 1, pot: '#4b5bff' }), 12.4, 9.4, 0, .5, .5], [plant({ s: 1.2, pot: '#4b5bff' }), 7, -9.4, 0, .5, .5], [plant({ s: 1.1, pot: '#ff3fa4' }), -5.4, -9.4, 0, .5, .5], [plant({ s: 1, pot: '#ff3fa4' }), 6.6, 8.6, 0, .5, .5],
+      [plant({ s: 1, pot: '#4b5fae' }), 12.4, 9.4, 0, .5, .5], [plant({ s: 1.2, pot: '#4b5fae' }), 7, -9.4, 0, .5, .5], [plant({ s: 1.1, pot: '#ebe7df' }), -5.4, -9.4, 0, .5, .5], [plant({ s: 1, pot: '#ebe7df' }), 6.6, 8.6, 0, .5, .5],
       [() => group(box(1.02, .03, 1.02, '#1a2258', 0, 0, 0), tube('#34e6ff', [[-.5, .05, -.3], [0, .06, -.1], [.5, .05, -.25]], .035), tube('#ff3fa4', [[-.5, .05, 0], [.1, .06, .1], [.5, .05, .1]], .035), tube('#ffd23c', [[-.5, .05, .3], [.5, .05, .32]], .035), at(box(.96, .06, .96, '#ffffff', 0, 0, 0), .75, .28, 0, 0).rotateZ(1.05)), -2.5, 8.5, 0, 1.6, 1.1],
     ],
     stations: [{ x: -3.4, z: -8.55, ry: PI, act: 'type' }, { x: 0, z: -8.55, ry: PI, act: 'type' }, { x: 3.4, z: -8.55, ry: PI, act: 'type' }, { x: 8.7, z: -6.6, ry: PI, act: 'inspect' }, { x: 9.6, z: 6.5, ry: 0, act: 'type' }, { x: -11.4, z: -4.8, ry: -H, act: 'inspect' }, { x: -11.3, z: 5.4, ry: -H, act: 'inspect' }, { x: 0, z: -1.7, ry: .8, act: 'phone' }, { x: -2.6, z: 7.4, ry: 0, act: 'inspect' }, { x: -4.4, z: 4.75, ry: .8, act: 'carry' }, { x: 7.4, z: 2.4, ry: -1, act: 'sweep' }, { x: 5.2, z: 5.6, ry: -.6, act: 'drink' }],
@@ -376,7 +356,7 @@
     const ring = live(torus(.3, .018, '#eafeff', 0, 0, 0, { rx: H, ...G })); ring.position.set(0, .33, -.05); ticks.push(t => { const s = .5 + (t * .7 % 1) * 1.8; ring.scale.set(s, 1, s); });
     return group(cyl(1, 1.12, .3, '#7c6f66', 0, 0, 0, { seg: 10, mat: 'flat' }), cyl(.9, .9, .03, '#37c4d6', 0, .295, 0, { seg: 18 }), cyl(.5, .5, .034, '#7be6ee', 0, .295, -.1, { seg: 14 }), range(11, i => i != 5 && ball(.17 + (i % 3) * .06, ['#9a8a7c', '#84766b', '#ad9c8b'][i % 3], Math.sin(i * .571) * 1.02, .12, Math.cos(i * .571) * 1.02, F)), [-1, 1].map(k => ball(.34, '#84766b', k * .5, 1.7, -.95, F)), ball(.4, '#9a8a7c', 0, 2.02, -1.05, F), box(.62, 1.75, .1, '#5fd4e2', 0, .28, -.72, { rx: -.16 }), [[-.75, .55], [.8, .4]].map(([a, b]) => leafs(6, .3, .05, ['#4fae5b', '#79cc6d'], .36, .4, a).map(l => (l.position.x = a, l.position.z = b, l))), water, ring);
   };
-  const consoleDesk = () => group(K.shape([[0, 0], [.75, 0], [.75, .7], [.25, 1], [0, 1]], 2.6, '#e8e2cf', 1.3, 0, -.38, { ry: -H }), group(range(4, i => box(.5, .3, .02, i % 2 ? '#ffb347' : '#59e8a0', -.9 + i * .6, 0, 0, G)), range(12, i => box(.07, .05, .04, ['#ff5a45', '#ffc72e', '#59e8a0'][i % 3], -1.08 + i * .196, -.09, .01, G))).translateY(.8).translateZ(.262).rotateX(-1.03), box(2.5, .12, .02, '#3f7f5b', 0, .5, .38), stripes(14, 2.6, .1, .02, '#20262e', '#ffc72e', 0, .02, .38), cyl(.02, .02, .25, '#30363d', -1.1, 1, -.25, { seg: 5 }), ball(.05, '#ff5a45', -1.1, 1.23, -.25, G));
+  const consoleDesk = () => group(K.shape([[0, 0], [.75, 0], [.75, .7], [.25, 1], [0, 1]], 2.6, '#d9dcdf', 1.3, 0, -.38, { ry: -H, tex: 'glatt' }), group(range(4, i => [box(.54, .34, .012, '#1c222a', -.9 + i * .6, -.02, 0, { tex: 'glatt' }), box(.5, .3, .004, i % 2 ? '#1d3a4a' : '#1a3340', -.9 + i * .6, 0, .007, G), range(6, k => box(.05, .05 + ((k * 7 + i * 3) % 5) * .035, .003, i % 2 ? '#d9a85a' : '#5fc792', -1.08 + i * .6 + k * .072, .04, .011, G))]), range(16, i => box(.05, .03, .02, ['#a5483a', '#c0a05a', '#5a8f74', '#8d959c'][i % 4], -1.05 + i * .14, -.09, .008, { tex: 'glatt' }))).translateY(.8).translateZ(.262).rotateX(-1.03), box(2.5, .5, .012, '#b9bfc4', 0, .12, .372, { tex: 'glatt' }), range(3, i => box(.006, .5, .016, '#7d858b', -.625 + i * .625, .12, .373, { tex: 'glatt' })), box(2.5, .08, .012, '#2d3238', 0, .02, .372, { tex: 'glatt' }));
   const fondue = () => group(cyl(.65, .65, .06, '#b5713c', 0, .62, 0, { seg: 18 }), cyl(.09, .13, .62, '#8a5230', 0, 0, 0), cyl(.68, .68, .015, '#ffffff', 0, .67, 0, { seg: 18 }), cyl(.5, .5, .02, '#d8402f', 0, .672, 0, { seg: 18 }), cyl(.2, .15, .15, '#d8402f', 0, .78, 0), cyl(.18, .18, .01, '#ffd75e', 0, .925, 0), cyl(.05, .06, .07, '#30363d', 0, .69, 0), range(3, i => cyl(.009, .009, .42, '#30363d', Math.sin(i * 2.1) * .2, .86, Math.cos(i * 2.1) * .2, { seg: 4, rz: -Math.sin(i * 2.1) * .7, rx: Math.cos(i * 2.1) * .7 })), range(4, i => box(.08, .07, .08, '#e9b26b', -.38 + (i % 2) * .1, .69, .22 + Math.floor(i / 2) * .1)), [-.95, .95].map(x => group(cyl(.24, .24, .07, '#b5713c', x, .4, .1), range(3, i => cyl(.025, .025, .4, '#8a5230', x + Math.sin(i * 2.1) * .15, 0, .1 + Math.cos(i * 2.1) * .15, { seg: 5 })))));
   const cheese = () => group([-.75, .75].map(x => box(.08, 1.7, .5, '#8a5230', x, 0, 0)), [.1, .62, 1.14, 1.62].map(y => box(1.5, .05, .5, '#b5713c', 0, y, 0)), [.15, .67, 1.19].map((y, k) => range(3, i => [cyl(.2, .2, .15, ['#ffcf4a', '#f2b63a', '#ffe08a'][(i + k) % 3], -.46 + i * .46, y, .02, { seg: 16 }), (i + k) % 2 == 0 && cyl(.2, .2, .14, '#f2b63a', -.46 + i * .46, y + .16, .02, { seg: 16 })])));
   const minecart = () => group([-1, 1].map(k => [-1, 1].map(q => disc(.13, .07, '#30363d', k * .3, .17, q * .33, { seg: 12 }))), box(.95, .5, .6, '#8a5230', 0, .22, 0), [0, .44].map(y => box(1, .07, .64, '#5d6670', 0, .22 + y, 0)), range(3, i => box(.05, .5, .64, '#5d6670', -.4 + i * .4, .22, 0)), range(16, i => cyl(.11, .11, .035, i % 4 ? '#ffc72e' : '#ffe27a', Math.sin(i * 2.4) * .3, .68 + (i % 4) * .04, Math.cos(i * 2.4) * .17, { rx: (i % 3) * .4, rz: (i % 2) * .5, seg: 10 })));
@@ -478,7 +458,7 @@
   // Druckkugeln mit Deuterium und Tritium
   const fuel = () => group([['#34e6ff', 'D'], ['#ff62d2', 'T']].map(([c, s], i) => group(range(4, k => box(.1, .9, .1, '#4b5bff', Math.sin(k * H + .78) * .75, 0, Math.cos(k * H + .78) * .75)), ball(1, '#f6f8ff', 0, .45, 0), torus(1.01, .06, c, 0, 1.45, 0, { rx: H, seg: 28, ...G }), cyl(.16, .2, .25, '#4b5bff', 0, 2.4, 0), sign(.7, .7, null, '#26307a', s, 0, 1.52, 1.02, { alpha: true, f: .9 })).translateX(-1.25 + i * 2.5)), tube('#aab6ea', [[-1.25, 2.6, 0], [1.25, 2.6, 0]], .07, {}));
   const buggy = () => group(box(1.1, .3, 2, '#4b5bff', 0, .22, 0), box(1.12, .1, 2.02, '#34e6ff', 0, .3, 0, { mat: 'glow' }), box(1, .34, .5, '#ffffff', 0, .5, .72), box(.9, .14, .45, '#ff8a3c', 0, .52, .02), box(.9, .42, .12, '#ff8a3c', 0, .56, -.25), box(1, .1, .85, '#26307a', 0, .52, -.62), crate(.6, .35, .5, '#d49a5b', 0, .62, -.65, .2), torus(.14, .025, '#20262e', -.2, .92, .38, { rx: -.8, seg: 12 }), [-1, 1].map(k => [box(.16, .1, .03, '#fff6c9', k * .32, .62, .98, G), [-1, 1].map(q => cyl(.24, .24, .18, '#20262e', k * .5, .15, q * .62, { rz: H, seg: 14 }))]));
-  const battery = () => group(range(4, i => [box(.95, 1.7, .8, '#f6f8ff', -1.5 + i, 0, 0), box(.7, .9, .02, '#26307a', -1.5 + i, .55, .41), range(4, k => box(.5, .13, .02, '#5cff9d', -1.5 + i, .62 + k * .2, .425, G))]), box(4, .14, .84, '#4b5bff', 0, 1.68, 0), box(4, .1, .84, '#26307a', 0, 0, 0));
+  const battery = () => group(range(4, i => [MB.rund(.97, 1.78, .8, '#e9ebee', -1.5 + i, .06, 0, .025, { tex: 'glatt' }), box(.72, .98, .012, '#2a313b', -1.5 + i, .55, .4, { tex: 'glatt' }), range(5, k => [box(.56, .11, .006, '#3a4450', -1.5 + i, .62 + k * .17, .407, { tex: 'glatt' }), box(.34, .025, .004, '#6fe0a0', -1.58 + i, .66 + k * .17, .412, G)]), box(.02, .16, .03, '#7d868e', -1.1 + i, .9, .41, { tex: 'glatt' }), range(4, k => box(.5, .012, .006, '#a3abb4', -1.5 + i, .22 + k * .05, .402, { tex: 'glatt' }))]), box(3.96, .06, .74, '#2d3238', 0, 0, 0));
 
   room(10, {
     size: [36, 28], bg: '#5b9bdc', sky: '#f4f8ff', ground: '#8ea0dd', hemi: .62, sun: { color: '#fff6ea', int: .46, pos: [8, 14, 8] }, rackType: 'cabinet', fusion: FUS,
@@ -487,14 +467,14 @@
       [null, FUS.x, FUS.z, 0, 7, 7],
       [ticks => { const g = vault(H)(ticks); g.scale.setScalar(1.35); return group(g); }, -17.9, -1.6, H, 4.9, 2.4],
       // Kommandostand
-      [desk({ top: '#ffffff', leg: '#4b5bff', acc: '#ff8a3c', scr: '#34e6ff', n: 3, w: 2.3, seed: 61 }), -7.6, -12.4, .22, 2.3, .8], [desk({ top: '#ffffff', leg: '#4b5bff', acc: '#ff8a3c', scr: '#5cff9d', n: 3, w: 2.3, seed: 68 }), -4.6, -12.8, 0, 2.3, .8], [desk({ top: '#ffffff', leg: '#4b5bff', acc: '#ff8a3c', scr: '#ffd23c', n: 3, w: 2.3, seed: 75 }), -1.6, -12.4, -.22, 2.3, .8], [consoleDesk, -4.6, -10.2, 0, 2.65, .8],
+      [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#c07a45', scr: '#34e6ff', n: 3, w: 2.3, seed: 61 }), -7.6, -12.4, .22, 2.3, .8], [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#c07a45', scr: '#5cff9d', n: 3, w: 2.3, seed: 68 }), -4.6, -12.8, 0, 2.3, .8], [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#c07a45', scr: '#ffd23c', n: 3, w: 2.3, seed: 75 }), -1.6, -12.4, -.22, 2.3, .8], [consoleDesk, -4.6, -10.2, 0, 2.65, .8],
       // Technik an den Wänden
       [crac, -17.4, -12, H, 1.8, .85], [crac, -17.4, -9.4, H, 1.8, .85], [crac, -17.4, -6.8, H, 1.8, .85], [battery, 4.6, -13.2, 0, 4, .9], [fuel, 14.6, -12.2, 0, 4.7, 2.2], [airlock, 9.6, -12.6, 0, 1.95, 1.95],
       // Stollenleben
       [spring, -16.4, 11.8, H, 2.3, 2.3], [cheese, -17.5, 5.2, H, 1.7, .6], [cheese, -17.5, 7.2, H, 1.7, .6], [fondue, -12.6, 10.4, .4, 1.9, 1.3], [() => group(barrel('#ff5a45', 0, 0), barrel('#4b5bff', .1, .62)), -17.4, 9, 0, .7, 1.3],
       [minecart, 6.4, 12.9, 0, 1.05, .8], [buggy, 6.6, 6.4, .6, 1.3, 2.1], [tools, 5.6, 1.6, .3, .9, .6], [tools, -3.6, 9.4, .4, .9, .6], [reception, 14.6, 8.8, -.3, 2.6, 1.2],
       [() => group(pallet(0, 0, 0, 0), range(4, i => crate(1, .24, .75, i % 2 ? '#6f7dff' : '#4b5bff', 0, .14 + i * .25, 0, (i % 3) * .05))), 16.8, 2.6, .1, 1.3, 1.1], [() => group(pallet(0, 0, 0, 0), range(2, i => crate(1, .24, .75, i % 2 ? '#ff8a3c' : '#4b5bff', 0, .14 + i * .25, 0, i * .08))), 16.8, 4.4, 0, 1.25, 1],
-      [plant({ s: 1.2, pot: '#4b5bff' }), 1.6, -13.4, 0, .5, .5], [plant({ s: 1.2, pot: '#ff8a3c' }), -10.4, -13.4, 0, .5, .5], [plant({ s: 1, pot: '#ffffff' }), 17.4, 11.6, 0, .5, .5],
+      [plant({ s: 1.2, pot: '#4b5fae' }), 1.6, -13.4, 0, .5, .5], [plant({ s: 1.2, pot: '#b9795c' }), -10.4, -13.4, 0, .5, .5], [plant({ s: 1, pot: '#ffffff' }), 17.4, 11.6, 0, .5, .5],
     ],
     stations: [{ x: FUS.x + 2.5, z: FUS.z + 4, ry: PI, act: 'type' }, { x: FUS.x - 1.4, z: FUS.z + 3.95, ry: PI, act: 'inspect' }, { x: FUS.x - 4, z: FUS.z + .4, ry: H, act: 'inspect' }, { x: -7.8, z: -11.5, ry: PI, act: 'type' }, { x: -4.6, z: -11.8, ry: PI, act: 'type' }, { x: -4.6, z: -9.35, ry: PI, act: 'type' }, { x: -15.9, z: -1.6, ry: -H, act: 'inspect' }, { x: -12.4, z: 11.8, ry: PI, act: 'drink' }, { x: -16.3, z: 6.2, ry: -H, act: 'carry' }, { x: 2.4, z: 8.6, ry: -.8, act: 'sweep' }, { x: 5, z: 5.2, ry: 1, act: 'phone' }, { x: 13.9, z: -10.2, ry: PI, act: 'inspect' }, { x: -13, z: 7.6, ry: 1, act: 'phone' }],
     cat: { x: -4, y: 1, z: -10.35 },
