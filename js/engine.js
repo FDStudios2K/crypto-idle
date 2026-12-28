@@ -88,15 +88,15 @@ const E = (() => {
   const COOL = ['Fenster auf', 'Tischventilator', 'Klimaanlage', 'Wasserkühlung', 'Immersionskühlung'];
 
   // ---------- Kryptowährungen (Kurse sind erfunden) ----------
-  // yield = Ertragsfaktor beim Schürfen, vol = Schwankung, up = Anteil am Grundtrend (logarithmisch): große Währungen steigen auf Dauer deutlich, Spaßwährungen kaum.
+  // yield = Ertragsfaktor beim Schürfen, vol = Schwankung, up = Anteil am Grundtrend (logarithmisch): was sich auch in echt lange bewährt hat (Bitcoin, Ethereum, Litecoin), steigt auf Dauer deutlich, der Rest kaum. Im Spiel wird das nicht verraten.
   // born = echter Starttag der Währung, p0 = Kurs damals im Verhältnis zu heute (erfunden, nur für die Gesamtansicht).
   // fix = Stablecoin: Kurs immer 1, kein Handel, wird sofort zu Geld. Er steht hinten, damit die Plätze in alten Ständen stimmen
   const COINS = [
     { id: 'DOGE', name: 'Dogecoin', sym: 'Ð', color: '#d9a92e', base: .12, vol: 1.7, up: 0.15, yield: 1, loc: 0, born: '2013-12-06', p0: 0.003 },
     { id: 'RVN', name: 'Ravencoin', sym: 'R', color: '#5a6bd8', base: .03, vol: 1.5, up: 0.2, yield: 1.08, loc: 1, born: '2018-01-03', p0: 0.3 },
-    { id: 'LTC', name: 'Litecoin', sym: 'Ł', color: '#9fb0c4', base: 85, vol: 0.7, up: 1, yield: 1.15, loc: 2, born: '2011-10-13', p0: 0.03 },
-    { id: 'ETC', name: 'Ethereum Classic', sym: 'ξ', color: '#35b56a', base: 24, vol: 0.95, up: 0.7, yield: 1.25, loc: 3, born: '2016-07-20', p0: 0.04 },
-    { id: 'XMR', name: 'Monero', sym: 'ɱ', color: '#ff7a2f', base: 160, vol: 0.6, up: 1, yield: 1.35, loc: 5, born: '2014-04-18', p0: 0.012 },
+    { id: 'LTC', name: 'Litecoin', sym: 'Ł', color: '#9fb0c4', base: 85, vol: 0.7, up: 1.2, yield: 1.15, loc: 2, born: '2011-10-13', p0: 0.03 },
+    { id: 'ETC', name: 'Ethereum Classic', sym: 'ξ', color: '#35b56a', base: 24, vol: 0.95, up: 0.35, yield: 1.25, loc: 3, born: '2016-07-20', p0: 0.04 },
+    { id: 'XMR', name: 'Monero', sym: 'ɱ', color: '#ff7a2f', base: 160, vol: 0.6, up: 0.5, yield: 1.35, loc: 5, born: '2014-04-18', p0: 0.012 },
     { id: 'ZEC', name: 'Zcash', sym: 'Z', color: '#f2c230', base: 45, vol: 1.15, up: 0.4, yield: 1.5, loc: 6, born: '2016-10-28', p0: 6 },
     { id: 'ETH', name: 'Ethereum', sym: 'Ξ', color: '#7d8cf0', base: 3100, vol: 0.45, up: 2, yield: 1.7, loc: 8, born: '2015-07-30', p0: 0.0004 },
     { id: 'BTC', name: 'Bitcoin', sym: '₿', color: '#ff9f1c', base: 92000, vol: 0.32, up: 2.4, yield: 2, loc: 10, born: '2009-01-03', p0: 1e-07 },
@@ -246,7 +246,7 @@ const E = (() => {
   // ---------- Spielstand ----------
   // p = Kurs relativ zum Startkurs, tr = Schub von außen (Nachrichten, Ereignisse), h = Verlauf (1 Punkt je 2 s, 4 Minuten), l = langer Verlauf (1 Punkt je 30 s, 1 Stunde),
   // g = Grundtrend der Währung (logarithmisch), v = Unruhe (0 = üblich), tr = Schub von außen, a = gleitendes Mittel, ath = Allzeithoch (bleibt über Neustarts). s.mk: v für den Gesamtmarkt, t = Trendzeit in s
-  const newMarket = alt => COINS.map((_, i) => ({ p: 1, g: 0, v: 0, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1 })), newMk = () => ({ t: 0, v: 0, c: 0 });
+  const newMarket = alt => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, u: c.fix ? 0 : (Math.random() - .5) * 2, q: c.fix ? 0 : (Math.random() - .5) * .5, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1 })), newMk = () => ({ t: 0, v: 0, c: 0 });
   const fresh = () => ({
     v: 4, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
@@ -281,7 +281,7 @@ const E = (() => {
     if (!o.pack) o = repack(o);
     const r = fill({ ...f, x: {} }, { ...o, x: undefined }); r.x = Object.fromEntries(MODS.map(m => { let v; try { v = o.x?.[m.id] ? m.load ? m.load(JSON.parse(JSON.stringify(o.x[m.id]))) : o.x[m.id] : null; } catch (e) { } return [m.id, v || f.x[m.id]]; }));
     const nr = (v, lo, hi, z) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, hist = v => Array.isArray(v) ? v.filter(x => typeof x == 'number' && x > 0 && isFinite(x)).slice(-120) : [];
-    r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0) || COINS[i].fix) return g; const p = clampP(m.p); return { p, g: nr(m.g, -1, 6, Math.log(trend(r))), v: nr(m.v, -2, 2, 0), tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)) }; });
+    r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0) || COINS[i].fix) return g; const p = clampP(m.p); return { p, g: nr(m.g, -1, 6, Math.log(trend(r))), v: nr(m.v, -2, 2, 0), u: nr(m.u, -3, 3, 0), q: nr(m.q, -.5, .5, 0), tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)) }; });
     { const m = o.mk || {}; r.mk = { t: nr(m.t, 0, 1e9, 0), v: nr(m.v, -2, 2, 0), c: Math.floor(nr(m.c, 0, 14, 0)) }; }
     { const t = o.tip; r.tip = t && COINS[t.c] && !COINS[t.c].fix && [t.a, t.b, t.z, t.to, t.give].every(x => typeof x == 'number' && isFinite(x)) && t.to > 0 ? { c: t.c, dir: t.dir < 0 ? -1 : 1, a: t.a, b: t.b, z: t.z, to: clampP(t.to), say: clampP(t.say), give: nr(t.give, -2, 2, 0), lvl: Math.floor(nr(t.lvl, 0, 3, 0)) } : null; r.tipIn = nr(o.tipIn, 0, 900, 300); }
     // Unsinnige Werte aus beschädigten Ständen begrenzen
@@ -313,9 +313,8 @@ const E = (() => {
   const mineRate = (s, i) => baseRate(s, i) * (s.market[i].p / s.market[i].a) ** B.damp; // dasselbe beim jetzigen Kurs
   const holds = s => !s.auto && !COINS[s.coin].fix;                              // geschürfte Coins landen im Wallet statt sofort Geld zu werden
   const wild = (v, k) => Math.min(2.4, Math.max(.35, Math.exp(.6 * v + .6 * k)));
-  const unrest = (s, i) => wild(s.market[i].v, s.mk.v);            // jetzige Unruhe, 1 = üblich
-  const swing100 = (s, i) => Math.round((Math.exp(B.sig * Math.sqrt(B.avgT / 2) * COINS[i].vol * unrest(s, i)) - 1) * 100); // Schwankung um das Mittel in %, so wie der Markt gerade läuft
-  const volName = (s, i) => { const v = swing100(s, i); return 'Schwankt ' + (v < 7 ? 'wenig' : v < 16 ? 'etwas' : v < 32 ? 'stark' : 'sehr stark'); };
+  const unrest = (s, i) => wild(s.market[i].v, s.mk.v) * Math.exp(s.market[i].q);            // jetzige Unruhe, 1 = üblich
+  const volName = i => { const v = COINS[i].vol; return (v < .55 ? 'Niedrige' : v < 1 ? 'Mittlere' : 'Hohe') + ' Volatilität'; }; // grobe Einstufung, die echte Schwankung ändert sich ständig
   // Stimmung, wie man sie am Kurs sieht: { id, name, dir }
   function mood(s, i) {
     if (COINS[i].fix) return { id: 'ruhig', name: 'Stabil', dir: 0 };
@@ -467,8 +466,10 @@ const E = (() => {
     const boom = rnd() < B.jump / 3 ? (rnd() - .5) * .5 : 0; if (boom) k.v = Math.min(1.8, k.v + .8);
     const all = gauss(rnd) * B.all, own = Math.sqrt(1 - B.all ** 2), T = whale(s, d, rnd, emit);
     COINS.forEach((c, i) => {
-      if (c.fix) return; const m = s.market[i]; let w = Math.log(clampP(m.p)) - m.g; m.g += c.up * dg; m.v = calm(m.v, rnd); m.tr = Math.min(.5, Math.max(-.5, m.tr * .93)); // w = Abstand zum Grundtrend. Schübe von außen bleiben im Kurs
-      const q = B.sig * c.vol * unrest(s, i); let r = q * (all + gauss(rnd) * own) - q * q * .15;
+      if (c.fix) return; const m = s.market[i]; let w = Math.log(clampP(m.p)) - m.g; m.g += c.up * dg * (1 + m.u); m.v = calm(m.v, rnd); // der Grundtrend kommt in unregelmäßigen Schüben, zwischendurch geht es auch abwärts (u). q: wie lebhaft die Währung überhaupt gerade ist
+      m.u = Math.max(-3, Math.min(3, m.u * .9985 + gauss(rnd) * .066)); m.q = Math.max(-.5, Math.min(.5, m.q * .9994 + gauss(rnd) * .009)); m.tr = Math.min(.5, Math.max(-.5, m.tr * .93)); // w = Abstand zum Grundtrend. Schübe von außen bleiben im Kurs
+      const q = B.sig * c.vol * unrest(s, i) / (1 + (w / .8 / (.3 + .7 * c.vol)) ** 2); // weit weg vom Grundtrend werden die Schritte kleiner, sonst würde ein Spieltag wilder als ein ganzes Jahr. Die Richtung bleibt offen
+      let r = q * (all + gauss(rnd) * own) - q * q * .15;
       if (rnd() < B.jump) { r += (rnd() < .5 ? -1 : 1) * (.06 + .2 * rnd()) * c.vol; m.v = Math.min(1.8, m.v + .7); }
       w += T && T.i == i ? T.r + r * T.n : r + boom * c.vol + m.tr - w / B.pull;
       m.p = clampP(Math.exp(m.g + w)); m.a += (m.p - m.a) / B.avgT; m.ath = Math.max(m.ath, m.p);
@@ -501,11 +502,14 @@ const E = (() => {
       : up ? `${run ? 'Die Großen kaufen gerade' : `Die Großen kaufen in ${m(t.a)}`} und verkaufen in ${m(t.a + t.b)} bei ${eur}. Danach fällt der Kurs.` : `${run ? 'Die Großen verkaufen gerade' : `Die Großen verkaufen in ${m(t.a)}`} und kaufen in ${m(t.a + t.b)} bei ${eur} zurück. Danach steigt der Kurs.`;
     return { c: t.c, dir: t.dir, title: `Insider: ${n} ${up ? 'steigt' : 'fällt'}${run ? '' : ' gleich'}`, text };
   }
-  // Kursverlauf aus der Zeit vor dem Spielstart: derselbe Zufallsweg, vom Kurs end[i] aus rückwärts. Je Währung n Werte im Abstand von 10 s, der älteste zuerst
-  function past(s, n, end, rnd = Math.random) {
-    const q5 = Math.sqrt(5), own = Math.sqrt(1 - B.all ** 2); let kv = s.mk.v; const M = COINS.map((c, i) => ({ v: s.market[i].v, w: Math.log(end[i]) - s.market[i].g, r: [Math.log(end[i])] }));
-    for (let j = 1; j < n; j++) { kv = calm(kv * .99, rnd); const all = gauss(rnd) * B.all; COINS.forEach((c, i) => { const m = M[i]; if (c.fix) { m.r.push(0); return; } m.v = calm(m.v * .99, rnd); m.w += B.sig * c.vol * q5 * wild(m.v, kv) * (all + gauss(rnd) * own) - m.w * 5 / B.pull + (rnd() < B.jump * 5 ? (rnd() - .5) * .4 * c.vol : 0); m.r.push(s.market[i].g + m.w - Math.min(.5, .3 * c.up) * j / 8640); }); }
-    return M.map(m => m.r.reverse().map(v => clampP(Math.exp(v)))); // am Vortag stand der Markt im Schnitt etwas tiefer
+  // Kursverlauf aus der Zeit vor dem Spielstart, vom Kurs end[i] aus rückwärts über gut ein Jahr: { t: Alter in s, p: [je Währung Kurse dazu] }.
+  // Schwankungen auf allen Zeitskalen (WAVE: Dauer in Tagen, Ausschlag): je länger der Zeitraum, desto größer die Bewegung. Alle Ansichten im Handel sind Ausschnitte daraus
+  const WAVE = [[.02, .09], [.2, .08], [1.5, .11], [10, .19], [60, .3], [300, .42]], GRID = [[10, 3600], [30, 86400], [300, 7 * 86400], [1800, 30 * 86400], [10800, 385 * 86400]];
+  function past(s, end, rnd = Math.random) {
+    const own = Math.sqrt(1 - B.all ** 2), t = [0], M = COINS.map((c, i) => ({ f: .3 + .7 * c.vol, x: WAVE.map(() => 0), p: [end[i]], l: Math.log(end[i]), w: Math.log(end[i]) - s.market[i].g })); let a = 0;
+    for (const [dt, to] of GRID) { const K = WAVE.map(([d, q]) => { const r = Math.exp(-dt / 86400 / d); return [r, q * Math.sqrt(1 - r * r)]; }); while (a < to) { a += dt; t.push(a); const all = K.map(() => gauss(rnd) * B.all), back = 1 - Math.exp(-a / 7200), up = .3 * (1 - Math.exp(-a / 2e7)); // back: ein Ausschlag von eben war vorher noch nicht da
+      COINS.forEach((c, i) => { if (c.fix) return; const m = M[i]; let v = m.l - m.w * back - c.up * up; K.forEach(([r, q], k) => { m.x[k] = m.x[k] * r + q * m.f * (all[k] + gauss(rnd) * own); v += m.x[k]; }); m.p.push(clampP(Math.exp(v))); }); } }
+    return { t, p: M.map(m => m.p) };
   }
   // Gesamter Verlauf seit dem echten Starttag: [[Zeitpunkt in ms, Kursfaktor], ...], frei erfunden mit Hochs etwa alle vier Jahre. Je Währung immer gleich, das Ende läuft auf den heutigen Kurs zu
   const PEAKS = [[2011.45, 1.6], [2013.92, 2], [2017.96, 2.1], [2021.6, 1.5], [2025, .6]];
@@ -551,7 +555,7 @@ const E = (() => {
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, swing100, tipInfo, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
     fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, past, history, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
     open, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
