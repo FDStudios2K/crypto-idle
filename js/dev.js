@@ -71,7 +71,7 @@ window.Dev = (() => {
   // ---------- Szenarien ----------
   function fillCards(s, top, cap, part) { // Plätze mit den besten offenen Karten füllen
     let left = E.derive(s).slots; const list = E.CARDS.map((c, i) => i).filter(i => E.cardOpen(s, i) && i <= top).slice(-4).reverse();
-    list.forEach((i, k) => { const n = k == list.length - 1 ? left : Math.floor(left * part[k]); left -= n; s.bought[i] = Math.max(s.bought[i], Math.min(cap, n)); s.cards[i] += n; s.tops = Math.max(s.tops, i); });
+    list.forEach((i, k) => { const n = k == list.length - 1 ? left : Math.floor(left * part[k]); left -= n; s.bought[i] = Math.max(s.bought[i], Math.min(cap * E.DICHT, n)); s.cards[i] += n; s.tops = Math.max(s.tops, i); });
     s.buys = s.bought.reduce((a, b) => a + b, 0);
   }
   const top = () => Math.max(E.SITES.at(-1).cost, ...E.CARDS.map(c => c.cost), ...E.UPS.map(u => u.cost), ...E.PLANTS.map(p => p.cost)); // teuerster Einzelpreis im Spiel
@@ -81,15 +81,15 @@ window.Dev = (() => {
       const [h, eur, run, G, forks, cards, staff, plants] = [, [.1, 200, 3405, 0, 0, [15, 3], [], []], [.2, 500, 39e3, 0, 0, [21, 21, 27], [], []], [.3, 7900, 288e3, 0, 0, [33, 33, 36, 48], [3], []], [.4, 8900, 1.77e6, 0, 0, [33, 33, 39, 48, 75], [5, 2], [5]],
         [.6, 385e3, 7.5e6, 0, 0, [48, 48, 51, 48, 75, 72], [8, 4, 1], [8]], [.9, 2e6, 38e6, 0, 0, [63, 66, 72, 60, 75, 90, 105], [10, 6, 4], [10, 2]], [1.5, 3e6, 167e6, 0, 0, [96, 84, 81, 60, 75, 90, 105, 105], [10, 8, 7, 1], [10, 5]],
         [6.4, 6e6, 480e6, 9, 3, [114, 102, 96, 90, 108, 105, 120, 120, 120], [10, 10, 9, 3], [10, 9, 5]], [15, 15e6, 1.2e9, 34, 9, [141, 132, 126, 123, 120, 117, 120, 129, 129, 123], [10, 10, 10, 3, 2], [10, 10, 8]], [21, 25e6, 1.6e9, 53, 12, [219, 207, 192, 180, 171, 162, 156, 150, 144, 135, 129], [10, 10, 10, 4, 2], [10, 10, 9, 1]]][top];
-      const s = E.fresh(), put = (a, v) => v.forEach((n, i) => { a[i] = n; }); for (let i = 0; i <= top; i++) s.sites[i] = { own: 1, cool: i == top ? 3 : 0 }; fixTop(s); put(s.bought, cards); put(s.staff, staff); put(s.plants, plants);
+      const s = E.fresh(), put = (a, v, k = 1) => v.forEach((n, i) => { a[i] = n * k; }); for (let i = 0; i <= top; i++) s.sites[i] = { own: 1, cool: i == top ? 3 : 0 }; fixTop(s); put(s.bought, cards, E.DICHT); put(s.staff, staff); put(s.plants, plants);
       Object.assign(s, { eur, run, life: run * (forks + 1), forks, gen: G ? 3 : 0, genAll: G, taps: 1500 * Math.ceil(h), blocks: 50 * Math.ceil(h), golds: 4 * Math.ceil(h), fevers: 5 * Math.ceil(h), swaps: 60 * top, fixes: 2 * Math.ceil(h), play: h * 3600 }); if (G) s.perks = { start: 2, hash: G > 20 ? 2 : 1, diff: G > 40 ? 2 : 1, ...(G > 20 && { finger: 2, rabatt: 1, cool: 1, move: 1 }) };
-      let left = E.derive(s).slots; for (let i = cards.length - 1; i >= 0 && left > 0; i--) { const n = i ? Math.min(left, cards[i]) : left; s.cards[i] = n; left -= n; } s.tops = cards.length - 1; s.buys = cards.reduce((a, b) => a + b, 0);
+      let left = E.derive(s).slots; for (let i = cards.length - 1; i >= 0 && left > 0; i--) { const n = i ? Math.min(left, s.bought[i]) : left; s.cards[i] = n; left -= n; } s.tops = cards.length - 1; s.buys = s.bought.reduce((a, b) => a + b, 0);
       upsOf().forEach(u => { if ((u.req.loc != null ? u.req.loc <= top : s.bought[u.req.card] >= u.req.n) && u.cost < run * .04) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; return quiet(s);
     },
     mid() {
       const s = E.fresh(), top = E.BUILD_LOC; for (let i = 0; i <= top; i++) s.sites[i] = { own: i < 3 ? 2 : 1, cool: i < top ? 4 : 3 }; fixTop(s);
       Object.assign(s, { eur: E.SITES[top + 1].cost * .15, run: E.SITES[top].cost * 6, life: E.SITES[top].cost * 7, forks: 1, gen: 3, genAll: 8, taps: 2400, blocks: 260, golds: 9, fevers: 14, swaps: 30, fixes: 12, wins: 4, play: 6 * 3600 }); s.perks = { start: 1, hash: 1 };
-      E.CARDS.forEach((c, i) => { if (c.loc < top - 1) s.bought[i] = 75; }); E.STAFF.forEach((m, i) => { if (m.loc <= top) s.staff[i] = Math.max(1, 5 - Math.floor(i * .7)); });
+      E.CARDS.forEach((c, i) => { if (c.loc < top - 1) s.bought[i] = 75 * E.DICHT; }); E.STAFF.forEach((m, i) => { if (m.loc <= top) s.staff[i] = Math.max(1, 5 - Math.floor(i * .7)); });
       E.PLANTS.forEach((p, i) => { if (p.loc <= top) s.plants[i] = 5 - i * 2; }); s.plots[0] = { b: 0, l: 1 }; s.plots[1] = { b: 2, l: 1 }; fillCards(s, top - 1, 24, [.25, .4, .5]);
       upsOf().forEach(u => { if (u.req.loc != null ? u.req.loc < top : s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; return quiet(s);
     },
@@ -97,7 +97,7 @@ window.Dev = (() => {
       const s = E.fresh(), last = E.SITES.length - 1; s.sites.forEach(x => { x.own = 2; x.cool = 5; }); fixTop(s);
       Object.assign(s, { eur: top() * 2, run: top() * 15, life: top() * 25, forks: 6, gen: 40, genAll: 260, taps: 32000, blocks: 4200, legs: 14, golds: 80, fevers: 90, swaps: 420, fixes: 90, wins: 70, cat: 12, play: 90 * 3600, won: 1 });
       E.PERKS.forEach(p => { s.perks[p.id] = Math.min(p.max, 3); }); s.staff = s.staff.map(() => E.STAFF_MAX); s.train = s.train.map(() => E.TRAIN_MAX); s.plants = s.plants.map((_, i) => E.plantMax(i));
-      s.plots = s.plots.map((_, i) => ({ b: i % E.BUILDS.length, l: i % 3 ? 2 : 3 })); E.CARDS.forEach((_, i) => { s.bought[i] = 75; }); upsOf().forEach(u => { if (u.req.loc != null || s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; fillCards(s, last + 9, 25, [.004, .02, .2]); return quiet(s);
+      s.plots = s.plots.map((_, i) => ({ b: i % E.BUILDS.length, l: i % 3 ? 2 : 3 })); E.CARDS.forEach((_, i) => { s.bought[i] = 75 * E.DICHT; }); upsOf().forEach(u => { if (u.req.loc != null || s.bought[u.req.card] >= u.req.n) s.ups[u.id] = 1; }); s.upsN = Object.keys(s.ups).length; fillCards(s, last + 9, 25, [.004, .02, .2]); return quiet(s);
     },
   };
 

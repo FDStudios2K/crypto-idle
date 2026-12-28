@@ -65,8 +65,9 @@ const E = (() => {
     { name: 'Alpenbunker', cost: 980e6, slots: 1920, mult: 2, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
   ];
 
-  // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung an der Karte, rack = Rechenmodul ohne eigenes RGB, dafür leuchtet das ganze Rack ----------
-  const PACK = 3;
+  // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein PACK-tel davon. rgb = animierte Beleuchtung an der Karte, rack = Rechenmodul ohne eigenes RGB, dafür leuchtet das ganze Rack ----------
+  const DICHT = 2, PACK = 3 * DICHT; // DICHT: so viele Karten und Plätze stehen für eine Karte aus der Tabelle (ab Version 25). Preise, Mengenboni und Schwellen werden unten so umgerechnet, dass Spieltempo und Beträge gleich bleiben
+  const HALLE = 360 * DICHT; // Plätze je Stufe der Rechenhalle
   const CARDS = [
     { vram: 8, watt: 185, cost: 25, rate: 0.25, loc: 0, fans: 2 }, // 0
     { vram: 6, watt: 150, cost: 75, rate: 0.5, loc: 0, fans: 2 }, // 1
@@ -126,7 +127,7 @@ const E = (() => {
   // ---------- Eigene Gebäude auf freien Bauplätzen ----------
   const PLOTS = 8, BUILD_LOC = 6, BUILD_MAX = 5;
   const BUILDS = [
-    { id: 'halle', name: 'Rechenhalle', cost: 30e6, eff: 'Je Stufe 360 Kartenplätze samt Kühlung', text: 'Deine eigene Halle, dein eigener Lärm.' },
+    { id: 'halle', name: 'Rechenhalle', cost: 30e6, eff: 'Je Stufe 720 Kartenplätze samt Kühlung', text: 'Deine eigene Halle, dein eigener Lärm.' },
     { id: 'turm', name: 'Kühlturm', cost: 24e6, eff: 'Je Stufe 20 % mehr Kühlleistung', text: 'Macht die schönsten Wolken der Stadt.' },
     { id: 'labor', name: 'Forschungslabor', cost: 57e6, eff: 'Je Stufe alle Karten +15 %', text: 'Hier wird leise gelacht und laut gerechnet.' },
     { id: 'boerse', name: 'Börsenturm', cost: 46e6, eff: 'Je Stufe +10 % Handelslimit und +4 % Verkaufspreis', text: 'Ganz oben hängt eine große Glocke.' },
@@ -201,6 +202,9 @@ const E = (() => {
     ['Büro-Katze', 'Seltene Blöcke 25 % häufiger.', 250e3, 3, { luck: 1.25 }], ['Neonschild', 'Alles +10 %.', 870e3, 4, { all: 1.1 }],
     ['Sportwagen vor der Tür', 'Verkaufspreis +5 %.', 11e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles +10 %.', 250e6, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles +20 %.', 410e6, 10, { all: 1.2 }]]);
 
+  { // DICHT Karten kosten zusammen genau so viel und steigen so stark im Preis wie vorher eine
+    const g = B.grow; B.grow = g ** (1 / DICHT); for (const c of CARDS) c.cost *= (B.grow - 1) / (g - 1);
+    for (const q of SITES) q.slots *= DICHT; for (const m of MILE) m[0] *= DICHT; for (const u of UPS) if (u.req.n) u.req.n *= DICHT; }
   for (const c of CARDS) c.rate /= PACK; for (const p of PLANTS) if (p.watt) p.watt *= PACK;
 
   // ---------- Dauerhafte Boni, bezahlt mit Genesis-Coins ----------
@@ -229,7 +233,7 @@ const E = (() => {
   SITES.forEach((l, i) => i && ach('loc' + i, i == 10 ? 'Ganz unten im Berg' : 'Neu: ' + l.name, `${l.name} bezogen`, s => s.maxLoc >= i));
   [[1, 'Wohneigentum'], [6, 'Immobilienhai'], [11, 'Die Stadt gehört dir']].forEach(([n, t]) => ach('own' + n, t, `${n} Gebäude gekauft`, s => s.homes >= n));
   [[1, 'Alt gegen neu'], [50, 'Wertstoffhof'], [300, 'Fließbandarbeit']].forEach(([k, t]) => { const n = k == 1 ? 1 : k * PACK; ach('merge' + k, t, n == 1 ? 'Eine alte Karte ersetzt' : `${n} alte Karten ersetzt`, s => s.swaps >= n); });
-  ach('star5', 'Aus einem Guss', '300 Karten derselben Sorte gekauft', s => s.bought.some(n => n >= 300));
+  ach('star5', 'Aus einem Guss', `${fmt(300 * DICHT)} Karten derselben Sorte gekauft`, s => s.bought.some(n => n >= 300 * DICHT));
   [[10, 'Blockfinder'], [100, 'Blockwart'], [1000, 'Blockbuster']].forEach(([n, t]) => ach('blk' + n, t, `${fmt(n)} Blöcke gefunden`, s => s.blocks >= n));
   ach('leg', 'Legendär', 'Einen legendären Block gefunden', s => s.legs >= 1); ach('leg10', 'Glückspilz', '10 legendäre Blöcke gefunden', s => s.legs >= 10);
   [[1, 'Goldgriff'], [15, 'Goldfinger'], [60, 'König Midas']].forEach(([n, t]) => ach('gold' + n, t, `${n} goldene Coins gefangen`, s => s.golds >= n));
@@ -284,15 +288,15 @@ const E = (() => {
   // Ertrag nach dem Umrechnen: war der Stand stärker ausgebaut, als es jetzt zu den Preisen passt, gleicht cardB das bis zum nächsten Neustart aus
   function rebalance(s, altB) {
     s.cardB = 1; const d = derive(s), t = d.top, w = d.staffPow, st = b => sum(s.plots.map(x => x && BUILDS[x.b].id == b ? x.l : 0)); let G = altB, a = 0, b = 0;
-    for (const u of UPS) if (s.ups[u.id]) G *= u.eff.cards || u.eff.all || 1; for (const [q, f] of ALT.mile) if (d.cardN >= q) G *= f;
+    for (const u of UPS) if (s.ups[u.id]) G *= u.eff.cards || u.eff.all || 1; for (const [q, f] of ALT.mile) if (d.cardN >= q * DICHT) G *= f;
     G *= (1 + .02 * w[0]) * (1 + .03 * w[1]) * (1 + .03 * w[7]) * 1.15 ** st('labor') * (1 + .02 * d.achN); s.cards.forEach((n, i) => { a += n * ALT.rate[i] / PACK; b += n * CARDS[i].rate; });
     if (b) s.cardB = Math.min(8, Math.max(1, a / b * G / d.pool * ALT.mult[t] / SITES[t].mult * Math.sqrt(siteScale(t) * siteScale(t + 1))));
   }
-  // Stände bis Version 8: je Karte eigene Upgrades und Boni, ein Drittel der Plätze. Aus einer Karte werden PACK kleinere, cardB gleicht aus, was die alten Einzelboni mehr gebracht haben
+  // Stände bis Version 8: je Karte eigene Upgrades und Boni, ein PACK-tel der Plätze. Aus einer Karte werden PACK kleinere, cardB gleicht aus, was die alten Einzelboni mehr gebracht haben
   function repack(o) {
     const num = v => Math.max(0, Math.floor(+v) || 0), at = (a, i) => num(Array.isArray(a) ? a[i] : 0), rate = [.25, .45, .75, 1.2, 1.9, 3, 4.7, 7.5, 12, 19, 30, 93, 220, 530, 1250], has = k => o.ups && o.ups[k]; let a = 0, b = 0, G = 1, n = 0;
     CARDS.forEach((c, i) => { let m = 1; [1.25, 1.5, 1.5, 2].forEach((f, k) => { if (has(`c${i}_${k}`)) m *= f; }); for (const q of [10, 25, 50, 100, 150, 200, 300, 400]) if (at(o.bought, i) >= q) m *= 2; a += at(o.cards, i) * rate[i] * m; b += at(o.cards, i) * ALT.rate[i]; n += at(o.bought, i) * PACK; });
-    for (const u of UPS) if (u.eff.cards && has(u.id)) G *= u.eff.cards; for (const [q, f] of ALT.mile) if (n >= q) G *= f;
+    for (const u of UPS) if (u.eff.cards && has(u.id)) G *= u.eff.cards; for (const [q, f] of ALT.mile) if (n >= q * DICHT) G *= f;
     return { ...o, pack: PACK, buys: num(o.buys) * PACK, swaps: num(o.swaps) > 1 ? num(o.swaps) * PACK : num(o.swaps), cardB: b ? Math.min(40, Math.max(1, a / (b * G))) : 1, cards: CARDS.map((_, i) => at(o.cards, i) * PACK), bought: CARDS.map((_, i) => at(o.bought, i) * PACK) };
   }
   const OLD_UPS = { x2: 1.9e6, x8: 26e6, x9: 440e6 };
@@ -305,7 +309,8 @@ const E = (() => {
       return r;
     };
     if (Array.isArray(o.cards) && o.cards.some(Array.isArray)) o = unstar(o);
-    if (!o.pack) o = repack(o); const alt = !(o.eco >= 2); if (alt) o = revalue(o); else if (o.eco == 2) o = restretch(o);
+    if (!o.pack) o = repack(o); else if (o.pack < PACK) { const k = PACK / o.pack, m = a => Array.isArray(a) ? a.map(x => typeof x == 'number' ? x * k : x) : a; o = { ...o, pack: PACK, cards: m(o.cards), bought: m(o.bought), buys: o.buys * k, swaps: o.swaps > 1 ? o.swaps * k : o.swaps }; } // Stände bis Version 24: halb so viele Plätze
+    const alt = !(o.eco >= 2); if (alt) o = revalue(o); else if (o.eco == 2) o = restretch(o);
     const r = fill({ ...f, x: {} }, { ...o, x: undefined }); r.x = Object.fromEntries(MODS.map(m => { let v; try { v = o.x?.[m.id] ? m.load ? m.load(JSON.parse(JSON.stringify(o.x[m.id]))) : o.x[m.id] : null; } catch (e) { } return [m.id, v || f.x[m.id]]; }));
     const nr = (v, lo, hi, z) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, hist = v => Array.isArray(v) ? v.filter(x => typeof x == 'number' && x > 0 && isFinite(x)).slice(-120) : [];
     r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0) || COINS[i].fix) return g; const p = clampP(m.p); return { p, g: nr(m.g, -1, 6, Math.log(trend(r))), v: nr(m.v, -2, 2, 0), u: nr(m.u, -3, 3, 0), q: nr(m.q, -.5, .5, 0), f: Math.round(nr(m.f, -400, 400, 0)), tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)) }; });
@@ -376,10 +381,10 @@ const E = (() => {
     d.achN = Object.keys(s.ach).length; d.top = topSite(s); d.owned = s.sites[d.top].own == 2 ? 1 : 0; d.halls = b('halle');
     d.diffAt = B.diffBase * (1 + s.genAll) ** B.diffGen * 1.6 ** p('diff'); d.diff = Math.max(1, (s.run - s.free) / d.diffAt) ** B.diffExp;
     d.pool = A + G - 1 + .02 * d.achN; d.mult = d.all * d.pool * SITES[d.top].mult * (1 + B.own * d.owned) * (1 + B.genBonus * s.genAll) * 1.15 ** p('hash') / d.diff;
-    d.slots = SITES[d.top].slots + 360 * d.halls; d.used = sum(s.cards);
+    d.slots = SITES[d.top].slots + HALLE * d.halls; d.used = sum(s.cards);
     d.watt = 0; d.raw = 0;
     s.cards.forEach((n, i) => { if (n) { d.watt += n * CARDS[i].watt * d.cw[i]; d.raw += n * CARDS[i].rate * d.card[i]; } }); d.raw *= d.mult;
-    d.coolCap = (SITES[d.top].slots * SITES[d.top].watt * .5 * (1 + .28 * s.sites[d.top].cool) + d.halls * 360 * 900) * d.cool;
+    d.coolCap = (SITES[d.top].slots * SITES[d.top].watt * .5 * (1 + .28 * s.sites[d.top].cool) + d.halls * HALLE * 900) * d.cool;
     d.eff = d.watt * d.heatM > d.coolCap ? Math.max(.4, Math.sqrt(d.coolCap / (d.watt * d.heatM))) : 1;
     d.sites = d.raw * d.eff * (s.fault > 0 ? .85 : 1);               // Bruttoertrag bei Normalkurs, ohne Boosts
     const coin = COINS[s.coin]; d.price = mineRate(s, s.coin) / coin.yield; d.cps = d.sites * coin.yield; d.gross = d.cps * d.price * d.sell; // €/s bei Auto-Verkauf
