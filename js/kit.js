@@ -35,8 +35,8 @@ const K = (() => {
   // ---------- Welttexturen ohne UVs ----------
   // Jede Flächenart: Kacheln je Meter, Stärke. `mat` = (Art, Längsachse | 4 = Fensterraster, u, v) je Ecke; fehlt das Attribut, ist die Art 0.
   const KINDS = { // [Gruppe, Nummer, Kacheln je Meter, Stärke, Maserung folgt der Längsachse]
-    floor_wood: ['innen', 1, .55, .9, 1], floor_parquet: ['innen', 2, .5, .9, 1], carpet: ['innen', 3, .8, .9], concrete: ['innen', 4, .4, .9], tiles: ['innen', 5, .5, .8], raised_floor: ['innen', 6, .5, .9], wall_plaster: ['innen', 7, .4, .8],
-    wall_brick: ['innen', 8, .5, .9], wall_panel: ['innen', 9, .5, .9], metal_sheet: ['innen', 10, .5, .85], rock_wall: ['innen', 11, .22, .9], cardboard_wood: ['innen', 12, .9, .85, 1], fabric: ['innen', 13, 1.2, .8], snow_ground: ['innen', 14, .3, .9],
+    floor_wood: ['innen', 1, .65, .9, 1], floor_parquet: ['innen', 2, .75, .9, 1], carpet: ['innen', 3, .8, .9], concrete: ['innen', 4, .4, .9], tiles: ['innen', 5, .5, .8], raised_floor: ['innen', 6, .8, .9], wall_plaster: ['innen', 7, .4, .8],
+    wall_brick: ['innen', 8, .75, .9], wall_panel: ['innen', 9, .5, .9], metal_sheet: ['innen', 10, .5, .85], rock_wall: ['innen', 11, .22, .9], cardboard_wood: ['innen', 12, .9, .85, 1], fabric: ['innen', 13, 1.2, .8], snow_ground: ['innen', 14, .3, .9],
     roof_tiles: ['fassaden', 15, .4, .9], facade_old: ['fassaden', 16, .5, 1], facade_70s: ['fassaden', 17, .5, 1], facade_glass: ['fassaden', 18, .5, 1], facade_plaster: ['fassaden', 19, .5, 1] };
   const SKIP = ['rock_wall', 'cardboard_wood']; // nicht freigegeben: Felswand und Kisten bleiben klassisch
   const NAMES = Object.keys(KINDS), WALLS = ['wall_plaster', 'wall_brick', 'metal_sheet'], par = new Float32Array(40); // je Art: Kacheln, Stärke
@@ -46,6 +46,8 @@ const K = (() => {
   for (const g of Object.values(GR)) Object.assign(g, { on: false, want: false, mats: new Set(), u: { value: null }, lay: { value: new Float32Array(20) } });
   const pars = Array.from({ length: 20 }, (_, i) => new T.Vector2(par[i * 2], par[i * 2 + 1])), geos = new Set(), TIMG = {}, KDIR = 'img/neu/';
   const kimg = n => TIMG[n] || (TIMG[n] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete TIMG[n]; ok(null); }; i.src = KDIR + n + '.webp'; }));
+  // Räume: Flächen mit Bildtextur verlieren die grelle Farbe und behalten Ton und Helligkeit
+  const NATUR = 'vec3 dc=diffuseColor.rgb;float dl=dot(dc,vec3(.3,.59,.11)),ds=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));diffuseColor.rgb=mix(dc,dl*vec3(1.03,1.,.95),smoothstep(.04,.42,ds)*.62)*mix(vec3(1.),kt*2.,kF.w);';
   const inject = (s, g, o) => {
     s.uniforms.kT = g.u; s.uniforms.kP = { value: pars }; s.uniforms.kL = g.lay;
     s.vertexShader = 'attribute vec4 mat;uniform vec2 kP[20];uniform float kL[20];flat varying vec4 kF;varying vec3 kW;varying vec3 kN;varying vec2 kU;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -59,7 +61,7 @@ const K = (() => {
         if(kF.y>3.5){q=vec2(kU.x,-kU.y);a=vec2(ux.x,-ux.y);b=vec2(uy.x,-uy.y);}
         else{ if(n.y>.62){q=kW.xz;a=kx.xz;b=ky.xz;r=abs(kF.y-2.)<.5;}else if(n.x>n.z){q=vec2(-kW.z,-kW.y);a=vec2(-kx.z,-kx.y);b=vec2(-ky.z,-ky.y);r=abs(kF.y-1.)<.5;}else{q=vec2(kW.x,-kW.y);a=vec2(kx.x,-kx.y);b=vec2(ky.x,-ky.y);r=abs(kF.y-1.)<.5;}
           if(r){q=q.yx;a=a.yx;b=b.yx;} q*=kF.z;a*=kF.z;b*=kF.z; }
-        vec3 kt=textureGrad(kT,vec3(q,kF.x-1.),a,b).rgb; ${o.code || 'diffuseColor.rgb*=mix(vec3(1.),kt*2.,kF.w);'} } }
+        vec4 kq=textureGrad(kT,vec3(q,kF.x-1.),a,b);vec3 kt=kq.rgb;float ka=kq.a; ${o.code || NATUR} } }
       #include <normal_fragment_begin>`);
   };
   // Material an eine Gruppe binden. Ausgeschaltet bleibt es genau das bisherige Material samt Shader.
@@ -78,7 +80,8 @@ const K = (() => {
     return Promise.all(list.map(kimg)).then(L => {
       if (!g.want || g.key == key && g.on) return g.on; const S = 512, ok = list.map((n, i) => [n, L[i]]).filter(q => q[1]); if (!ok.length) return false;
       const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), O = new Uint8Array(S * S * 4 * ok.length), lay = new Float32Array(20).fill(-1);
-      ok.forEach(([n, im], l) => { x.drawImage(im, 0, 0, S, S); const a = x.getImageData(0, 0, S, S).data, m = [0, 0, 0], N = S * S; for (let i = 0; i < N * 4; i += 4) for (let k = 0; k < 3; k++) m[k] += a[i + k] / N; for (let i = 0, o = l * N * 4; i < N * 4; i += 4) { for (let k = 0; k < 3; k++) O[o + i + k] = Math.min(255, a[i + k] / m[k] * 127.5); O[o + i + 3] = 255; } lay[KINDS[n][1]] = l; });
+      ok.forEach(([n, im], l) => { x.clearRect(0, 0, S, S); x.drawImage(im, 0, 0, S, S); const a = x.getImageData(0, 0, S, S).data, m = [0, 0, 0], N = S * S, cut = KINDS[n][3] == 1; // Fassaden: Alpha sagt, was die Wandfarbe annimmt (255), Rahmen (190) und Glas (128); sie sind schon abgestimmt
+         for (let i = 0; i < N * 4; i += 4) for (let k = 0; k < 3; k++) m[k] += a[i + k] / N; for (let i = 0, o = l * N * 4; i < N * 4; i += 4) { for (let k = 0; k < 3; k++) O[o + i + k] = cut ? a[i + k] : Math.min(255, a[i + k] / m[k] * 127.5); O[o + i + 3] = cut ? a[i + 3] : 255; } lay[KINDS[n][1]] = l; });
       const t = new T.DataArrayTexture(O, S, S, ok.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
       if (g.u.value) g.u.value.dispose(); g.u.value = t; g.lay.value = lay; g.key = key; if (g.on) g.on = false; flip(g, true); return true;
     });
@@ -108,7 +111,7 @@ const K = (() => {
       else if (!live && map.rug && top < .07 && top > .004 && y < .07 && lo > .7) k = map.rug;
       else if (map.cloth && (p.widthSegments == 12 || p.widthSegments == 3 && big > .45 && sm > .07 && HS.s > .1)) k = map.cloth;
       else if (map.crate && brown && sm > .22 && big < 1.7) k = map.crate;
-      else if (map.wood && brown && big > .55 && sm < .3) k = map.wood;
+      else if (map.wood && brown && big > .55 && sm < .3) k = map.floor && y < .015 && x * z > 20 ? map.floor : map.wood; // große Bodenfläche aus einem Stück ist kein Holzteil
       else if (map.metal && HS.s < .3 && big > .8 && lo > .25 && y > .25 && p.widthSegments !== 3) k = map.metal;
       if (k) o.userData.tex = k;
     });
