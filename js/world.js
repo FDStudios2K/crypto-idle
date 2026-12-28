@@ -334,7 +334,7 @@ const World = (() => {
   const freeSkin = m => { m.parent && m.parent.remove(m); m.skeleton.dispose(); };
 
   // ================= Grafikstufen =================
-  const PRESETS = { niedrig: { res: 1, shadows: 'aus', plants: 'wenig', fps: 30, weather: true, crowd: false, sway: false, particles: false }, mittel: { res: 1.5, shadows: 'einfach', plants: 'mittel', fps: 60, weather: true, crowd: true, sway: false, particles: true }, hoch: { res: 2, shadows: 'schoen', plants: 'viel', fps: 60, weather: true, crowd: true, sway: false, particles: true } };
+  const PRESETS = { niedrig: { textures: 'klassisch', res: 1, shadows: 'aus', plants: 'wenig', fps: 30, weather: true, crowd: false, sway: false, particles: false }, mittel: { textures: 'einfach', res: 1.5, shadows: 'einfach', plants: 'mittel', fps: 60, weather: true, crowd: true, sway: false, particles: true }, hoch: { textures: 'leonardo', res: 2, shadows: 'schoen', plants: 'viel', fps: 60, weather: true, crowd: true, sway: false, particles: true } };
   const STEPS = [{ res: 2, shadows: 'schoen', plants: 'viel' }, { res: 1.6, shadows: 'schoen', plants: 'viel' }, { res: 1.6, shadows: 'einfach', plants: 'viel' }, { res: 1.3, shadows: 'einfach', plants: 'mittel' }, { res: 1, shadows: 'einfach', plants: 'mittel' }, { res: 1, shadows: 'einfach', plants: 'wenig' }, { res: .75, shadows: 'einfach', plants: 'wenig' }];
   let gfxWant = { preset: 'auto', textures: 'klassisch', ...PRESETS.hoch }, gfx = { ...gfxWant }, gfxSet = false, AU = { l: 0, t: 0, n: 0, bad: 0, good: 0, wait: 20, cap: 0, hist: [], calm: 4 };
 
@@ -828,7 +828,7 @@ const World = (() => {
   const blankCache = {};
   function* enter(loc) {
     leave(); yield; fails.raumtick = fails.figuren = fails.katze = 0; const built = roomOf(loc), def = built.def; yield;
-    const type = RACK[def.rackType] ? def.rackType : 'frame', lod = type == 'cabinet' || def.racks.length > 6 ? 1 : 0, [w, d] = def.size;
+    const type = RACK[def.rackType] ? def.rackType : 'frame', lod = type == 'cabinet' || def.racks.length > 6 || gfxWant.preset == 'niedrig' ? 1 : 0, [w, d] = def.size;
     W = { loc, def, group: built.group, tick: built.tick, lamps: built.lamps, ghost: built.ghost, size: def.size, type, lod, R: RACK[type], plaetze: [], meshes: [], figs: [], cards: [], deco: [], more: [], fault: null, keys: new Set(), per: def.per || RACK[type].n, fus: fusOf(loc), swap: rnd(30, 55), ready: false, warm: 9 };
     moveOrg(loc); root.add(W.group);
     // Überbelichtung abfangen: Boden soll nicht ausbrennen, sonst gehen die Farben verloren
@@ -1060,7 +1060,7 @@ const World = (() => {
   let dtF = 0;
   function figLod() { // außer Sicht gar nicht, die nächsten sechs fein, alle weiteren einfach
     FR.setFromProjectionMatrix(RM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const f of W.figs) { SPH.center.set(f.x, .9, f.z); SPH.radius = 1.5; f.mesh.visible = FR.intersectsSphere(SPH); f.far = cam.position.distanceTo(SPH.center); if (f.mesh.visible) L.push(f); }
-    L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > 5 || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
+    L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > ({ niedrig: 1, mittel: 3 }[gfxWant.preset] || 5) || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
   }
   function figTick(dt) {
     dtF = dt; safe('plaetze', () => platzTick(dt));
@@ -1288,10 +1288,10 @@ const World = (() => {
     if (!old || ['plants', 'sway', 'textures', 'crowd', 'weather', 'particles'].some(k => old[k] !== g[k]) || applyGfx.first !== 0) { applyGfx.first = 0; for (const M of [ART(), window.WorldFx]) if (M && M.setGfx) safe('grafik', () => M.setGfx({ ...g })); }
   }
   const low = (k, a, b) => { const o = { shadows: ['aus', 'einfach', 'schoen'], plants: ['wenig', 'mittel', 'viel'] }[k]; return o[Math.min(o.indexOf(a), o.indexOf(b))] || b; }; // die Vorgabe der Oberfläche ist die Obergrenze
-  const stepGfx = l => ({ ...gfxWant, shadows: low('shadows', gfxWant.shadows, STEPS[l].shadows), plants: low('plants', gfxWant.plants, STEPS[l].plants), ...(l >= 5 && gfxWant.crowd ? { crowd: false } : {}), res: Math.min(gfxWant.res, STEPS[l].res) });
-  const effect = l => { const s = stepGfx(l); return [Math.min(s.res, window.devicePixelRatio || 1), s.shadows, s.plants, l >= 5].join(); }; // Stufen ohne sichtbaren Unterschied überspringen
+  const stepGfx = l => ({ ...gfxWant, shadows: low('shadows', gfxWant.shadows, STEPS[l].shadows), plants: low('plants', gfxWant.plants, STEPS[l].plants), ...(l >= 3 && gfxWant.textures == 'leonardo' ? { textures: 'einfach' } : {}), ...(l >= 5 && gfxWant.crowd ? { crowd: false } : {}), res: Math.min(gfxWant.res, STEPS[l].res) });
+  const effect = l => { const s = stepGfx(l); return [Math.min(s.res, window.devicePixelRatio || 1), s.shadows, s.plants, s.textures, l >= 5].join(); }; // Stufen ohne sichtbaren Unterschied überspringen
   function setGfx(o = {}) {
-    const p = o.preset || gfxWant.preset; gfxWant = { ...PRESETS.hoch, textures: gfxWant.textures, ...(PRESETS[p] || PRESETS.hoch), ...clean(o), preset: p }; gfxSet = true;
+    const p = o.preset || gfxWant.preset; gfxWant = { ...PRESETS.hoch, ...(PRESETS[p] || PRESETS.hoch), ...clean(o), preset: p }; gfxSet = true;
     AU = { l: p == 'auto' ? AU.l : 0, t: 0, n: 0, bad: 0, good: 0, wait: 20, cap: 0, hist: [], calm: 2 }; applyGfx(p == 'auto' ? stepGfx(AU.l) : { ...gfxWant });
   }
   const clean = o => { const r = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) r[k] = o[k]; return r; };

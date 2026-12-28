@@ -15,24 +15,24 @@ window.MapArt = (() => {
   const fbm = (x, z) => noise(x, z) * .6 + noise(x * 2.1 + 9, z * 2.1 + 4) * .28 + noise(x * 4.3, z * 4.3 + 7) * .12;
 
   // ---------- Materialien: Wolkenschatten, Schnee, Herbst, Frühling, leuchtende Fenster ----------
-  const U = { value: 0 }, SE = { uSnow: { value: 0 }, uAutumn: { value: 0 }, uSpring: { value: 0 }, uNight: { value: 0 }, uSway: { value: 1 } }, TX = { uTex: { value: 0 }, uFas: { value: 0 }, tA: { value: null }, mA: { value: null }, mB: { value: null }, tN: { value: null } };
+  const U = { value: 0 }, SE = { uSnow: { value: 0 }, uAutumn: { value: 0 }, uSpring: { value: 0 }, uNight: { value: 0 }, uSway: { value: 1 } }, TX = { uTex: { value: 0 }, uFein: { value: 1 }, uFas: { value: 0 }, tA: { value: null }, mA: { value: null }, mB: { value: null }, tN: { value: null } };
   // Rauschen aus einem kleinen Bild statt aus der Formel: ein Zugriff je Bildpunkt, spart auf dem Handy viel Rechenzeit
   { const n = new Uint8Array(65536); let q = 1234567; for (let i = 0; i < 65536; i++) { q = (q * 16807) % 2147483647; n[i] = q >> 9; } const t = TX.tN.value = new T.DataTexture(n, 256, 256, T.RedFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; }
   const season = (o = {}) => { for (const [k, u] of [['snow', 'uSnow'], ['autumn', 'uAutumn'], ['spring', 'uSpring'], ['night', 'uNight']]) if (o[k] !== undefined) SE[u].value = clamp(+o[k] || 0); };
   // Fenster stecken in der Vertexfarbe: r + 2 * Gruppe (1..4 = geht der Reihe nach an, 5 = Fassadenband, 6 = immer an)
-  const VARY = 'uniform float uT;varying vec3 vW;varying float vUp;varying float vH;varying vec3 vNn;', FRAG = VARY + `uniform float uSnow,uAutumn,uSpring,uNight;uniform sampler2D tN;
+  const VARY = 'uniform float uT;varying vec3 vW;varying float vUp;varying float vH;varying vec3 vNn;', FRAG = VARY + `uniform float uSnow,uAutumn,uSpring,uNight,uFein;uniform sampler2D tN;
     float hh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54);}float nn(vec2 p){vec2 i=floor(p),f=p-i;return texture2D(tN,(i+f*f*(3.-2.*f)+.5)*.00390625).r;}
-    float cl(vec2 p){p=p*.026+vec2(uT*.014,uT*.007);return smoothstep(.56,.68,nn(p)*.75+nn(p*2.7)*.25);}\n`;
+    float cl(vec2 p){if(uFein<.5)return 0.;p=p*.026+vec2(uT*.014,uT*.007);return smoothstep(.56,.68,nn(p)*.75+nn(p*2.7)*.25);}\n`;
   // Klassen 7..14 in derselben Kodierung: Belag, Pflaster, Kies, Acker, Rasen, Dach, Wand, Pflanzen (bekommen Bildtexturen)
   const TEXF = `uniform mediump sampler2DArray tA;uniform sampler2D mA,mB;uniform float uTex,uFas;
     vec3 tg(float l,vec2 q,vec2 a,vec2 b){return textureGrad(tA,vec3(q,l),a,b).rgb*2.;}
-    vec3 tx(float l,vec2 p,vec2 a,vec2 b,float s){vec2 q=p*s;mat2 r=mat2(.28,.21,-.21,.28);a*=s;b*=s;return tg(l,q,a,b)*mix(vec3(1.),tg(l,r*q+.37,r*a,r*b),.4);}
+    vec3 tx(float l,vec2 p,vec2 a,vec2 b,float s){if(uFein<.5)return tg(l,p*s,a*s*1.5,b*s*1.5);vec2 q=p*s;mat2 r=mat2(.28,.21,-.21,.28);a*=s;b*=s;return tg(l,q,a,b)*mix(vec3(1.),tg(l,r*q+.37,r*a,r*b),.4);}
     vec3 tk(float l,vec2 p,vec2 a,vec2 b,float s){return tg(l,p*s,a*s,b*s);}
     float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
     vec3 nat(vec3 c){float s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));return mix(c,vec3(lu(c))*vec3(.97,.95,.91),uTex*smoothstep(.15,.75,s)*.36);}
-    vec3 scheibe(){float u=vW.x-vW.z,h=vW.y;vec3 c=mix(vec3(.085,.105,.125),vec3(.5,.6,.68),smoothstep(.3,.9,nn(vec2(u*.5+h*.45,h*.3-u*.1)))*.6+.1);return mix(c,vec3(.56,.52,.46)*(.8+.2*step(.5,fract(u*3.))),step(.72,hh(floor(vec2(u*.42,h*.38))+.5))*.4);}
+    vec3 scheibe(){if(uFein<.5)return vec3(.2,.25,.3);float u=vW.x-vW.z,h=vW.y;vec3 c=mix(vec3(.085,.105,.125),vec3(.5,.6,.68),smoothstep(.3,.9,nn(vec2(u*.5+h*.45,h*.3-u*.1)))*.6+.1);return mix(c,vec3(.56,.52,.46)*(.8+.2*step(.5,fract(u*3.))),step(.72,hh(floor(vec2(u*.42,h*.38))+.5))*.4);}
     vec2 muv(vec2 p){return (p-vec2(-120.,-135.))/vec2(257.5,255.);}\n`;
-  const GTEX = `if(uTex>.001){vec2 p=vW.xz,dx=dFdx(p),dy=dFdy(p);vec4 A=texture2D(mA,muv(p)),M=texture2D(mB,muv(p));float e=(nn(p*1.7)-.5)*.34+(nn(p*.4)-.5)*.3,big=nn(p*.045+3.)*.7+nn(p*.13)*.3,w,gg=1.;
+  const GTEX = `if(uTex>.001){vec2 p=vW.xz,dx=dFdx(p),dy=dFdy(p);vec4 A=texture2D(mA,muv(p)),M=texture2D(mB,muv(p));float e=0.,big=nn(p*.045+3.),w,gg=1.;if(uFein>.5){e=(nn(p*1.7)-.5)*.34+(nn(p*.4)-.5)*.3;big=big*.7+nn(p*.13)*.3;}
     vec3 c=tx(0.,p,dx,dy,.14)*mix(vec3(.31,.475,.165),vec3(.44,.575,.215),smoothstep(.25,.75,big));
     w=smoothstep(.3,.7,M.a+e);if(w>.01)c=mix(c,tx(1.,p,dx,dy,.12)*mix(vec3(.37,.51,.185),vec3(.52,.62,.25),big),w);
     w=smoothstep(.22,.75,A.r+e);if(w>.01)c=mix(c,tx(2.,p,dx,dy,.17)*vec3(.35,.33,.2),w*.9);
@@ -55,7 +55,7 @@ window.MapArt = (() => {
   // Häuser und Kleinteile: gedämpfte Farben, Fensterglas mit Himmel, Verwitterung und Schatten am Sockel, Kies auf Flachdächern
   const HAUS = `if(uTex>.001){bool gl=wf>.5&&wf<4.5||kl>14.5&&kl<15.5;if(gl)diffuseColor.rgb=mix(diffuseColor.rgb,scheibe(),uTex);
     else if((wf<.5||wf>4.5&&wf<5.5)&&(kl<6.5||kl>11.5&&kl<13.5)){diffuseColor.rgb=nat(diffuseColor.rgb);
-      if(vUp<.3&&vUp>-.3)diffuseColor.rgb*=mix(1.,mix(.66,1.,smoothstep(-.1,1.3,vW.y))*(.92+.13*nn(vec2((vW.x-vW.z)*1.1,vW.y*.4))),uTex);
+      if(vUp<.3&&vUp>-.3)diffuseColor.rgb*=mix(1.,mix(.66,1.,smoothstep(-.1,1.3,vW.y))*(uFein>.5?.92+.13*nn(vec2((vW.x-vW.z)*1.1,vW.y*.4)):.985),uTex);
       else if(vUp>.985&&vW.y>2.7&&lu(vc)>.3&&lu(vc)<.94){vec2 p=vW.xz;diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(.56,.55,.53),.72)*mix(vec3(1.),tg(9.,p*.6,dFdx(p)*.6,dFdy(p)*.6),.5)*(.84+.3*nn(p*.5)),uTex);}
       else if(vUp>.98&&lu(vc)>=.94)diffuseColor.rgb*=mix(1.,.86+.12*nn(vW.xz*.6)+.05*nn(vW.xz*3.),uTex);}}`;
   // Boden und Fels, die zu einem Bauwerk gehören (Klasse 16 = Fels)
@@ -76,7 +76,7 @@ window.MapArt = (() => {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, SE, TX, { uT: U }); s.vertexShader = VARY + (o.vh || '') + '\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.n || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.v || '')).replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wq=vec4(transformed,1.);vec3 nq=objectNormal;vH=0.;\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;${up}\n#else\nvUp=normalize(mat3(modelMatrix)*nq).y;\n#endif\nvW=${kind == 'shell' && !o.fest ? '(modelMatrix*wq)' : 'wq'}.xyz;vNn=nq;`);
-      s.fragmentShader = FRAG + TEXF + (o.fh || '') + '\n' + s.fragmentShader.replace('#include <color_fragment>', DECODE + (o.immer ? SNOWF[kind].replace(/uSpring|uAutumn/g, '0.') : o.far ? SNOWF[kind].replace('texture2D(mA,muv(p))', 'vWA').replace('texture2D(mB,muv(p))', 'vec4(0.,0.,0.,vWM)') : SNOWF[kind]) + '\n' + (o.f || '') + 'diffuseColor.rgb*=.97*mix(vec3(1.),vec3(.74,.78,.9),cl(vW.xz));diffuseColor.rgb*=1.-won*.75;' + ((kind == 'ground' || kind == 'land') && !o.far ? 'if(uTex>.001&&vW.y<' + (kind == 'land' ? '.3' : '30.') + '){float sh=texture2D(mB,muv(vW.xz)).b*uTex;diffuseColor.rgb*=mix(vec3(1.),vec3(.5,.56,.68),sh);}' : '')).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.8,.42)*won*.92;');
+      s.fragmentShader = FRAG + TEXF + (o.fh || '') + '\n' + s.fragmentShader.replace('#include <color_fragment>', DECODE + (o.immer ? SNOWF[kind].replace(/uSpring|uAutumn/g, '0.') : o.far ? SNOWF[kind].replace('texture2D(mA,muv(p))', 'vWA').replace('texture2D(mB,muv(p))', 'vec4(0.,0.,0.,vWM)') : SNOWF[kind]) + '\n' + (o.f || '') + 'diffuseColor.rgb*=(.8+.17*uTex)*mix(vec3(1.),vec3(.74,.78,.9),cl(vW.xz));diffuseColor.rgb*=1.-won*.75;' + ((kind == 'ground' || kind == 'land') && !o.far ? 'if(uTex>.001&&vW.y<' + (kind == 'land' ? '.3' : '30.') + '){float sh=texture2D(mB,muv(vW.xz)).b*uTex;diffuseColor.rgb*=mix(vec3(1.),vec3(.5,.56,.68),sh);}' : '')).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.8,.42)*won*.92;');
     }; return m;
   }
   // Dächer und Fassaden aus K.tex('fassaden'): Schnee bleibt oben auf, Fenster im Bild leuchten nachts
@@ -767,9 +767,10 @@ window.MapArt = (() => {
   }
   // ---------- Grafikeinstellungen ----------
   const OPT = { plants: 'viel', sway: true, crowd: true, textures: 'klassisch' }, TEX_READY = { landschaft: true, autos: true, innen: true, fassaden: true }; let preview = false, CARSL = [], GREEN = null, PAINT = null;
-  const active = g => preview || OPT.textures == 'leonardo' && !!TEX_READY[g];
+  const active = g => preview || OPT.textures != 'klassisch' && !!TEX_READY[g];
   // Bilder werden nur für freigegebene Gruppen geladen (oder alle in der Leonardo-Vorschau); jederzeit in beide Richtungen umschaltbar
-  function apply() {
+  function apply() { // Texturen: 'klassisch' ohne Bilder, 'einfach' mit Bildern und sparsamer Berechnung, 'leonardo' in voller Güte
+    TX.uFein.value = OPT.textures == 'einfach' && !preview ? 0 : 1;
     SE.uSway.value = OPT.sway && !calm() ? 1 : 0; const f = active('fassaden');
     if (active('autos')) loadCars().then(() => { uCar.value = active('autos') ? 1 : 0; }).catch(() => { }); else uCar.value = 0;
     K.tex('innen', active('innen')); K.tex('fassaden', f).then(ok => { TX.uFas.value = ok && active('fassaden') ? 1 : 0; });  if (!f) TX.uFas.value = 0;
