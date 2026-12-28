@@ -450,6 +450,7 @@
       const beat = .92 + .08 * Math.sin(t * 3.1); glow.material.opacity = S.ign * beat; glow.visible = run; lamp.intensity = S.ign * beat * .9 + (flash.visible ? flash.material.opacity * 2 : 0); wm.color.setScalar(.25 + .75 * S.line * beat);
       draw(!on ? 0 : c < 5.6 ? 1 : 2);
     });
+    root.userData.teile = { site, re, base, cage, column, coils, pl, ringUp, sparks, crown, wave, glow, lamp, pult, face }; // für js/ultra/fusion.js
     return [root, big, wires, drops, pulses];
   }
 

@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;background:#1d1420;overflow:hidden}
 <link rel="stylesheet" href="pc.css">
 </head>
 <body>
-<div id="load"><b>Crypto Miner</b><i></i><span id="loadtext">Lüfter laufen warm</span><small>© FDStudios, Version 45 vom 28.12.2026</small></div>
+<div id="load"><b>Crypto Miner</b><i></i><span id="loadtext">Lüfter laufen warm</span><small>© FDStudios, Version 46 vom 28.12.2026</small></div>
 <div id="kopf" aria-hidden="true"></div>
 <script>
 // Update beim Start: app.js wartet auf UPDATE. Gibt es eine neue Fassung, lädt sie hinter dem Ladebild und die Seite startet damit neu. Ohne Netz oder bei langsamem Netz geht es sofort mit der gespeicherten Fassung los
@@ -67,7 +67,7 @@ try {
   if (PCQ.matches && localStorage.getItem('cm-ultra')) {
     const n = +localStorage.getItem('cm-ultra-start') || 0; localStorage.setItem('cm-ultra-start', n + 1);
     if (n > 1) { window.ULTRA_AUS = 1; localStorage.removeItem('cm-ultra'); localStorage.removeItem('cm-ultra-start'); }
-    else for (const f of ['lib', 'ultra', 'raum', 'raum-a', 'raum-b', 'stadt', 'natur', 'ding', 'aussen', 'haus', 'huelle', 'werke']) document.write(`<script defer src="js/ultra/${f}.js"><\/script>`);
+    else for (const f of ['lib', 'ultra', 'raum', 'raum-a', 'raum-b','fusion', 'stadt', 'natur', 'ding', 'aussen', 'haus', 'huelle', 'werke']) document.write(`<script defer src="js/ultra/${f}.js"><\/script>`);
   }
 } catch (e) { }
 </script>

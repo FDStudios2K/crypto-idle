@@ -89,5 +89,6 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - In `js/mapart.js` steht jeweils `UL ? uD('…') : …`; ohne Ultra bleibt alles beim Alten.
 - Regeln, Plätze, Racks, Karten und Figuren kommen unverändert aus dem gemeinsamen Spiel.
 - `js/ultra/werke.js`: Kraftwerke, Zusatzgebäude, freie Grundstücke und Baugerüst (`U.werk`), von `js/buildart.js` benutzt, wenn Ultra läuft. `b.live` = bewegte Teile, `b.dampf` = Dampf oder Flamme.
+- `js/ultra/fusion.js`: Fusionskraftwerk im Bunkerraum. Ablauf und Bewegung bleiben in `js/rooms-b.js`, `U.fusion` tauscht nur die Körper aus (`root.userData.teile`).
 - Alpenbunker: Der Berg ist in Ultra dieselbe Landschaft wie vor dem Kauf (`bergH` und `BERG` in `js/mapart.js`), dazu kommt nur die Tür (`U.tarntuer` in `js/ultra/huelle.js`). Bäume und Findlinge am Berg folgen der Deckkraft der Hülle.
 - Quellen und Lizenzen: `img/ultra/LIZENZEN.txt`. Neue Dateien nur mit Lizenzen, die Weitergabe erlauben, und dort eintragen.

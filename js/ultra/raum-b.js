@@ -151,7 +151,8 @@
   U.NEU[10] = {
     licht: { sky: '#eef1f5', ground: '#98a0a8', hemi: .66, sun: { color: '#fff8ee', int: .56, pos: [8, 14, 8] } },
     behalte: c => !c.isMesh && !c.isPoints && Math.abs(c.position.x - FX) < .01 && Math.abs(c.position.z - FZ) < .01, // Fusionsreaktor mit seinen Bewegungen
-    bau() {
+    bau(def, alt) {
+      alt.group.children.forEach(c => c.userData.teile && U.fusion && U.fusion(c.userData.teile));
       const W = 36, D = 28, H = 5.8, z = -D / 2, x = -W / 2, g = new T.Group(), add = sammel(g), fels = flaeche('fels', { hell: 1.6, ton: '#e6e6e6', relief: 1.4 }), bet = flaeche('betonwand', { hell: 1.6, ton: '#eef0f2' }), rot = farbe('#8a2a22', .5), rippe = farbe('#3a434d', .42, .45), R = rng(6);
       // Fels hinter und über der Halle
       const felswand = (len, h, seed) => { const q = new T.PlaneGeometry(len, h, Math.round(len * 1.6), Math.round(h * 1.6)), p = q.attributes.position, u = q.attributes.uv, n = (a, b) => Math.sin(a * 1.3 + seed) * Math.cos(b * 1.7 - seed) * .3 + Math.sin(a * 3.1 + b * 2.3 + seed) * .16 + Math.sin(a * 6.7 - b * 5.1) * .07; for (let i = 0; i < p.count; i++) { u.setXY(i, p.getX(i) / 3.2, p.getY(i) / 3.2); p.setZ(i, n(p.getX(i), p.getY(i)) + .1); } q.computeVertexNormals(); return setz(new T.Mesh(q, fels), 0, h / 2, 0); };
