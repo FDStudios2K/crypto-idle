@@ -82,7 +82,7 @@
       const q = x.p[r.p.id], lv = C.trust(s, r.p.id), on = open == r.p.id, con = C.signed(s, r.p.id), a = C.running(s, r.p.id); cl(r.e, 'on', on); r.h.setAttribute('aria-expanded', on); r.pips.forEach((i, k) => cl(i, 'on', k < lv));
       const [t, c] = !q ? ['Neu', 'neu'] : q.off > 0 ? [`Abgetaucht ${mm(q.off)}`, 'weg'] : con ? ['Unter Vertrag', 'ver'] : a ? [`Läuft ${mm(a.left)}`, 'neu'] : ['Vertrauen ' + lv, '']; tx(r.st, t); r.st.className = c; if (!on) continue;
       for (const t of r.deals) {
-        const k = t.k, w = C.why(s, d, r.p.id, k, { c: coin }), mine = k.con && con, ok = !w; tx(t.i, effect(s, d, k)); const pb = C.risk(s, d, r.p.id, k); tx(t.pb, pc(k.con ? 1 - (1 - pb) ** 10 : pb)); tx(t.ps, mine ? 'nein' : pc(C.scam(s, r.p.id))); tx(t.f, 'ca. ' + eur(C.fine(s, d, r.p.id, k)));
+        const k = t.k, w = C.why(s, d, r.p.id, k, { c: coin }), mine = k.con && con, ok = !w; tx(t.i, effect(s, d, k)); const pb = C.risk(s, d, r.p.id, k); tx(t.pb, pc(k.con ? 1 - (1 - pb) ** 10 : pb)); tx(t.ps, mine ? 'nein' : pc(C.scam(s, r.p.id))); cl(t.ps, 'bad', !mine); tx(t.f, 'ca. ' + eur(C.fine(s, d, r.p.id, k)));
         t.coins?.forEach(b => b.setAttribute('aria-pressed', b.dataset.c == coin)); const cost = eur(C.price(s, d, r.p.id, k)); t.g.style.display = w == 'vertrauen' ? 'none' : ''; if (t.coins && t.coins[0]) t.coins[0].parentNode.style.display = w == 'vertrauen' ? 'none' : '';
         tx(t.b, mine ? 'Vertrag kündigen' : ok || w == 'geld' ? `${k.con ? 'Unterschreiben' : 'Zustecken'}: ${cost}` : reason(s, w, r.p, k)); cl(t.b, 'gold', ok); cl(t.b, 'off', !ok && !mine);
       }
@@ -128,8 +128,8 @@
     badge: s => !!s.x.contacts && (!!s.x.contacts.case || C.LIST.some(p => C.isOpen(s, p.id) && !s.x.contacts.p[p.id])),
     onEvent(n, q, a) {
       api = a; run(); if (!n.startsWith('contacts:')) return;
-      if (n == 'contacts:case') { chipK = ''; a.sfx('alarm'); chips(); ask(); }
-      else if (n == 'contacts:done') { shut(); chipK = ''; chips(); const v = q.got - q.fine; a.sfx(q.ok ? q.risk ? 'ach' : 'news' : 'loss'); a.banner({ title: q.msg, text: [Math.abs(v) >= 1 ? `${v > 0 ? '+' : '−'}${eur(Math.abs(v))}` : '', q.mal, q.auto ? 'Du hast nicht geantwortet, es galt die sichere Wahl' : ''].filter(Boolean).join('. '), kind: q.ok ? 'good' : 'bad', icon: EYE, wichtig: 1, ms: 5000 }); }
+      if (n == 'contacts:case') { chipK = null; a.sfx('alarm'); chips(); ask(); }
+      else if (n == 'contacts:done') { shut(); chipK = null; chips(); const v = q.got - q.fine; a.sfx(q.ok ? q.risk ? 'ach' : 'news' : 'loss'); a.banner({ title: q.msg, text: [Math.abs(v) >= 1 ? `${v > 0 ? '+' : '−'}${eur(Math.abs(v))}` : '', q.mal, q.auto ? 'Du hast nicht geantwortet, es galt die sichere Wahl' : ''].filter(Boolean).join('. '), kind: q.ok ? 'good' : 'bad', icon: EYE, wichtig: 1, ms: 5000 }); }
       else if (n == 'contacts:end') a.toast(`${C.deal(q.p, q.k).name} ist vorbei`, 'info'); else if (n == 'contacts:back') a.toast(`${C.BY[q.p].name} ist wieder erreichbar`, 'info'); else if (n == 'contacts:loan') a.toast('Kredit abbezahlt', 'good');
     },
     dev: [{ label: 'Alle Kontakte, volles Vertrauen', run: a => { all(a); a.open('team', 'contacts'); } }, { label: 'Zufälliger Fall', run: a => { const ids = Object.keys(C.CASES), id = ids[Math.random() * ids.length | 0]; fire((s, d, emit) => { C.meet(s, 'import'); s.x.contacts.case = null; C.start(s, d, { id, p: id == 'bust' ? 'import' : null, k: 'a', F: 0 }, emit); }); } }, { label: 'Verdacht auf 80', run: a => a.act(s => { s.x.contacts.h = 80; }) }, { label: 'Verdacht auf 0', run: a => a.act(s => { s.x.contacts.h = 0; }) }],
