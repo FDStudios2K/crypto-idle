@@ -1,0 +1,36 @@
+Quellen der Grafikstufe „Ultra“ (js/ultra, img/ultra)
+
+1. Möbel und Gegenstände: img/ultra/moebel/*.glb, außer monstera, gummibaum, topfpflanze
+   Amazon Berkeley Objects (ABO), Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   https://creativecommons.org/licenses/by/4.0/
+   https://amazon-berkeley-objects.s3.amazonaws.com/index.html
+   Credit für die Daten einschließlich aller Bilder und 3D-Modelle: Amazon.com
+   Credit für die Zusammenstellung des Datensatzes: Matthieu Guillaumin (Amazon.com), Thomas Dideriksen (Amazon.com),
+   Kenan Deng (Amazon.com), Himanshu Arora (Amazon.com), Jasmine Collins (UC Berkeley), Jitendra Malik (UC Berkeley)
+   Geändert: Dreiecke verringert, Texturen verkleinert und umgewandelt, einzelne Stücke umgefärbt.
+
+2. Pflanzen, Bäume, Umgebungslicht und ein Teil der Oberflächen: Poly Haven, https://polyhaven.com, Lizenz CC0 (gemeinfrei)
+   Pflanzen im Zimmer: potted_plant_01, potted_plant_02, potted_plant_04
+   Baumbilder (baeume.webp), selbst gerechnet aus: island_tree_01, island_tree_02, tree_small_02, fir_sapling_medium, shrub_02,
+   searsia_lucida, flower_gazania, flower_ursinia, flower_empodium, grass_medium_01, food_apple_01, namaqualand_boulder_02, tree_stump_02
+   Räume (tex): painted_plaster_wall, laminate_floor_02, oak_veneer_01
+   Stadt (stadt): forrest_ground_01, rock_face_03, floor_pavement, grey_roof_tiles_02, box_profile_metal_sheet, gravel_floor
+   Umgebungslicht park.hdr aus dem npm-Paket @pmndrs/assets (Poly Haven, CC0)
+
+3. Übrige Oberflächen der Stadt: ambientCG, https://ambientcg.com, Lizenz CC0 (gemeinfrei)
+   Grass007, Ground037, Ground048, Ground080, Asphalt031, Bricks101, Plaster001, RoofingTiles014A, Concrete034,
+   Facade006, Facade018A, Facade020A
+
+4. js/ultra/lib.js: GLTFLoader und RGBELoader aus three.js (MIT-Lizenz, Copyright 2010-2023 three.js authors),
+   Meshopt-Decoder aus meshoptimizer (MIT-Lizenz, Copyright 2016-2023 Arseny Kapoulkine)
+
+MIT License
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files
+(the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

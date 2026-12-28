@@ -616,7 +616,7 @@ const World = (() => {
     for (const k in items) { const o = items[k]; SPH.center.set(o.x - org.x, o.h / 2, o.z - org.z); SPH.radius = Math.hypot(o.w, o.d, o.h / 2) + 4; o.see = FR.intersectsSphere(SPH); on[k] = o.see && !o.cut; o.g.visible = o.see && !o.hide; }
     for (const p in pools) { const P = pools[p], key = Object.keys(on).filter(k => on[k] && items[k].pool == p).join(); if (key == P.key) continue; P.key = key; for (const q in P.m) { const G = P.m[q].geometry; G.clearGroups(); let c = null, any = false; for (const r of P.m[q].userData.runs) { if (!on[r.k]) { c = null; continue; } any = true; if (c && c.start + c.count == r.s) c.count += r.n; else { G.addGroup(r.s, r.n, 0); c = G.groups[G.groups.length - 1]; } } P.m[q].visible = any; } }
   }
-  function setCut(o, on) { if (!!o.cut == on) return; o.cut = on; if (!o.st) o.st = statics(o.g); for (const m of o.st) m.layers.set(on ? 0 : 31); shadeDirty = true; } // Ebene 31 zeichnet niemand
+  function setCut(o, on) { if (window.Ultra) on = true; /* Ultra: jedes Haus behält seine eigenen Oberflächen */ if (!!o.cut == on) return; o.cut = on; if (!o.st) o.st = statics(o.g); for (const m of o.st) m.layers.set(on ? 0 : 31); shadeDirty = true; } // Ebene 31 zeichnet niemand
   function item(key, pool, i, x, z, w, d, art, ry = 0) {
     const old = items[key]; if (old) { mapG.remove(old.g); trash(old.g); } const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.add(art.group); mapG.add(g);
     const o = items[key] = { key, pool, i, x, z, w, d, g, h: art.h || 3, tick: art.tick, label: art.label, mats: art.group.userData.mats, cut: true }; for (const m of o.mats || []) { m.userData.o = m.opacity; m.transparent = true; } g.traverse(m => { if (m.isLight) m.visible = false; }); setCut(o, false); dirtyPool[pool] = true; return o;
@@ -816,7 +816,7 @@ const World = (() => {
     };
   }
   const OWN = new Set([K.lit, K.flat, K.glow, K.glass]);
-  function trash(o) { o.traverse(m => { m.geometry && m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); if (m.isLight && m.dispose) m.dispose(); for (const q of [].concat(m.material || [])) if (!OWN.has(q)) { for (const k of ['map', 'alphaMap', 'emissiveMap']) q[k] && q[k].dispose(); q.dispose(); } }); }
+  function trash(o) { o.traverse(m => { m.geometry && m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); if (m.isLight && m.dispose) m.dispose(); for (const q of [].concat(m.material || [])) if (!OWN.has(q) && !q.userData.bleibt) { for (const k of ['map', 'alphaMap', 'emissiveMap']) q[k] && q[k].dispose(); q.dispose(); } }); }
   function leave() {
     if (!W) return; for (const f of W.figs) { lass(f); f.P.dispose(); } for (const p of W.plaetze) WORK().weg(p); W.catM && freeSkin(W.catM); for (const m of W.meshes) if (m) { root.remove(m); m.dispose(); } W.rackM && W.rackM.geometry.dispose(); W.lichtM && W.lichtM.geometry.dispose();
     if (W.fu && W.fu.g) { root.remove(W.fu.g); trash(W.fu.g); } if (W.glow) { root.remove(W.glow); W.glow.geometry.dispose(); W.glow.dispose(); } for (const o of W.deco || []) { root.remove(o.g); trash(o.g); } root.remove(W.group);
@@ -824,7 +824,7 @@ const World = (() => {
   }
   const coolOf = i => Array.isArray(st.cool) ? st.cool[i] | 0 : st.cool | 0;
   function roomOf(loc) { // Räume bleiben zwischengespeichert, die drei zuletzt besuchten sind sofort wieder da
-    let q = roomCache.get(loc); if (q) { roomCache.delete(loc); roomCache.set(loc, q); return q; } let def = (window.ROOMS || [])[loc], built = null;
+    let q = roomCache.get(loc); if (q) { roomCache.delete(loc); roomCache.set(loc, q); return q; } let def = (window.ROOMS || [])[loc], built = null; if (window.Ultra) def = Ultra.raum(loc, def);
     if (def) try { built = def.build(); if (!built || !built.group) throw Error('kein group'); if (!def.racks || !def.racks.length) throw Error('keine Racks'); } catch (e) { console.error('Raum ' + loc, e); built = null; }
     if (!built) { def = spare(loc); built = def.build(); }
     built.group.updateMatrixWorld(true); q = { def, group: built.group, tick: built.tick, lamps: [], ghost: [], x1: 0 };
@@ -1250,6 +1250,7 @@ const World = (() => {
       if (W.fault) { const b = big(), k = 1 + (still ? 0 : Math.sin(now * 7) * .08); warn.visible = open > .5; warn.position.set(W.fault.x, W.R.h + .45 + .17 * b + (still ? 0 : Math.abs(Math.sin(now * 3.5)) * .1), W.fault.z); warn.scale.setScalar(.6 * b * k); } else warn.visible = false;
     } else warn.visible = false;
     safe('besuch', () => visitTick(dt)); safe('effekte', () => fxTick(dt)); mapTick(dt); const V = hooks.length ? viewNow() : 0; hooks.forEach((h, i) => h.frame && safe('haken' + i, () => h.frame(now, dt, V))); safe('schatten', shade);
+    if (window.Ultra) { safe('zeichnen', () => { const q = Ultra.bild(ren, scene, cam, { sun, hemi, lamps, RL, raum: W && W.ready ? open : 0, d: cur.d, nacht: MAPL.night, schilder: [signM, warn] }); calls = q.calls; tris = q.tris; }); return; }
     safe('zeichnen', () => ren.render(scene, cam)); calls = ren.info.render.calls; tris = ren.info.render.triangles;
   }
   function pending() { // gekaufte Karten aufploppen lassen, sobald set() sie kennt

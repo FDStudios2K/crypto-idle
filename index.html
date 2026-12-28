@@ -60,6 +60,10 @@ window.UPDATE = new Promise(los => {
 <div id="glow" aria-hidden="true"></div>
 <div id="ui"></div>
 <script defer src="js/three.min.js"></script>
+<script>
+// Grafikstufe Ultra (nur PC): eigene Dateien, müssen vor kit.js laufen. Ohne Ultra wird hier nichts geladen
+try { if (PCQ.matches && localStorage.getItem('cm-ultra')) for (const f of ['lib', 'ultra', 'raum', 'stadt']) document.write(`<script defer src="js/ultra/${f}.js"><\/script>`); } catch (e) { }
+</script>
 <script defer src="js/kit.js"></script>
 <script defer src="js/marken.js"></script>
 <script defer src="js/engine.js"></script>

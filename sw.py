@@ -5,9 +5,9 @@ import datetime, hashlib, json, pathlib, re
 W = pathlib.Path(__file__).parent
 KUERZEL = 'cm'            # Name des Zwischenspeichers
 AKTIV = re.search(r"const aktiv = '(\w+)'", (W / 'js/marken.js').read_text(encoding='utf8'))[1]
-SPAETER = [p.relative_to(W).as_posix() for p in (W / 'img/karten').iterdir() if p.is_dir() and p.name != AKTIV]              # Ordner, deren Dateien erst beim ersten Gebrauch gespeichert werden
+SPAETER = [p.relative_to(W).as_posix() for p in (W / 'img/karten').iterdir() if p.is_dir() and p.name != AKTIV] + ['js/ultra', 'img/ultra']              # Ordner, deren Dateien erst beim ersten Gebrauch gespeichert werden (Ultra braucht nur der PC)
 AUSSEN_VOR = ['sw.py', 'README.md']        # nicht ins Spiel gehörende Dateien und Ordner
-ende = {'.html', '.css', '.js', '.json', '.webmanifest', '.png', '.jpg', '.webp', '.woff2', '.txt', '.svg', '.mp3', '.wav'}
+ende = {'.html', '.css', '.js', '.json', '.webmanifest', '.png', '.jpg', '.webp', '.woff2', '.txt', '.svg', '.mp3', '.wav', '.glb', '.hdr'}
 alle = sorted(p.relative_to(W).as_posix() for p in W.rglob('*') if p.is_file() and p.suffix in ende)
 alle = [p for p in alle if p != 'sw.js' and not p.startswith('.') and not any(p == a or p.startswith(a + '/') for a in AUSSEN_VOR)]
 # Versionskennung im Ladebildschirm: zählt hoch, sobald sich am Inhalt etwas ändert (die Kennung selbst zählt nicht mit)

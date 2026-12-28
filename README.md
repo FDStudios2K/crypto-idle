@@ -69,3 +69,10 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - PC-Version: `index.html` setzt vor dem ersten Bild die Klasse `pc` (`PCQ`: Maus statt Finger, mindestens 1200 × 560 Bildpunkte), `js/app.js` reagiert, wenn sich das ändert. Alles Aussehen dafür steht in `pc.css`, jede Regel beginnt mit `html.pc`, Handy und Tablet bleiben davon unberührt. Entworfen für 1920 × 1080: feste Leiste rechts, daneben das zuklappbare Menü (`fold`, `body.zu`), an der Börse breiter (`body.breit`) mit zwei Spalten (`Exchange.layout`).
 - PC-Vollbild: Browser erlauben es nur nach Klick oder Taste, deshalb fragt das Startbild (`startScreen`). „Im Fenster spielen“ merkt sich `cm-ui-pcstart`, umstellbar unter Einstellungen, Anzeige. Ist Vollbild gesperrt (zum Beispiel im Artefakt), entfällt die Frage. Tasten stehen in `pcKey` und im Spiel unter H.
 - Lautstärke: Regler für alles, Ton und Musik unter Einstellungen, sichtbar nur mit Maus (`.vol` in `pc.css`). `Sfx.volume(k, v)` in `js/sfx.js` speichert je Gerät in `cryptominer.volume`, 100 % ist der bisherige Pegel.
+
+## Grafikstufe „Ultra“ (nur PC, Entwurf)
+- Noch kein Menüpunkt. Zum Ansehen am PC in der Konsole `localStorage.setItem('cm-ultra', '1')` und neu laden, zurück mit `localStorage.removeItem('cm-ultra')`.
+- `index.html` lädt `js/ultra/` nur auf Geräten mit `PCQ` und gesetztem Schalter. Handy, Niedrig, Mittel und Hoch laden nichts davon und rechnen mit denselben Shadern wie vorher (Prüfung: gleich.js im Projektordner unter tools/ultra).
+- `ultra.js`: physikalische Materialien, weiche Schatten, Schatten in Ecken, Leuchten, Filmkurve. `stadt.js`: Oberflächen und Bäume der Karte, `stil` 'echt' oder 'comic'. `raum.js`: neue Einrichtung je Raum, bisher nur das Studentenzimmer; andere Räume zeigen ihre bisherige Einrichtung im neuen Licht.
+- Regeln, Plätze, Racks, Karten und Figuren kommen unverändert aus dem gemeinsamen Spiel.
+- Quellen und Lizenzen: `img/ultra/LIZENZEN.txt`. Neue Dateien nur mit Lizenzen, die Weitergabe erlauben, und dort eintragen.
