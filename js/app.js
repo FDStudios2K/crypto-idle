@@ -446,8 +446,8 @@
     const rate = h('b.good'), meta = h('span'), line = h('p.sub', {}, rate, meta), badge = h('em.lohnt', {}, 'Lohnt sich'), cnt = h('i.cnt');
     const swap = h('p.swap', { html: ic('spin') }), swapT = h('span'); swap.append(swapT);
     const cond = h('p.cond', { html: ic('lock') }), condT = h('span'); cond.append(condT);
-    const buy = buyBtn(held => buyCards(i, buy, held), { hold: 1, label: c.name + ' kaufen' }), pw = h(c.rgb ? 'div.pw.rgb' : 'div.pw', {}, pic(`img/card-${i}.webp`, () => W('cardIcon', i, 128, 128)), cnt);
-    const el = h('div.item.cardrow', { 'data-k': 'card' + i }, pw, h('div', {}, h('h3', {}, c.name), line, cond), buy, swap, badge); let ord = 50 - i;
+    const buy = buyBtn(held => buyCards(i, buy, held), { hold: 1, label: c.full + ' kaufen' }), pw = h(c.rgb ? 'div.pw.rgb' : 'div.pw', {}, pic(`img/card-${i}.webp`, () => W('cardIcon', i, 128, 128)), cnt);
+    const el = h('div.item.cardrow', { 'data-k': 'card' + i }, pw, h('div', {}, c.marke ? h('p.marke', { 'data-b': c.brand }, c.marke) : null, h('h3', {}, c.name), line, cond), buy, swap, badge); let ord = 50 - i;
     return { el, place(k) { ord = k; }, best(on) { show(badge, on); cl(el, 'top1', on); }, upd(open) {
       cl(el, 'lock', !open); st(el, 'order', String(open ? ord : 60 + i)); show(cond, !open); show(buy, open); show(rate, open); show(swap, false); const all = S.cards[i]; show(cnt, all); tx(cnt, F(all)); tx(meta, (open || !c.vram ? '' : c.vram + ' GB, ') + E.watt(c.watt * D.cw[i]));
       if (!open) { tx(condT, !S.sites[c.loc].own ? atSite(c.loc) : c.forks && S.forks < c.forks ? `Ab ${c.forks} Neustarts` : c.build ? `Braucht ${E.BUILDS.find(b => b.id == c.build)?.name}` : 'Noch gesperrt'); return; }
@@ -458,7 +458,7 @@
   function buyCards(i, btn, held) {
     const top0 = S.tops, b0 = D.cardN, n = act((s, d) => { const r = E.room(s, d, i); return E.buyCard(s, d, i, Math.max(1, amount ? Math.min(amount, r) : E.maxBuy(s, d, i, free())), free()); }); if (!n) return false;
     W('bought', i, n); worldSet(); sfx(n >= 10 ? 'buyBig' : 'buy'); buzz(12); pop(btn); fly(ptr.x, ptr.y, '+' + n, 'soft'); const m = E.MILE.filter(q => q[0] > b0 && q[0] <= b0 + n).pop();
-    if (m) { note(`${F(m[0])} Karten gekauft`, 'big', `Meilenstein, alle Karten schürfen ×${nf(m[1])}`); sfx('level'); W('party'); buzz(40); return held ? false : undefined; } if (S.tops > top0) { note('Neu: ' + E.CARDS[i].name, 'b1', E.CARDS[i].text); if (top0 >= 0) W('party'); }
+    if (m) { note(`${F(m[0])} Karten gekauft`, 'big', `Meilenstein, alle Karten schürfen ×${nf(m[1])}`); sfx('level'); W('party'); buzz(40); return held ? false : undefined; } if (S.tops > top0) { note('Neu: ' + E.CARDS[i].full, 'b1', E.CARDS[i].text); if (top0 >= 0) W('party'); }
   }
   function moved(i, alt = '', sale = 0) { sfx('move'); buzz([30, 40, 60]); curSite = i; viewMode = 'site'; worldSet(); if (!wide()) setSheet('closed'); W('focusSite', i); W('celebrate', 'site', i); W('party'); SF('level', i); const l = E.SITES[i], c = E.CARDS.filter((x, k) => x.loc == i && E.cardOpen(S, k)).map(x => x.name).join(', '), hier = E.siteCards(S, i).reduce((a, b) => a + b, 0); if (hier) setTimeout(() => { sfx('buyBig'); note(`${F(D.used)} Karten sind mit umgezogen`, 'good', D.used > hier ? `${nf(hier)} davon stehen im neuen Gebäude` : 'Alle stehen im neuen Gebäude', 4200); }, 1500); if (alt) setTimeout(() => note(sale > 0 ? `${alt} verkauft` : `${alt} gekündigt`, 'good', sale > 0 ? `+${eur(sale)}` : 'Es war nur gemietet'), hier ? 3200 : 1500); note('Willkommen: ' + l.name, 'b3', `Alles ×${nf(l.mult)}, ${l.slots} neue Plätze${c ? ', neu: ' + c : ''}`, 4200); ui(true); }
   function built(i) { const q = S.plots[i], B = E.BUILDS[q.b]; sfx('build'); buzz(35); worldSet(); viewMode = 'map'; if (!wide()) setSheet('half'); W('focusPlot', i); W('celebrate', 'plot', i); note(q.l == 1 ? B.name + ' gebaut' : `${B.name}: Stufe ${q.l}`, 'big', B.eff); ui(true); }

@@ -49,7 +49,7 @@
   // ---------- Eine aufgedeckte Karte ----------
   function face(x) {
     const p = h('span', 'p'); let name, sub, cnt = 0;
-    if (x.k == 'karte') { p.append(img(`img/card-${x.i}.webp`, 'g')); name = E.CARDS[x.i].name; cnt = x.n > 1 ? x.n : 0; sub = x.up ? 'Eine Stufe höher!' : x.r == 3 ? 'Legendäre Karte' : x.n > 1 ? `${E.fmt(x.n)} Stück` : 'Schon eingebaut'; }
+    if (x.k == 'karte') { p.append(img(`img/card-${x.i}.webp`, 'g')); name = E.CARDS[x.i].full; cnt = x.n > 1 ? x.n : 0; sub = x.up ? 'Eine Stufe höher!' : x.r == 3 ? 'Legendäre Karte' : x.n > 1 ? `${E.fmt(x.n)} Stück` : 'Schon eingebaut'; }
     else if (x.k == 'coins') { const c = E.COINS[x.c], s = h('i', 'sym big', c.sym); s.style.cssText = `background:${c.color};font-style:normal`; p.append(s); name = eur(x.v).replace(/\./g, '.\u200b'); sub = `in ${c.name}`; }
     else if (x.k == 'kurio') { const s = h('span'); s.innerHTML = window.AlbumArt ? AlbumArt.curio(x.id.slice(1)) : ''; p.append(s); name = x.name; sub = 'Fürs Album'; }
     else if (x.k == 'punkte') { p.append(svg(I.punkte)); name = '+' + x.n; sub = 'Forschung'; } else if (x.k == 'bull') { p.append(svg(I.bull)); name = 'Bullrun'; sub = `Alles ×3, ${dur(x.t)}`; } else if (x.k == 'fieber') { p.append(svg(I.fieber)); name = 'Fieber'; sub = `Alles ×2, ${dur(x.t)}`; }

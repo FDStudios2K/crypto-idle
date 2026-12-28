@@ -68,22 +68,23 @@ const E = (() => {
   // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung ----------
   const PACK = 3;
   const CARDS = [
-    { name: 'RX 580', brand: 'AMD', vram: 8, watt: 185, cost: 75, rate: .25, loc: 0, body: '#3a3a42', acc: '#e8352e', fans: 2, text: 'Gebraucht gekauft, riecht nach Keller.' },
-    { name: 'RX 5600 XT', brand: 'AMD', vram: 6, watt: 150, cost: 220, rate: .5, loc: 0, body: '#51525c', acc: '#ff5a3c', fans: 2, text: 'Leise, solide, leicht staubig.' },
-    { name: 'RX 6600', brand: 'AMD', vram: 8, watt: 132, cost: 600, rate: .9, loc: 1, body: '#26262c', acc: '#ff2f45', fans: 2, text: 'Die sparsamste der Familie.' },
-    { name: 'RX 6800 XT', brand: 'AMD', vram: 16, watt: 300, cost: 1800, rate: 1.45, loc: 2, body: '#1c1c22', acc: '#ff3b30', fans: 3, text: 'Drei Lüfter, null Reue.' },
-    { name: 'RTX 3060 Ti', brand: 'NVIDIA', vram: 8, watt: 200, cost: 9000, rate: 2.15, loc: 3, body: '#8d949c', acc: '#76b900', fans: 2, text: 'Deine erste grüne Karte.' },
-    { name: 'RTX 3080', brand: 'NVIDIA', vram: 10, watt: 320, cost: 50e3, rate: 3.1, loc: 4, body: '#6e747c', acc: '#8fdc00', fans: 2, text: '2020 unbezahlbar, heute auch.' },
-    { name: 'RX 7900 XTX', brand: 'AMD', vram: 24, watt: 355, cost: 350e3, rate: 4.6, loc: 5, body: '#17171b', acc: '#ff1f3d', rgb: 1, fans: 3, text: 'Das rote Flaggschiff.' },
-    { name: 'RTX 4080', brand: 'NVIDIA', vram: 16, watt: 320, cost: 2.5e6, rate: 7, loc: 6, body: '#3b4046', acc: '#8fe000', rgb: 1, fans: 2, text: 'Passt nicht mehr in jedes Regal.' },
-    { name: 'RTX 4090', brand: 'NVIDIA', vram: 24, watt: 450, cost: 16e6, rate: 11, loc: 7, body: '#2c3036', acc: '#a4f000', rgb: 1, fans: 3, text: 'So groß wie ein Schuhkarton.' },
-    { name: 'RTX 5080', brand: 'NVIDIA', vram: 16, watt: 360, cost: 100e6, rate: 16, loc: 8, body: '#1f2226', acc: '#b6ff2e', rgb: 1, fans: 2, text: 'Schlank, schnell, sündhaft teuer.' },
-    { name: 'RTX 5090', brand: 'NVIDIA', vram: 32, watt: 575, cost: 750e6, rate: 22, loc: 9, body: '#121316', acc: '#c8ff3a', fans: 3, rgb: 1, text: 'Der Endgegner unter den Grafikkarten.' },
-    { name: 'H200', brand: 'NVIDIA', vram: 141, watt: 700, cost: 4e9, rate: 60, loc: 10, body: '#b79a5b', acc: '#ffe08a', rgb: 1, fans: 0, text: 'Kommt mit eigenem Sicherheitsdienst.' },
-    { name: 'B200', brand: 'NVIDIA', vram: 192, watt: 1000, cost: 12e9, rate: 130, loc: 10, body: '#d9dde2', acc: '#7ff3ff', fans: 0, rgb: 1, text: 'Rechnet schneller, als du klicken kannst.' },
-    { name: 'ASIC-Miner', brand: 'ASIC', vram: 0, watt: 3500, cost: 30e9, rate: 270, loc: 10, build: 'halle', body: '#aeb6bd', acc: '#ff9d2e', rgb: 1, fans: 2, text: 'Kann nur eins. Das aber brutal.' },
-    { name: 'Quanten-Prototyp', brand: '???', vram: 0, watt: 9000, cost: 70e9, rate: 550, loc: 10, build: 'labor', forks: 3, body: '#10131f', acc: '#c58bff', fans: 0, rgb: 1, text: 'Schürft gleichzeitig und gar nicht.' },
+    { name: 'RX 580', brand: 'AMD', line: 'Radeon', vram: 8, watt: 185, cost: 75, rate: .25, loc: 0, body: '#2b2c31', acc: '#e8352e', fans: 2, text: 'Gebraucht gekauft, riecht nach Keller.' },
+    { name: 'RX 5600 XT', brand: 'AMD', line: 'Radeon', vram: 6, watt: 150, cost: 220, rate: .5, loc: 0, body: '#45474e', acc: '#ff5a3c', fans: 2, text: 'Leise, solide, leicht staubig.' },
+    { name: 'RX 6600', brand: 'AMD', line: 'Radeon', vram: 8, watt: 132, cost: 600, rate: .9, loc: 1, body: '#2f3137', acc: '#ff2f45', fans: 2, text: 'Die sparsamste der Familie.' },
+    { name: 'RX 6800 XT', brand: 'AMD', line: 'Radeon', vram: 16, watt: 300, cost: 1800, rate: 1.45, loc: 2, body: '#1b1c20', acc: '#ff3b30', fans: 3, text: 'Drei Lüfter, null Reue.' },
+    { name: 'RTX 3060 Ti', brand: 'NVIDIA', line: 'GeForce', vram: 8, watt: 200, cost: 9000, rate: 2.15, loc: 3, body: '#8d949c', acc: '#76b900', fans: 2, text: 'Deine erste grüne Karte.' },
+    { name: 'RTX 3080', brand: 'NVIDIA', line: 'GeForce', vram: 10, watt: 320, cost: 50e3, rate: 3.1, loc: 4, body: '#4c5058', acc: '#8fdc00', fans: 2, text: '2020 unbezahlbar, heute auch.' },
+    { name: 'RX 7900 XTX', brand: 'AMD', line: 'Radeon', vram: 24, watt: 355, cost: 350e3, rate: 4.6, loc: 5, body: '#1f2024', acc: '#ff1f3d', rgb: 1, fans: 3, text: 'Das rote Flaggschiff.' },
+    { name: 'RTX 4080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 320, cost: 2.5e6, rate: 7, loc: 6, body: '#474b52', acc: '#8fe000', rgb: 1, fans: 2, text: 'Passt nicht mehr in jedes Regal.' },
+    { name: 'RTX 4090', brand: 'NVIDIA', line: 'GeForce', vram: 24, watt: 450, cost: 16e6, rate: 11, loc: 7, body: '#42454c', acc: '#a4f000', rgb: 1, fans: 3, text: 'So groß wie ein Schuhkarton.' },
+    { name: 'RTX 5080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 360, cost: 100e6, rate: 16, loc: 8, body: '#34363b', acc: '#b6ff2e', rgb: 1, fans: 2, text: 'Schlank, schnell, sündhaft teuer.' },
+    { name: 'RTX 5090', brand: 'NVIDIA', line: 'GeForce', vram: 32, watt: 575, cost: 750e6, rate: 22, loc: 9, body: '#2f3136', acc: '#c8ff3a', fans: 3, rgb: 1, text: 'Der Endgegner unter den Grafikkarten.' },
+    { name: 'H200', brand: 'NVIDIA', line: 'Tensor Core', vram: 141, watt: 700, cost: 4e9, rate: 60, loc: 10, body: '#b79a5b', acc: '#ffe08a', rgb: 1, fans: 0, text: 'Kommt mit eigenem Sicherheitsdienst.' },
+    { name: 'B200', brand: 'NVIDIA', line: 'Tensor Core', vram: 192, watt: 1000, cost: 12e9, rate: 130, loc: 10, body: '#d9dde2', acc: '#7ff3ff', fans: 0, rgb: 1, text: 'Rechnet schneller, als du klicken kannst.' },
+    { name: 'Antminer S21', brand: 'Bitmain', vram: 0, watt: 3500, cost: 30e9, rate: 270, loc: 10, build: 'halle', body: '#aeb6bd', acc: '#ff9d2e', rgb: 1, fans: 2, text: 'Kann nur eins. Das aber brutal.' },
+    { name: 'Quanten-Prototyp', brand: '', vram: 0, watt: 9000, cost: 70e9, rate: 550, loc: 10, build: 'labor', forks: 3, body: '#10131f', acc: '#c58bff', fans: 0, rgb: 1, text: 'Schürft gleichzeitig und gar nicht.' },
   ];
+  CARDS.forEach(c => { c.marke = [c.brand, c.line].filter(Boolean).join(' '); c.full = [c.marke, c.name].filter(Boolean).join(' '); }); // marke = "NVIDIA GeForce", full = "NVIDIA GeForce RTX 5090"
   const MILE = [[25, 1.25], [75, 1.25], [150, 1.25], [300, 1.18], [600, 1.18], [1000, 1.18], [1600, 1.18], [2400, 1.18]]; // so viele Karten insgesamt gekauft: alle Karten schürfen um diesen Faktor mehr
   const COOL = ['Fenster auf', 'Tischventilator', 'Klimaanlage', 'Wasserkühlung', 'Immersionskühlung'];
 
