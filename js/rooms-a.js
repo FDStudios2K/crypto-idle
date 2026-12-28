@@ -190,7 +190,7 @@
     const y = style === 'stand' ? .56 : 0, r = K.bake(group(cyl(.05, .05, .06, '#fff', 0, -.03, 0, { rx: PI / 2, seg: 10 }), [0, 1, 2, 3, 4].map(i => { const b = at(group(box(.1, .19, .012, style === 'stand' ? '#7fd6e8' : '#ffd24a', 0, .04, 0, { ry: .5 })), 0, 0, 0); b.rotation.z = i * 1.2566; return b; }))).children[0].geometry;
     const H = new T.InstancedMesh(h, K.lit, list.length), F = new T.InstancedMesh(r, K.lit, list.length), base = list.map(f => new T.Matrix4().compose(new T.Vector3(f.x, f.y, f.z), new T.Quaternion().setFromEuler(new T.Euler(f.rx || 0, f.ry || 0, 0, 'YXZ')), new T.Vector3(1, 1, 1).multiplyScalar(f.s || 1)));
     base.forEach((m, i) => H.setMatrixAt(i, m)); H.castShadow = true; H.frustumCulled = F.frustumCulled = false; const q = new T.Matrix4(), v = new T.Matrix4(); let a = 0;
-    const f = (t, dt, info) => { const c = info && info.cool || 0, n = list.filter(l => l.min <= c).length; H.count = F.count = n; H.visible = F.visible = n > 0; a += dt * (9 + c * 2.5); for (let i = 0; i < n; i++) F.setMatrixAt(i, q.copy(base[i]).multiply(v.makeTranslation(0, y, 0)).multiply(v.makeRotationZ(-a - i))); F.instanceMatrix.needsUpdate = true; };
+    const f = (t, dt, info) => { const c = info && info.cool || 0, n = list.filter(l => l.min <= c).length; H.count = F.count = n; H.visible = F.visible = n > 0; a = info && info.fan || 0; for (let i = 0; i < n; i++) F.setMatrixAt(i, q.copy(base[i]).multiply(v.makeTranslation(0, y, 0)).multiply(v.makeRotationZ(-a - i))); F.instanceMatrix.needsUpdate = true; };
     f(0, 0, {}); tick(f); S.post.push(H, F);
   };
   // Schwebender Staub im Licht
