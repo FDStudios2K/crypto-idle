@@ -18,10 +18,9 @@ const E = (() => {
 
   // ---------- BALANCING: alle Stellschrauben an einem Ort ----------
   const B = {
-    grow: 1.16 ** (1 / 3), // Preisanstieg je gekaufter Karte
-    dear: .25,           // Aufschlag auf teure Dinge, siehe Preisleiter
-    staffGrow: 2.4, plantGrow: 1.35, buildGrow: 4, plotGrow: 3, trainMul: 2.5, coolMul: 1.8, // Preisanstieg je Stufe: Team, Kraftwerke, Gebäude, weiterer Bauplatz, Schulung, Kühlung
-    soft: 100e9, softExp: .25, top: 1e12, // ab diesem Preis steigt alles nur noch sehr langsam (Kostendeckel, damit nichts über 1 Billion € kostet)
+    grow: 1.045, // Preisanstieg je gekaufter Karte
+    staffGrow: 1.8, plantGrow: 1.22, buildGrow: 2.4, plotGrow: 1.9, trainMul: 2, coolMul: 1.5, // Preisanstieg je Stufe: Team, Kraftwerke, Gebäude, weiterer Bauplatz, Schulung, Kühlung
+    soft: 300e6, softExp: .5, top: 3e9, // ab diesem Preis steigt alles langsamer, über top kostet nichts
     used: .4,            // eine ersetzte alte Karte bringt diesen Anteil ihres Grundpreises
     rentMax: .15,        // Miete höchstens dieser Anteil des Bruttoertrags (kein Schuldenloch nach dem Umzug)
     strom: [.3, .36, .42, .5, .55, .6, .65, .65, .7, .7, .7], // Anteil des Bruttoertrags, den Netzstrom kostet, je Standort: Eigenstrom ist ab dem Dachboden der wichtigste Hebel
@@ -29,8 +28,8 @@ const E = (() => {
     buy: 3,              // Kaufpreis eines Gebäudes als Vielfaches der Kaution
     own: .1,             // Bonus, solange das aktuelle Gebäude dir gehört
     back: .9,            // Beim Umzug wird das alte Gebäude verkauft: dieser Anteil des Kaufpreises kommt zurück
-    diffBase: 2.5e11, diffExp: 2.5, diffGen: .45, // Schwierigkeit: bis diffBase * (1 + Genesis)^diffGen geschürft (etwa beim drittletzten Gebäude) bremst nichts, danach (geschürft / Grenze)^diffExp. Handelsgewinne (s.free) zählen nicht mit
-    genBase: 6e10, genExp: 0.4, genMul: 3, genLoss: 0.2, genBonus: 0.01, // Genesis-Coins beim Neustart
+    diffBase: 4.5e8, diffExp: 3, diffGen: .45, // Schwierigkeit: bis diffBase * (1 + Genesis)^diffGen geschürft (etwa beim drittletzten Gebäude) bremst nichts, danach (geschürft / Grenze)^diffExp. Handelsgewinne (s.free) zählen nicht mit
+    genBase: 2.6e8, genExp: 0.45, genMul: 3, genLoss: 0.2, genBonus: 0.01, // Genesis-Coins beim Neustart
     turbo: 2, turboAdd: .05, turboHold: 2.5, turboDur: 12, // Mine-Button
     clickA: .25, clickT: 3 / 11, // Praktikant: Klicks je Sekunde = clickA * (1 + Stufe), je Schulung + clickT: Stufe 1 = 0,5, Stufe 3 = 1, Stufe 10 mit 3 Schulungen = 5
     hand: .5, handAdd: .05, handHold: 2, handDur: 8, // Eigenklick-Boost: Aufschlag bei voller Leiste, je eigenem Klick, Haltezeit, Abklingzeit
@@ -53,39 +52,39 @@ const E = (() => {
   // ---------- Standorte: alle liegen auf einer großen Karte; frühere laufen weiter ----------
   const SITES = [
     { name: 'Studentenzimmer', cost: 0, rent: .02, slots: 18, mult: 1, watt: 185, text: '12 m², dünne Wände, neugierige Vermieterin.' },
-    { name: 'WG-Keller', cost: 1500, slots: 36, mult: 1.2, watt: 170, text: 'Neben der Waschmaschine ist noch Platz.' },
-    { name: 'Garage', cost: 13e3, slots: 60, mult: 1.45, watt: 220, text: 'So fangen doch alle großen Firmen an.' },
-    { name: 'Dachboden-Loft', cost: 112e3, slots: 90, mult: 1.75, watt: 200, text: 'Heiß im Sommer. Und jetzt auch im Winter.' },
-    { name: 'Hinterhof-Werkstatt', cost: 750e3, slots: 120, mult: 2.1, watt: 280, text: 'Endlich ein Starkstromanschluss.' },
-    { name: 'Älteres Büro', cost: 8.5e6, slots: 180, mult: 2.5, watt: 320, text: 'Teppich von 1987, Faxgerät inklusive.' },
-    { name: 'Büroetage', cost: 85e6, slots: 240, mult: 3, watt: 320, text: 'Mit Obstkorb, Tischkicker und Skyline.' },
-    { name: 'Lagerhalle', cost: 520e6, slots: 360, mult: 3.6, watt: 400, text: 'Ab jetzt kommen die Karten auf Paletten.' },
-    { name: 'Container-Farm Island', cost: 3.4e9, slots: 480, mult: 4.3, watt: 380, text: 'Erdwärme rein, Nordlicht drüber, Coins raus.' },
-    { name: 'Serverhalle', cost: 25e9, slots: 960, mult: 5.2, watt: 560, text: 'Doppelboden, Kaltgang, Zutritt nur mit Handscan.' },
-    { name: 'Alpenbunker', cost: 230e9, slots: 1920, mult: 10, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
+    { name: 'WG-Keller', cost: 1900, slots: 36, mult: 1.2, watt: 170, text: 'Neben der Waschmaschine ist noch Platz.' },
+    { name: 'Garage', cost: 15e3, slots: 60, mult: 1.4, watt: 220, text: 'So fangen doch alle großen Firmen an.' },
+    { name: 'Dachboden-Loft', cost: 85e3, slots: 90, mult: 1.5, watt: 200, text: 'Heiß im Sommer. Und jetzt auch im Winter.' },
+    { name: 'Hinterhof-Werkstatt', cost: 420e3, slots: 120, mult: 1.55, watt: 280, text: 'Endlich ein Starkstromanschluss.' },
+    { name: 'Älteres Büro', cost: 2.1e6, slots: 180, mult: 1.6, watt: 320, text: 'Teppich von 1987, Faxgerät inklusive.' },
+    { name: 'Büroetage', cost: 12e6, slots: 240, mult: 1.65, watt: 320, text: 'Mit Obstkorb, Tischkicker und Skyline.' },
+    { name: 'Lagerhalle', cost: 60e6, slots: 360, mult: 1.7, watt: 400, text: 'Ab jetzt kommen die Karten auf Paletten.' },
+    { name: 'Container-Farm Island', cost: 240e6, slots: 480, mult: 1.75, watt: 380, text: 'Erdwärme rein, Nordlicht drüber, Coins raus.' },
+    { name: 'Serverhalle', cost: 580e6, slots: 960, mult: 1.8, watt: 560, text: 'Doppelboden, Kaltgang, Zutritt nur mit Handscan.' },
+    { name: 'Alpenbunker', cost: 900e6, slots: 1920, mult: 2, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
   ];
 
   // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung ----------
   const PACK = 3;
   const CARDS = [
-    { name: 'RX 580', brand: 'AMD', line: 'Radeon', vram: 8, watt: 185, cost: 75, rate: .25, loc: 0, body: '#2b2c31', acc: '#e8352e', fans: 2, text: 'Gebraucht gekauft, riecht nach Keller.' },
-    { name: 'RX 5600 XT', brand: 'AMD', line: 'Radeon', vram: 6, watt: 150, cost: 220, rate: .5, loc: 0, body: '#45474e', acc: '#ff5a3c', fans: 2, text: 'Leise, solide, leicht staubig.' },
-    { name: 'RX 6600', brand: 'AMD', line: 'Radeon', vram: 8, watt: 132, cost: 600, rate: .9, loc: 1, body: '#2f3137', acc: '#ff2f45', fans: 2, text: 'Die sparsamste der Familie.' },
-    { name: 'RX 6800 XT', brand: 'AMD', line: 'Radeon', vram: 16, watt: 300, cost: 1800, rate: 1.45, loc: 2, body: '#1b1c20', acc: '#ff3b30', fans: 3, text: 'Drei Lüfter, null Reue.' },
-    { name: 'RTX 3060 Ti', brand: 'NVIDIA', line: 'GeForce', vram: 8, watt: 200, cost: 9000, rate: 2.15, loc: 3, body: '#8d949c', acc: '#76b900', fans: 2, text: 'Deine erste grüne Karte.' },
-    { name: 'RTX 3080', brand: 'NVIDIA', line: 'GeForce', vram: 10, watt: 320, cost: 50e3, rate: 3.1, loc: 4, body: '#4c5058', acc: '#8fdc00', fans: 2, text: '2020 unbezahlbar, heute auch.' },
-    { name: 'RX 7900 XTX', brand: 'AMD', line: 'Radeon', vram: 24, watt: 355, cost: 350e3, rate: 4.6, loc: 5, body: '#1f2024', acc: '#ff1f3d', rgb: 1, fans: 3, text: 'Das rote Flaggschiff.' },
-    { name: 'RTX 4080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 320, cost: 2.5e6, rate: 7, loc: 6, body: '#474b52', acc: '#8fe000', rgb: 1, fans: 2, text: 'Passt nicht mehr in jedes Regal.' },
-    { name: 'RTX 4090', brand: 'NVIDIA', line: 'GeForce', vram: 24, watt: 450, cost: 16e6, rate: 11, loc: 7, body: '#42454c', acc: '#a4f000', rgb: 1, fans: 3, text: 'So groß wie ein Schuhkarton.' },
-    { name: 'RTX 5080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 360, cost: 100e6, rate: 16, loc: 8, body: '#34363b', acc: '#b6ff2e', rgb: 1, fans: 2, text: 'Schlank, schnell, sündhaft teuer.' },
-    { name: 'RTX 5090', brand: 'NVIDIA', line: 'GeForce', vram: 32, watt: 575, cost: 750e6, rate: 22, loc: 9, body: '#2f3136', acc: '#c8ff3a', fans: 3, rgb: 1, text: 'Der Endgegner unter den Grafikkarten.' },
-    { name: 'H200', brand: 'NVIDIA', line: 'Tensor Core', vram: 141, watt: 700, cost: 4e9, rate: 60, loc: 10, body: '#b79a5b', acc: '#ffe08a', rgb: 1, fans: 0, text: 'Kommt mit eigenem Sicherheitsdienst.' },
-    { name: 'B200', brand: 'NVIDIA', line: 'Tensor Core', vram: 192, watt: 1000, cost: 12e9, rate: 130, loc: 10, body: '#d9dde2', acc: '#7ff3ff', fans: 0, rgb: 1, text: 'Rechnet schneller, als du klicken kannst.' },
-    { name: 'Antminer S21', brand: 'Bitmain', vram: 0, watt: 3500, cost: 30e9, rate: 270, loc: 10, build: 'halle', body: '#aeb6bd', acc: '#ff9d2e', rgb: 1, fans: 2, text: 'Kann nur eins. Das aber brutal.' },
-    { name: 'Quanten-Prototyp', brand: '', vram: 0, watt: 9000, cost: 70e9, rate: 550, loc: 10, build: 'labor', forks: 3, body: '#10131f', acc: '#c58bff', fans: 0, rgb: 1, text: 'Schürft gleichzeitig und gar nicht.' },
+    { name: 'RX 580', brand: 'AMD', line: 'Radeon', vram: 8, watt: 185, cost: 25, rate: 0.25, loc: 0, body: '#2b2c31', acc: '#e8352e', fans: 2, text: 'Gebraucht gekauft, riecht nach Keller.' },
+    { name: 'RX 5600 XT', brand: 'AMD', line: 'Radeon', vram: 6, watt: 150, cost: 75, rate: 0.5, loc: 0, body: '#45474e', acc: '#ff5a3c', fans: 2, text: 'Leise, solide, leicht staubig.' },
+    { name: 'RX 6600', brand: 'AMD', line: 'Radeon', vram: 8, watt: 132, cost: 190, rate: 0.9, loc: 1, body: '#2f3137', acc: '#ff2f45', fans: 2, text: 'Die sparsamste der Familie.' },
+    { name: 'RX 6800 XT', brand: 'AMD', line: 'Radeon', vram: 16, watt: 300, cost: 420, rate: 1.35, loc: 2, body: '#1b1c20', acc: '#ff3b30', fans: 3, text: 'Drei Lüfter, null Reue.' },
+    { name: 'RTX 3060 Ti', brand: 'NVIDIA', line: 'GeForce', vram: 8, watt: 200, cost: 680, rate: 1.65, loc: 3, body: '#8d949c', acc: '#76b900', fans: 2, text: 'Deine erste grüne Karte.' },
+    { name: 'RTX 3080', brand: 'NVIDIA', line: 'GeForce', vram: 10, watt: 320, cost: 1100, rate: 1.95, loc: 4, body: '#4c5058', acc: '#8fdc00', fans: 2, text: '2020 unbezahlbar, heute auch.' },
+    { name: 'RX 7900 XTX', brand: 'AMD', line: 'Radeon', vram: 24, watt: 355, cost: 1600, rate: 2.25, loc: 5, body: '#1f2024', acc: '#ff1f3d', rgb: 1, fans: 3, text: 'Das rote Flaggschiff.' },
+    { name: 'RTX 4080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 320, cost: 2300, rate: 2.55, loc: 6, body: '#474b52', acc: '#8fe000', rgb: 1, fans: 2, text: 'Passt nicht mehr in jedes Regal.' },
+    { name: 'RTX 4090', brand: 'NVIDIA', line: 'GeForce', vram: 24, watt: 450, cost: 3500, rate: 2.9, loc: 7, body: '#42454c', acc: '#a4f000', rgb: 1, fans: 3, text: 'So groß wie ein Schuhkarton.' },
+    { name: 'RTX 5080', brand: 'NVIDIA', line: 'GeForce', vram: 16, watt: 360, cost: 5500, rate: 3.3, loc: 8, body: '#34363b', acc: '#b6ff2e', rgb: 1, fans: 2, text: 'Schlank, schnell, sündhaft teuer.' },
+    { name: 'RTX 5090', brand: 'NVIDIA', line: 'GeForce', vram: 32, watt: 575, cost: 9000, rate: 3.8, loc: 9, body: '#2f3136', acc: '#c8ff3a', fans: 3, rgb: 1, text: 'Der Endgegner unter den Grafikkarten.' },
+    { name: 'H200', brand: 'NVIDIA', line: 'Tensor Core', vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, body: '#b79a5b', acc: '#ffe08a', rgb: 1, fans: 0, text: 'Kommt mit eigenem Sicherheitsdienst.' },
+    { name: 'B200', brand: 'NVIDIA', line: 'Tensor Core', vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, body: '#d9dde2', acc: '#7ff3ff', fans: 0, rgb: 1, text: 'Rechnet schneller, als du klicken kannst.' },
+    { name: 'Antminer S21', brand: 'Bitmain', vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', body: '#aeb6bd', acc: '#ff9d2e', rgb: 1, fans: 2, text: 'Kann nur eins. Das aber brutal.' },
+    { name: 'Quanten-Prototyp', brand: '', vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, body: '#10131f', acc: '#c58bff', fans: 0, rgb: 1, text: 'Schürft gleichzeitig und gar nicht.' },
   ];
   CARDS.forEach(c => { c.marke = [c.brand, c.line].filter(Boolean).join(' '); c.full = [c.marke, c.name].filter(Boolean).join(' '); }); // marke = "NVIDIA GeForce", full = "NVIDIA GeForce RTX 5090"
-  const MILE = [[25, 1.25], [75, 1.25], [150, 1.25], [300, 1.18], [600, 1.18], [1000, 1.18], [1600, 1.18], [2400, 1.18]]; // so viele Karten insgesamt gekauft: alle Karten schürfen um diesen Faktor mehr
+  const MILE = [[25, .25], [75, .25], [150, .25], [300, .25], [600, .25], [1200, .25], [2000, .25], [3500, .25]]; // so viele Karten insgesamt gekauft: zusätzlicher Bonus, siehe Topf in derive
   const COOL = ['Fenster auf', 'Tischventilator', 'Klimaanlage', 'Wasserkühlung', 'Immersionskühlung'];
 
   // ---------- Kryptowährungen (Kurse sind erfunden) ----------
@@ -112,36 +111,36 @@ const E = (() => {
 
   // ---------- Kraftwerke: watt je Stufe, 10 Stufen. Preise ohne Preisleiter: die erste Stufe spart sich in etwa 10 bis 20 Minuten herein ----------
   const PLANTS = [
-    { id: 'solar', name: 'Solardach', cost: 60e3, watt: 600, loc: 3, text: 'Funktioniert sogar an bewölkten Dienstagen.' },
-    { id: 'wind', name: 'Windrad', cost: 4e6, watt: 1000, loc: 5, text: 'Der Nachbar hat Einspruch eingelegt.' },
-    { id: 'gas', name: 'Gaskraftwerk', cost: 45e6, watt: 2e3, loc: 7, text: 'Laut, warm, zuverlässig.' },
-    { id: 'wasser', name: 'Wasserkraft', cost: 400e6, watt: 5e3, loc: 9, text: 'Der Fluss arbeitet jetzt für dich.' },
-    { id: 'atom', name: 'Mini-Atomreaktor', cost: 4e9, watt: 2e4, loc: 10, text: 'Klein genug fürs Gewerbegebiet.' },
-    { id: 'fusion', name: 'Fusionskraftwerk', cost: 1e12, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
+    { id: 'solar', name: 'Solardach', cost: 19e3, watt: 600, loc: 3, text: 'Funktioniert sogar an bewölkten Dienstagen.' },
+    { id: 'wind', name: 'Windrad', cost: 110e3, watt: 1000, loc: 5, text: 'Der Nachbar hat Einspruch eingelegt.' },
+    { id: 'gas', name: 'Gaskraftwerk', cost: 240e3, watt: 2e3, loc: 7, text: 'Laut, warm, zuverlässig.' },
+    { id: 'wasser', name: 'Wasserkraft', cost: 1e6, watt: 5e3, loc: 9, text: 'Der Fluss arbeitet jetzt für dich.' },
+    { id: 'atom', name: 'Mini-Atomreaktor', cost: 9.1e6, watt: 2e4, loc: 10, text: 'Klein genug fürs Gewerbegebiet.' },
+    { id: 'fusion', name: 'Fusionskraftwerk', cost: 2.2e9, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
   ];
   const PLANT_MAX = 10, plantMax = i => PLANTS[i].max || PLANT_MAX; // inf: unendlich Energie, steht im Alpenbunker
 
   // ---------- Eigene Gebäude auf freien Bauplätzen ----------
   const PLOTS = 8, BUILD_LOC = 6, BUILD_MAX = 5;
   const BUILDS = [
-    { id: 'halle', name: 'Rechenhalle', cost: 110e6, eff: 'Je Stufe 360 Kartenplätze samt Kühlung', text: 'Deine eigene Halle, dein eigener Lärm.' },
-    { id: 'turm', name: 'Kühlturm', cost: 87e6, eff: 'Je Stufe 20 % mehr Kühlleistung', text: 'Macht die schönsten Wolken der Stadt.' },
-    { id: 'labor', name: 'Forschungslabor', cost: 230e6, eff: 'Je Stufe alle Karten ×1,15', text: 'Hier wird leise gelacht und laut gerechnet.' },
-    { id: 'boerse', name: 'Börsenturm', cost: 180e6, eff: 'Je Stufe +10 % Handelslimit und +4 % Verkaufspreis', text: 'Ganz oben hängt eine große Glocke.' },
-    { id: 'umspann', name: 'Umspannwerk', cost: 150e6, eff: 'Je Stufe 5 % weniger Stromkosten', text: 'Brummt in b-Moll.' },
-    { id: 'campus', name: 'Mitarbeiter-Campus', cost: 200e6, eff: 'Je Stufe wirkt dein Team 12 % stärker', text: 'Mit Bällebad. Natürlich mit Bällebad.' },
+    { id: 'halle', name: 'Rechenhalle', cost: 30e6, eff: 'Je Stufe 360 Kartenplätze samt Kühlung', text: 'Deine eigene Halle, dein eigener Lärm.' },
+    { id: 'turm', name: 'Kühlturm', cost: 24e6, eff: 'Je Stufe 20 % mehr Kühlleistung', text: 'Macht die schönsten Wolken der Stadt.' },
+    { id: 'labor', name: 'Forschungslabor', cost: 57e6, eff: 'Je Stufe alle Karten +15 %', text: 'Hier wird leise gelacht und laut gerechnet.' },
+    { id: 'boerse', name: 'Börsenturm', cost: 46e6, eff: 'Je Stufe +10 % Handelslimit und +4 % Verkaufspreis', text: 'Ganz oben hängt eine große Glocke.' },
+    { id: 'umspann', name: 'Umspannwerk', cost: 40e6, eff: 'Je Stufe 5 % weniger Stromkosten', text: 'Brummt in b-Moll.' },
+    { id: 'campus', name: 'Mitarbeiter-Campus', cost: 50e6, eff: 'Je Stufe wirkt dein Team 12 % stärker', text: 'Mit Bällebad. Natürlich mit Bällebad.' },
   ];
 
   // ---------- Team: Stufe 0 bis 10, Schulung 0 bis 3 (verstärkt die Wirkung um je 50 %) ----------
   const STAFF = [
-    { id: 'praktikant', img: 0, name: 'Praktikant', eff: 'Klickt den Mine-Button von allein, Karten +2 %', cost: 1600, loc: 1, text: 'Schraubt, fegt, holt Kaffee.' },
-    { id: 'technik', img: 1, name: 'Technikerin', eff: 'Behebt Störungen schneller, Karten +3 %', cost: 13e3, loc: 2, text: 'Hört am Lüfter, was fehlt.' },
-    { id: 'tester', img: 2, name: 'Testerin', eff: 'Blöcke füllen sich 8 % schneller', cost: 190e3, loc: 3, text: 'Prüft jede Karte mit dem Tablet.' },
-    { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Kühlleistung +8 %', cost: 1.5e6, loc: 4, text: 'Trägt auch im August Mütze.' },
-    { id: 'trader', img: 4, name: 'Traderin', eff: 'Verdient mit Blitzhandel nebenbei, Limit +5 %', cost: 18e6, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
-    { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Stromkosten −2 %', cost: 150e6, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
-    { id: 'security', img: 7, name: 'Security', eff: 'Offline-Ertrag +4 %, weniger Störungen', cost: 930e6, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
-    { id: 'managerin', img: 8, name: 'Managerin', eff: 'Kauft auf Wunsch Karten selbst ein, alles +3 %', cost: 6.4e9, loc: 8, text: 'Hat für alles eine Tabelle.' },
+    { id: 'praktikant', img: 0, name: 'Praktikant', eff: 'Klickt den Mine-Button von allein, Karten +2 %', cost: 3000, loc: 1, text: 'Schraubt, fegt, holt Kaffee.' },
+    { id: 'technik', img: 1, name: 'Technikerin', eff: 'Behebt Störungen schneller, Karten +3 %', cost: 22e3, loc: 2, text: 'Hört am Lüfter, was fehlt.' },
+    { id: 'tester', img: 2, name: 'Testerin', eff: 'Blöcke füllen sich 8 % schneller', cost: 200e3, loc: 3, text: 'Prüft jede Karte mit dem Tablet.' },
+    { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Kühlleistung +8 %', cost: 1e6, loc: 4, text: 'Trägt auch im August Mütze.' },
+    { id: 'trader', img: 4, name: 'Traderin', eff: 'Verdient mit Blitzhandel nebenbei, Limit +5 %', cost: 5.5e6, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
+    { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Stromkosten −2 %', cost: 30e6, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
+    { id: 'security', img: 7, name: 'Security', eff: 'Offline-Ertrag +4 %, weniger Störungen', cost: 140e6, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
+    { id: 'managerin', img: 8, name: 'Managerin', eff: 'Kauft auf Wunsch Karten selbst ein, alles +3 %', cost: 460e6, loc: 8, text: 'Hat für alles eine Tabelle.' },
   ];
   const STAFF_MAX = 10, TRAIN_MAX = 3, TRAIN_AT = [3, 6, 10]; // nötige Stufe für die Schulung
 
@@ -149,59 +148,57 @@ const E = (() => {
   // kind: 'karte' | 'strom' | 'button' | 'boerse' | 'offline' | 'deko' | 'technik'
   const UPS = [];
   const up = (id, kind, name, text, cost, eff, req = {}) => UPS.push({ id, kind, name, text, cost, eff, req });
-  // Karten-Upgrades wirken dauerhaft auf alle Karten, auch auf spätere: [Karte, Platz in der Kennung, Name, Text, nötige Käufe dieser Karte, Preis als Vielfaches des Kartenpreises, Faktor, Strom]
-  [[0, 0, 'Undervolting', 'Weniger Spannung, mehr Ruhe.', 10, 15, 1.25, .9], [0, 1, 'Wärmeleitpaste', 'Erbsengroß auftragen.', 25, 120, 1.25], [1, 0, 'Mining-BIOS', 'Um drei Uhr nachts geflasht.', 10, 25, 1.25], [1, 1, 'Übertaktung', 'Alles auf Anschlag.', 25, 160, 1.25],
-   [2, 0, 'Speicher-Tuning', 'Zwei Regler, ein Wochenende.'], [3, 0, 'Lüfterkurve', 'Klingt jetzt wie ein Föhn.'], [4, 0, 'Kupferkühler', 'Glänzt und kühlt.'], [5, 0, 'Flüssigmetall', 'Bitte nicht kleckern.'], [6, 0, 'Eigene Treiber', 'Ohne Werbung und ohne Garantie.'], [7, 0, 'Dauerlast-Profil', 'Feierabend ist abgeschafft.'],
-   [8, 0, 'Dampfkammer', 'Physik zum Anfassen. Lieber nicht anfassen.'], [9, 0, 'Tauchkühlung', 'Karten im Ölbad.'], [10, 0, 'KI-Taktung', 'Taktet sich selbst.'], [11, 0, 'Server-Firmware', 'Mit Wartungsvertrag.'], [12, 0, 'Verbund-Rechnen', 'Alle ziehen an einem Strang.'], [13, 0, 'Chip-Auslese', 'Nur die besten Siliziumscheiben.'], [14, 0, 'Quantenkorrektur', 'Weiß die Antwort vor der Frage.']]
-    .forEach(([i, k, n, t, need = 15, f = 60, m = 1.12, w]) => up(`c${i}_${k}`, 'karte', n, `${t} Alle Karten ×${fmt(m)}${w ? ' und 10 % weniger Strom' : ''}, auch künftige.`, nice(CARDS[i].cost * f), { cards: m, w }, { card: i, n: need }));
+  // Karten-Upgrades wirken dauerhaft auf alle Karten, auch auf spätere: [Karte, Platz in der Kennung, Name, Text, Preis, nötige Käufe dieser Karte, Faktor, Strom]
+  [[0, 0, 'Undervolting', 'Weniger Spannung, mehr Ruhe.', 1300, 10, 1.25, .9], [0, 1, 'Wärmeleitpaste', 'Erbsengroß auftragen.', 16e3, 25, 1.25], [1, 0, 'Mining-BIOS', 'Um drei Uhr nachts geflasht.', 8900, 10, 1.25], [1, 1, 'Übertaktung', 'Alles auf Anschlag.', 45e3, 25, 1.25],
+   [2, 0, 'Speicher-Tuning', 'Zwei Regler, ein Wochenende.', 38e3], [3, 0, 'Lüfterkurve', 'Klingt jetzt wie ein Föhn.', 76e3], [4, 0, 'Kupferkühler', 'Glänzt und kühlt.', 260e3], [5, 0, 'Flüssigmetall', 'Bitte nicht kleckern.', 800e3], [6, 0, 'Eigene Treiber', 'Ohne Werbung und ohne Garantie.', 2.9e6], [7, 0, 'Dauerlast-Profil', 'Feierabend ist abgeschafft.', 13e6],
+   [8, 0, 'Dampfkammer', 'Physik zum Anfassen. Lieber nicht anfassen.', 58e6], [9, 0, 'Tauchkühlung', 'Karten im Ölbad.', 180e6], [10, 0, 'KI-Taktung', 'Taktet sich selbst.', 370e6], [11, 0, 'Server-Firmware', 'Mit Wartungsvertrag.', 450e6], [12, 0, 'Verbund-Rechnen', 'Alle ziehen an einem Strang.', 480e6], [13, 0, 'Chip-Auslese', 'Nur die besten Siliziumscheiben.', 500e6], [14, 0, 'Quantenkorrektur', 'Weiß die Antwort vor der Frage.', 540e6]]
+    .forEach(([i, k, n, t, f, need = 15, m = 1.12, w]) => up(`c${i}_${k}`, 'karte', n, `${t} Alle Karten +${Math.round((m - 1) * 100)} %${w ? ' und 10 % weniger Strom' : ''}, auch künftige.`, f, { cards: m, w }, { card: i, n: need }));
   const list = (kind, pre, rows) => rows.forEach(([name, text, cost, loc, eff], k) => name && up(pre + k, kind, name, text, cost, eff, { loc }));
   list('technik', 'g', [
-    ['Mining-Software 2.0', 'Ohne Werbebanner. Alles ×1,1.', 400, 0, { all: 1.1 }], ['Mining-Pool beitreten', 'Zusammen findet man mehr. Alles ×1,15.', 6100, 1, { all: 1.15 }],
-    ['Linux statt Windows', 'Keine Updates mehr um vier Uhr. Alles ×1,15.', 49e3, 2, { all: 1.15 }], ['Dual-Mining', 'Zwei Rechenwege gleichzeitig. Alles ×1,15.', 360e3, 3, { all: 1.15 }],
-    ['Geschäftskonto', 'Der Bankberater duzt dich jetzt. Alles ×1,2.', 3.7e6, 4, { all: 1.2 }], ['Eigener Pool', 'Jetzt zahlen die anderen Gebühren. Alles ×1,2.', 39e6, 5, { all: 1.2 }],
-    ['Eigene Firmware', 'Drei Entwickler, null Schlaf. Alles ×1,2.', 270e6, 6, { all: 1.2 }], ['Palettenrabatt', 'Karten kosten 10 % weniger.', 1.8e9, 7, { rabatt: .9 }],
-    ['Glasfaser-Backbone', 'Null Latenz zum Rest der Welt. Alles ×1,25.', 12e9, 8, { all: 1.25 }], ['KI-Vorstand', 'Entscheidet, bevor du fragst. Alles ×1,25.', 100e9, 9, { all: 1.25 }],
-    ['Quanten-Scheduler', 'Niemand versteht ihn. Alles ×1,3.', 45e9, 10, { all: 1.3 }], ['Eigener Satellit', 'Blinkt nachts freundlich. Alles ×1,5.', 140e9, 10, { all: 1.5 }],
+    ['Mining-Software 2.0', 'Ohne Werbebanner. Alles +10 %.', 400, 0, { all: 1.1 }], ['Mining-Pool beitreten', 'Zusammen findet man mehr. Alles +15 %.', 9900, 1, { all: 1.15 }],
+    ['Linux statt Windows', 'Keine Updates mehr um vier Uhr. Alles +15 %.', 48e3, 2, { all: 1.15 }], ['Dual-Mining', 'Zwei Rechenwege gleichzeitig. Alles +15 %.', 210e3, 3, { all: 1.15 }],
+    ['Geschäftskonto', 'Der Bankberater duzt dich jetzt. Alles +20 %.', 1e6, 4, { all: 1.2 }], ['Eigener Pool', 'Jetzt zahlen die anderen Gebühren. Alles +20 %.', 5e6, 5, { all: 1.2 }],
+    ['Eigene Firmware', 'Drei Entwickler, null Schlaf. Alles +20 %.', 23e6, 6, { all: 1.2 }], ['Palettenrabatt', 'Karten kosten 10 % weniger.', 190e6, 7, { rabatt: .9 }],
+    ['Glasfaser-Backbone', 'Null Latenz zum Rest der Welt. Alles +25 %.', 250e6, 8, { all: 1.25 }], ['KI-Vorstand', 'Entscheidet, bevor du fragst. Alles +25 %.', 450e6, 9, { all: 1.25 }],
+    ['Quanten-Scheduler', 'Niemand versteht ihn. Alles +30 %.', 370e6, 10, { all: 1.3 }], ['Eigener Satellit', 'Blinkt nachts freundlich. Alles +50 %.', 460e6, 10, { all: 1.5 }],
     [], [], // leere Zeilen halten die Kennungen g14 und folgende in alten Spielständen gültig
-    ['Bessere Nonce', 'Blöcke füllen sich 25 % schneller.', 11e3, 1, { block: 1.25 }], ['Block-Radar', 'Doppelte Chance auf seltene Blöcke.', 230e3, 3, { luck: 2 }],
-    ['Block-Orakel', 'Nochmal 1,5-fache Chance auf seltene Blöcke.', 1.3e9, 7, { luck: 1.5 }], ['Goldsucher', 'Goldene Coins kommen 30 % öfter.', 79e3, 2, { gold: 1.3 }],
+    ['Bessere Nonce', 'Blöcke füllen sich 25 % schneller.', 16e3, 1, { block: 1.25 }], ['Block-Radar', 'Doppelte Chance auf seltene Blöcke.', 200e3, 3, { luck: 2 }],
+    ['Block-Orakel', 'Nochmal 1,5-fache Chance auf seltene Blöcke.', 150e6, 7, { luck: 1.5 }], ['Goldsucher', 'Goldene Coins kommen 30 % öfter.', 84e3, 2, { gold: 1.3 }],
     // kleine, günstige Verbesserungen, damit es am Anfang immer etwas Sinnvolles zu kaufen gibt
-    ['Seitenwand abnehmen', 'Kühler, lauter, staubiger. Alles ×1,05.', 120, 0, { all: 1.05 }], ['Kabelbinder', 'Hundert Stück, einer fehlt immer. Alles ×1,05.', 240, 0, { all: 1.05 }],
-    ['Staubsauger', 'Klingt wie ein Triebwerk. Alles ×1,05.', 1200, 1, { all: 1.05 }], ['Regal vom Baumarkt', 'Eine Schraube blieb übrig. Alles ×1,05.', 1500, 1, { all: 1.05 }], ['Netzwerkkabel', 'Zehn Meter für zwei Meter Weg. Alles ×1,05.', 2400, 1, { all: 1.05 }],
-    ['Gebrauchter Switch', 'Alle Lämpchen blinken. Meistens. Alles ×1,05.', 6500, 2, { all: 1.05 }], ['Steckdosenplan', 'Endlich weiß jemand, was wo steckt. Alles ×1,05.', 9e3, 2, { all: 1.05 }], ['Werkzeugkoffer', 'Der Zehnerschlüssel ist schon weg. Alles ×1,05.', 12e3, 2, { all: 1.05 }], ['Alarmanlage', 'Bellt wie ein großer Hund. Alles ×1,05.', 18e3, 2, { all: 1.05 }],
-    ['Lastenrad', 'Sechs Karten passen in den Korb. Alles ×1,05.', 45e3, 3, { all: 1.05 }], ['Whiteboard', 'Voller Pfeile, die niemand erklärt. Alles ×1,05.', 70e3, 3, { all: 1.05 }], ['Ersatzteillager', 'Drei Schubladen voller Lüfter. Alles ×1,05.', 110e3, 3, { all: 1.05 }]]);
+    ['Seitenwand abnehmen', 'Kühler, lauter, staubiger. Alles +5 %.', 120, 0, { all: 1.05 }], ['Kabelbinder', 'Hundert Stück, einer fehlt immer. Alles +5 %.', 240, 0, { all: 1.05 }],
+    ['Staubsauger', 'Klingt wie ein Triebwerk. Alles +5 %.', 1400, 1, { all: 1.05 }], ['Regal vom Baumarkt', 'Eine Schraube blieb übrig. Alles +5 %.', 1700, 1, { all: 1.05 }], ['Netzwerkkabel', 'Zehn Meter für zwei Meter Weg. Alles +5 %.', 4100, 1, { all: 1.05 }],
+    ['Gebrauchter Switch', 'Alle Lämpchen blinken. Meistens. Alles +5 %.', 8700, 2, { all: 1.05 }], ['Steckdosenplan', 'Endlich weiß jemand, was wo steckt. Alles +5 %.', 12e3, 2, { all: 1.05 }], ['Werkzeugkoffer', 'Der Zehnerschlüssel ist schon weg. Alles +5 %.', 16e3, 2, { all: 1.05 }], ['Alarmanlage', 'Bellt wie ein großer Hund. Alles +5 %.', 22e3, 2, { all: 1.05 }],
+    ['Lastenrad', 'Sechs Karten passen in den Korb. Alles +5 %.', 38e3, 3, { all: 1.05 }], ['Whiteboard', 'Voller Pfeile, die niemand erklärt. Alles +5 %.', 53e3, 3, { all: 1.05 }], ['Ersatzteillager', 'Drei Schubladen voller Lüfter. Alles +5 %.', 78e3, 3, { all: 1.05 }]]);
   list('strom', 'e', [
-    ['Mehrfachsteckdose', 'Bitte nicht hintereinander. Stromkosten −5 %.', 95, 0, { strom: .95 }], ['Netzteile 80 Plus Gold', 'Weniger Abwärme. Stromkosten −5 %.', 8400, 1, { strom: .95 }],
-    ['Smarter Zähler', 'Lädt, wenn es billig ist. Stromkosten −6 %.', 140e3, 3, { strom: .94 }], ['Netzteile 80 Plus Titan', 'Schwer wie Titan. Stromkosten −6 %.', 12e6, 5, { strom: .94 }],
-    ['Industrietarif', 'Mit Handschlag besiegelt. Stromkosten −8 %.', 690e6, 7, { strom: .92 }], ['Supraleiter-Kabel', 'Sehr kalt, sehr teuer. Stromkosten −10 %.', 35e9, 9, { strom: .9 }]]);
+    ['Mehrfachsteckdose', 'Bitte nicht hintereinander. Stromkosten −5 %.', 95, 0, { strom: .95 }], ['Netzteile 80 Plus Gold', 'Weniger Abwärme. Stromkosten −5 %.', 13e3, 1, { strom: .95 }],
+    ['Smarter Zähler', 'Lädt, wenn es billig ist. Stromkosten −6 %.', 130e3, 3, { strom: .94 }], ['Netzteile 80 Plus Titan', 'Schwer wie Titan. Stromkosten −6 %.', 3.6e6, 5, { strom: .94 }],
+    ['Industrietarif', 'Mit Handschlag besiegelt. Stromkosten −8 %.', 96e6, 7, { strom: .92 }], ['Supraleiter-Kabel', 'Sehr kalt, sehr teuer. Stromkosten −10 %.', 800e6, 9, { strom: .9 }]]);
   list('button', 'b', [
-    ['Mechanische Tastatur', 'Mine-Button-Maximum +0,25.', 130, 0, { turbo: .25 }], ['Energydrink-Palette', 'Der Multiplikator hält 5 Sekunden länger.', 650, 0, { dur: 5 }],
-    ['Makro-Pad', 'Mine-Button-Maximum +0,25.', 14e3, 2, { turbo: .25 }], ['Glückskatze', 'Kritische Klicks +5 %.', 23e3, 2, { crit: .05 }],
-    ['Auto-Klicker', 'Drückt zweimal pro Sekunde für dich.', 110e3, 3, { auto: 2 }], ['Combo-Handschuh', 'Die Combo-Leiste füllt sich 40 % schneller.', 170e3, 3, { comboX: 1.4 }],
-    ['Eiserner Daumen', 'Mine-Button-Maximum +0,5.', 1.1e6, 4, { turbo: .5 }], ['Doppelschicht', 'Der Multiplikator hält 10 Sekunden länger.', 12e6, 5, { dur: 10 }],
-    ['Fieberkurve', 'Fieber hält 5 Sekunden länger.', 20e6, 5, { feverT: 5 }], ['Kleeblatt im Gehäuse', 'Kritische Klicks +5 %.', 120e6, 6, { crit: .05 }],
-    ['Exoskelett-Handschuh', 'Mine-Button-Maximum +0,5.', 890e6, 7, { turbo: .5 }], ['Klick-Roboter', 'Drückt noch dreimal pro Sekunde für dich.', 4.9e9, 8, { auto: 3 }],
-    ['Neuro-Interface', 'Mine-Button-Maximum +0,5.', 57e9, 9, { turbo: .5 }],
-    ['Handcreme', 'Eigenklick-Boost +0,25.', 2500, 1, { hand: .25 }], ['Fingerhanteln', 'Eigenklick-Boost +0,25.', 60e3, 3, { hand: .25 }], ['Klick-Trainer', 'Eigenklick-Boost +0,5.', 4e6, 5, { hand: .5 }],
-    ['Profi-Handgelenk', 'Eigenklick-Boost +0,5.', 300e6, 7, { hand: .5 }], ['Daumen aus Titan', 'Eigenklick-Boost +1.', 20e9, 9, { hand: 1 }]]);
+    ['Mechanische Tastatur', 'Mine-Button-Maximum +0,25.', 130, 0, { turbo: .25 }], ['Energydrink-Palette', 'Der Multiplikator hält 5 Sekunden länger.', 740, 0, { dur: 5 }],
+    ['Makro-Pad', 'Mine-Button-Maximum +0,25.', 21e3, 2, { turbo: .25 }], ['Glückskatze', 'Kritische Klicks +5 %.', 31e3, 2, { crit: .05 }],
+    ['Auto-Klicker', 'Drückt zweimal pro Sekunde für dich.', 110e3, 3, { auto: 2 }], ['Combo-Handschuh', 'Die Combo-Leiste füllt sich 40 % schneller.', 160e3, 3, { comboX: 1.4 }],
+    ['Eiserner Daumen', 'Mine-Button-Maximum +0,5.', 700e3, 4, { turbo: .5 }], ['Doppelschicht', 'Der Multiplikator hält 10 Sekunden länger.', 3.6e6, 5, { dur: 10 }],
+    ['Fieberkurve', 'Fieber hält 5 Sekunden länger.', 5.2e6, 5, { feverT: 5 }], ['Kleeblatt im Gehäuse', 'Kritische Klicks +5 %.', 21e6, 6, { crit: .05 }],
+    ['Exoskelett-Handschuh', 'Mine-Button-Maximum +0,5.', 110e6, 7, { turbo: .5 }], ['Klick-Roboter', 'Drückt noch dreimal pro Sekunde für dich.', 360e6, 8, { auto: 3 }],
+    ['Neuro-Interface', 'Mine-Button-Maximum +0,5.', 880e6, 9, { turbo: .5 }],
+    ['Handcreme', 'Eigenklick-Boost +0,25.', 3900, 1, { hand: .25 }], ['Fingerhanteln', 'Eigenklick-Boost +0,25.', 67e3, 3, { hand: .25 }], ['Klick-Trainer', 'Eigenklick-Boost +0,5.', 1.7e6, 5, { hand: .5 }],
+    ['Profi-Handgelenk', 'Eigenklick-Boost +0,5.', 47e6, 7, { hand: .5 }], ['Daumen aus Titan', 'Eigenklick-Boost +1.', 660e6, 9, { hand: 1 }]]);
   list('boerse', 'x', [
-    ['Kursalarm', 'Meldet sich, wenn ein Kurs sehr hoch oder sehr niedrig steht.', 4100, 1, { alarm: 1 }], ['Depot-Konto', 'Handelslimit ×1,25.', 20e3, 2, { cap: 1.25 }],
-    ['Insider-Newsletter', 'Etwa alle 10 Minuten ein Tipp, welcher Kurs gleich steigt oder fällt.', 5e6, 4, { insider: 1 }], ['Rabattbroker', 'Handelsgebühr halbiert.', 1.5e6, 4, { fee: .5 }],
-    ['Trading-Bot', 'Viele winzige Geschäfte, ein kleines Nebeneinkommen.', 14e6, 5, { bot: 1 }], ['Broker-Lizenz', 'Handelsgebühr nochmal halbiert.', 430e6, 6, { fee: .5 }],
-    ['Hebelkonto', 'Handelslimit ×1,5.', 2.8e9, 7, { cap: 1.5 }], ['Eigene Handelsbank', 'Handelslimit ×1,5, Verkauf +10 %.', 35e9, 9, { cap: 1.5, sell: 1.1 }],
-    ['Insider-Zirkel', 'Tipps etwa alle 7 Minuten, dazu Startzeit und ungefähres Kursziel.', 150e6, 6, { insider: 1 }], ['Absprache der Großanleger', 'Etwa alle 5 Minuten: wann und zu welchem Kurs die Großen verkaufen. Stimmt immer.', 8e9, 8, { insider: 1 }]]);
+    ['Kursalarm', 'Meldet sich, wenn ein Kurs sehr hoch oder sehr niedrig steht.', 6400, 1, { alarm: 1 }], ['Depot-Konto', 'Handelslimit ×1,25.', 28e3, 2, { cap: 1.25 }],
+    ['Insider-Newsletter', 'Etwa alle 10 Minuten ein Tipp, welcher Kurs gleich steigt oder fällt.', 1.9e6, 4, { insider: 1 }], ['Rabattbroker', 'Handelsgebühr halbiert.', 860e3, 4, { fee: .5 }],
+    ['Trading-Bot', 'Viele winzige Geschäfte, ein kleines Nebeneinkommen.', 3.9e6, 5, { bot: 1 }], ['Broker-Lizenz', 'Handelsgebühr nochmal halbiert.', 66e6, 6, { fee: .5 }],
+    ['Hebelkonto', 'Handelslimit ×1,5.', 260e6, 7, { cap: 1.5 }], ['Eigene Handelsbank', 'Handelslimit ×1,5, Verkauf +10 %.', 800e6, 9, { cap: 1.5, sell: 1.1 }],
+    ['Insider-Zirkel', 'Tipps etwa alle 7 Minuten, dazu Startzeit und ungefähres Kursziel.', 26e6, 6, { insider: 1 }], ['Absprache der Großanleger', 'Etwa alle 5 Minuten: wann und zu welchem Kurs die Großen verkaufen. Stimmt immer.', 440e6, 8, { insider: 1 }]]);
   list('offline', 'o', [
-    ['Nachtmodus', 'Offline-Ertrag +30 %.', 11e3, 1, { off: .3 }], ['Fernwartung', 'Rechnet 4 Stunden länger weiter.', 110e3, 2, { offH: 4 }],
-    ['Handy-App', 'Offline-Ertrag +30 %.', 2.3e6, 4, { off: .3 }], ['Notstromaggregat', 'Rechnet 12 Stunden länger weiter.', 180e6, 6, { offH: 12 }], ['Autopilot', 'Offline-Ertrag +40 %.', 22e9, 8, { off: .4 }]]);
+    ['Nachtmodus', 'Offline-Ertrag +30 %.', 16e3, 1, { off: .3 }], ['Fernwartung', 'Rechnet 4 Stunden länger weiter.', 110e3, 2, { offH: 4 }],
+    ['Handy-App', 'Offline-Ertrag +30 %.', 1.2e6, 4, { off: .3 }], ['Notstromaggregat', 'Rechnet 12 Stunden länger weiter.', 30e6, 6, { offH: 12 }], ['Autopilot', 'Offline-Ertrag +40 %.', 710e6, 8, { off: .4 }]]);
   list('deko', 'd', [ // die leere erste Zeile hält die Kennungen d1 bis d8 in alten Spielständen gültig
     [], ['Gaming-Stuhl', 'Mine-Button-Maximum +0,25.', 300, 0, { turbo: .25 }],
-    ['Zimmerpflanze', 'Kühlleistung +5 %.', 5700, 1, { cool: 1.05 }], ['Kaffeemaschine', 'Dein Team wirkt 10 % stärker.', 42e3, 2, { team: 1.1 }],
-    ['Büro-Katze', 'Seltene Blöcke 25 % häufiger.', 290e3, 3, { luck: 1.25 }], ['Neonschild', 'Alles ×1,1.', 3e6, 4, { all: 1.1 }],
-    ['Sportwagen vor der Tür', 'Verkaufspreis +5 %.', 53e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles ×1,1.', 12e9, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles ×1,2.', 80e9, 10, { all: 1.2 }]]);
+    ['Zimmerpflanze', 'Kühlleistung +5 %.', 8700, 1, { cool: 1.05 }], ['Kaffeemaschine', 'Dein Team wirkt 10 % stärker.', 51e3, 2, { team: 1.1 }],
+    ['Büro-Katze', 'Seltene Blöcke 25 % häufiger.', 250e3, 3, { luck: 1.25 }], ['Neonschild', 'Alles +10 %.', 870e3, 4, { all: 1.1 }],
+    ['Sportwagen vor der Tür', 'Verkaufspreis +5 %.', 11e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles +10 %.', 250e6, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles +20 %.', 410e6, 10, { all: 1.2 }]]);
 
-  // Preisleiter: spätere Dinge sind teurer als in den Listen oben, damit das Tempo ohne frühe Netzwerk-Schwierigkeit stimmt. Bis 3,4 Mrd. wächst der Aufschlag, danach läuft er auf 900 Mrd. (Alpenbunker) zu
-  { const f = c => c * (1 + c / 1000) ** B.dear, top = 3.4e9, k = Math.log(9e11 / f(top)) / Math.log(230e9 / top); PLANTS[PLANTS.length - 1].cost = 1.7e12; for (const a of [SITES, CARDS, UPS, STAFF, BUILDS]) for (const x of a) if (x.cost > 400) x.cost = +(x.cost <= top ? f(x.cost) : f(top) * (x.cost / top) ** k).toPrecision(2); }
-  for (const c of CARDS) { c.cost = +(c.cost / PACK).toPrecision(2); c.rate /= PACK; } for (const p of PLANTS) if (p.watt) p.watt *= PACK;
+  for (const c of CARDS) c.rate /= PACK; for (const p of PLANTS) if (p.watt) p.watt *= PACK;
 
   // ---------- Dauerhafte Boni, bezahlt mit Genesis-Coins ----------
   const PERKS = [
@@ -216,7 +213,7 @@ const E = (() => {
     { id: 'night', name: 'Tiefschlaf', text: 'Rechnet je Stufe 4 Stunden länger weiter.', max: 4, cost: 3, info: l => `+${l * 4} Stunden offline` },
     { id: 'keep', name: 'Treues Team', text: 'Je Stufe behalten Mitarbeiter beim Neustart 1 Stufe.', max: 5, cost: 6, info: l => `Team startet mit Stufe ${l}` },
   ];
-  const perkCash = l => 500 * 5 ** l;
+  const perkCash = l => 600 * 3.2 ** l;
   const perkCost = (s, p) => Math.ceil(p.cost * 2.3 ** (s.perks[p.id] || 0));
   const RAR = [{ name: 'Block gefunden', mult: 1, w: 80 }, { name: 'Seltener Block', mult: 3, w: 15 }, { name: 'Epischer Block', mult: 10, w: 4 }, { name: 'Legendärer Block', mult: 40, w: 1 }];
 
@@ -224,7 +221,7 @@ const E = (() => {
   const ACH = [], ach = (id, name, text, ok) => ACH.push({ id, name, text, ok }), sum = a => a.reduce((x, y) => x + y, 0);
   [[100, 'Warmgeklickt'], [1000, 'Klickgewohnheit'], [1e4, 'Hornhaut'], [5e4, 'Fingerakrobat']].forEach(([n, t]) => ach('tap' + n, t, `${fmt(n)} Mal den Mine-Button gedrückt`, s => s.taps >= n));
   // die letzte Zahl ist nur die Kennung
-  [[1e3, 'Taschengeld', 1e3], [1e4, 'BAföG war gestern', 1e5], [1e6, 'Erste Million', 1e6], [1e8, 'Eigene Insel', 1e12], [1e9, 'Milliardär', 1e9], [1e11, 'Zentralbank', 1e15], [1e12, 'Geld ist nur eine Zahl', 1e18]].forEach(([n, t, id]) => ach('eur' + id, t, `Insgesamt ${fmt(n)} € verdient`, s => s.life >= n));
+  [[1e3, 'Taschengeld', 1e3], [1e4, 'BAföG war gestern', 1e5], [1e6, 'Erste Million', 1e6], [1e8, 'Eigene Insel', 1e12], [1e9, 'Milliardär', 1e9], [5e9, 'Zentralbank', 1e15], [2e10, 'Geld ist nur eine Zahl', 1e18]].forEach(([n, t, id]) => ach('eur' + id, t, `Insgesamt ${fmt(n)} € verdient`, s => s.life >= n));
   [[10, 'Kleine Sammlung'], [50, 'Kartenhaus'], [200, 'Großkunde'], [500, 'Lager leergekauft'], [1000, 'Lieferstopp']].forEach(([k, t]) => { const n = k * PACK; ach('buy' + k, t, `${fmt(n)} Karten gekauft`, s => s.buys >= n); });
   SITES.forEach((l, i) => i && ach('loc' + i, i == 10 ? 'Ganz unten im Berg' : 'Neu: ' + l.name, `${l.name} bezogen`, s => s.maxLoc >= i));
   [[1, 'Wohneigentum'], [6, 'Immobilienhai'], [11, 'Die Stadt gehört dir']].forEach(([n, t]) => ach('own' + n, t, `${n} Gebäude gekauft`, s => s.homes >= n));
@@ -249,7 +246,7 @@ const E = (() => {
   // g = Grundtrend der Währung (logarithmisch), v = Unruhe (0 = üblich), tr = Schub von außen, a = gleitendes Mittel, ath = Allzeithoch (bleibt über Neustarts). s.mk: v für den Gesamtmarkt, t = Trendzeit in s
   const newMarket = alt => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, u: c.fix ? 0 : (Math.random() - .5) * 2, q: c.fix ? 0 : (Math.random() - .5) * .5, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1 })), newMk = () => ({ t: 0, v: 0, c: 0 });
   const fresh = () => ({
-    v: 4, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
+    v: 4, eco: 2, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
     cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), pack: PACK, cardB: 1, ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
     staff: STAFF.map(() => 0), train: STAFF.map(() => 0), autoBuy: false, autoTrade: true,
@@ -260,14 +257,35 @@ const E = (() => {
   // Stände aus der Zeit des Verschmelzens: Eine Karte mit k Sternen leistete das 3,6^k-fache. Sie wird gegen die Karte getauscht, die dem am nächsten kommt (höchstens die beste, die es an diesem Standort gibt), der Rest wird ausgezahlt
   function unstar(o) {
     let eur = +o.eur || 0, top = 0; const own = i => o.sites?.[i]?.own > 0, cards = CARDS.map(() => 0); CARDS.forEach((c, i) => { if (own(c.loc) && !c.build && !c.forks) top = i; });
-    CARDS.forEach((c, i) => { const a = o.cards[i]; if (!Array.isArray(a)) return; for (let k = 0; k < 6; k++) { const n = Math.min(1e6, Math.max(0, Math.floor(+a[k] || 0))); if (!n) continue; const p = c.rate * 3.6 ** k; let j = i; while (j < top && CARDS[j + 1].rate <= p * 1.2) j++; cards[j] += n; if (k && CARDS[j].rate < p) eur += n * CARDS[j].cost * B.used * Math.min(3, p / CARDS[j].rate - 1); } });
+    CARDS.forEach((c, i) => { const a = o.cards[i]; if (!Array.isArray(a)) return; for (let k = 0; k < 6; k++) { const n = Math.min(1e6, Math.max(0, Math.floor(+a[k] || 0))); if (!n) continue; const L = ALT.rate, p = L[i] * 3.6 ** k; let j = i; while (j < top && L[j + 1] <= p * 1.2) j++; cards[j] += n; if (k && L[j] < p) eur += n * CARDS[j].cost * B.used * Math.min(3, p / L[j] - 1); } });
     return { ...o, cards, eur, swaps: o.swaps ?? o.merges };
+  }
+  // Stände bis Version 12 hatten bis zu tausendmal höhere Preise und Erträge, Boni wurden miteinander multipliziert. ALT = damalige Preise, Ortsfaktoren, Leistungen und Mengenboni
+  const ALT = { site: [0, 1900, 25e3, 370e3, 3.9e6, 82e6, 1.5e9, 14e9, 150e9, 350e9, 900e9, 1.7e12], mult: [1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.6, 4.3, 5.2, 10], rate: [.25, .5, .9, 1.45, 2.15, 3.1, 4.6, 7, 11, 16, 22, 60, 130, 270, 550], mile: [[25, 1.25], [75, 1.25], [150, 1.25], [300, 1.18], [600, 1.18], [1000, 1.18], [1600, 1.18], [2400, 1.18]] };
+  const neuPreis = i => i < SITES.length ? SITES[i].cost : PLANTS[PLANTS.length - 1].cost, siteScale = i => i ? neuPreis(i) / ALT.site[i] : 1;
+  const altOrt = o => { let t = 0; SITES.forEach((_, i) => { if (o.sites?.[i]?.own > 0) t = i; }); return t; };
+  // insgesamt verdientes Geld: zwischen den Hauspreisen umgerechnet
+  function neuGeld(x) { x = Math.max(0, +x || 0); if (x <= 1000) return x; const a = [[1000, 1000], ...ALT.site.slice(1).map((c, i) => [c, neuPreis(i + 1)])]; for (let i = 1; i < a.length; i++) if (x <= a[i][0] || i == a.length - 1) return a[i - 1][1] * (x / a[i - 1][0]) ** (Math.log(a[i][1] / a[i - 1][1]) / Math.log(a[i][0] / a[i - 1][0])); }
+  // Geld und Bestände schrumpfen wie der Preis des nächsten Ziels: Man bleibt genauso nah dran wie vorher
+  function revalue(o) {
+    // verdientes Geld seit dem Neustart: gleiche Schwierigkeit, davor gleich viele Genesis-Coins wie bisher
+    const run = Math.max(1, +o.run || 0), at = 2.5e11 * (1 + (+o.genAll || 0)) ** B.diffGen * 1.6 ** (+o.perks?.diff || 0), x = (run - (+o.free || 0)) / at, D = B.diffBase / 2.5e11 * at, z = (x > 1 ? D * x ** (2.5 / B.diffExp) * run / (x * at) : Math.min(D * run / Math.max(1, run - (+o.free || 0)), Math.max(neuGeld(run), run > 6e9 ? B.genBase * (run / 6e10) ** (.4 / B.genExp) : 0))) / run;
+    const t = altOrt(o), k = siteScale(t + 1), n = (v, q = k) => typeof v == 'number' && isFinite(v) ? v * q : v, r = { ...o, eur: n(o.eur), run: n(o.run, z), life: neuGeld(o.life), free: n(o.free, z), home: n(o.home, siteScale(t)), tradeSum: n(o.tradeSum) };
+    for (const q of ['wallet', 'paid']) if (Array.isArray(o[q])) r[q] = o[q].map(v => n(v)); if (o.free === undefined) delete r.free;
+    if (o.x && typeof o.x == 'object') { r.x = JSON.parse(JSON.stringify(o.x)); if (Array.isArray(r.x.immo?.paid)) r.x.immo.paid = r.x.immo.paid.map((v, i) => n(v, siteScale(i))); for (const m of MODS) if (m.revalue && r.x[m.id]) try { m.revalue(r.x[m.id], n); } catch (e) { } } return r;
+  }
+  // Ertrag nach dem Umrechnen: war der Stand stärker ausgebaut, als es jetzt zu den Preisen passt, gleicht cardB das bis zum nächsten Neustart aus
+  function rebalance(s, altB) {
+    s.cardB = 1; const d = derive(s), t = d.top, w = d.staffPow, st = b => sum(s.plots.map(x => x && BUILDS[x.b].id == b ? x.l : 0)); let G = altB, a = 0, b = 0;
+    for (const u of UPS) if (s.ups[u.id]) G *= u.eff.cards || u.eff.all || 1; for (const [q, f] of ALT.mile) if (d.cardN >= q) G *= f;
+    G *= (1 + .02 * w[0]) * (1 + .03 * w[1]) * (1 + .03 * w[7]) * 1.15 ** st('labor') * (1 + .02 * d.achN); s.cards.forEach((n, i) => { a += n * ALT.rate[i] / PACK; b += n * CARDS[i].rate; });
+    if (b) s.cardB = Math.min(8, Math.max(1, a / b * G / d.pool * ALT.mult[t] / SITES[t].mult * Math.sqrt(siteScale(t) * siteScale(t + 1))));
   }
   // Stände bis Version 8: je Karte eigene Upgrades und Boni, ein Drittel der Plätze. Aus einer Karte werden PACK kleinere, cardB gleicht aus, was die alten Einzelboni mehr gebracht haben
   function repack(o) {
     const num = v => Math.max(0, Math.floor(+v) || 0), at = (a, i) => num(Array.isArray(a) ? a[i] : 0), rate = [.25, .45, .75, 1.2, 1.9, 3, 4.7, 7.5, 12, 19, 30, 93, 220, 530, 1250], has = k => o.ups && o.ups[k]; let a = 0, b = 0, G = 1, n = 0;
-    CARDS.forEach((c, i) => { let m = 1; [1.25, 1.5, 1.5, 2].forEach((f, k) => { if (has(`c${i}_${k}`)) m *= f; }); for (const q of [10, 25, 50, 100, 150, 200, 300, 400]) if (at(o.bought, i) >= q) m *= 2; a += at(o.cards, i) * rate[i] * m; b += at(o.cards, i) * PACK * c.rate; n += at(o.bought, i) * PACK; });
-    for (const u of UPS) if (u.eff.cards && has(u.id)) G *= u.eff.cards; for (const [q, f] of MILE) if (n >= q) G *= f;
+    CARDS.forEach((c, i) => { let m = 1; [1.25, 1.5, 1.5, 2].forEach((f, k) => { if (has(`c${i}_${k}`)) m *= f; }); for (const q of [10, 25, 50, 100, 150, 200, 300, 400]) if (at(o.bought, i) >= q) m *= 2; a += at(o.cards, i) * rate[i] * m; b += at(o.cards, i) * ALT.rate[i]; n += at(o.bought, i) * PACK; });
+    for (const u of UPS) if (u.eff.cards && has(u.id)) G *= u.eff.cards; for (const [q, f] of ALT.mile) if (n >= q) G *= f;
     return { ...o, pack: PACK, buys: num(o.buys) * PACK, swaps: num(o.swaps) > 1 ? num(o.swaps) * PACK : num(o.swaps), cardB: b ? Math.min(40, Math.max(1, a / (b * G))) : 1, cards: CARDS.map((_, i) => at(o.cards, i) * PACK), bought: CARDS.map((_, i) => at(o.bought, i) * PACK) };
   }
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
@@ -279,7 +297,7 @@ const E = (() => {
       return r;
     };
     if (Array.isArray(o.cards) && o.cards.some(Array.isArray)) o = unstar(o);
-    if (!o.pack) o = repack(o);
+    if (!o.pack) o = repack(o); const alt = !(o.eco >= 2); if (alt) o = revalue(o);
     const r = fill({ ...f, x: {} }, { ...o, x: undefined }); r.x = Object.fromEntries(MODS.map(m => { let v; try { v = o.x?.[m.id] ? m.load ? m.load(JSON.parse(JSON.stringify(o.x[m.id]))) : o.x[m.id] : null; } catch (e) { } return [m.id, v || f.x[m.id]]; }));
     const nr = (v, lo, hi, z) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, hist = v => Array.isArray(v) ? v.filter(x => typeof x == 'number' && x > 0 && isFinite(x)).slice(-120) : [];
     r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0) || COINS[i].fix) return g; const p = clampP(m.p); return { p, g: nr(m.g, -1, 6, Math.log(trend(r))), v: nr(m.v, -2, 2, 0), u: nr(m.u, -3, 3, 0), q: nr(m.q, -.5, .5, 0), tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)) }; });
@@ -298,7 +316,7 @@ const E = (() => {
     r.cards = r.cards.map(x => lim(x, 0, 1e6)); r.bought = r.bought.map(x => lim(x, 0, 1e4)); r.plants = r.plants.map((x, i) => lim(x, 0, plantMax(i))); r.staff = r.staff.map(x => lim(x, 0, STAFF_MAX)); r.train = r.train.map(x => lim(x, 0, TRAIN_MAX));
     r.plots = r.plots.map(x => x && BUILDS[x.b] ? { b: x.b, l: lim(x.l, 1, BUILD_MAX) } : null); if (!r.news || !COINS[r.news.c] || !isFinite(r.news.in)) r.news = null;
     r.perks = Object.fromEntries(PERKS.filter(p => r.perks[p.id]).map(p => [p.id, lim(r.perks[p.id], 0, p.max)])); r.ups = Object.fromEntries(UPS.filter(u => r.ups[u.id]).map(u => [u.id, 1])); r.ach = Object.fromEntries(ACH.filter(a => r.ach[a.id]).map(a => [a.id, 1]));
-    return r;
+    if (alt) rebalance(r, r.cardB); r.eco = 2; return r;
   }
 
   // ---------- Kurse ----------
@@ -331,23 +349,24 @@ const E = (() => {
     const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, hand: B.hand, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
       plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn
     hook('pre', s, d); d.genM = d.gen;
-    let G = s.cardB, gw = 1; // Karten-Upgrades und Mengenboni gelten für alle Karten gleich: eine neuere Karte ist immer stärker
+    // Topf: Alle Prozente aus Upgrades, Team, Laboren, Mengenboni und Erfolgen addieren sich, damit Erträge und Preise in realistischen Größen bleiben. Karten-Upgrades gelten für alle Karten gleich: eine neuere Karte ist immer stärker
+    let G = 1, A = 1, gw = 1;
     for (const u of UPS) if (s.ups[u.id]) {
-      const e = u.eff; if (e.cards) { G *= e.cards; if (e.w) gw *= e.w; continue; }
-      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
+      const e = u.eff; if (e.cards) { G += e.cards - 1; if (e.w) gw *= e.w; continue; }
+      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (k == 'all') A += e.all - 1; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
     }
     d.insider = s.ups.x2 ? Math.min(3, d.insider) : 0;
     const p = k => s.perks[k] || 0, b = id => sum(s.plots.map(x => x && BUILDS[x.b].id == id ? x.l : 0));
     d.team *= 1 + .12 * b('campus'); const w = i => s.staff[i] * (1 + .5 * s.train[i]) * d.team; // Wirkung eines Berufs in "Stufen"
     d.staffPow = STAFF.map((_, i) => w(i));
-    d.auto += internRate(s.staff[0], s.train[0]); d.all *= (1 + .02 * w(0)) * (1 + .03 * w(1)) * (1 + .03 * w(7)) * 1.15 ** b('labor'); d.fix = 1 + .4 * w(1); d.block *= 1 + .08 * w(2);
+    d.auto += internRate(s.staff[0], s.train[0]); A += .02 * w(0) + .03 * w(1) + .03 * w(7) + .15 * b('labor'); d.fix = 1 + .4 * w(1); d.block *= 1 + .08 * w(2);
     d.cool *= (1 + .08 * w(3)) * (1 + .15 * p('cool')) * (1 + .2 * b('turm')); d.cap *= (1 + .05 * w(4)) * (1 + .1 * b('boerse')); d.sell *= 1 + .04 * b('boerse');
     d.strom *= .98 ** w(5) * .95 ** b('umspann'); d.off = Math.min(2.2, d.off + .04 * w(6)); d.faultSlow = 1 + .1 * w(6); d.bot += s.staff[4];
     d.turbo += .2 * p('finger'); d.luck *= 1 + .25 * p('luck'); d.offH += 4 * p('night'); d.rabatt *= 1 - .05 * p('rabatt'); d.move = (d.move || 1) * (1 - .08 * p('move'));
-    d.cardN = sum(s.bought); for (const [n, f] of MILE) if (d.cardN >= n) G *= f; d.cardG = G; CARDS.forEach((_, i) => { d.card[i] *= G; d.cw[i] *= gw; });
+    d.cardN = sum(s.bought); for (const [n, f] of MILE) if (d.cardN >= n) G += f; d.cardG = G; CARDS.forEach((_, i) => { d.card[i] *= s.cardB; d.cw[i] *= gw; });
     d.achN = Object.keys(s.ach).length; d.top = topSite(s); d.owned = s.sites[d.top].own == 2 ? 1 : 0; d.halls = b('halle');
     d.diffAt = B.diffBase * (1 + s.genAll) ** B.diffGen * 1.6 ** p('diff'); d.diff = Math.max(1, (s.run - s.free) / d.diffAt) ** B.diffExp;
-    d.mult = d.all * SITES[d.top].mult * (1 + B.own * d.owned) * (1 + .02 * d.achN) * (1 + B.genBonus * s.genAll) * 1.15 ** p('hash') / d.diff;
+    d.pool = A + G - 1 + .02 * d.achN; d.mult = d.all * d.pool * SITES[d.top].mult * (1 + B.own * d.owned) * (1 + B.genBonus * s.genAll) * 1.15 ** p('hash') / d.diff;
     d.slots = SITES[d.top].slots + 360 * d.halls; d.used = sum(s.cards);
     d.watt = 0; d.raw = 0;
     s.cards.forEach((n, i) => { if (n) { d.watt += n * CARDS[i].watt * d.cw[i]; d.raw += n * CARDS[i].rate * d.card[i]; } }); d.raw *= d.mult;
@@ -403,7 +422,7 @@ const E = (() => {
   const cardOpen = (s, i) => { const c = CARDS[i]; return s.sites[c.loc].own > 0 && (!c.forks || s.forks >= c.forks) && (!c.build || s.plots.some(x => x && BUILDS[x.b].id == c.build)); };
   const cardVisible = (s, i) => { const c = CARDS[i]; return cardOpen(s, i) || !c.forks || s.forks > 0; }; // der Prototyp bleibt anfangs geheim
   const cardCost = (s, d, i, n = 1) => CARDS[i].cost * d.rabatt * B.grow ** s.bought[i] * (B.grow ** n - 1) / (B.grow - 1);
-  const cardMax = CARDS.map(c => Math.floor(Math.log(B.top / c.cost) / Math.log(B.grow)) + 1); // danach ist die Karte ausverkauft: keine kostet über 1 Billion €
+  const cardMax = CARDS.map(c => Math.floor(Math.log(B.top / c.cost) / Math.log(B.grow)) + 1); // danach ist die Karte ausverkauft
   const byPow = s => s.cards.map((n, a) => [a, n]).filter(x => x[1]).sort((x, y) => CARDS[x[0]].rate - CARDS[y[0]].rate); // [Karte, Anzahl], schwächste zuerst
   const weaker = (s, i) => byPow(s).filter(([a]) => CARDS[a].rate < CARDS[i].rate);
   const room = (s, d, i) => Math.max(0, Math.min(cardMax[i] - s.bought[i], Math.max(0, d.slots - d.used) + sum(weaker(s, i).map(x => x[1])))); // freie + ersetzbare Plätze
