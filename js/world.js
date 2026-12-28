@@ -918,7 +918,8 @@ const World = (() => {
     if (racks.length && (Math.random() < J.p || !sta.length)) return go(f, pick(racks), pick(J.rack)); if (!sta.length) { f.act = 'wave'; f.t = 0; f.dur = 2.5; return; }
     const want = pick(J.st), fit = sta.filter(s => s.act == want), ok = sta.filter(s => J.st.includes(s.act)), s = pick(fit.length ? fit : ok.length ? ok : sta); go(f, s, s.act == 'sleep' && f.type ? 'drink' : J.st.includes(s.act) || s.act == 'type' ? s.act : HABIT[f.type] || 'inspect');
   }
-  function start(f) { f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = { insert: 3.4, dust: rnd(3, 5), drink: rnd(5, 8), carry: 1.6, sleep: 12, sweep: rnd(6, 10), type: rnd(6, 11), phone: rnd(6, 10), radio: rnd(5, 9), clip: rnd(5, 9) }[f.act] || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; }
+  function start(f) { f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = { insert: 3.4, dust: rnd(3, 5), drink: rnd(5, 8), carry: 1.6, sleep: 12, sweep: rnd(6, 10), type: rnd(6, 11), phone: rnd(6, 10), radio: rnd(5, 9), clip: rnd(5, 9) }[f.act] || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; once(f); }
+  const PAUSE = ['wave', 'cheer', 'carry', 'stretch', 'scratch'], once = f => { const l = PEOPLE().dur(f.type, f.act); if (l) f.dur = f.act == 'cheer' ? Math.min(l, 3) : l; }; // aufgezeichnete Gesten ausspielen
   function figLod() { // außer Sicht gar nicht, die nächsten sechs fein, alle weiteren einfach
     FR.setFromProjectionMatrix(RM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const f of W.figs) { SPH.center.set(f.x, .9, f.z); SPH.radius = 1.5; f.mesh.visible = FR.intersectsSphere(SPH); f.far = cam.position.distanceTo(SPH.center); if (f.mesh.visible) L.push(f); }
     L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > 5 || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
@@ -935,7 +936,7 @@ const World = (() => {
       else {
         const l = Math.hypot(f.spot.x - f.x, f.spot.z - f.z), m = Math.min(l, .07 * dt); if (l > .001) { f.x += (f.spot.x - f.x) / l * m; f.z += (f.spot.z - f.z) / l * m; } f.v = 0; // den letzten Zentimeter unmerklich
         turn(f, f.act == 'wave' || f.act == 'cheer' ? cur.yaw : f.spot.ry + (f.act == 'sweep' ? Math.sin(f.t * .45) * .55 : 0), dt);
-        if (f.t > f.dur) { if (!f.out && f.act != 'wave' && f.act != 'cheer' && f.act != 'carry' && Math.random() < .2) { f.act = 'wave'; f.t = 0; f.dur = rnd(1.8, 2.8); } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
+        if (f.t > f.dur) { if (!f.out && !PAUSE.includes(f.act) && Math.random() < .28) { f.act = pick(['wave', 'stretch', 'scratch']); f.t = 0; f.dur = rnd(1.8, 2.8); once(f); } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
       }
       show(f, dt); if (f.mesh.visible) figFx(f);
     }
