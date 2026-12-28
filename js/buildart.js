@@ -345,10 +345,6 @@ window.BuildArt = (() => {
 
   // ================= DEKO =================
   const DECO = {
-    d0(b) { // RGB-Lichtsäulen
-      b.add(cyl(.85, .95, .18, DARK, 0, 0, 0, { seg: 20 }), many(5, i => { const a = i * TAU / 5; return cyl(.13, .13, .08, '#5b4d6b', Math.cos(a) * .55, .18, Math.sin(a) * .55); }), torus(.88, .045, '#6ff0ff', 0, .2, 0, { mat: 'glow', rx: PI / 2 }));
-      const im = b.live([cyl(.085, .085, .2, '#ffffff', 0, -.1, 0, { mat: 'glow', seg: 8 })], many(45, i => i), (o, i, t) => { const k = i % 5, l = i / 5 | 0, a = k * TAU / 5, H = 1.1 + Math.sin(t * 2.4 + k * 1.3) * .5; o.position.set(Math.cos(a) * .55, .36 + l * .21, Math.sin(a) * .55); o.scale.setScalar(l * .21 < H ? 1 : .28); }, (_, i) => new T.Color().setHSL(((i % 5) / 5 + (i / 5 | 0) * .06) % 1, 1, .6)); im.castShadow = false;
-    },
     d1(b) { // Gaming-Stuhl
       b.add(many(5, i => { const a = i * TAU / 5 + .3; return [beam([0, .16, 0], [Math.cos(a) * .55, .1, Math.sin(a) * .55], .05, DARK), ball(.08, '#5b4d6b', Math.cos(a) * .55, -.02, Math.sin(a) * .55)]; }), cyl(.06, .08, .35, STEEL, 0, .12, 0));
       b.live([box(.8, .16, .8, '#2b2438', 0, 0, 0), box(.2, .22, .84, '#ff3f6a', -.32, -.02, 0), box(.2, .22, .84, '#ff3f6a', .32, -.02, 0), K.box(.72, 1.25, .16, '#2b2438', 0, .1, -.42, { rx: -.16 }), K.box(.18, 1.1, .2, '#ff3f6a', -.33, .18, -.41, { rx: -.16 }), K.box(.18, 1.1, .2, '#ff3f6a', .33, .18, -.41, { rx: -.16 }), K.box(.42, .24, .14, '#ffffff', 0, 1.02, -.42, { rx: -.16 }), [-.47, .47].map(x => [box(.08, .32, .1, STEEL, x, 0, 0), box(.13, .08, .5, '#2b2438', x, .32, .03)])], [0], (o, i, t) => { o.position.y = .48; o.rotation.y = PI / 4 + Math.sin(t * .7) * .55; });
@@ -398,6 +394,6 @@ window.BuildArt = (() => {
     plant: (i, lvl) => PL[i](clamp(lvl, 10)),
     building: (id, lvl) => (BLD[id] || BLD.halle)(clamp(lvl, 5)),
     site, scaffold,
-    deco: id => { const b = make(); (DECO[id] || DECO.d2)(b); return b.done({ d0: 2, d1: 1.9, d2: 2.2 }[id]); }
+    deco: id => { const b = make(); (DECO[id] || DECO.d2)(b); return b.done({ d1: 1.9, d2: 2.2 }[id]); }
   };
 })();

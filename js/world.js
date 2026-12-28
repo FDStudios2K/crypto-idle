@@ -609,7 +609,7 @@ const World = (() => {
   function lawn(x, z) { // ebenes, grünes Gelände ohne Straße und Baum (Strahlen von oben)
     const L = land.group.children.filter(o => o.isMesh && !o.userData.live && o.geometry.attributes.color); land.group.updateMatrixWorld(true); const rc = new T.Raycaster(); for (const [a, b] of [[0, 0], [-4, -4], [4, -4], [-4, 4], [4, 4], [0, 4], [4, 0]]) { rc.set(V1.set(x + a - org.x, 60, z + b - org.z), V2.set(0, -1, 0)); const h = rc.intersectObjects(L, false)[0]; if (!h || h.point.y > .5 || h.point.y < -.6) return false; const c = h.object.geometry.attributes.color, k = h.face.a; if (c.getY(k) < c.getX(k) * 1.08 || c.getY(k) < c.getZ(k) * 1.2) return false; } return true;
   }
-  const outs = []; const IN = ['d0', 'd1', 'd2', 'd3', 'd4'];
+  const outs = []; const IN = ['d1', 'd2', 'd3', 'd4'];
   function outdoor() { // große Deko neben dem Gebäude
     for (const o of outs.splice(0)) { mapG.remove(o.g); trash(o.g); } const s = st.site | 0, [w, d] = sizeOf(s), [X, Z] = SITES[s], f = d / 2 + (OVER[s] || 0) + 1.15, at = {};
     for (const id of st.deco || []) {

@@ -7,7 +7,7 @@ const Immo = (() => {
     max: .75, glide: .035,                      // Grenze des Ausschlags (logarithmisch), so viel einer Nachricht kommt je Schritt an
     fee: .05,                                   // Maklergebühr beim Verkauf
     yield: 1 / 7200,                            // Mieteinnahme je Sekunde als Anteil des Marktwerts: ein Haus zum Normalpreis trägt sich in 2 Stunden
-    gap: [240, 480],                            // Sekunden zwischen Nachrichten
+    gap: [500, 1000],                            // Sekunden zwischen Nachrichten
   };
   const NEWS = [ // [logarithmische Änderung, Text], {h} = ein Gebäude, ohne {h} gilt es für alle
     [.14, 'Neue U-Bahn hält bald neben: {h}'], [.12, 'Hippe Kaffeerösterei zieht neben: {h}'], [.18, 'Filmteam dreht hier, alle wollen einziehen: {h}'], [.1, 'Fassade frisch gestrichen: {h}'],

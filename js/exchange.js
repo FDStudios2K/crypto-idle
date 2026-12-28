@@ -211,8 +211,9 @@ window.Exchange = (() => {
 <button class="ex-news" data-a="news"><span data-e="newsI" style="display:contents"></span><span><b data-e="newsH"></b><span data-e="newsT"></span></span></button>
 <section class="ex-panel ex-mine"><button class="ex-dig" data-a="dig" data-e="dig">${svg(I.pick)}<span><span data-e="digT"></span><small data-e="digY"></small></span></button>
  <div><span class="ex-s ex-mute" data-e="halt"></span><div class="ex-seg"><button data-a="auto1" data-e="auto1">Sofort verkaufen</button><button data-a="auto0" data-e="auto0">Halten</button></div></div></section>
-<div class="ex-h" data-e="botX">Handel ohne dich</div>
-<section class="ex-panel ex-bot" data-e="botB"><div class="ex-bh"><div><b data-e="botH"></b><span class="ex-mute" data-e="botT"></span></div><button class="ex-sw" role="switch" data-a="bot" data-e="botS" aria-label="Automatisch handeln"><i></i></button></div><div class="ex-dots" data-e="botD">${E.COINS.map(c => coinHtml(c, 'ex-off')).join('')}</div><div class="ex-log" data-e="log"></div></section>
+<div class="ex-h" data-e="botX">Trading-Bot</div>
+<section class="ex-panel ex-bot" data-e="botB"><div class="ex-bh"><div><b data-e="botH"></b><span class="ex-mute" data-e="botT"></span></div><button class="ex-sw" role="switch" data-a="bot" data-e="botS" aria-label="Automatisch handeln"><i></i></button></div><div class="ex-own" data-e="botS1" style="margin:0"><span class="ex-mute">Verdient gerade</span><span class="ex-num" data-e="botR"></span><span class="ex-s ex-mute" data-e="botN"></span><span class="ex-s ex-mute" data-e="botG"></span></div>
+ <div data-e="bigB"><div class="ex-lab" style="margin:4px 0 2px"><b>Größere Trades</b><b data-e="bigV"></b></div><p class="ex-hint" style="text-align:left;margin-bottom:8px" data-e="bigT"></p><div class="ex-pick"><button data-pay=".05">+5 %</button><button data-pay=".1">+10 %</button><button data-pay=".25">+25 %</button><button data-a="out" data-e="out2" style="flex:1.7 1 0">Auszahlen</button></div></div><div class="ex-log" data-e="log"></div></section>
 <div class="ex-h" data-e="histX">Letzte Geschäfte mit Hebel</div><section class="ex-panel ex-log" data-e="hist"></section>
 <p class="ex-foot">Alle Kurse sind erfunden und haben nichts mit echten Märkten zu tun.</p>`;
     el = {}; root.querySelectorAll('[data-e]').forEach(n => el[n.dataset.e] = n);
@@ -256,7 +257,7 @@ window.Exchange = (() => {
     if (b.dataset.i) return select(+b.dataset.i);
     const q = b.dataset; let hit = true;
     if (q.iv) { iv = +q.iv; key = ''; scrubX = null; el.scrub.classList.remove('ex-on'); } else if (q.look) { look[q.look] = !look[q.look]; keep(); key = ''; } else if (q.side) side = q.side; else if (q.how) { how = q.how; key = ''; } else if (q.lev) { lev = +q.lev; } else if (q.sl) sl = +q.sl; else if (q.tp) tp = +q.tp;
-    else if (q.plan) api.act(s => Trade.setPlan(s, sel, +q.plan)); else if (q.close) return closePos(+q.close); else if (q.cancel) api.act(s => Trade.cancel(s, +q.cancel)); else hit = false;
+    else if (q.plan) api.act(s => Trade.setPlan(s, sel, +q.plan)); else if (q.pay) { let e = 0; api.act((s, d) => { e = Bot.pay(s, d, s.eur * +q.pay); }); if (e) api.toast?.(`Der Bot handelt jetzt mit ${eur(e)} mehr`, 'good'); else { play('error'); api.toast?.('Mehr Budget nimmt der Bot gerade nicht.', 'info'); return; } } else if (q.close) return closePos(+q.close); else if (q.cancel) api.act(s => Trade.cancel(s, +q.cancel)); else hit = false;
     if (hit) { play('tabs'); key = ''; return update(); }
     if (b.dataset.p) { play('tabs'); return setPct(+b.dataset.p); }
     switch (b.dataset.a) {
@@ -267,6 +268,7 @@ window.Exchange = (() => {
       case 'trail': tr = !tr; if (tr && !sl) sl = .5; play('tabs'); break;
       case 'dig': if (s.coin != sel) { api.act(() => E.setCoin(api.s(), sel)); play('coin'); } break;
       case 'auto1': case 'auto0': { const v = b.dataset.a == 'auto1'; if (s.auto != v) { api.act(() => { api.s().auto = v; }); play('tabs'); } break; }
+      case 'out': { let e = 0; api.act((s, d) => { e = Bot.withdraw(s, d); }); if (e >= .01) { play('coin'); api.toast?.(`${eur(e)} ausgezahlt`, 'good'); } logDirty = true; break; }
       case 'bot': api.act(() => { api.s().autoTrade = !api.s().autoTrade; }); play('tabs'); break;
     }
     update();
@@ -406,16 +408,15 @@ window.Exchange = (() => {
     }
     for (const p of x.pos) { const [n, w, r] = el.poss._n[p.id], q = Trade.net(s, d, p) - p.m - p.fee; set(n, `${eur(p.m)}, Schluss bei ${kurs((p.sl || Trade.liqAt(p)) * E.COINS[p.c].base)}`); set(w, plus(q)); tone(w, q); set(r, perc(q / p.m, 0)); }
   }
-  function bot(s, d) {
-    const n = Math.min(N, d.bot), tr = E.STAFF.findIndex(x => x.id == 'trader'), T = E.STAFF[tr], l = s.staff[tr], up = E.UPS.find(u => u.eff.bot);
-    set(el.botH, l ? `${T.name}, Stufe ${l} von ${E.STAFF_MAX}` : n ? up.name : T.name);
-    const sicht = n > 0 || l > 0 || E.staffOpen(s, tr); el.botX.classList.toggle('ex-hide', !sicht); el.botB.classList.toggle('ex-hide', !sicht);
-    let act = 0; for (let i = 0; i < n; i++) if (E.coinOpen(s, i)) act++;
-    set(el.botT, !n ? `Stelle die ${T.name} ein.` : !s.autoTrade ? 'Macht gerade Pause.' : `Kauft günstig, verkauft teuer und nie mit Verlust: ${act} ${act == 1 ? 'Währung' : 'Währungen'}.`);
-    const show = n > 0; if (el.botS._s !== show) { el.botS._s = show; el.botS.style.display = el.botD.style.display = show ? '' : 'none'; } attr(el.botS, 'aria-checked', !!s.autoTrade);
-    if (show) [...el.botD.children].forEach((x, i) => { const off = !(i < n && E.coinOpen(s, i) && s.autoTrade); if (x._o !== off) x.classList.toggle('ex-off', x._o = off); x.classList.toggle('ex-hide', !E.coinOpen(s, i)); });
+  function bot(s, d) { // der Bot handelt getrennt vom eigenen Depot
+    const n = d.bot, T = E.STAFF[Bot.T], l = s.staff[Bot.T], x = s.x.bot, sicht = n > 0 || E.staffOpen(s, Bot.T); vis(el.botX, sicht); vis(el.botB, sicht); if (!sicht) return;
+    set(el.botH, 'Blitzhandel'); set(el.botT, !n ? `Stelle die ${T.name} ein.` : s.autoTrade ? `${l ? `${T.name} Stufe ${l}. ` : ''}Viele kleine Trades, deine Coins bleiben unberührt.` : 'Macht gerade Pause.');
+    vis(el.botS, n); vis(el.botS1, n); attr(el.botS, 'aria-checked', !!s.autoTrade); set(el.botR, plus(d.botE) + '/s'); tone(el.botR, d.botE); set(el.botN, `${E.fmt(x.n)} Trades`); set(el.botG, `insgesamt ${plus(x.got)}`);
+    const big = Bot.canBig(s), b = Bot.total(s); vis(el.bigB, n && (big || l || b)); set(el.bigV, b >= 1 ? eur(b) : big ? 'Aus' : `Ab Stufe ${Bot.Z.big}`);
+    set(el.bigT, !big ? 'Später kann der Bot mit eigenem Budget auch länger handeln, wenn du willst.' : b >= 1 ? `${x.pos.length ? 'Offen: ' + x.pos.map(p => `${p.dir > 0 ? 'Long' : 'Short'} ${E.COINS[p.c].id}`).join(', ') : 'Wartet auf einen guten Kurs'}. Ergebnis bisher ${plus(x.win)}. Gewinne gehen auf dein Konto.` : 'Gib dem Bot ein eigenes Budget von deinem Geld. Verlieren kann er höchstens das.');
+    root.querySelectorAll('[data-pay]').forEach(q => { if (q.disabled !== !big) q.disabled = !big; }); if (el.out2.disabled !== !(b > 0)) el.out2.disabled = !(b > 0);
     const now = Date.now(); if (!logDirty && now - logT < 15e3) return; logDirty = false; logT = now;
-    el.log.innerHTML = logs.map(x => { const m = Math.floor((now - x.t) / 6e4), c = E.COINS[x.c].name, w = x.win; return `<div><span>${c} ${x.buy ? 'gekauft' : 'verkauft'} <span class="ex-s ex-mute">${m ? `vor ${m > 59 ? Math.floor(m / 60) + ' Std.' : m + ' Min.'}` : 'gerade eben'}</span></span>${x.buy ? `<span class="ex-mute">${eur(x.buy)}</span>` : `<span class="${w >= 0 ? 'ex-up' : 'ex-down'}">${plus(w)}</span>`}</div>`; }).join('') || (show ? '<span class="ex-mute">Noch keine Geschäfte. Es wird gewartet, bis ein Kurs günstig steht.</span>' : '');
+    el.log.innerHTML = logs.map(x => { const m = Math.floor((now - x.t) / 6e4), w = x.win; return `<div><span>${x.dir > 0 ? 'Long' : 'Short'} ${E.COINS[x.c].name} <span class="ex-s ex-mute">${m ? `vor ${m > 59 ? Math.floor(m / 60) + ' Std.' : m + ' Min.'}` : 'gerade eben'}</span></span><span class="${w >= 0 ? 'ex-up' : 'ex-down'}">${plus(w)}</span></div>`; }).join('');
   }
   function update() {
     if (!root) return; const s = api.s(), d = api.d(); if (!E.coinOpen(s, sel)) { sel = s.coin; showCoin(); }
@@ -445,9 +446,7 @@ window.Exchange = (() => {
     attr(el.auto1, 'aria-pressed', !!s.auto); attr(el.auto0, 'aria-pressed', !s.auto);
     bot(s, d);
   }
-  function log(e) { if (!e || !E.COINS[e.c]) return; const o = logs[0]; logDirty = true;
-    if (e.buy && o?.buy && o.c == e.c) { o.buy += e.buy; o.t = Date.now(); return; } // Käufe in Folge zusammenfassen
-    logs.unshift({ c: e.c, buy: +e.buy || 0, win: +e.win || 0, t: Date.now() }); logs.length = Math.min(logs.length, 6); }
+  function log(e) { if (!e || !E.COINS[e.c] || e.sell == null) return; logDirty = true; logs.unshift({ c: e.c, dir: e.dir, win: +e.win || 0, t: Date.now() }); logs.length = Math.min(logs.length, 6); }
 
   return { mount, update, unmount, log, select };
 })();

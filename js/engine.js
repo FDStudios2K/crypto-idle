@@ -38,7 +38,7 @@ const E = (() => {
     trendDiff: .65,      // so viel vom Grundtrend frisst die mitwachsende Schwierigkeit wieder auf
     mktAll: .6, mktOwn: .65, noise: .03, avgT: 300, // Ausschlag des Gesamtmarkts / der einzelnen Währung (logarithmisch, mal vol), Grundrauschen, Trägheit des gleitenden Mittels (Schritte zu 2 s)
     damp: .6,            // steigt ein Kurs über sein Mittel, schürfen alle mit: der Ertrag wächst nur mit dieser Potenz
-    holdCap: 1.5, spread: .6, botPart: .1, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen; Anteil des Limits, den der Bot nutzt
+    holdCap: 1.5, spread: .6, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen
     costMax: .7,         // Strom und Miete höchstens dieser Anteil des Ertrags beim aktuellen Kurs (Karten laufen im Crash auf Sparflamme)
   };
 
@@ -133,7 +133,7 @@ const E = (() => {
     { id: 'technik', img: 1, name: 'Technikerin', eff: 'Behebt Störungen schneller, Karten +3 %', cost: 13e3, loc: 2, text: 'Hört am Lüfter, was fehlt.' },
     { id: 'tester', img: 2, name: 'Testerin', eff: 'Blöcke füllen sich 8 % schneller', cost: 190e3, loc: 3, text: 'Prüft jede Karte mit dem Tablet.' },
     { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Kühlleistung +8 %', cost: 1.5e6, loc: 4, text: 'Trägt auch im August Mütze.' },
-    { id: 'trader', img: 4, name: 'Traderin', eff: 'Handelt an der Börse für dich, Limit +5 %', cost: 18e6, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
+    { id: 'trader', img: 4, name: 'Traderin', eff: 'Verdient mit Blitzhandel nebenbei, Limit +5 %', cost: 18e6, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
     { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Stromkosten −2 %', cost: 150e6, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
     { id: 'security', img: 7, name: 'Security', eff: 'Offline-Ertrag +4 %, weniger Störungen', cost: 930e6, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
     { id: 'managerin', img: 8, name: 'Managerin', eff: 'Kauft auf Wunsch Karten selbst ein, alles +3 %', cost: 6.4e9, loc: 8, text: 'Hat für alles eine Tabelle.' },
@@ -147,7 +147,7 @@ const E = (() => {
   [['Undervolting', 'Verbraucht 20 % weniger Strom und schürft ×1,25.', 5, 15, { m: 1.25, w: .8 }], ['Wärmeleitpaste', 'Schürft ×1,5.', 12, 120, { m: 1.5 }],
    ['Mining-BIOS', 'Um drei Uhr nachts geflasht. Schürft ×1,5.', 25, 1000, { m: 1.5 }], ['Übertaktung', 'Alles auf Anschlag. Schürft ×2.', 45, 10000, { m: 2 }]]
     .forEach(([n, t, need, f, e], k) => CARDS.forEach((c, i) => up(`c${i}_${k}`, 'karte', `${c.name}: ${n}`, t, nice(c.cost * f), { card: i, ...e }, { card: i, n: need })));
-  const list = (kind, pre, rows) => rows.forEach(([name, text, cost, loc, eff], k) => up(pre + k, kind, name, text, cost, eff, { loc }));
+  const list = (kind, pre, rows) => rows.forEach(([name, text, cost, loc, eff], k) => name && up(pre + k, kind, name, text, cost, eff, { loc }));
   list('technik', 'g', [
     ['Mining-Software 2.0', 'Ohne Werbebanner. Alles ×1,1.', 400, 0, { all: 1.1 }], ['Mining-Pool beitreten', 'Zusammen findet man mehr. Alles ×1,15.', 6100, 1, { all: 1.15 }],
     ['Linux statt Windows', 'Keine Updates mehr um vier Uhr. Alles ×1,15.', 49e3, 2, { all: 1.15 }], ['Dual-Mining', 'Zwei Rechenwege gleichzeitig. Alles ×1,15.', 360e3, 3, { all: 1.15 }],
@@ -180,13 +180,13 @@ const E = (() => {
   list('boerse', 'x', [
     ['Kursalarm', 'Meldet sich, wenn ein Kurs sehr hoch oder sehr niedrig steht.', 4100, 1, { alarm: 1 }], ['Depot-Konto', 'Handelslimit ×1,25.', 20e3, 2, { cap: 1.25 }],
     ['Insider-Newsletter', 'Zeigt Nachrichten, bevor sie den Kurs bewegen.', 230e3, 3, { insider: 1 }], ['Rabattbroker', 'Handelsgebühr halbiert.', 1.5e6, 4, { fee: .5 }],
-    ['Trading-Bot', 'Handelt langsam, aber ganz allein.', 14e6, 5, { bot: 1 }], ['Broker-Lizenz', 'Handelsgebühr nochmal halbiert.', 430e6, 6, { fee: .5 }],
+    ['Trading-Bot', 'Viele winzige Geschäfte, ein kleines Nebeneinkommen.', 14e6, 5, { bot: 1 }], ['Broker-Lizenz', 'Handelsgebühr nochmal halbiert.', 430e6, 6, { fee: .5 }],
     ['Hebelkonto', 'Handelslimit ×1,5.', 2.8e9, 7, { cap: 1.5 }], ['Eigene Handelsbank', 'Handelslimit ×1,5, Verkauf +10 %.', 35e9, 9, { cap: 1.5, sell: 1.1 }]]);
   list('offline', 'o', [
     ['Nachtmodus', 'Offline-Ertrag +30 %.', 11e3, 1, { off: .3 }], ['Fernwartung', 'Rechnet 4 Stunden länger weiter.', 110e3, 2, { offH: 4 }],
     ['Handy-App', 'Offline-Ertrag +30 %.', 2.3e6, 4, { off: .3 }], ['Notstromaggregat', 'Rechnet 12 Stunden länger weiter.', 180e6, 6, { offH: 12 }], ['Autopilot', 'Offline-Ertrag +40 %.', 22e9, 8, { off: .4 }]]);
-  list('deko', 'd', [
-    ['RGB-Beleuchtung', 'Bringt nachweislich +5 % FPS. Alles ×1,05.', 45, 0, { all: 1.05 }], ['Gaming-Stuhl', 'Mine-Button-Maximum +0,25.', 300, 0, { turbo: .25 }],
+  list('deko', 'd', [ // die leere erste Zeile hält die Kennungen d1 bis d8 in alten Spielständen gültig
+    [], ['Gaming-Stuhl', 'Mine-Button-Maximum +0,25.', 300, 0, { turbo: .25 }],
     ['Zimmerpflanze', 'Kühlleistung +5 %.', 5700, 1, { cool: 1.05 }], ['Kaffeemaschine', 'Dein Team wirkt 10 % stärker.', 42e3, 2, { team: 1.1 }],
     ['Büro-Katze', 'Seltene Blöcke 25 % häufiger.', 290e3, 3, { luck: 1.25 }], ['Neonschild', 'Alles ×1,1.', 3e6, 4, { all: 1.1 }],
     ['Sportwagen vor der Tür', 'Verkaufspreis +5 %.', 53e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles ×1,1.', 12e9, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles ×1,2.', 80e9, 10, { all: 1.2 }]]);
@@ -317,7 +317,7 @@ const E = (() => {
     d.gen = sum(PLANTS.map((q, i) => q.watt * s.plants[i] * (q.inf ? 1 : d.plantW[i]))); d.grid = Math.max(0, d.watt - d.gen); d.autark = d.watt > 0 ? Math.min(1, d.gen / d.watt) : 0;
     d.stromCost = d.sites * B.strom * d.strom * (d.watt ? d.grid / d.watt : 0);
     d.rent = sum(SITES.map((l, i) => s.sites[i].own == 1 && inUse(s, i) ? (l.rent || l.cost * B.rent) : 0)); d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
-    { const x = d.stromCost + d.rent, m = d.gross * B.costMax; if (x > m) { d.stromCost *= m / x; d.rent *= m / x; } } d.cost = d.stromCost + d.rent; d.miet = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
+    { const x = d.stromCost + d.rent, m = d.gross * B.costMax; if (x > m) { d.stromCost *= m / x; d.rent *= m / x; } } d.cost = d.stromCost + d.rent; d.miet = d.botE = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
     d.fee = B.fee * d.feeM; d.tradeCap = Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((_, i) => coinOpen(s, i)).length) ** B.spread) * d.cap; // höchstens so viele € je Währung investiert
     hook('derive', s, d); return d;
   }
@@ -436,14 +436,10 @@ const E = (() => {
     if ((s.newsIn -= 2) <= 0) { s.newsIn = 70 + rnd() * 80; const o = COINS.map((_, i) => i).filter(i => coinOpen(s, i)), c = o[Math.floor(rnd() * o.length)], n = NEWS[Math.floor(rnd() * NEWS.length)]; s.news = { c, dir: n[0], text: n[1].replace('{c}', COINS[c].name), in: 10, hit: 0 }; if (d.insider) emit('insider', s.news); } // Insider sehen die Nachricht 20 s früher
     COINS.forEach((c, i) => { if (!coinOpen(s, i)) return; const z = zone(s, i);
       if (d.alarm) { const x = Math.log(s.market[i].p / avg(s, i)) / band(i), a = x < -1.4 ? -1 : x > 1.4 ? 1 : 0; if (a && s.alarmed[i] != a) emit('alarm', { c: i, dir: a }); s.alarmed[i] = Math.abs(x) < .5 ? 0 : a || s.alarmed[i] || 0; }
-      // Trading-Bot und Traderin: günstig kaufen, teuer verkaufen, nie mit Verlust. Je Stufe eine Währung
-      if (d.bot && s.autoTrade && i < d.bot) {
-        if (z < 0 && s.eur > d.norm * 30) { const e = buyCoin(s, d, i, Math.min(s.eur * .1, d.tradeCap * B.botPart * .2, d.tradeCap * B.botPart - s.paid[i])); if (e > d.tradeCap * B.botPart * .02) emit('bot', { c: i, buy: e }); }
-        else if (z > 0 && s.wallet[i] > 0 && holdVal(s, i) * (1 - d.fee) * d.sell > s.paid[i]) { const r = sellCoin(s, d, i); if (r.e) emit('bot', { c: i, sell: r.e, win: r.win }); }
-      } });
+    });
     hook('market', s, d, rnd, emit);
   }
-  // emit(name, daten): block {r,v} | gold | fault | fixed | news n | insider n | alarm {c,dir} | bot {c,buy|sell,win} | auto {n,v}
+  // emit(name, daten): block {r,v} | gold | fault | fixed | news n | insider n | alarm {c,dir} | bot (siehe mod-bot.js) | auto {n,v}
   function tick(s, d, dt, emit = () => {}, rnd = Math.random) {
     const f = boost(s, d); mine(s, d, d.sites * f * dt); if (d.miet) cash(s, d.miet * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
     s.play += dt; s.minEff = Math.min(s.minEff, d.eff); if (d.watt > 5000 && d.autark >= 1) s.autark = 1;
@@ -471,7 +467,7 @@ const E = (() => {
   function offline(s, now = Date.now()) {
     if (!isFinite(now)) now = Date.now(); s.fault = 0; const sec = Math.max(0, (now - s.t) / 1000) || 0, d = derive(s), t = Math.min(sec, d.offH * 3600); s.t = now; if (sec < 1) return { sec, t, capped: false, e: 0 };
     const G = trend(s), mk = s.market[s.coin], p0 = mk.p; mk.p = G; let e = 0; // abwesend zählt der Kurs auf dem Grundtrend, ohne Ausschläge
-    const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * COINS[s.coin].yield * q.sell * G * q.off - (q.cost - q.miet) * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
+    const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * COINS[s.coin].yield * q.sell * G * q.off - (q.cost - q.miet - q.botE) * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
     mk.p = p0; const n = Math.floor(Math.min(1800, sec / 2)); // höchstens die letzte Stunde Kursverlauf, der Rest nur als Grundtrend
     { const g = trend(s); s.mk.t += Math.max(0, t - n * 2); const f = trend(s) / g; for (const m of s.market) { m.p = clampP(m.p * f); m.a = clampP(m.a * f); if (f > 1.02) m.h = []; } }
     for (let i = 0; i < n; i++) market(s, { ...d, bot: 0, alarm: 0, insider: 0 }, Math.random, () => {});

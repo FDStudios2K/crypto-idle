@@ -30,9 +30,9 @@ const Research = (() => {
       ['Zweitdepot', 'Das erste war schon voll.', 'Handelslimit +15 %', { cap: 1.15 }],
       ['Gebührenfuchs', 'Hat das Kleingedruckte gelesen.', 'Handelsgebühr −20 %', { feeM: .8 }],
       ['Verhandlungskurs', 'Lektion eins: Pokerface.', 'Verkaufspreise +4 %', { sell: 1.04 }],
-      ['Kursorakel', 'Liest Kerzen, auch im Kaffee.', 'Bot handelt 1 Währung mehr, Limit +15 %', { bot: 1, cap: 1.15 }],
+      ['Kursorakel', 'Liest Kerzen, auch im Kaffee.', 'Stärkerer Blitzhandel, Limit +15 %', { bot: 1, cap: 1.15 }],
       ['Frühe Vögel', 'Zwitschern Kurse ab fünf Uhr.', 'Nachrichten früher sehen, Verkauf +4 %', { insider: 1, sell: 1.04 }],
-      ['Nachtbot', 'Trägt eine winzige Schlafmütze.', 'Bot handelt 2 Währungen mehr, Gebühr −25 %', { bot: 2, feeM: .75 }],
+      ['Nachtbot', 'Trägt eine winzige Schlafmütze.', 'Viel stärkerer Blitzhandel, Gebühr −25 %', { bot: 2, feeM: .75 }],
       ['Rückenwind', 'Ein sehr großer Ventilator.', 'Kurs deiner geschürften Währung steigt um ca. 8 %', { wind: 1 }],
       ['Treueprogramm', 'Jeder zehnte Coin ist ein Coin.', 'Verkauf +6 %, Handelslimit +30 %', { sell: 1.06, cap: 1.3 }],
       ['Marktmacher', 'Der Kurs ruft dich jetzt zurück.', 'Verkauf ×1,45, Limit +60 %, Gebühr halbiert', { sell: 1.45, cap: 1.6, feeM: .5 }]]],
@@ -50,7 +50,7 @@ const Research = (() => {
   const LINK = [[], [0], [0], [1, 2], [3], [3], [4, 5], [6], [7]]; // Tiefe -> Vorgänger (bei zweien reicht einer)
   const NODES = [];
   T.forEach(([b, rows], bi) => rows.forEach(([name, text, info, eff], k) => NODES.push({ id: b + k, b: bi, k, name, text, info, eff, base: Z.tier[k], any: LINK[k].map(q => b + q), req: [], end: k == 8 })));
-  [['x0', 0, 'e3', 't3', 'Strombörse', 'Kauft Strom, wenn er schläft.', 'Stromkosten −10 %, Verkauf +3 %', { strom: .9, sell: 1.03 }], ['x1', 1, 't3', 'l3', 'Hochfrequenzhandel', 'Schneller als dein schlechtes Gewissen.', 'Alles +5 %, Bot handelt 1 Währung mehr', { all: 1.05, bot: 1 }],
+  [['x0', 0, 'e3', 't3', 'Strombörse', 'Kauft Strom, wenn er schläft.', 'Stromkosten −10 %, Verkauf +3 %', { strom: .9, sell: 1.03 }], ['x1', 1, 't3', 'l3', 'Hochfrequenzhandel', 'Schneller als dein schlechtes Gewissen.', 'Alles +5 %, stärkerer Blitzhandel', { all: 1.05, bot: 1 }],
    ['x2', 0, 'e6', 't6', 'Steuersparmodell', 'Dein Berater lacht nervös.', 'Miete −20 %, Karten 6 % billiger', { rentM: .8, rabatt: .94 }], ['x3', 1, 't6', 'l6', 'Hypemaschine', 'Läuft mit heißer Luft.', 'Goldene Coins und Glück +20 %, alles +4 %', { gold: 1.2, luck: 1.2, all: 1.04 }]]
     .forEach(([id, side, a, b, name, text, info, eff], i) => NODES.push({ id, b: -1, side, row: i >> 1, name, text, info, eff, base: Z.cross[i >> 1], any: [], req: [a, b] }));
   const by = Object.fromEntries(NODES.map(n => [n.id, n]));
