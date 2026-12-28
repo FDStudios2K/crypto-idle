@@ -5,7 +5,8 @@ const E = (() => {
   // E.use({ id, fresh(), load(roh), pre(s,d), derive(s,d), tick(s,d,dt,emit,rnd), market(s,d,rnd,emit) je Kursschritt (2 s), bought(s,d,i,preis) nach Hauskauf, fork(alterTeil, altS, neuS), offline(s,d,sek) }) ; eigener Zustand liegt in s.x[id]
   const MODS = [], use = m => (MODS.push(m), m), hook = (k, ...a) => { for (const m of MODS) if (m[k]) try { m[k](...a); } catch (e) { if (!m.err) console.error('Modul ' + m.id, e); m.err = 1; } };
   // Anknüpfung für mod-trade.js: in Positionen gebundenes Handelslimit je Währung
-  const ext = { bound: () => 0 };
+  // upM, buildM: Preisfaktor für Upgrades und eigene Gebäude (mod-contacts.js)
+  const ext = { bound: () => 0, upM: () => 1, buildM: () => 1 };
   const freshX = () => Object.fromEntries(MODS.map(m => [m.id, m.fresh ? m.fresh() : {}]));
   // ---------- Zahlen ----------
   const MAX = 999999999999999;              // mehr Geld gibt es nirgends, so bleibt jede Zahl höchstens 15-stellig
@@ -39,8 +40,7 @@ const E = (() => {
     // Kurse sind ein echter Zufallsweg: aus dem Verlauf lässt sich nichts ablesen. sig = Schritt je 2 s (mal vol), all = Anteil des Gesamtmarkts, back = so viele Schritte dauert die Rückkehr zum Grundtrend,
     // hk/hs = Trägheit und Stärke der wechselnden Unruhe, jump = Chance auf einen plötzlichen Sprung je Schritt
     sig: .0145, all: .6, pull: 2000, hk: .0025, hs: .042, jump: 1 / 1300, avgT: 300, // avgT = Trägheit des gleitenden Mittels (Schritte zu 2 s)
-    // Großanleger: Sekunden zwischen zwei Absprachen je Insider-Stufe, wie oft der Tipp stimmt
-    whale: [600, 600, 450, 300], sure: [1, .85, .95, 1],
+    whale: 600,          // Großanleger: im Schnitt so viele Sekunden zwischen zwei Absprachen
     stable: .85,         // Ertrag des Stablecoins gemessen am besten offenen Coin bei dessen Normalkurs
     damp: .6,            // steigt ein Kurs über sein Mittel, schürfen alle mit: der Ertrag wächst nur mit dieser Potenz
     holdCap: 1.5, spread: .6, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen
@@ -184,10 +184,10 @@ const E = (() => {
     ['Profi-Handgelenk', 'Eigenklick-Boost +0,5.', 47e6, 7, { hand: .5 }], ['Daumen aus Titan', 'Eigenklick-Boost +1.', 660e6, 9, { hand: 1 }]]);
   list('boerse', 'x', [
     ['Kursalarm', 'Meldet sich, wenn ein Kurs sehr hoch oder sehr niedrig steht.', 6400, 1, { alarm: 1 }], ['Depot-Konto', 'Handelslimit ×1,25.', 28e3, 2, { cap: 1.25 }],
-    ['Insider-Newsletter', 'Etwa alle 10 Minuten ein Tipp, welcher Kurs gleich steigt oder fällt.', 1.9e6, 4, { insider: 1 }], ['Rabattbroker', 'Handelsgebühr halbiert.', 860e3, 4, { fee: .5 }],
+    [], ['Rabattbroker', 'Handelsgebühr halbiert.', 860e3, 4, { fee: .5 }],
     ['Trading-Bot', 'Viele winzige Geschäfte, ein kleines Nebeneinkommen.', 3.9e6, 5, { bot: 1 }], ['Broker-Lizenz', 'Handelsgebühr nochmal halbiert.', 66e6, 6, { fee: .5 }],
     ['Hebelkonto', 'Handelslimit ×1,5.', 260e6, 7, { cap: 1.5 }], ['Eigene Handelsbank', 'Handelslimit ×1,5, Verkauf +10 %.', 800e6, 9, { cap: 1.5, sell: 1.1 }],
-    ['Insider-Zirkel', 'Tipps etwa alle 7 Minuten, dazu Startzeit und ungefähres Kursziel.', 26e6, 6, { insider: 1 }], ['Absprache der Großanleger', 'Etwa alle 5 Minuten: wann und zu welchem Kurs die Großen verkaufen. Stimmt immer.', 440e6, 8, { insider: 1 }]]);
+    [], []]); // leere Zeilen: die früheren Insider-Upgrades x2, x8 und x9. Insider-Infos gibt es jetzt bei den Kontakten (mod-contacts.js), wer die Upgrades hatte, bekommt den Preis zurück (load)
   list('offline', 'o', [
     ['Nachtmodus', 'Offline-Ertrag +30 %.', 16e3, 1, { off: .3 }], ['Fernwartung', 'Rechnet 4 Stunden länger weiter.', 110e3, 2, { offH: 4 }],
     ['Handy-App', 'Offline-Ertrag +30 %.', 1.2e6, 4, { off: .3 }], ['Notstromaggregat', 'Rechnet 12 Stunden länger weiter.', 30e6, 6, { offH: 12 }], ['Autopilot', 'Offline-Ertrag +40 %.', 710e6, 8, { off: .4 }]]);
@@ -287,6 +287,7 @@ const E = (() => {
     for (const u of UPS) if (u.eff.cards && has(u.id)) G *= u.eff.cards; for (const [q, f] of ALT.mile) if (n >= q) G *= f;
     return { ...o, pack: PACK, buys: num(o.buys) * PACK, swaps: num(o.swaps) > 1 ? num(o.swaps) * PACK : num(o.swaps), cardB: b ? Math.min(40, Math.max(1, a / (b * G))) : 1, cards: CARDS.map((_, i) => at(o.cards, i) * PACK), bought: CARDS.map((_, i) => at(o.bought, i) * PACK) };
   }
+  const OLD_UPS = { x2: 1.9e6, x8: 26e6, x9: 440e6 };
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
   function load(o) {
     const f = fresh(); if (!o || typeof o != 'object' || o.v !== f.v) return f;
@@ -315,6 +316,8 @@ const E = (() => {
     r.cards = r.cards.map(x => lim(x, 0, 1e6)); r.bought = r.bought.map(x => lim(x, 0, 1e4)); r.plants = r.plants.map((x, i) => lim(x, 0, plantMax(i))); r.staff = r.staff.map(x => lim(x, 0, STAFF_MAX)); r.train = r.train.map(x => lim(x, 0, TRAIN_MAX));
     r.plots = r.plots.map(x => x && BUILDS[x.b] ? { b: x.b, l: lim(x.l, 1, BUILD_MAX) } : null); if (!r.news || !COINS[r.news.c] || !isFinite(r.news.in)) r.news = null;
     r.perks = Object.fromEntries(PERKS.filter(p => r.perks[p.id]).map(p => [p.id, lim(r.perks[p.id], 0, p.max)])); r.ups = Object.fromEntries(UPS.filter(u => r.ups[u.id]).map(u => [u.id, 1])); r.ach = Object.fromEntries(ACH.filter(a => r.ach[a.id]).map(a => [a.id, 1]));
+    // Insider-Upgrades gibt es nicht mehr: Kaufpreis zurück, die Oberfläche sagt einmal Bescheid (back)
+    { const v = Object.entries(OLD_UPS).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.back = v; } }
     if (alt) rebalance(r, r.cardB); r.eco = 2; return r;
   }
 
@@ -354,7 +357,6 @@ const E = (() => {
       const e = u.eff; if (e.cards) { G += e.cards - 1; if (e.w) gw *= e.w; continue; }
       for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (k == 'all') A += e.all - 1; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
     }
-    d.insider = s.ups.x2 ? Math.min(3, d.insider) : 0;
     const p = k => s.perks[k] || 0, b = id => sum(s.plots.map(x => x && BUILDS[x.b].id == id ? x.l : 0));
     d.team *= 1 + .12 * b('campus'); const w = i => s.staff[i] * (1 + .5 * s.train[i]) * d.team; // Wirkung eines Berufs in "Stufen"
     d.staffPow = STAFF.map((_, i) => w(i));
@@ -446,7 +448,8 @@ const E = (() => {
   // ---------- Käufe: alle Funktionen geben true/false zurück; free = Sandbox ----------
   const pay = (s, c, free) => free || s.eur >= c && (s.eur -= c, true);
   const open = (s, u) => !s.ups[u.id] && (u.req.loc == null || s.sites[u.req.loc].own > 0) && (u.req.card == null || s.bought[u.req.card] >= u.req.n);
-  function buyUp(s, u, free) { if (s.ups[u.id] || !free && !open(s, u) || !pay(s, u.cost, free)) return false; s.ups[u.id] = 1; s.upsN++; return true; }
+  const upCost = (s, u) => u.cost * ext.upM(s);
+  function buyUp(s, u, free) { if (s.ups[u.id] || !free && !open(s, u) || !pay(s, upCost(s, u), free)) return false; s.ups[u.id] = 1; s.upsN++; return true; }
   const siteCost = (s, d, i) => SITES[i].cost * d.move, siteBuyCost = (s, d, i) => (SITES[i].cost || 400) * B.buy * d.move, saleValue = s => s.sites[topSite(s)].own == 2 ? s.home * B.back : 0; // so viel bringt das aktuelle Gebäude beim Umzug
   const siteOpen = (s, i) => !s.sites[i].own && s.sites[i - 1]?.own > 0;                     // der Reihe nach
   // Umzug: das alte Gebäude wird automatisch verkauft, alle Karten ziehen mit um
@@ -457,7 +460,7 @@ const E = (() => {
   const plantOpen = (s, i) => s.sites[PLANTS[i].loc].own > 0 && (!PLANTS[i].forks || s.forks >= PLANTS[i].forks), plantCost = (s, i) => PLANTS[i].inf ? PLANTS[i].cost : nice(PLANTS[i].cost * B.plantGrow ** s.plants[i]);
   function buyPlant(s, i, free) { if (!free && !plantOpen(s, i) || s.plants[i] >= plantMax(i) || !pay(s, plantCost(s, i), free)) return false; s.plants[i]++; return true; }
   const buildOpen = s => s.sites[BUILD_LOC].own > 0;
-  const buildCost = (s, b, plot) => nice(BUILDS[b].cost * B.buildGrow ** (s.plots[plot] ? s.plots[plot].l : 0) * B.plotGrow ** s.plots.filter((x, i) => x && i != plot).length);
+  const buildCost = (s, b, plot) => nice(BUILDS[b].cost * B.buildGrow ** (s.plots[plot] ? s.plots[plot].l : 0) * B.plotGrow ** s.plots.filter((x, i) => x && i != plot).length * ext.buildM(s));
   function build(s, plot, b, free) { if (!free && !buildOpen(s) || s.plots[plot] || !pay(s, buildCost(s, b, plot), free)) return false; s.plots[plot] = { b, l: 1 }; return true; }
   function upgradeBuild(s, plot, free) { const x = s.plots[plot]; if (!x || x.l >= BUILD_MAX || !pay(s, buildCost(s, x.b, plot), free)) return false; x.l++; return true; }
   function razeBuild(s, plot) { if (!s.plots[plot]) return false; s.plots[plot] = null; const d = derive(s); let over = d.used - d.slots; if (over > 0) for (const [a, m] of byPow(s)) { if (over <= 0) break; const x = Math.min(over, m); s.cards[a] -= x; over -= x; } return true; }
@@ -502,21 +505,25 @@ const E = (() => {
     });
     hook('market', s, d, rnd, emit);
   }
-  // Absprachen der Großanleger bewegen eine Währung nach Plan. Ohne Insider sieht man davon nichts vorher. s.tip = { c, dir laut Tipp, a Schritte bis zum Start, b bis zum Ziel, z Nachlauf, to wahres Ziel, say genanntes Ziel, give Rückweg, lvl Stufe }
+  // Absprachen der Großanleger bewegen eine Währung nach Plan. Von allein laufende (lvl 0) sieht man vorher nicht. Mit lvl 1 bis 3 sind es gekaufte Insider-Infos der Kontakte (makeTip), die stimmen immer. s.tip = { c, dir, a Schritte bis zum Start, b bis zum Ziel, z Nachlauf, to Ziel, say genanntes Ziel, give Rückweg, lvl Stufe }
   function whale(s, d, rnd, emit) { // Rückgabe: { i Währung, r Bewegung in diesem Schritt, n Anteil Zufall }
-    let t = s.tip; if (d.quiet) { s.tip = null; return null; }
+    let t = s.tip; if (d.quiet) { if (!t?.lvl) s.tip = null; return null; } // eine bezahlte Info wartet, bis man wieder da ist
     s.tipIn -= 2; if (!t) {
-      if (s.tipIn > 0) return null; const l = Math.min(3, d.insider), o = COINS.map((_, i) => i).filter(i => tradable(s, i)), c = o[Math.floor(rnd() * o.length)], dir = rnd() < .55 ? 1 : -1, A = (.2 + .25 * rnd()) * COINS[c].vol ** .6, ok = rnd() < B.sure[l], p = s.market[c].p;
-      s.tipIn = B.whale[l] * (.8 + .4 * rnd()); t = s.tip = { c, dir, a: Math.round(25 + rnd() * 20), b: Math.round(25 + rnd() * 25), z: 15, to: clampP(p * Math.exp(ok ? dir * A : -dir * A * .6)), say: clampP(p * Math.exp(dir * A)), give: 0, lvl: l }; t.give = -Math.sign(Math.log(t.to / p)) * A * (.4 + .5 * rnd()); if (l) emit('insider', t); return null;
+      if (s.tipIn > 0) return null; makeTip(s, {}, emit, rnd); s.tipIn = B.whale * (.8 + .4 * rnd()); return null;
     }
     if (t.a > 0) { t.a--; return null; }
     if (t.b > 0) { const r = Math.log(t.to / s.market[t.c].p) / t.b; return { i: t.c, r, n: --t.b ? .6 : 0 }; }
     if (t.z-- > 0) return { i: t.c, r: t.give / 15, n: .6 }; s.tip = null; return null;
   }
+  // Startet eine Absprache, auf Wunsch mit fester Währung c, Richtung dir, Stärke A (logarithmisch) und sichtbar ab Stufe lvl 1. Eine unsichtbare, die schon läuft, bricht dafür ab
+  function makeTip(s, { c, dir, A, lvl = 0 }, emit = () => {}, rnd = Math.random) {
+    const o = COINS.map((_, i) => i).filter(i => tradable(s, i)); c = c ?? o[Math.floor(rnd() * o.length)]; dir = dir || (rnd() < .55 ? 1 : -1); A = A || (.2 + .25 * rnd()) * COINS[c].vol ** .6; const to = clampP(s.market[c].p * Math.exp(dir * A));
+    s.tip = { c, dir, a: Math.round(25 + rnd() * 20), b: Math.round(25 + rnd() * 25), z: 15, to, say: to, give: -dir * A * (.4 + .5 * rnd()), lvl }; if (lvl) emit('insider', s.tip); return s.tip;
+  }
   // Was der Insider-Tipp verrät, je Stufe genauer: { c, dir, title, text } oder null
   function tipInfo(s) {
     const t = s.tip; if (!t || !t.lvl || !(t.b > 0)) return null; const n = COINS[t.c].name, up = t.dir > 0, m = x => `${Math.floor(x * 2 / 60)}:${String(x * 2 % 60).padStart(2, '0')}`, e = COINS[t.c].base * t.say, eur = (e < 1 ? e.toFixed(e < .1 ? 5 : 4).replace('.', ',') : fmt(e)) + ' €', run = t.a <= 0;
-    const text = t.lvl < 2 ? `${run ? 'Es geht los.' : 'Los geht es in etwa einer Minute.'} Die Quelle liegt meistens richtig.`
+    const text = t.lvl < 2 ? `${run ? 'Es geht los.' : 'Los geht es in etwa einer Minute.'} Wie weit es geht, weiß die Quelle nicht.`
       : t.lvl < 3 ? `${run ? 'Läuft gerade' : 'Start in ' + m(t.a)}, Ziel etwa ${eur}. Danach dreht der Kurs oft.`
       : up ? `${run ? 'Die Großen kaufen gerade' : `Die Großen kaufen in ${m(t.a)}`} und verkaufen in ${m(t.a + t.b)} bei ${eur}. Danach fällt der Kurs.` : `${run ? 'Die Großen verkaufen gerade' : `Die Großen verkaufen in ${m(t.a)}`} und kaufen in ${m(t.a + t.b)} bei ${eur} zurück. Danach steigt der Kurs.`;
     return { c: t.c, dir: t.dir, title: `Insider: ${n} ${up ? 'steigt' : 'fällt'}${run ? '' : ' gleich'}`, text };
@@ -569,14 +576,14 @@ const E = (() => {
     const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * Y * q.sell * q.off - (q.cost - q.botE) * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
     mk.p = p0; const n = Math.floor(Math.min(1800, sec / 2)); // höchstens die letzte Stunde Kursverlauf, der Rest nur als Grundtrend
     { const g = trend(s); s.mk.t += Math.max(0, t - n * 2); const f0 = Math.log(trend(s) / g); s.market.forEach((m, i) => { const f = Math.exp(COINS[i].up * f0); m.g += COINS[i].up * f0; m.p = clampP(m.p * f); m.a = clampP(m.a * f); if (f > 1.02) m.h = []; }); }
-    for (let i = 0; i < n; i++) market(s, { ...d, bot: 0, alarm: 0, insider: 0, quiet: 1 }, Math.random, () => {});
+    const T = s.tip?.lvl ? s.tip : null, way = T ? T.to / s.market[T.c].p : 1; for (let i = 0; i < n; i++) market(s, { ...d, bot: 0, alarm: 0, quiet: 1 }, Math.random, () => {}); if (T) T.to = T.say = clampP(s.market[T.c].p * way);
     hook('offline', s, d, sec); s.fault = 0; s.own = s.turbo = s.combo = s.fever = s.bull = 0; return { sec, t, capped: sec > t, e };
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
     fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, past, history, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
-    open, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
+    open, upCost, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
 })();
 if (typeof module != 'undefined') module.exports = E;

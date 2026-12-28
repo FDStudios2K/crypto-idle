@@ -126,7 +126,7 @@ body:has(.evt-ban) #notes{top:calc(var(--top) + 122px)}
   function update() {
     const x = X(); if (!root || !x) return; const cur = x.cur, k = [cur && cur.id, cur && cur.opt, !!x.choice, x.log.length, x.log[0] && x.log[0].at, cur && x.seen[cur.id]].join(); if (k !== sig) { sig = k; draw(); }
     if (cur) { const q = x.choice; time2(el.left, q ? q.left : cur.dur - cur.t, q ? EV().Z.wait : cur.dur); if (el.opts) sync(el.opts); }
-    else set(el.warn, x.plan && api().d().insider ? `Der Insider-Newsletter flüstert: ${EV().title(x.plan, null)}` : 'Die Welt holt kurz Luft. Lange dauert das nie.');
+    else set(el.warn, x.plan && api().d().warn ? `Timo Schlagzeil flüstert: ${EV().title(x.plan, null)}` : 'Die Welt holt kurz Luft. Lange dauert das nie.');
   }
 
   // ---------- Sandbox ----------
@@ -144,7 +144,7 @@ body:has(.evt-ban) #notes{top:calc(var(--top) + 122px)}
     onEvent(n, q, a) {
       if (a) A = a; run(); if (!n.startsWith('events:')) return;
       if (n == 'events:start') { const x = X(); chipSig = null; tick(); snd(q.tone < 0 ? 'fault' : 'news'); if (x) a.banner({ title: q.name, text: plain(q.text) + '\n' + (q.choice ? 'Antippen und entscheiden' : seen(EV().effects(a.s())).slice(0, 2).map(r => r.label + ' ' + r.val).join(', ')), kind: 'evt-ban.' + tone(q.tone), icon: pic(q.art), ms: q.choice ? 12000 : 7500, onTap: details }); }
-      else if (n == 'events:warn') a.toast(`Insider: Gleich „${q.name}“`, 'info');
+      else if (n == 'events:warn') a.toast(`Aus der Redaktion: Gleich „${q.name}“`, 'info');
       else if (n == 'events:chosen') { dropBan(); a.toast(q.msg + (Math.abs(q.got) >= .005 ? ` (${eur(q.got)})` : ''), !q.win || q.risk && q.got < 0 ? 'bad' : q.risk ? 'good' : 'info'); snd(q.win ? q.risk ? 'ach' : 'news' : 'error'); if (q.auto && dlg) closeDlg(); chipSig = null; tick(); }
       else if (n == 'events:end') { chipSig = null; tick(); if (dlg && dlg.id == q.id) closeDlg(); }
     },
