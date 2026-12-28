@@ -20,8 +20,9 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 
 ## Stand 28.12.2026
 
-- Börse neu aufgebaut: Kerzencharts (5 Minuten bis 1 Tag) mit Schnitten, Bändern und RSI, Handelslimits mal 20. Regeln in `js/mod-trade.js`: Long und Short mit Hebel bis 10×, Stopp, Gewinnziel, nachziehender Stopp, Aufträge bei Wunschkurs, Sparplan. Die ganze Positionsgröße zählt zum Handelslimit.
+- Börse neu aufgebaut: Linienchart mit teuer/günstig-Zonen (5 Minuten bis 1 Tag), Handelslimits mal 20. Regeln in `js/mod-trade.js`: Long und Short mit Hebel bis 10×, Stopp, Gewinnziel, nachziehender Stopp, Aufträge bei Wunschkurs, Sparplan. Die ganze Positionsgröße zählt zum Handelslimit.
 - Immobilien in `js/mod-immo.js`: Hauspreise schwanken langsam und nach Nachrichten. Alte Gebäude kann man kündigen, vermieten oder verkaufen (`s.sites[i].v`).
+- Handel öffnet sich groß (`body.gross`) und verdeckt die Kopfleiste. Darüber erscheinen nur Störung, Paketbote, Weltereignisse und Nachrichten zu eigenen Währungen.
 - Trading-Bot in `js/mod-bot.js`, getrennt vom eigenen Depot: Blitzhandel als kleines Nebeneinkommen. Ab Stufe 5 der Traderin auf Wunsch längere Trades mit eigenem Budget, das man einzahlt und wieder auszahlen lassen kann.
 - Upgrade „RGB-Beleuchtung“ samt Lichtsäulen im Raum entfernt. Die leere erste Zeile der Deko-Liste hält alte Spielstände gültig.
 - Umzug: alle Karten werden verschmolzen und ziehen ins neue Gebäude. Verschmelzen zeigt vorher, was herauskommt.

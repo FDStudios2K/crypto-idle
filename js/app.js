@@ -154,7 +154,8 @@
     x = clamp(x - w / 2, 4, innerWidth - w - 4); y -= 34; if (!e.animate) return;
     e.animate([{ transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x + dx * .3}px,${y - 26}px) scale(1.12)`, opacity: 1, offset: .16 }, { transform: `translate(${x + dx * .7}px,${y - 74}px) scale(1)`, opacity: 1, offset: .65 }, { transform: `translate(${x + dx}px,${y - 112}px) scale(.9)`, opacity: 0 }], { duration: cls == 'crit' ? 1150 : 850, easing: 'cubic-bezier(.2,.7,.4,1)' });
   }
-  function note(text, kind = '', sub, ms) { // kleine Meldung unter der Kopfleiste, fängt nie Berührungen ab
+  function note(text, kind = '', sub, ms, own) { // kleine Meldung unter der Kopfleiste, fängt nie Berührungen ab; im großen Handel nur zu eigenen Geschäften, dann unten
+    if (gross() && !own) return;
     text = String(text); const old = [...notes.children].find(n => n._k == text); if (old) old.remove(); while (notes.children.length > (sheet == 'full' && !wide() ? 0 : 1)) notes.firstChild.remove();
     const n = h('div.note' + (kind ? '.' + kind : ''), {}, text, sub ? h('small', {}, sub) : null); n._k = text; notes.append(n); setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 260); }, ms || 2400);
   }
@@ -180,8 +181,9 @@
   // ================= Banner (immer nur eins) und Statuschips der Module =================
   const banEl = h('div', { id: 'ban' }), bq = []; let ban = null; UI.append(banEl);
   function banner(o) { if (!o || !o.title && !o.text || bq.some(q => q.title == o.title && q.text == o.text)) return; bq.push(o); if (bq.length > 4) bq.shift(); nextBan(); }
+  const urgent = o => o.wichtig || /^(evt-ban|bad)/.test(o.kind || ''); // darf auch über dem großen Handel erscheinen, alles andere wartet
   function nextBan() {
-    if (ban || dlg || !bq.length) return; const o = bq.shift(), off = () => { if (ban?.o == o) hideBan(true); };
+    if (ban || dlg) return; const at0 = gross() ? bq.findIndex(urgent) : 0, o = at0 < 0 ? null : bq.splice(at0, 1)[0]; if (!o) return; const off = () => { if (ban?.o == o) hideBan(true); };
     const e = h('button.ban' + (o.kind ? '.' + o.kind : ''), {}, h('span.bi', { html: icon(o.icon || (o.kind == 'bad' ? 'bolt' : 'news')) }), h('span', {}, h('b', {}, o.title || ''), o.text ? h('small', {}, o.text) : null));
     let y0 = null; e.addEventListener('pointerdown', q => { y0 = q.clientY; }); e.addEventListener('pointermove', q => { if (y0 != null && y0 - q.clientY > 16) { y0 = null; off(); } });
     e.addEventListener('click', () => { off(); try { o.onTap && o.onTap(api); } catch (x) { console.error(x); } }); banEl.replaceChildren(e); cl(document.body, 'hasban', true); ban = { o, at: performance.now(), t: setTimeout(off, o.ms || 4500) };
@@ -249,7 +251,7 @@
     if (reveal()) return; if (!f) { S.seen.f = Object.fromEntries(now.map(n => [n, 1])); return; } const neu = now.filter(n => !f[n]); if (!neu.length) return; for (const n of neu) f[n] = 1; const l = neu.filter(n => NEW[n]); if (!l.length) return;
     const t = Object.keys(SUBS).find(t => SUBS[t].some(q => q[0] == l[0])); sfx('level'); buzz([20, 40, 30]); W('party'); banner({ title: 'Neu: ' + l.map(n => NEW[n][0]).join(', '), text: 'Antippen und ansehen', kind: 'gold', icon: NEW[l[0]][1], ms: 6000, onTap: () => openTab(t, l[0]) }); const b = tabB[t]; b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh');
   }
-  const V = {}, last = {}, scroll = {}; let tab = 'karten', sub = 'shop', sheet = 'closed', y = 0;
+  const V = {}, last = {}, scroll = {}; let tab = 'karten', sub = 'shop', sheet = 'closed', y = 0, gross0 = false; // gross0: der Handel hat das Menü von selbst groß gemacht
   const subB = {}; for (const t in SUBS) for (const [id, n] of SUBS[t]) subB[id] = h('button', { on: () => openTab(t, id, true) }, n);
   function openTab(t, s, user, focus) {
     if (user && t == tab && !s && sheet != 'closed' && !wide()) return; if (!SUBS[t]) t = tab; const from = sub, ok = subsOf(t).map(q => q[0]); s = [subId(t, s), last[t], ...ok].find(q => q && ok.includes(q)); if (!s) return note('Das kommt später');
@@ -257,15 +259,16 @@
     tab = t; sub = s; last[t] = s == 'gfx' ? 'set' : s; if (!V[s]) { const el = h('div.view'); views.append(el); V[s] = { el, ...(VIEWS[s] || modView)(el, s) }; } const v = V[s]; v.el.classList.remove('hide'); v.show && v.show();
     drawSubs();
     for (const k in tabB) { cl(tabB[k], 'on', k == t); at(tabB[k], 'aria-current', String(k == t)); }
-    if (sheet == 'closed' || wide()) setSheet(wide() ? 'half' : 'half'); else sizeSheet(); sfx('tabs'); ui(true); measure(); v.el.scrollTop = scroll[s] || 0; if (scroll[s] && !focus) requestAnimationFrame(() => { if (sub == s) v.el.scrollTop = scroll[s]; }); if (ok.length > 1) { const b = subB[s == 'gfx' ? 'set' : s]; subs.scrollLeft = b.offsetLeft - (subs.clientWidth - b.offsetWidth) / 2; subs.fades(); }
+    const auf = s == 'handel' && from != s; if (s != 'handel' && from == 'handel' && gross0) gross0 = false, setSheet(sheet == 'full' ? 'half' : sheet == 'closed' ? 'half' : sheet); else if (wide()) setSheet('half'); else if (s == 'handel' && (auf || sheet == 'closed')) { gross0 = sheet != 'full' || gross0; setSheet('full'); } else setSheet(sheet == 'closed' ? 'half' : sheet); sfx('tabs'); ui(true); measure(); v.el.scrollTop = scroll[s] || 0; if (scroll[s] && !focus) requestAnimationFrame(() => { if (sub == s) v.el.scrollTop = scroll[s]; }); if (ok.length > 1) { const b = subB[s == 'gfx' ? 'set' : s]; subs.scrollLeft = b.offsetLeft - (subs.clientWidth - b.offsetWidth) / 2; subs.fades(); }
     const f = focus && v.el.querySelector(`[data-k="${focus}"]`); if (f) { f.click0?.(); v.el.scrollTop = f.offsetTop - 58; scroll[s] = v.el.scrollTop; f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
   }
   function drawSubs() { const l = subsOf(tab).filter(q => q[0] != 'gfx'), many = l.length > 1; subs.replaceChildren(...(many ? l.map(q => subB[q[0]]) : [])); show(subs, many); show(shT, !many); show(shI, !many); for (const k in subB) cl(subB[k], 'on', k == (sub == 'gfx' ? 'set' : sub)); tx(shT, TABS.find(q => q[0] == tab)[1]); subs.fades(); }
   let H = innerHeight, dockH = 94, topH = 60, moneyB = 56;
-  const stops = () => ({ full: moneyB + 8, half: Math.max(moneyB + 8, H - dockH - Math.max(364, Math.round(H * .49))), closed: H + 30 });
-  let kb = 0; function sizeSheet() { if (wide()) return; const top = kb ? Math.min(y, moneyB + 8) : y; st(sheetEl, 'transform', `translateY(${top}px)`); st(sheetEl, 'height', Math.max(160, H - (kb ? top + kb : Math.min(top, stops().half) + dockH)) + 'px'); }
+  const gross = () => sheet == 'full' && sub == 'handel' && !wide(); // Handel deckt auch die Kopfleiste zu
+  const stops = () => ({ full: sub == 'handel' ? Math.max(6, moneyB - 44) : moneyB + 8, half: Math.max(moneyB + 8, H - dockH - Math.max(364, Math.round(H * .49))), closed: H + 30 });
+  let kb = 0; function sizeSheet() { if (wide()) return; const top = kb ? Math.min(y, stops().full) : y; st(sheetEl, 'transform', `translateY(${top}px)`); st(sheetEl, 'height', Math.max(160, H - (kb ? top + kb : Math.min(top, stops().half) + dockH)) + 'px'); }
   function setSheet(m) {
-    const was = sheet; sheet = m; y = stops()[m]; cl(document.body, 'wide', wide()); cl(document.body, 'open', m != 'closed' || wide()); cl(document.body, 'full', m == 'full' && !wide()); sizeSheet(); if (m == 'closed' && was != m) sfx('tabs');
+    const was = sheet; sheet = m; y = stops()[m]; const g0 = document.body.classList.contains('gross'); cl(document.body, 'wide', wide()); cl(document.body, 'open', m != 'closed' || wide()); cl(document.body, 'full', m == 'full' && !wide()); cl(document.body, 'gross', gross()); root.style.setProperty('--gy', y + 'px'); if (gross() != g0) { if (g0) nextBan(); else { notes.replaceChildren(); if (ban && !urgent(ban.o)) hideBan(); if (S.fault > 0) faultBan(); } } sizeSheet(); if (m == 'closed' && was != m) sfx('tabs');
     if (was != m) measure(); y = stops()[m]; sizeSheet(); if (was == 'closed' && m != 'closed') V[sub]?.show?.();
     for (const k in tabB) cl(tabB[k], 'on', k == tab && (m != 'closed' || wide())); const cover = wide() || m == 'closed' ? dockH : H - y; root.style.setProperty('--cover', cover - (m == 'closed' && !wide() ? 36 : 0) + 'px');
     if (m != 'full') W('setInsets', { top: Math.round(moneyB) + 6, bottom: Math.round(cover), left: 0, right: sideW() });
@@ -385,7 +388,7 @@
       return { info: () => `${S.staff.filter(Boolean).length} im Team`, upd() { const all = reveal(); show(buy, all || S.staff[7]); show(mer, all || D.autoMerge); show(trd, all || D.bot); show(autos, all || S.staff[7] || D.autoMerge || D.bot);
         buy.set(S.autoBuy && S.staff[7], !S.staff[7], S.staff[7] ? 'Die Managerin kauft Karten, wenn Platz ist' : `Dafür brauchst du die ${E.STAFF[7].name}`); mer.set(S.autoMerge && D.autoMerge, !D.autoMerge, D.autoMerge ? 'Drei gleiche werden sofort eine bessere' : 'Dafür brauchst du den Verschmelz-Automaten'); trd.set(S.autoTrade && D.bot, !D.bot, D.bot ? 'Der Bot verdient nebenbei, deine Coins rührt er nicht an' : `Dafür brauchst du die ${E.STAFF[4].name} oder den Trading-Bot`); let nx = 0; rows.forEach((r, i) => { const v = E.staffOpen(S, i) || S.staff[i] || all; if (!v) nx++; show(r.e, v); if (v) r.upd(); }); show(more, nx); } };
     },
-    handel(el) { const box = h('div', { style: '--panel:#392a40;--ex-pad:0px' }); el.append(box); return { on: false, info: () => '', hide() { if (V.handel.on) { X('unmount'); V.handel.on = false; } }, show() { if (!V.handel.on) { V.handel.on = true; box.replaceChildren(); if (!mod.Exchange()) box.append(h('p.empty', {}, 'Die Börse öffnet gleich.')); else X('mount', box, api); } }, upd() { X('update'); } }; },
+    handel(el) { const box = h('div', { style: '--panel:#392a40;--ex-pad:0px' }); el.append(box); return { on: false, info: () => '', hide() { if (V.handel.on) { X('unmount'); V.handel.on = false; } }, show() { if (!V.handel.on) { V.handel.on = true; box.replaceChildren(); if (!mod.Exchange()) box.append(h('p.empty', {}, 'Die Börse öffnet gleich.')); else X('mount', box, { ...api, toast: (t, k, sub) => note(t, k, sub, 0, true) }); } }, upd() { X('update'); } }; },
     coin(el) {
       const sg = seg([[true, 'Auto-Verkauf'], [false, 'Halten']], v => { S.auto = v; }, 1), ex = h('p.small.mute', { style: 'padding:8px 4px 12px' }), list = h('div.list'), rows = E.COINS.map((c, i) => {
         const sb = h('p.sub'), sc = h('p.sub'), b = h('button.btn'); press(b, () => { if (S.coin == i) return; if (!act(s => E.setCoin(s, i))) return false; sfx('coin'); worldSet(); note(`Du schürfst jetzt ${c.name}`, 'good'); });
@@ -526,21 +529,22 @@
   }
 
   // ================= Ereignisse aus der Engine =================
-  let autoV = 0, autoT = 0, tickT = 0, coinEl = null;
+  let autoV = 0, autoT = 0, tickT = 0, coinEl = null, goldWait = false; // goldWait: kam im großen Handel, erscheint danach
   function emit(n, x) {
     if (n == 'block') { W('block', x.r); sfx('block', x.r); if (x.v) { if (!x.r) { if (sheet != 'full' || wide()) note(`Block gefunden +${eur(x.v)}`, 'b0', null, 1300); } else { note(E.RAR[x.r].name, 'b' + x.r, '+' + eur(x.v), 1600 + x.r * 900); buzz(20 * x.r); if (x.r == 3) W('party'); } } pulse(); }
-    else if (n == 'gold') goldCoin(); else if (n == 'fault') { const o = owned(); faultSite = viewMode == 'site' && E.inUse(S, curSite) ? curSite : o[Math.random() * o.length | 0]; sfx('fault'); buzz(40); chips.scrollLeft = 0; worldSet(); } else if (n == 'fixed') { sfx('fix'); note('Dein Team hat die Störung behoben', 'good'); }
-    else if (n == 'news' || n == 'insider') { if (avail('handel')) { sfx('news'); say(x, n == 'insider'); } }
+    else if (n == 'gold') goldCoin(); else if (n == 'fault') { const o = owned(); faultSite = viewMode == 'site' && E.inUse(S, curSite) ? curSite : o[Math.random() * o.length | 0]; sfx('fault'); buzz(40); chips.scrollLeft = 0; worldSet(); if (gross()) faultBan(); } else if (n == 'fixed') { sfx('fix'); note('Dein Team hat die Störung behoben', 'good'); }
+    else if (n == 'news' || n == 'insider') { if (avail('handel')) { sfx('news'); say(x, n == 'insider'); if (gross() && (n == 'insider' || !D.insider) && (S.wallet[x.c] > 0 || S.x.trade.pos.some(p => p.c == x.c) || S.x.trade.ord.some(o => o.c == x.c) || S.coin == x.c)) banner({ title: `${E.COINS[x.c].name} ${n == 'insider' ? x.dir > 0 ? 'steigt gleich' : 'fällt gleich' : x.dir > 0 ? 'zieht an' : 'gibt nach'}`, text: x.text, kind: x.dir > 0 ? 'good' : 'bad', wichtig: 1, ms: 5000, onTap: () => X('select', x.c) }); } }
     else if (n == 'alarm') { if (!avail('handel')) return; sfx('alarm'); note(`${E.COINS[x.c].name} steht ${x.dir > 0 ? 'sehr hoch' : 'sehr niedrig'}`, x.dir > 0 ? 'good' : '', x.dir > 0 ? 'Guter Moment zum Verkaufen' : 'Guter Moment zum Kaufen'); }
     else if (n == 'bot') { X('log', x); const c = E.COINS[x.c].name; if (x.sell != null && sub != 'handel') note(`Bot: ${c} geschlossen`, x.win >= 0 ? 'good' : 'bad', `${x.win >= 0 ? '+' : ''}${eur(x.win)}`); }
     else if (n == 'auto') { autoV += x.v; if (!holdT.size) { sfx('auto'); mine.classList.add('auto'); clearTimeout(autoT); autoT = setTimeout(() => mine.classList.remove('auto'), 90); } }
     else if (n == 'immo') { if (S.sites.some((q, i) => q.own == 2 || q.own == 1 && i)) { sfx('news'); say(x); } }
-    else if (n == 'trade') { const c = E.COINS[x.c].name; if (x.why == 'order') { sfx(x.ok ? 'buy' : 'error'); note(x.ok ? `Auftrag ausgeführt: ${c}` : `Auftrag verfallen: ${c}`, x.ok ? 'good' : 'bad', x.ok ? x.win == null ? 'Für ' + eur(x.e) : `${x.win >= 0 ? '+' : ''}${eur(x.win)}` : 'Zu wenig Geld, Limit oder Bestand'); } else { sfx(x.win >= 0 ? 'sell' : 'loss'); note({ sl: 'Stopp ausgelöst: ', trail: 'Gewinn gesichert: ', tp: 'Ziel erreicht: ', liq: 'Zwangsschluss: ' }[x.why] + c, x.win >= 0 ? 'good' : 'bad', `${x.win >= 0 ? '+' : ''}${eur(x.win)}`, 4000); } }
+    else if (n == 'trade') { const c = E.COINS[x.c].name; if (x.why == 'order') { sfx(x.ok ? 'buy' : 'error'); note(x.ok ? `Auftrag ausgeführt: ${c}` : `Auftrag verfallen: ${c}`, x.ok ? 'good' : 'bad', x.ok ? x.win == null ? 'Für ' + eur(x.e) : `${x.win >= 0 ? '+' : ''}${eur(x.win)}` : 'Zu wenig Geld, Limit oder Bestand', 0, true); } else { sfx(x.win >= 0 ? 'sell' : 'loss'); note({ sl: 'Stopp ausgelöst: ', trail: 'Gewinn gesichert: ', tp: 'Ziel erreicht: ', liq: 'Zwangsschluss: ' }[x.why] + c, x.win >= 0 ? 'good' : 'bad', `${x.win >= 0 ? '+' : ''}${eur(x.win)}`, 4000, true); } }
     tell(n, x);
   }
+  function faultBan() { banner({ title: 'Störung', text: 'Antippen zum Beheben', kind: 'bad', icon: 'wrench', ms: 15000, fix: 1, onTap: () => fixFault() }); }
   function say(n, ins) { tick1.className = n.dir > 0 ? 'good' : 'bad'; tx(tick1, `${n.dir > 0 ? '▲' : '▼'} ${ins ? 'Insider: ' : ''}${n.text}`); show(ticker, true); tickT = ins ? 12 : 16; measure(); }
   function goldCoin() {
-    if (coinEl || document.hidden) return; const e = coinEl = h('button', { id: 'goldcoin', 'aria-label': 'Goldener Coin', html: '<i>₿</i>' }), t0 = performance.now(), dir = Math.random() < .5, off = Math.random() * 9; fx.after(e); sfx('gold', 0);
+    if (gross()) { goldWait = true; return; } if (coinEl || document.hidden) return; const e = coinEl = h('button', { id: 'goldcoin', 'aria-label': 'Goldener Coin', html: '<i>₿</i>' }), t0 = performance.now(), dir = Math.random() < .5, off = Math.random() * 9; fx.after(e); sfx('gold', 0);
     const w = innerWidth - sideW(), step = () => { if (coinEl != e) return; const t = (performance.now() - t0) / 12000; if (t >= 1) return kill(); const k = dir ? t : 1 - t, y0 = topH + 16, y1 = Math.max(y0 + 60, H - dockH - 200); e.style.transform = `translate(${-76 + k * (w + 76)}px,${y0 + (y1 - y0) * (.5 + .5 * Math.sin(t * 9 + off))}px)`; requestAnimationFrame(step); }, kill = () => { e.remove(); if (coinEl == e) coinEl = null; };
     e.addEventListener('pointerdown', ev => { ev.preventDefault(); if (coinEl != e) return; kill(); const r = act((s, d) => E.gold(s, d)); sfx('gold', 1); buzz([20, 30, 50]); W('party'); note(r.name, 'big', r.text, 3000); fly(ev.clientX, ev.clientY, r.name, 'crit'); pulse(); }); step();
   }
@@ -558,6 +562,7 @@
     show(cFix, S.fault > 0); show(cBull, S.bull > 0); show(cFev, S.fever > 0); show(cHand, S.own > .02); if (S.own > .02) tx(cHand.t, `Eigenklick ×${E.handMult(S, D).toFixed(2).replace('.', ',')}`); if (S.bull > 0) tx(cBull.t, `×3 ${dur(S.bull)}`); if (S.fever > 0) tx(cFev.t, `×${E.B.fever} ${dur(S.fever)}`); show(cBox, mod.Save()?.slot == 'sandbox');
     cl(document.body, 'fever', S.fever > 0); cl(document.body, 'bull', S.bull > 0);
     show(bSpin, viewMode == 'map' && typeof mod.World()?.rotateBy == 'function'); ht(bMap, ic(viewMode == 'map' ? 'house' : 'map')); at(bMap, 'aria-label', viewMode == 'map' ? 'Zum Standort' : 'Ganze Karte zeigen'); show(where, viewMode == 'site' && (sheet == 'closed' || wide())); tx(whereT, E.SITES[curSite].name); cl(where, 'solo', owned().length < 2);
+    if (goldWait && !gross()) { goldWait = false; goldCoin(); } if (ban?.o.fix && !(S.fault > 0)) hideBan(true);
     chips.fades(); goal(); if (V[sub] && (sheet != 'closed' || wide())) { V[sub].upd(); tx(shI, V[sub].info()); } dlg?.upd?.();
   }
   function frame(dt) { // jedes Bild: nur Zähler und Mine-Button
