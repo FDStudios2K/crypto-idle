@@ -39,8 +39,9 @@ const E = (() => {
     trendMax: 4, trendT: 17,  // Kurse: Grundtrend steigt je Durchgang auf höchstens das trendMax-fache, anfangs ln(trendMax)/trendT = 8 % je Spielstunde
     // Kurse sind ein echter Zufallsweg: aus dem Verlauf lässt sich nichts ablesen. sig = Schritt je 2 s (mal vol), all = Anteil des Gesamtmarkts, back = so viele Schritte dauert die Rückkehr zum Grundtrend,
     // hk/hs = Trägheit und Stärke der wechselnden Unruhe, jump = Chance auf einen plötzlichen Sprung je Schritt
-    sig: .0145, all: .6, pull: 2000, hk: .0025, hs: .042, jump: 1 / 1300, avgT: 300, // avgT = Trägheit des gleitenden Mittels (Schritte zu 2 s)
-    whale: 600,          // Großanleger: im Schnitt so viele Sekunden zwischen zwei Absprachen
+    sig: .0145, all: .6, pull: 4000, hk: .0025, hs: .042, jump: 1 / 1300, avgT: 300, run: 1 / 400, runOn: .3, runF: .1, // avgT = Trägheit des gleitenden Mittels (Schritte zu 2 s)
+    // run = Chance je Schritt auf eine Strecke in eine Richtung (3 bis 12 Minuten), runOn = so viel öfter setzt sie einen Ausschlag fort statt ihn umzukehren (günstig kann noch günstiger werden), runF = Stärke gemessen am üblichen Schritt
+    whale: 600, shockP: .16, shock: [.13, .2], // whale = Großanleger: im Schnitt so viele Sekunden zwischen zwei Absprachen, shockP = Anteil der Schocknachrichten, shock = Mindestsprung und Zufall dazu
     stable: .85,         // Ertrag des Stablecoins gemessen am besten offenen Coin bei dessen Normalkurs
     damp: .6,            // steigt ein Kurs über sein Mittel, schürfen alle mit: der Ertrag wächst nur mit dieser Potenz
     holdCap: 1.5, spread: .6, // Halten: höchstens so viel mal das Handelslimit, der Rest wird sofort verkauft; Limit je Währung sinkt mit der Zahl der Währungen
@@ -64,7 +65,7 @@ const E = (() => {
     { name: 'Alpenbunker', cost: 900e6, slots: 1920, mult: 2, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
   ];
 
-  // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung ----------
+  // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein Drittel davon. rgb = animierte Beleuchtung an der Karte, rack = Rechenmodul ohne eigenes RGB, dafür leuchtet das ganze Rack ----------
   const PACK = 3;
   const CARDS = [
     { vram: 8, watt: 185, cost: 25, rate: 0.25, loc: 0, fans: 2 }, // 0
@@ -78,10 +79,10 @@ const E = (() => {
     { vram: 24, watt: 450, cost: 3500, rate: 2.9, loc: 7, rgb: 1, fans: 3 }, // 8
     { vram: 16, watt: 360, cost: 5500, rate: 3.3, loc: 8, rgb: 1, fans: 2 }, // 9
     { vram: 32, watt: 575, cost: 9000, rate: 3.8, loc: 9, fans: 3, rgb: 1 }, // 10
-    { vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, rgb: 1, fans: 0 }, // 11
-    { vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, fans: 0, rgb: 1 }, // 12
-    { vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', rgb: 1, fans: 2 }, // 13
-    { vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, fans: 0, rgb: 1 }, // 14
+    { vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, rack: 1, fans: 0 }, // 11
+    { vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, fans: 0, rack: 1 }, // 12
+    { vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', rack: 1, fans: 2 }, // 13
+    { vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, fans: 0, rack: 1 }, // 14
   ];
   CARDS.forEach((c, i) => { const m = MARKEN.satz.karten[i]; Object.assign(c, m, { marke: [m.brand, m.line].filter(Boolean).join(' '), full: [m.brand, m.line, m.name].filter(Boolean).join(' '), bild: `img/karten/${MARKEN.aktiv}/card-${i}.webp` }); }); // Name, Texte, Farben, Bild und Bauform stehen in js/marken.js
   const MILE = [[25, .25], [75, .25], [150, .25], [300, .25], [600, .25], [1200, .25], [2000, .25], [3500, .25]]; // so viele Karten insgesamt gekauft: zusätzlicher Bonus, siehe Topf in derive
@@ -105,6 +106,8 @@ const E = (() => {
   const NEWS = [ // dir +1/-1, {c} = Name der Währung
     [1, 'Bäckereikette nimmt jetzt {c}'], [1, 'Promi postet nur ein Wort: {c}'], [1, 'Großbank kauft heimlich {c}'], [1, '{c} halbiert die Belohnung'], [1, 'Rentnerclub investiert Kegelkasse in {c}'],
     [-1, 'Börse verliert Passwort zum {c}-Tresor'], [-1, 'Großinvestor verkauft alle {c}'], [-1, '{c}-Gründer im Urlaub, niemand hat Schlüssel'], [-1, 'Behörde prüft {c}'], [-1, 'Update legt {c}-Netz lahm']];
+  // Schocknachrichten: selten, der Kurs springt sofort (shock = Größe des Sprungs), ein Stop-Loss greift dann erst hinter der Lücke
+  const SHOCK = [[-1, 'Börsenhack: Millionen {c} gestohlen'], [-1, 'Regierung verbietet {c} über Nacht'], [-1, 'Schwerer Fehler im {c}-Netz entdeckt'], [1, 'Staatsfonds steigt groß bei {c} ein'], [1, 'Zahlungsriese führt {c} weltweit ein']];
 
   // Marktphasen, einmal für den ganzen Markt und einmal je Währung: z = Zielausschlag um den Trend, n = Dauer in Schritten zu 2 s, k = Tempo, v = Unruhe, next = [Phase, Gewicht]
   const MOOD = { ruhig: ['Ruhig', 0], wild: ['Nervös', 0], rallye: ['Rallye', 1], crash: ['Einbruch', -1] };
@@ -244,7 +247,7 @@ const E = (() => {
   // ---------- Spielstand ----------
   // p = Kurs relativ zum Startkurs, tr = Schub von außen (Nachrichten, Ereignisse), h = Verlauf (1 Punkt je 2 s, 4 Minuten), l = langer Verlauf (1 Punkt je 30 s, 1 Stunde),
   // g = Grundtrend der Währung (logarithmisch), v = Unruhe (0 = üblich), tr = Schub von außen, a = gleitendes Mittel, ath = Allzeithoch (bleibt über Neustarts). s.mk: v für den Gesamtmarkt, t = Trendzeit in s
-  const newMarket = alt => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, u: c.fix ? 0 : (Math.random() - .5) * 2, q: c.fix ? 0 : (Math.random() - .5) * .5, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1 })), newMk = () => ({ t: 0, v: 0, c: 0 });
+  const newMarket = alt => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, u: c.fix ? 0 : (Math.random() - .5) * 2, q: c.fix ? 0 : (Math.random() - .5) * .5, f: 0, tr: 0, h: [], l: [], a: 1, ath: alt ? alt[i].ath : 1 })), newMk = () => ({ t: 0, v: 0, c: 0 });
   const fresh = () => ({
     v: 4, eco: 2, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
@@ -301,7 +304,7 @@ const E = (() => {
     if (!o.pack) o = repack(o); const alt = !(o.eco >= 2); if (alt) o = revalue(o);
     const r = fill({ ...f, x: {} }, { ...o, x: undefined }); r.x = Object.fromEntries(MODS.map(m => { let v; try { v = o.x?.[m.id] ? m.load ? m.load(JSON.parse(JSON.stringify(o.x[m.id]))) : o.x[m.id] : null; } catch (e) { } return [m.id, v || f.x[m.id]]; }));
     const nr = (v, lo, hi, z) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, hist = v => Array.isArray(v) ? v.filter(x => typeof x == 'number' && x > 0 && isFinite(x)).slice(-120) : [];
-    r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0) || COINS[i].fix) return g; const p = clampP(m.p); return { p, g: nr(m.g, -1, 6, Math.log(trend(r))), v: nr(m.v, -2, 2, 0), u: nr(m.u, -3, 3, 0), q: nr(m.q, -.5, .5, 0), tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)) }; });
+    r.market = COINS.map((_, i) => { const m = o.market?.[i], g = f.market[i]; if (!m || !(nr(m.p, 0, 1e9, 0) > 0) || COINS[i].fix) return g; const p = clampP(m.p); return { p, g: nr(m.g, -1, 6, Math.log(trend(r))), v: nr(m.v, -2, 2, 0), u: nr(m.u, -3, 3, 0), q: nr(m.q, -.5, .5, 0), f: Math.round(nr(m.f, -400, 400, 0)), tr: nr(m.tr, -1, 1, 0), h: hist(m.h), l: hist(m.l), a: nr(m.a, PMIN, PMAX, p), ath: Math.max(p, nr(m.ath, PMIN, PMAX, p)) }; });
     { const m = o.mk || {}; r.mk = { t: nr(m.t, 0, 1e9, 0), v: nr(m.v, -2, 2, 0), c: Math.floor(nr(m.c, 0, 14, 0)) }; }
     { const t = o.tip; r.tip = t && COINS[t.c] && !COINS[t.c].fix && [t.a, t.b, t.z, t.to, t.give].every(x => typeof x == 'number' && isFinite(x)) && t.to > 0 ? { c: t.c, dir: t.dir < 0 ? -1 : 1, a: t.a, b: t.b, z: t.z, to: clampP(t.to), say: clampP(t.say), give: nr(t.give, -2, 2, 0), lvl: Math.floor(nr(t.lvl, 0, 3, 0)) } : null; r.tipIn = nr(o.tipIn, 0, 900, 300); }
     // Unsinnige Werte aus beschädigten Ständen begrenzen
@@ -492,7 +495,8 @@ const E = (() => {
       if (c.fix) return; const m = s.market[i]; let w = Math.log(clampP(m.p)) - m.g; m.g += c.up * dg * (1 + m.u); m.v = calm(m.v, rnd); // der Grundtrend kommt in unregelmäßigen Schüben, zwischendurch geht es auch abwärts (u). q: wie lebhaft die Währung überhaupt gerade ist
       m.u = Math.max(-3, Math.min(3, m.u * .9985 + gauss(rnd) * .066)); m.q = Math.max(-.5, Math.min(.5, m.q * .9994 + gauss(rnd) * .009)); m.tr = Math.min(.5, Math.max(-.5, m.tr * .93)); // w = Abstand zum Grundtrend. Schübe von außen bleiben im Kurs
       const q = B.sig * c.vol * unrest(s, i) / (1 + (w / .8 / (.3 + .7 * c.vol)) ** 2); // weit weg vom Grundtrend werden die Schritte kleiner, sonst würde ein Spieltag wilder als ein ganzes Jahr. Die Richtung bleibt offen
-      let r = q * (all + gauss(rnd) * own) - q * q * .15;
+      if (m.f) { m.f -= Math.sign(m.f); if (rnd() < B.run / 2) m.f = 0; } else if (rnd() < B.run) m.f = (rnd() < .5 + Math.max(-1, Math.min(1, Math.log(m.p / m.a) / band(i) / 1.5)) * B.runOn ? 1 : -1) * Math.round(90 + rnd() * 270);
+      let r = q * (all + gauss(rnd) * own + Math.sign(m.f) * B.runF) - q * q * .15;
       if (rnd() < B.jump) { r += (rnd() < .5 ? -1 : 1) * (.06 + .2 * rnd()) * c.vol; m.v = Math.min(1.8, m.v + .7); }
       w += T && T.i == i ? T.r + r * T.n : r + boom * c.vol + m.tr - w / B.pull;
       m.p = clampP(Math.exp(m.g + w)); m.a += (m.p - m.a) / B.avgT; m.ath = Math.max(m.ath, m.p);
@@ -500,7 +504,8 @@ const E = (() => {
     });
     if (s.news && --s.news.in <= 0) s.news = null;
     // Nachrichten kommen erst mit der Bewegung, manche verpuffen oder drehen den Kurs in die andere Richtung
-    if ((s.newsIn -= 2) <= 0) { s.newsIn = 90 + rnd() * 150; const o = COINS.map((_, i) => i).filter(i => tradable(s, i)), c = o[Math.floor(rnd() * o.length)], n = NEWS[Math.floor(rnd() * NEWS.length)], x = rnd(), m = s.market[c]; m.p = clampP(m.p * Math.exp(n[0] * COINS[c].vol * (x < .15 ? -.08 : x < .35 ? 0 : .05 + .15 * rnd()))); s.news = { c, dir: n[0], text: n[1].replace('{c}', COINS[c].name), in: 15, hit: 1 }; emit('news', s.news); }
+    if ((s.newsIn -= 2) <= 0) { s.newsIn = 90 + rnd() * 150; const o = COINS.map((_, i) => i).filter(i => tradable(s, i)), c = o[Math.floor(rnd() * o.length)], sh = !(s.tip && s.tip.c == c) && rnd() < B.shockP, l = sh ? SHOCK : NEWS, n = l[Math.floor(rnd() * l.length)], x = rnd(), m = s.market[c]; // während einer Absprache der Großanleger gibt es dort keinen Schock, sonst wären Insider-Tipps weniger verlässlich
+      m.p = clampP(m.p * Math.exp(n[0] * (sh ? COINS[c].vol ** .6 * (B.shock[0] + B.shock[1] * rnd()) : COINS[c].vol * (x < .15 ? -.08 : x < .35 ? 0 : .05 + .15 * rnd())))); if (sh) m.v = Math.min(1.8, m.v + .8); s.news = { c, dir: n[0], text: n[1].replace('{c}', COINS[c].name), in: sh ? 25 : 15, hit: 1, ...(sh && { shock: 1 }) }; emit('news', s.news); }
     COINS.forEach((c, i) => { if (!tradable(s, i)) return;
       if (d.alarm) { const x = Math.log(s.market[i].p / avg(s, i)) / band(i), a = x < -1.4 ? -1 : x > 1.4 ? 1 : 0; if (a && s.alarmed[i] != a) emit('alarm', { c: i, dir: a }); s.alarmed[i] = Math.abs(x) < .5 ? 0 : a || s.alarmed[i] || 0; }
     });
