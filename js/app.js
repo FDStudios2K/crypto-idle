@@ -32,7 +32,7 @@
     wasser: '<path d="M12 2.500c4 5 6 7.500 6 10.500a6 6 0 01-12 0c0-3 2-5.500 6-10.500z"/><path d="M9.500 14a2.700 2.700 0 002.500 2.500"/>', atom: '<circle cx="12" cy="12" r="1.500"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
     fusion: '<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', halle: '<path d="M2.500 21V9L12 4l9.500 5v12zM6.500 21v-8h11v8M6.500 17h11"/>', turm: '<path d="M7 21c2-5 2-9 0-13h10c-2 4-2 8 0 13zM9 5c0-1.500 1.500-1.500 1.500-3M14 5c0-1.500 1.500-1.500 1.500-3"/>',
     labor: '<path d="M9.500 3h5M10.500 3v6L4.500 19a1.500 1.500 0 001.300 2.300h12.400a1.500 1.500 0 001.300-2.300L13.500 9V3M7.500 15h9"/>', boerse: '<path d="M8 21V7l4-4.500L16 7v14M4 21v-8h4M20 21v-8h-4M3 21h18M12 9v2M12 14v2"/>', umspann: '<path d="M8 21l4-18 4 18M5 8h14M6.500 12.500h11M9.500 14.500l5 6M14.500 14.500l-5 6"/>', campus: '<path d="M3 21V10h8v11M11 21V5h10v16M6 14h2M6 17.500h2M14.500 9h3M14.500 13h3M14.500 17h3"/>',
-    crane: '<path d="M7 21V4M4 21h6M3 7.500h18L7 3M17 7.500V13h-2.500v3h5v-3H17"/>', moon: '<path d="M20 14.500A8.500 8.500 0 119.500 4a7 7 0 0010.500 10.500z"/>', spin: '<path d="M4.500 9.500A8 8 0 0119 8.500M19.500 14.500A8 8 0 015 15.500"/><path d="M19.800 4v4.800H15M4.200 20v-4.800H9"/>', sliders: '<path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15.200" cy="7" r="2.200"/><circle cx="8.700" cy="17" r="2.200"/>', reset: '<path d="M4 12a8 8 0 108-8c-2.500 0-4.500 1-6 2.700M5.500 2.500v4.500H10"/>', deco: '<path d="M12 21v-8M12 13C7 13 5 10 5 6c4 0 7 2 7 7zM12 15c0-4 2.500-6 7-6 0 4-2.500 6-7 6zM7.500 21h9"/>',
+    full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', crane: '<path d="M7 21V4M4 21h6M3 7.500h18L7 3M17 7.500V13h-2.500v3h5v-3H17"/>', moon: '<path d="M20 14.500A8.500 8.500 0 119.500 4a7 7 0 0010.500 10.500z"/>', spin: '<path d="M4.500 9.500A8 8 0 0119 8.500M19.500 14.500A8 8 0 015 15.500"/><path d="M19.800 4v4.800H15M4.200 20v-4.800H9"/>', sliders: '<path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9"/><circle cx="15.200" cy="7" r="2.200"/><circle cx="8.700" cy="17" r="2.200"/>', reset: '<path d="M4 12a8 8 0 108-8c-2.500 0-4.500 1-6 2.700M5.500 2.500v4.500H10"/>', deco: '<path d="M12 21v-8M12 13C7 13 5 10 5 6c4 0 7 2 7 7zM12 15c0-4 2.500-6 7-6 0 4-2.500 6-7 6zM7.500 21h9"/>',
   };
   const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.info}</svg>`;
 
@@ -110,7 +110,8 @@
   const mlock = m => mcall(m, 'locked', S) || false, tell = (n, x) => { for (const m of MODS) mcall(m, 'onEvent', n, x, api); };
 
   // ================= Gerüst =================
-  const UI = $('ui'), mqW = matchMedia('(min-width:900px),(min-width:600px) and (max-height:500px) and (orientation:landscape)'), wide = () => mqW.matches, sideW = () => wide() ? sheetEl.offsetWidth : 0;
+  const UI = $('ui'), mqW = matchMedia('(min-width:900px),(min-width:600px) and (max-height:500px) and (orientation:landscape)'), wide = () => mqW.matches, pc = () => !!window.PCQ?.matches, sideW = () => pc() ? tabs.offsetWidth + (zu ? 0 : sheetEl.offsetWidth) : wide() ? sheetEl.offsetWidth : 0;
+  let zu = false; // PC: Menü zugeklappt, nur die Leiste rechts bleibt
   const eurEl = h('span', { id: 'eur' }, '0 €'), netEl = h('span', { id: 'net' });
   const cash = h('button', { id: 'cash', 'aria-label': 'Aufschlüsselung der Einnahmen', on: () => breakdown() }, eurEl, netEl), mini = h('div', { id: 'mini' }), money = h('div', { id: 'money' }, cash, mini, h('button.round', { 'aria-label': 'Einstellungen', html: ic('gear'), on: () => openTab('mehr', 'set') }));
   const chip = (cls, icon, fn, label) => { const t = h('span'), e = h('button.chip' + cls, { on: fn, 'aria-label': label, html: icon ? ic(icon) : '' }, t); e.t = t; return e; };
@@ -135,12 +136,13 @@
   const R1 = 2 * Math.PI * 45.5, R2 = 2 * Math.PI * 40, mB = h('b'), cB = h('em.hide'), mine = h('button', { id: 'mine', 'aria-label': 'Minen', html: `<svg class="ring" viewBox="0 0 96 96"><circle class="r0" cx="48" cy="48" r="45.5"/><circle class="r0" cx="48" cy="48" r="40"/><circle class="r1" cx="48" cy="48" r="45.5" stroke-dasharray="${R1}" stroke-dashoffset="${R1}"/><circle class="r2" cx="48" cy="48" r="40" stroke-dasharray="${R2}" stroke-dashoffset="${R2}"/></svg><span class="face">${ic('pick')}</span>` }), ring = mine.querySelector('.r1'), ring2 = mine.querySelector('.r2'), face = mine.querySelector('.face'); face.append(mB); mine.append(cB);
   const arc = (e, len, v) => { const o = (len * (1 - clamp(v, 0, 1))).toFixed(1); if (e._o !== o) { e._o = o; e.style.strokeDashoffset = o; e.style.opacity = v > .01 ? 1 : 0; } };
   const TABS = [['karten', 'Karten', 'card'], ['ups', 'Upgrades', 'up'], ['bau', 'Gebäude', 'house'], ['team', 'Team', 'team'], ['boerse', 'Börse', 'chart'], ['mehr', 'Mehr', 'more']], tabB = {};
-  const RG = 2 * Math.PI * 17, tabL = TABS.map(([id, t, i]) => { const dot = h('i.dot'), b = tabB[id] = h('button', { html: ic(i), on: () => { if (sheet == 'closed' || tab != id || wide()) openTab(id, null, true); else setSheet('closed'); } }, h('span', {}, t), dot); b.dot = dot; return b; });
+  const RG = 2 * Math.PI * 17, tabL = TABS.map(([id, t, i]) => { const dot = h('i.dot'), b = tabB[id] = h('button', { html: ic(i), on: () => { if (pc() && tab == id && !zu) return fold(true); if (sheet == 'closed' || tab != id || wide()) openTab(id, null, true); else setSheet('closed'); } }, h('span', {}, t), dot, h('kbd', { 'aria-hidden': 'true' }, String(TABS.findIndex(q => q[0] == id) + 1))); b.dot = dot; return b; });
   tabB.bau.insertAdjacentHTML('afterbegin', `<svg class="gr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17"/><circle class="g1" cx="19" cy="19" r="17" stroke-dasharray="${RG}" stroke-dashoffset="${RG}"/></svg>`); const goalRing = tabB.bau.querySelector('.g1');
-  const tabs = h('nav', { id: 'tabs', 'aria-label': 'Bereiche' }, h('div.tg', {}, tabL.slice(0, 3)), h('i.gap'), h('div.tg', {}, tabL.slice(3))), tg = [tabs.firstChild, tabs.lastChild], dock = h('div', { id: 'dock' }, tabs, mine);
+  const tabs = h('nav', { id: 'tabs', 'aria-label': 'Bereiche' }, h('div.tg', {}, tabL.slice(0, 3)), h('i.gap'), h('div.tg', {}, tabL.slice(3))), tg = [tabs.firstChild, tabs.lastChild], fsT = h('span', {}, 'Vollbild'), fsB = h('button', { title: 'Vollbild ein und aus (F)', html: ic('full'), on: () => fullscreen() }, fsT), dock = h('div', { id: 'dock' }, tabs, mine);
+  tabs.append(h('div.pcr', {}, h('button', { title: 'Tasten und Maus (H)', html: ic('info'), on: () => helpDlg() }, h('span', {}, 'Tasten')), fsB)); // nur am PC zu sehen (pc.css)
   // Sichtbare Symbole gleichmäßig links und rechts vom Mine-Button verteilen, auch solange Bereiche noch fehlen
   function spread() { const v = tabL.filter(b => !b._chide), n = Math.ceil(v.length / 2), l = [v.slice(0, n), v.slice(n)]; tg.forEach((g, i) => { l[i].forEach((b, k) => { if (g.children[k] != b) g.insertBefore(b, g.children[k] || null); }); st(g, '--n', String(Math.max(1, l[i].length))); cl(g, 'few', v.length < 5); }); }
-  const shT = h('h2'), shI = h('span.info'), subs = fades(h('div', { id: 'subs' })), grip = h('div', { id: 'grip' }, shT, subs, shI, h('button.round', { 'aria-label': 'Schließen', html: ic('x'), on: () => setSheet('closed') })), views = h('div', { id: 'views' }), sheetEl = h('section', { id: 'sheet', 'aria-label': 'Menü' }, grip, views);
+  const shT = h('h2'), shI = h('span.info'), subs = fades(h('div', { id: 'subs' })), grip = h('div', { id: 'grip' }, shT, subs, shI, h('button.round', { 'aria-label': 'Schließen', html: ic('x'), on: () => pc() ? fold(true) : setSheet('closed') })), views = h('div', { id: 'views' }), sheetEl = h('section', { id: 'sheet', 'aria-label': 'Menü' }, grip, views);
   const notes = h('div', { id: 'notes', 'aria-live': 'polite' }), fx = h('div', { id: 'fx', 'aria-hidden': 'true' }), dlgEl = h('div', { id: 'dlg' });
   UI.append(top, side, where, sheetEl, dock, tip, notes, fx, dlgEl);
   { // Karte ziehen: Nebenelemente treten kurz zurück
@@ -254,10 +256,11 @@
   }
   const V = {}, last = {}, scroll = {}; let tab = 'karten', sub = 'shop', sheet = 'closed', y = 0, gross0 = false; // gross0: der Handel hat das Menü von selbst groß gemacht
   const subB = {}; for (const t in SUBS) for (const [id, n] of SUBS[t]) subB[id] = h('button', { on: () => openTab(t, id, true) }, n);
+  const fold = v => { zu = v; cl(document.body, 'zu', v); setSheet('half'); sfx('tabs'); ui(true); }; // PC: Menü auf- und zuklappen
   function openTab(t, s, user, focus) {
     if (user && t == tab && !s && sheet != 'closed' && !wide()) return; if (!SUBS[t]) t = tab; const from = sub, ok = subsOf(t).map(q => q[0]); s = [subId(t, s), last[t], ...ok].find(q => q && ok.includes(q)); if (!s) return note('Das kommt später');
     if (V[from]) { if (!V[from].el.classList.contains('hide')) scroll[from] = V[from].el.scrollTop; if (from != s) { V[from].el.classList.add('hide'); V[from].hide?.(); } }
-    tab = t; sub = s; last[t] = s == 'gfx' ? 'set' : s; if (!V[s]) { const el = h('div.view'); views.append(el); V[s] = { el, ...(VIEWS[s] || modView)(el, s) }; } const v = V[s]; v.el.classList.remove('hide'); v.show && v.show();
+    tab = t; sub = s; zu = false; cl(document.body, 'zu', false); cl(document.body, 'breit', s == 'handel'); last[t] = s == 'gfx' ? 'set' : s; if (!V[s]) { const el = h('div.view'); views.append(el); V[s] = { el, ...(VIEWS[s] || modView)(el, s) }; } const v = V[s]; v.el.classList.remove('hide'); v.show && v.show();
     drawSubs();
     for (const k in tabB) { cl(tabB[k], 'on', k == t); at(tabB[k], 'aria-current', String(k == t)); }
     const auf = s == 'handel' && from != s; if (s != 'handel' && from == 'handel' && gross0) gross0 = false, setSheet(sheet == 'full' ? 'half' : sheet == 'closed' ? 'half' : sheet); else if (wide()) setSheet('half'); else if (s == 'handel' && (auf || sheet == 'closed')) { gross0 = sheet != 'full' || gross0; setSheet('full'); } else setSheet(sheet == 'closed' ? 'half' : sheet); sfx('tabs'); ui(true); measure(); v.el.scrollTop = scroll[s] || 0; if (scroll[s] && !focus) requestAnimationFrame(() => { if (sub == s) v.el.scrollTop = scroll[s]; }); if (ok.length > 1) { const b = subB[s == 'gfx' ? 'set' : s]; subs.scrollLeft = b.offsetLeft - (subs.clientWidth - b.offsetWidth) / 2; subs.fades(); }
@@ -280,6 +283,7 @@
   }
   if (window.ResizeObserver) new ResizeObserver(() => measure()).observe(UI); // iOS vergrößert die Seite beim Start ohne resize-Ereignis
   addEventListener('resize', () => { measure(); if (wide()) { if (!V[sub] || sheet == 'closed') openTab(tab, sub); } setSheet(sheet); ui(true); });
+  window.PCQ?.addEventListener?.('change', () => { zu = false; cl(document.body, 'zu', false); cl(root, 'pc', pc()); X('layout'); dispatchEvent(new Event('resize')); }); // Fenster vergrößert oder verkleinert
   let drag = null;
   const dragOn = (cy, t) => { drag = { y0: cy, s: y, t, y: cy, v: 0, m: 0 }; sheetEl.classList.add('drag'); };
   const dragTo = (cy, t) => { const dt = Math.max(1, t - drag.t); drag.v = drag.v * .6 + (cy - drag.y) / dt * .4; drag.t = t; drag.y = cy; drag.m = Math.max(drag.m, Math.abs(cy - drag.y0)); const f = stops().full, n = drag.s + cy - drag.y0; y = n < f ? f - (f - n) * .2 : n; sizeSheet(); };
@@ -413,13 +417,12 @@
     set(el) {
       const S1 = () => mod.Sfx(), snd = sw('Ton', 'Klicks, Käufe, Blöcke', () => { const s = S1(); if (s) s.enabled = !s.enabled; }), mus = sw('Musik', 'Leise und wächst mit dir', () => { const s = S1(); if (s) s.music = !s.music; }), gs = h('small'), gb = h('button.sw.nav', { on: () => openTab('mehr', 'gfx') }, h('span', {}, h('b', {}, 'Grafik'), gs), h('span.go', { html: ic('chev') })), dev = sw('Entwicklermodus', 'Zeigt den Reiter Sandbox zum Ausprobieren', () => { devOn = !devOn; store.set('dev', devOn); openTab('mehr', 'set'); }), sv = h('p.small.mute');
       // Vollbild: vom Home-Bildschirm aus ist es schon da, sonst per Knopf, wo der Browser es kann; am iPhone bleibt nur der Hinweis
-      const rootEl = document.documentElement, inApp = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches, fsNow = () => document.fullscreenElement || document.webkitFullscreenElement;
-      const fsCan = !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen)); let top1 = false; try { top1 = self === top; } catch (e) { }
-      const fsb = h('button.btn.wide', { on: async () => { try { if (fsNow()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen).call(rootEl); } catch (e) { } ui(true); } }, 'Vollbild');
-      const fsCard = fsCan && !inApp ? h('div.card', {}, h('h3', {}, 'Anzeige'), h('div', { style: 'height:8px' }), fsb) : top1 && !inApp && /iPhone|iPad|iPod/.test(navigator.userAgent) ? h('div.card', {}, h('h3', {}, 'Vollbild'), h('p.small.mute', { style: 'margin:4px 0 0' }, 'In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“ wählen und das Spiel über das Symbol starten.')) : null;
+      const inApp = !pc() && !fsNow() && (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches); let top1 = false; try { top1 = self === top; } catch (e) { }
+      const fsb = h('button.btn.wide', { on: () => fullscreen() }, 'Vollbild'), fsS = sw('Beim Start fragen', 'Zeigt vor dem Spiel den Knopf für das Vollbild', () => { store.set('pcstart', store.get('pcstart', '') == 'fenster' ? 'voll' : 'fenster'); });
+      const fsCard = fsCan && !inApp ? h('div.card', {}, h('h3', {}, 'Anzeige'), h('div', { style: 'height:8px' }), fsb, pc() ? fsS : null) : top1 && !inApp && /iPhone|iPad|iPod/.test(navigator.userAgent) ? h('div.card', {}, h('h3', {}, 'Vollbild'), h('p.small.mute', { style: 'margin:4px 0 0' }, 'In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“ wählen und das Spiel über das Symbol starten.')) : null;
       const ex = h('button.btn', { on: exportDlg }, 'Sichern'), im = h('button.btn', { on: importDlg }, 'Laden'), rs = h('button.btn.ghost.bad.wide', { style: 'background:none;color:var(--bad)', on: () => ask('Alles zurücksetzen?', 'Dein ganzer Fortschritt geht verloren, auch Genesis-Coins und Erfolge. Sichere vorher deinen Spielstand, wenn du unsicher bist.', 'Zurücksetzen', () => { const old = S; SV('reset'); if (S === old) setState(E.fresh()); SV('now'); note('Neues Spiel gestartet'); }, 'bad') }, 'Fortschritt zurücksetzen');
       el.append(h('div.list', {}, h('div.card', { style: 'padding:6px 14px' }, snd, mus), h('div.card', { style: 'padding:6px 14px' }, gb), h('div.card', {}, h('h3', {}, 'Spielstand'), h('p.small.mute', { style: 'margin:4px 0 10px' }, 'Wird von selbst gespeichert. Als Text kannst du ihn auf ein anderes Gerät mitnehmen.'), h('div.grid2', {}, ex, im), sv, h('div', { style: 'height:10px' }), rs), fsCard, h('div.card', { style: 'padding:6px 14px' }, dev), h('p.copy', {}, VERSION)));
-      return { info: () => '', upd() { const s = S1(); snd.set(s?.enabled, !s); mus.set(s?.music, !s); tx(gs, `${{ auto: 'Automatisch', niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch', eigene: 'Eigene Einstellungen' }[gfx.preset]}. Schärfe, Schatten, Bildrate, Akku`); dev.set(devOn); tx(sv, saveText); tx(fsb, fsNow() ? 'Vollbild beenden' : 'Vollbild'); } };
+      return { info: () => '', upd() { const s = S1(); snd.set(s?.enabled, !s); mus.set(s?.music, !s); tx(gs, `${{ auto: 'Automatisch', niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch', eigene: 'Eigene Einstellungen' }[gfx.preset]}. Schärfe, Schatten, Bildrate, Akku`); dev.set(devOn); tx(sv, saveText); tx(fsb, fsNow() ? 'Vollbild beenden' : 'Vollbild'); fsS.set(store.get('pcstart', '') != 'fenster'); } };
     },
     gfx(el) { // Unterseite von Einstellungen, das Blatt bleibt halb offen: jede Änderung ist sofort in der Welt zu sehen
       const pre = seg([['auto', 'Automatisch'], ['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch']], v => setGfx({ preset: v }), 1), pt = h('p.small.mute', { style: 'margin-top:8px' });
@@ -483,16 +486,16 @@
 
   // ================= Nächstes Ziel und Einstieg =================
   // Eine kleine Sprechblase zeigt auf das Element, um das es gerade geht, und verschwindet danach
-  const inView = (v, q) => sub == v && (sheet != 'closed' || wide()) && V[v]?.el.querySelector(q);
+  const inView = (v, q) => sub == v && !zu && (sheet != 'closed' || wide()) && V[v]?.el.querySelector(q);
   const TUT = [
-    { ok: () => S.eur >= E.netCost(S, D, 0) || S.buys > 0, at: () => sheet == 'closed' || wide() ? mine : null, t: () => S.taps < 3 ? 'Tippe auf den goldenen Knopf' : `Noch ${F(Math.max(1, Math.ceil(E.cardCost(S, D, 0) - S.eur - .01)))} € bis zur ersten Karte` },
+    { ok: () => S.eur >= E.netCost(S, D, 0) || S.buys > 0, at: () => sheet == 'closed' || wide() ? mine : null, t: () => S.taps < 3 ? pc() ? 'Klick auf den goldenen Knopf oder drück die Leertaste' : 'Tippe auf den goldenen Knopf' : `Noch ${F(Math.max(1, Math.ceil(E.cardCost(S, D, 0) - S.eur - .01)))} € bis zur ersten Karte` },
     { ok: () => S.buys > 0, at: () => inView('shop', '[data-k=card0] .buy') || tabB.karten, t: () => 'Kauf hier deine erste Karte', hint: 'karten' },
     { ok: () => S.seen.zoom, at: () => bMap, t: () => 'Schau mal von oben', side: 1 },
     { ok: () => S.upsN > 0, at: () => { const u = E.UPS.filter(u => E.open(S, u)).sort((a, b) => a.cost - b.cost)[0]; return !u || S.eur < E.upCost(S, u) ? null : inView('ups', `[data-k="${u.id}"] .buy`) || tabB.ups; }, t: () => 'Zeit für dein erstes Upgrade', hint: 'ups' },
   ];
   function bubble(u) {
-    const e = u && !dlg && !ban && sheet != 'full' && u.at(), r = e && e.getBoundingClientRect(), on = r && r.width > 0 && r.top > moneyB && r.bottom <= H + 2; show(tip, on); if (!on) return; tx(tip, u.t()); cl(tip, 'l', u.side);
-    const w = tip.offsetWidth, th = tip.offsetHeight, m = r.left + r.width / 2, x = u.side ? r.left - w - 12 : clamp(m - w / 2, 8, innerWidth - w - 8), y = u.side ? r.top + r.height / 2 - th / 2 : r.top - th - 10; st(tip, 'left', Math.round(x) + 'px'); st(tip, 'top', Math.round(y) + 'px'); st(tip, '--ax', Math.round(clamp(m - x, 14, w - 14)) + 'px');
+    const e = u && !dlg && !ban && sheet != 'full' && u.at(), r = e && e.getBoundingClientRect(), on = r && r.width > 0 && r.top > moneyB && r.bottom <= H + 2; show(tip, on); if (!on) return; tx(tip, u.t()); const left = u.side || pc() && tabs.contains(e); cl(tip, 'l', left);
+    const w = tip.offsetWidth, th = tip.offsetHeight, m = r.left + r.width / 2, x = left ? r.left - w - 12 : clamp(m - w / 2, 8, innerWidth - w - 8), y = left ? r.top + r.height / 2 - th / 2 : r.top - th - 10; st(tip, 'left', Math.round(x) + 'px'); st(tip, 'top', Math.round(y) + 'px'); st(tip, '--ax', Math.round(clamp(m - x, 14, w - 14)) + 'px');
   }
   function goal() {
     let t = S.seen.tut || 0; if (S.forks || S.maxLoc > 0) t = 4; while (t < 4 && TUT[t].ok()) { t++; if (S.play > 3) sfx('ach'); if (t == 4) note('Du hast den Dreh raus', 'good', 'Ab jetzt: Geld sparen und umziehen'); } if (S.seen.tut !== t) S.seen.tut = t; const u = TUT[t];
@@ -551,7 +554,7 @@
   }
   function frame(dt) { // jedes Bild: nur Zähler und Mine-Button
     if (!holdShown) { const g = S.eur - shown; shown = Math.abs(g) < .005 || Math.abs(g) > 1e6 * Math.max(1, shown) ? S.eur : shown + g * (1 - Math.exp(-dt * 11)); if (Math.abs(S.eur - shown) < S.eur * 1e-5) shown = S.eur; }
-    tx(eurEl, eur(shown < 100 ? Math.floor(shown * 10 + 1e-6) / 10 : shown)); const L = eurEl._t.length, ek = L + '|' + cashW; if (ek != eurK) { eurK = ek; let em = 0; for (const c of eurEl._t) em += c == '.' || c == ',' || c == ' ' ? .29 : c == '€' ? .8 : .665; const f = Math.min(24, cashW * .97 / em).toFixed(1) + 'px'; eurEl.style.fontSize = f; } // feste Ziffernbreite: Schrift ändert sich nur, wenn eine Stelle dazukommt
+    tx(eurEl, eur(shown < 100 ? Math.floor(shown * 10 + 1e-6) / 10 : shown)); const L = eurEl._t.length, ek = L + '|' + cashW + pc(); if (ek != eurK) { eurK = ek; let em = 0; for (const c of eurEl._t) em += c == '.' || c == ',' || c == ' ' ? .29 : c == '€' ? .8 : .665; const f = Math.min(pc() ? 34 : 24, cashW * .97 / em).toFixed(1) + 'px'; eurEl.style.fontSize = f; } // feste Ziffernbreite: Schrift ändert sich nur, wenn eine Stelle dazukommt
     const t = S.turbo; arc(ring, R1, t); cl(mine, 'hold', S.hold > 0 && t > 0); tx(mB, '×' + (E.turboMult(S, D) * E.handMult(S, D)).toFixed(1).replace('.', ','));
     const fv = S.fever > 0; arc(ring2, R2, fv ? S.fever / Math.max(D.feverT, S.fever) : S.combo / 100); show(cB, fv || S.combo >= 1); tx(cB, fv ? '×' + E.B.fever : Math.floor(S.combo) + ' %');
   }
@@ -572,8 +575,39 @@
   // ================= Eingaben =================
   addEventListener('pointerdown', e => { ptr.x = e.clientX; ptr.y = e.clientY; }, true); for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, () => SF('unlock'), { capture: true, once: true });
   for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'dragstart']) document.addEventListener(n, e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); }, { passive: false });
-  addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key == 'Escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!wide()) setSheet('closed'); return; } if (dlg) return; if (e.code == 'Space') { e.preventDefault(); if (!e.repeat) mineDown('key', ...mid()); } else if (/^[1-6]$/.test(e.key)) { const t = TABS[e.key - 1][0]; if (subsOf(t).length) openTab(t); } else if (e.key == 'm' || e.key == 'M') viewMode == 'map' ? goSite(E.inUse(S, curSite) ? curSite : D.top) : goMap(); });
+  // PC: Tasten und Maus. Gehaltene Tasten bewegen die Karte, der Rest schaltet
+  const HOLD = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'o', s: 'o', q: 'q', e: 'e', '+': '+', '=': '+', '-': '-' }, held = new Set(); let heldT = 0;
+  const glide = t => { if (!held.size) { heldT = 0; return; } const dt = heldT ? Math.min(.05, (t - heldT) / 1000) : .016, on = k => held.has(k) ? 1 : 0; heldT = t; const x = on('r') - on('l'), y = on('o') - on('u'), r = on('e') - on('q'), z = on('+') - on('-'); if (x || y) W('panBy', x * 950 * dt, y * 950 * dt); if (r) W('rotateBy', r * 1.3 * dt); if (z) W('zoomBy', Math.exp(z * 1.7 * dt)); requestAnimationFrame(glide); };
+  function pcKey(e) { // true: Taste ist erledigt
+    const k = e.key.toLowerCase(); if (startOn || $('lt')) return true;
+    if (k == 'escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!zu) fold(true); else if (fsNow()) fullscreen(); return true; }
+    if (k == 'f') { if (!e.repeat) fullscreen(); return true; } if (dlg) return true;
+    if (HOLD[k]) { e.preventDefault(); if (!held.size) requestAnimationFrame(glide); held.add(HOLD[k]); return true; } if (e.repeat) return false;
+    if (/^[1-6]$/.test(k)) { const t = TABS[k - 1][0], l = subsOf(t).filter(q => q[0] != 'gfx'); if (l.length) { if (t == tab && !zu) openTab(t, l[(l.findIndex(q => q[0] == last[t]) + 1) % l.length][0], true); else openTab(t); } return true; }
+    if (k == 'h' || k == '?') { helpDlg(); return true; } if (k == 'x') { amount = { 1: 10, 10: 0, 0: 1 }[amount] ?? 1; store.set('amt', amount); sfx('tabs'); ui(true); return true; }
+    return false;
+  }
+  addEventListener('keyup', e => { const k = HOLD[e.key.toLowerCase()]; if (k) held.delete(k); }); addEventListener('blur', () => held.clear());
+  sheetEl.addEventListener('wheel', e => { const r = pc() && !e.shiftKey && !e.ctrlKey && e.target.closest('#subs,.hscroll,.ex-coins'); if (!r || r.scrollWidth <= r.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); r.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false }); // waagerechte Reihen mit dem Mausrad
+  addEventListener('change', e => { if (pc() && e.target.type == 'range') e.target.blur(); }); addEventListener('click', e => { if (pc() && e.detail) e.target.closest?.('button')?.blur(); }); // sonst nähmen Regler und Knöpfe die Tasten weg
+  function helpDlg() {
+    const L = [[['Leertaste'], 'Minen, auch gedrückt halten'], [['1', 'bis', '6'], 'Bereich öffnen, noch einmal: nächster Reiter'], [['W', 'A', 'S', 'D'], 'Karte schieben, auch Pfeiltasten oder ziehen'], [['+', '−'], 'Zoomen, auch mit dem Mausrad'], [['Q', 'E'], 'Drehen, auch mit der rechten Maustaste ziehen'], [['M'], 'Karte oder zurück ins Gebäude'], [['X'], 'Kaufmenge ×1, ×10, Max'], [['F'], 'Vollbild ein und aus'], [['Esc'], 'Fenster schließen, Menü zuklappen'], [['H'], 'Diese Übersicht']];
+    dialog({ title: 'Tasten und Maus', big: 1, body: h('div.tasten', {}, L.flatMap(([k, t]) => [h('b', {}, k.map(x => x == 'bis' ? x : h('kbd', {}, x))), h('span', {}, t)])) });
+  }
+  addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (pc() && pcKey(e)) return; if (e.key == 'Escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!wide()) setSheet('closed'); return; } if (dlg) return; if (e.code == 'Space') { e.preventDefault(); if (!e.repeat) mineDown('key', ...mid()); } else if (/^[1-6]$/.test(e.key)) { const t = TABS[e.key - 1][0]; if (subsOf(t).length) openTab(t); } else if (e.key == 'm' || e.key == 'M') viewMode == 'map' ? goSite(E.inUse(S, curSite) ? curSite : D.top) : goMap(); });
   addEventListener('keyup', e => { if (e.code == 'Space') { mineUp('key'); if (!e.target.closest?.('input,textarea')) e.preventDefault(); } });
+
+  // ================= Vollbild =================
+  // Browser erlauben Vollbild nur direkt nach einem Klick oder Tastendruck. Am PC fragt deshalb das Startbild danach; „Im Fenster spielen“ merkt es sich
+  const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement, fsReq = root.requestFullscreen || root.webkitRequestFullscreen, fsCan = !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && fsReq);
+  async function fullscreen() { try { if (fsNow()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { await fsReq.call(root, { navigationUI: 'hide' }); if (pc()) await navigator.keyboard?.lock?.(['Escape']); } } catch (e) { } ui(true); } // lock: Esc schließt erst Dialog und Menü, gedrückt halten beendet das Vollbild immer
+  for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { tx(fsT, fsNow() ? 'Fenster' : 'Vollbild'); if (started) ui(true); });
+  show(fsB, fsCan);
+  let startOn = false; const startWanted = () => pc() && fsCan && !fsNow() && !matchMedia('(display-mode: fullscreen)').matches && store.get('pcstart', '') != 'fenster';
+  function startScreen(l, go) { // das Spiel läuft dahinter schon
+    startOn = true; const end = v => { if (!startOn) return; startOn = false; store.set('pcstart', v); if (v == 'voll') fullscreen(); go(); }, a = h('button.btn.gold', { on: () => end('voll') }, 'Im Vollbild spielen'), b = h('button.btn.ghost', { on: () => end('fenster') }, 'Im Fenster spielen');
+    l.querySelector('i').remove(); $('loadtext').replaceWith(h('div.pcs', {}, a, b, h('p', {}, 'Eingabetaste startet, mit F wechselst du jederzeit'))); a.focus({ preventScroll: true });
+  }
 
   // ================= Start =================
   let started = false;
@@ -585,7 +619,7 @@
     SV('start', { get: () => S, put: (s, info) => { if (!s || V4 && s.v != null && !(s.v >= 4)) { s = E.fresh(); info = null; } s = s && s.cards && s.market ? s : E.load(s); if (!info) info = E.offline(s); s.t = Date.now(); setState(s, info); }, onStatus: t => { saveText = String(t || ''); } });
     curSite = D.top; worldSet(); W('focusSite', curSite); started = true; for (const m of MODS) mcall(m, 'init', api); tell('start', null); running = !document.hidden; prev = performance.now(); S.t = Math.max(S.t, Date.now() - 4000); y = stops().closed; sight(); if (wide()) openTab('karten'); else setSheet('closed'); ui(true); dots(); frame(0); measure(); requestAnimationFrame(loop); if (!running) W('pause', true);
     if (V4) store.set('neu4', true); if (was) dialog({ keep: 1, title: 'Neues Update, neuer Start', body: h('div', {}, h('p', {}, 'Preise und Verdienste sind jetzt realistisch, in ganz normalen Zahlen. Damit das für alle passt, beginnt jedes Spiel noch einmal im Studentenzimmer.'), h('p.mute', { style: 'margin-top:8px' }, 'Viel Spaß beim neuen Imperium!')), acts: [['Los geht’s', 'gold']] });
-    const l = $('load'); setTimeout(() => { l.classList.add('off'); setTimeout(() => l.remove(), 600); }, 350);
+    const l = $('load'), off = () => { l.classList.add('off'); setTimeout(() => l.remove(), 600); }; if (startWanted()) startScreen(l, off); else setTimeout(off, 350);
     try { const hot = window.claude?.hot; hot?.snapshot?.(() => { SV('now'); return null; }); hot?.ready?.(() => { }); } catch (e) { }
   }
   Promise.resolve(window.UPDATE).then(() => setTimeout(start, 40)); // index.html sieht vorher nach einem Update

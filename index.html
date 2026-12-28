@@ -9,7 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>if (navigator.standalone === true) document.documentElement.classList.add('app');</script>
+<script>if (navigator.standalone === true) document.documentElement.classList.add('app');
+// PC-Version: Maus statt Finger und genug Platz. Steht schon vor dem ersten Bild fest, app.js hört auf Änderungen
+window.PCQ = matchMedia('(min-width:1200px) and (min-height:560px) and (hover:hover) and (pointer:fine)'); if (PCQ.matches) document.documentElement.classList.add('pc');</script>
 <meta name="apple-mobile-web-app-title" content="Crypto Miner">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-32.png">
@@ -31,6 +33,7 @@ html,body{margin:0;height:100%;background:#1d1420;overflow:hidden}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pc.css">
 </head>
 <body>
 <div id="load"><b>Crypto Miner</b><i></i><span id="loadtext">Lüfter laufen warm</span><small>© FDStudios, Version 28 vom 28.12.2026</small></div>

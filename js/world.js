@@ -1264,6 +1264,7 @@ const World = (() => {
   const resetView = () => { if (!ready) return; const i = W && open > .3 ? W.loc : -1; if (i >= 0) flyTo(homeView(i), { site: i }); else flyTo({ ...cur, yaw: YAW, po: 0 }, { T: .5 }); };
   const zoomBy = f => { if (ready) { fly = null; zoomAt(cw / 2 + (ins.l - ins.r) / 2, ch / 2 + (ins.t - ins.b) / 2, (zoomer ? zoomer.d : cur.d) / f); } }; // für Plus- und Minusknöpfe
   const rotateBy = a => { if (!ready) return; fly = zoomer = null; vel.x = vel.z = 0; const y = clamp(cur.yaw + a, YAW - YR, YAW + YR), c = ground(cw / 2, ch / 2); cur.yaw = y; const r = rel(cur, cw / 2, ch / 2); place(c[0] - r[0], c[1] - r[1], true); free = 0; }; // Drehen per Taste
+  const panBy = (x, y) => { if (!ready || gest) return; fly = zoomer = null; vel.x = vel.z = 0; const a = ground(cw / 2, ch / 2), b = ground(cw / 2 + x, ch / 2 + y); place(cur.x + b[0] - a[0], cur.z + b[1] - a[1], true); free = 0; }; // Schieben per Taste, in Bildpunkten
   function setInsets(o = {}) {
     const n = { l: o.left || 0, r: o.right || 0, t: o.top || 0, b: o.bottom || 0 }; if (['l', 'r', 't', 'b'].every(k => n[k] == insW[k])) return; const i = ready && W && isOpen() ? W.loc : -1, F = fly, f0 = ready ? (i >= 0 ? siteView(i) : mapView()).d : 1, home = ready && !gest && (i >= 0 ? atHome(i) : Math.abs(cur.d / f0 - 1) < .04); Object.assign(insW, n); if (!ready) return;
     if (frame < 3) { Object.assign(ins, n); if (home) Object.assign(cur, i >= 0 ? homeView(i) : mapView()); return; } if (F) { if (F.site >= 0 && F.home) flyTo(homeView(F.site), { site: F.site, T: Math.max(.35, F.T - F.t), home: 1 }); return; }
@@ -1325,7 +1326,7 @@ const World = (() => {
     }) || '';
   }
   return {
-    init, set, tap, block, party, pause, quality, setGfx, gfx: () => ({ ...gfxWant, now: { ...gfx }, stufe: AU.l }), resetView, focus, cardIcon, focusSite, showMap, focusPlant, focusPlot, celebrate, setInsets, zoomBy, rotateBy, hook, ctx, light, toScreen, pickable, unpick, visitor,
+    init, set, tap, block, party, pause, quality, setGfx, gfx: () => ({ ...gfxWant, now: { ...gfx }, stufe: AU.l }), resetView, focus, cardIcon, focusSite, showMap, focusPlant, focusPlot, celebrate, setInsets, zoomBy, rotateBy, panBy, hook, ctx, light, toScreen, pickable, unpick, visitor,
     bought: (i, n = 1) => { if (W && W.ready) pend.push({ i, n, t: 0, c: W.cnt ? W.cnt[i] : 0 }); },
     info: () => ({ fps: Math.round(fps), calls, tris, dpr, ziel: gfx.fps, stufe: gfxWant.preset == 'auto' ? AU.l : -1, open: +open.toFixed(2), site: W ? W.loc : -1, dist: Math.round(cur.d) }),
     _: { get W() { return W; }, get ren() { return ren; }, get cam() { return cam; }, get org() { return org; }, get fly() { return fly; }, get gest() { return gest; }, get signs() { return signs; }, get reveals() { return reveals; }, get job() { return job; }, items, cur, vel, ground, siteView, homeView, roomBounds, ins, light: MAPL, RL, autoGfx, get AU() { return AU; }, mapView, visitors, cardGeo, getCard, rackGeo, get crowd() { return crowdG; }, fusHitOn: () => fusLvl(), draw: dt => { now += dt; draw(dt); }, spare }, // nur für Tests
