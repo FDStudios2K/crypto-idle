@@ -31,6 +31,33 @@ const Ultra = (() => {
         shadow=s/20.; }
     #elif 0`);
 
+  // ---------- Schattenbild in zwei Lagen: Stehendes wird nur bei Änderungen gezeichnet, Bewegtes (Autos, Zug, Tiere, Leute) kommt in jedem Bild frisch dazu ----------
+  const LG = { fest: null, dyn: new Set(), liste: { visible: true, layers: new T.Layers(), children: [] }, n: 0 };
+  const kopie = new SM({ vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,u);}', uniforms: { t: { value: null } }, depthTest: false, depthWrite: false, blending: T.NoBlending });
+  const zurueck = new SM({ vertexShader: kopie.vertexShader, fragmentShader: '#include <packing>\nvarying vec2 u;uniform sampler2D t;void main(){vec4 c=texture2D(t,u);gl_FragColor=c;gl_FragDepthEXT=min(1.,unpackRGBAToDepth(c));}', uniforms: { t: { value: null } }, depthFunc: T.AlwaysDepth, blending: T.NoBlending });
+  // Was sich in drei Prüfungen nacheinander bewegt hat, gilt als bewegt, nach langer Ruhe wieder als stehend. userData.dyn legt es fest.
+  function pruefen(sc) {
+    const neu = []; let alle = 0, um = 0; sc.traverseVisible(o => {
+      if (!o.isMesh || !o.castShadow) return; const d = o.userData; alle++; if (d.dyn || o.isSkinnedMesh) { if (!LG.dyn.has(o)) neu.push([o, 1]); return; }
+      const e = o.matrixWorld.elements, k = e[0] * 3 + e[2] * 7 + e[5] * 11 + e[8] * 13 + e[12] * 17 + e[13] * 19 + e[14] * 23 + (o.isInstancedMesh ? o.instanceMatrix.version * .137 : 0); if (d.sk === undefined) { d.sk = k; d.sz = 0; return; }
+      if (d.sk != k) { d.sk = k; um++; d.sz = Math.max(0, d.sz) + 1; if (d.sz >= 3 && !LG.dyn.has(o)) neu.push([o, 1]); } else { d.sz = Math.min(0, d.sz) - 1; if (d.sz < -40 && LG.dyn.has(o)) neu.push([o, 0]); } });
+    if (um > alle * .4) return false; for (const [o, an] of neu) an ? LG.dyn.add(o) : LG.dyn.delete(o); for (const o of LG.dyn) { let p = o; while (p.parent) p = p.parent; if (p !== sc) LG.dyn.delete(o); } return neu.length > 0;
+  }
+  function lagen(ren) {
+    const sm = ren.shadowMap, alt = sm.render, leer = ren.clear; sm.render = function (lichter, sc, cam) {
+      if (!lichter.length || !sm.enabled) return; const sh = lichter[0].shadow; if (LG.n++ % 15 == 0 && pruefen(sc)) sm.needsUpdate = true;
+      if (sm.needsUpdate || !sh.map || !LG.fest) {
+        sm.needsUpdate = true; for (const o of LG.dyn) o.castShadow = false; alt.call(sm, lichter, sc, cam); for (const o of LG.dyn) o.castShadow = true; const w = sh.map.width, h = sh.map.height;
+        if (!LG.fest || LG.fest.width != w) { if (LG.fest) LG.fest.dispose(); LG.fest = new T.WebGLRenderTarget(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }); }
+        const z = ren.getRenderTarget(), ac = ren.autoClear; ren.autoClear = false; kopie.uniforms.t.value = sh.map.texture; quad.material = kopie; ren.setRenderTarget(LG.fest); ren.render(qs, qc); ren.setRenderTarget(z); ren.autoClear = ac; LG.voll = true;
+      } else LG.voll = false;
+      const L = LG.liste.children; L.length = 0; for (const o of LG.dyn) { let p = o, v = true; while (p) { if (!p.visible) { v = false; break; } p = p.parent; } if (v) L.push(o); }
+      if (!L.length && LG.voll) return; sm.needsUpdate = true;
+      ren.clear = () => { ren.clear = leer; const ac = ren.autoClear; ren.autoClear = false; zurueck.uniforms.t.value = LG.fest.texture; quad.material = zurueck; ren.render(qs, qc); ren.autoClear = ac; };
+      try { alt.call(sm, lichter, LG.liste, cam); } finally { ren.clear = leer; sm.needsUpdate = false; }
+    };
+  }
+
   // ---------- Umgebungslicht ----------
   const env = {}; let ren = null, now = null;
   const loadEnv = n => env[n] || (env[n] = new Promise((ok, no) => new L.RGBELoader().load(DIR + n + '.hdr', t => { const g = new T.PMREMGenerator(ren), r = g.fromEquirectangular(t); t.dispose(); g.dispose(); ok(r.texture); }, undefined, no)));
@@ -82,7 +109,7 @@ const Ultra = (() => {
   const KB = { value: 1.25 }; for (const k of ['standard', 'physical']) T.ShaderLib[k].uniforms.uKE = KE; for (const k of ['basic', 'sprite']) T.ShaderLib[k].uniforms.uKB = KB; const cl = T.UniformsUtils.clone;
   T.UniformsUtils.clone = s => { const r = cl(s); if (s.uKE) r.uKE = KE; if (s.uKB) r.uKB = KB; return r; };
   function bild(r, sc, cam, i) {
-    ren = r; ren.getDrawingBufferSize(sz); const q = targets(sz.x, sz.y); licht(sc, i); const auto = ren.autoClear;
+    if (!ren) lagen(r); ren = r; ren.getDrawingBufferSize(sz); const q = targets(sz.x, sz.y); licht(sc, i); const auto = ren.autoClear;
     for (const s of i.schilder) if (s) { s.userData.v = s.visible; s.visible = false; }
     KB.value = i.raum > .5 ? 1.25 : .3 + 1.1 * (i.nacht || 0); ren.setRenderTarget(q.main); ren.render(sc, cam); KB.value = 1; const info = { calls: ren.info.render.calls, tris: ren.info.render.triangles };
     const w2 = q.a.width, h2 = q.a.height;

@@ -4,7 +4,7 @@
 (() => {
   if (!window.Ultra) return; const T = THREE, U = Ultra, ECHT = U.O.stil == 'echt', DIR = U.DIR + 'stadt/';
   const LAGEN = ['rasen', 'wiese', 'wald', 'acker', 'sand', 'fels', 'asphalt', 'gehweg', 'ziegel', 'putz', 'dach', 'schiefer', 'beton', 'blech', 'kies', 'buero', 'glas', 'stein'];
-  const un = { uC: { value: null }, uN: { value: null }, uDa: { value: 0 } };
+  const un = { uC: { value: null }, uN: { value: null }, uDa: { value: 0 }, uAA: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAB: { value: Array.from({ length: 7 }, () => new T.Vector4()) }, uAR: { value: new Float32Array(7) }, uAn: { value: 0 } };
   // ---------- Texturen: zwei Stapel, Farbe und Relief (x, y, Rauheit) ----------
   if (ECHT) U.warte.push(new Promise(ok => {
     const S = 1024, hol = e => Promise.all(LAGEN.map(n => new Promise((ja, no) => { const i = new Image(); i.onload = () => ja(i); i.onerror = no; i.src = DIR + n + e; }))).then(L => {
@@ -87,18 +87,28 @@
 
       if(oNk>0.){ ${art == 'ground' || art == 'sea' ? `vec3 wn=normalize(vNn*vec3(1.,1.,1.)+vec3(oN.x,0.,${art == 'sea' ? '' : '-'}oN.y)*oNk*.8);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);` : `if(gK.x>.5)normal=umfeld(oN.xy*oNk*vec2(1.,-1.),gA,gB,normal,-vViewPosition);else{vec3 wn=normalize(vNn+vec3(oN.x,0.,-oN.y)*oNk*.8);normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`} }\n`;
 
+  // ---------- Scheinwerfer: jedes Auto wirft zwei weiche Kegel auf alles, was vor ihm liegt, und ein rotes Glimmen nach hinten ----------
+  U.autos = (f, nacht) => { U.flotte = f; un.uAA.value = f.uA; un.uAB.value = f.uB; un.uAR.value = f.uBr.value; un.uAn.value = nacht > .1 ? nacht : 0; };
+  U.LICHTKEGEL = `uniform vec4 uAA[7],uAB[7];uniform float uAR[7],uAn;
+    vec3 kegel(vec3 w,vec3 n){ vec3 s=vec3(0.); if(uAn<.05)return s;
+      for(int i=0;i<7;i++){ vec2 d=w.xz-uAA[i].xz; if(dot(d,d)>484.)continue; vec2 f=vec2(sin(uAA[i].w),cos(uAA[i].w)); float l=dot(d,f),c=dot(d,vec2(f.y,-f.x)),v=l-1.8,k=clamp(1.-uAB[i].z*7.,.55,1.5);
+        if(v>0.){ float b=.42+v*.25,p=(c-.52)/b,q=(c+.52)/b,r=smoothstep(.1,2.6,v)*exp(-v*.16/k)*smoothstep(21.,10.,v),wand=mix(1.,2.2*max(0.,-dot(n.xz,f)),clamp(1.-n.y,0.,1.));
+          s+=vec3(1.,.87,.64)*(exp(-p*p)+exp(-q*q)+.12*exp(-c*c/(b*b*7.)))*r*wand*smoothstep(1.7+v*.03,.45,w.y); }
+        float u=-l-1.75; if(u>0.&&u<7.)s+=vec3(1.,.045,.03)*exp(-u*.9-c*c*.7)*smoothstep(1.5,.3,w.y)*(.1+.5*uAR[i]); }
+      return s*uAn; }\n`;
+
   U.stoff = (m, art, o = {}) => {
     const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => k0() + '|ultra'; if (art == 'leaf') return m;
     m.onBeforeCompile = (s, r) => {
       f0(s, r); Object.assign(s.uniforms, un); let f = s.fragmentShader; const tausch = (a, b) => { const q = f.replace(a, b); if (q == f) console.error('Ultra Stadt: Stelle fehlt', art, String(a).slice(0, 60)); f = q; };
       // hh() und nn() stehen im Kopf des Spiels, der eigene Kopf kommt danach
-      tausch(/(vec3 tg\(float l)/, '//KOPF\n$1'); f = f.replace('//KOPF\n', '\n' + KOPF);
+      tausch(/(vec3 tg\(float l)/, '//KOPF\n$1'); f = f.replace('//KOPF\n', '\n' + KOPF + U.LICHTKEGEL);
       if (ECHT && art == 'ground') tausch('diffuseColor.rgb=mix(diffuseColor.rgb,c,uTex);g=mix(g,gg,uTex);', BODEN + 'diffuseColor.rgb=mix(diffuseColor.rgb,c,uTex);g=mix(g,gg,uTex);');
       if (ECHT && art == 'land') tausch('diffuseColor.rgb*=mix(vec3(1.),m,uTex);}', 'diffuseColor.rgb*=mix(vec3(1.),m,uTex);}' + LAND);
       if (ECHT) f = f.replaceAll('vec3(.93,.965,1.)', 'vec3(.80,.845,.92)').replaceAll('vec3(.95,.975,1.)', 'vec3(.82,.865,.93)'); // Schnee: hell, aber mit Zeichnung statt überstrahlt
       f = f.replace('.b*uTex;diffuseColor.rgb*=mix', '.b*uTex*.12;diffuseColor.rgb*=mix'); // gemalte Baumschatten: in Ultra werfen die Bäume echte
       if (ECHT) f = f.replace('diffuseColor.rgb*=.97*mix(vec3(1.),vec3(.74,.78,.9),cl(vW.xz));', 'diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.88,.94),cl(vW.xz));');
-      tausch('#include <lights_physical_fragment>', (art == 'sea' ? WASSER : ECHT && art != 'ground' ? HAUS + SCHNEE : '') + SCHLUSS(art) + '#include <lights_physical_fragment>'); s.fragmentShader = f;
+      tausch('#include <lights_physical_fragment>', (art == 'sea' ? WASSER : ECHT && art != 'ground' ? HAUS + SCHNEE : '') + SCHLUSS(art) + '#include <lights_physical_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*kegel(vW,vNn)*3.2;'); s.fragmentShader = f;
     }; return m;
   };
 

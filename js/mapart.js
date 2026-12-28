@@ -153,7 +153,7 @@ window.MapArt = (() => {
           if(f>.5&&f<1.5){ad=en*(.05+.5*fr)+sp*.75;}else if(f>1.5&&f<2.5){ad=en*(.28+.6*fr)+sp;}else if(f>2.5&&f<3.5){ad=en*.32+sp*.8;}else if(f>3.5){ad=en*.12;}
           totalEmissiveRadiance+=ad*day; if(f>3.5&&f<4.5)totalEmissiveRadiance+=vec3(1.,.9,.6)*(.12+.9*ni);else if(f>4.5&&f<5.5)totalEmissiveRadiance+=vec3(1.,.08,.05)*(.45*ni+.7*vCU.w); }`); };
     const dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); dm.customProgramCacheKey = () => 'autoschatten' + n; dm.onBeforeCompile = s => { Object.assign(s.uniforms, un); s.vertexShader = V + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=mv(position,1.);'); };
-    const mesh = new T.Mesh(G, m); mesh.customDepthMaterial = dm; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.raycast = () => { }; mesh.userData.fleet = { uA, uB, uBr }; return mesh;
+    const mesh = new T.Mesh(G, m); mesh.customDepthMaterial = dm; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.raycast = () => { }; mesh.userData.fleet = { uA, uB, uBr }; mesh.userData.dyn = true; return mesh;
   }
   function atlas(im) {
     const lv = []; let src = im, N = ULTRA ? im.width : 1024; for (let l = 0; l < 6; l++) { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; const q = N / 4, w = (src.width || N) / 4; for (let i = 0; i < 16; i++) g.drawImage(src, i % 4 * w, (i >> 2) * w, w, w, i % 4 * q, (i >> 2) * q, q, q); lv.push(c); src = c; N /= 2; }
@@ -605,7 +605,7 @@ window.MapArt = (() => {
     const seaT = track([[116,-52],[131,-40],[132,18],[126,25],[117,17],[114,-20]], 8, true, 2);
     let clock = 0;
     function tick(t, dt) {
-      clock += Math.min(dt || .016, .1); const c = clock; U.value = c; let a = 0, b = 0; autos.visible = OPT.crowd; beam.visible = OPT.crowd && SE.uNight.value > .15; beam.material.color.setScalar(SE.uNight.value * .6); birds.material.color.setScalar(1 - SE.uNight.value * .7);
+      clock += Math.min(dt || .016, .1); const c = clock; U.value = c; let a = 0, b = 0; autos.visible = OPT.crowd; beam.visible = !ULTRA && OPT.crowd && SE.uNight.value > .15; if (ULTRA) ULTRA.autos(FL, OPT.crowd ? SE.uNight.value : 0); beam.material.color.setScalar(SE.uNight.value * .6); birds.material.color.setScalar(1 - SE.uNight.value * .7);
       if (OPT.crowd) drive(Math.min(dt || .016, .1)); greenery.tick(); if (++tk % 12 == 1) { for (const q of drv) { const on = !coverOn(q.key); if (on != q.on) q.set(on); } for (const [k, g] of link) g.visible = !coverOn(k); }
       const RL = rail.len, T0 = (c * 9) % (RL + 90); for (let i = 0; i < 6; i++) { const s = T0 - i * 5.3, on = s > 4 && s < RL - 3; const p = along(rail, clamp(s, 0, RL - .01)), m = i ? wag : loco; set(m, i ? i - 1 : 0, p[0], .2, p[1], Math.atan2(p[2], p[3]), on ? 1 : .0001); }
       for (let i = 0; i < 16; i++) { const f = i >> 3, j = i & 7, w = c * (.09 + f * .03) + f * 2, cx = f ? 60 : -35, cz = f ? 20 : 40, r = 42 - f * 8, o = (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 1.5, u = w - Math.ceil(j / 2) * .035; set(birds, i, cx + Math.cos(u) * (r + o), 15 + f * 3 + Math.sin(c * .5 + f) * 1.5, cz + Math.sin(u) * (r + o) * .8, -u, .6, Math.sin(c * 7 + i) * .8); }

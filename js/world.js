@@ -780,7 +780,7 @@ const World = (() => {
   function shade() { // ein Schattenlicht folgt dem Blick; weit draußen reicht ein fast stehendes Bild
     const inR = W && W.ready && open > .3, r0 = Math.max(9, cur.d * .42), rad = inR ? Math.max(Math.hypot(...W.size) / 2 + 5, r0 > 14 ? 24 : 14) : [14, 24, 42, 75, 165].find(v => v > r0) || 165, q = rad > 160 ? 1e6 : rad / 3, x = inR ? org.x : rad > 160 ? 0 : Math.round(cur.x / q) * q, z = inR ? org.z : rad > 160 ? 0 : Math.round(cur.z / q) * q, k = [x, z, rad, org.x, org.z, SUND.x.toFixed(2), SUND.y.toFixed(2), SUND.z.toFixed(2)].join();
     if (k != sunKey) { sunKey = k; sun.target.position.set(x - org.x, 0, z - org.z); sun.position.copy(sun.target.position).addScaledVector(SUND, rad * 1.6 + 30); const c = sun.shadow.camera; c.left = c.bottom = -rad; c.right = c.top = rad; c.near = 1; c.far = rad * 3.2 + 60; c.updateProjectionMatrix(); sun.shadow.normalBias = .02 + rad * .0022; sun.shadow.bias = -.0004 - rad * 5e-6; sun.shadow.radius = rad > 100 ? 1.2 : 2; sun.target.updateMatrixWorld(); shadeDirty = true; }
-    if (gfx.shadows == 'aus') return; if (shadeDirty || frame % ((inR ? 6 : rad > 100 ? 40 : 10) * (gfx.shadows == 'schoen' ? 1 : 3)) == 0) { ren.shadowMap.needsUpdate = true; shadeDirty = false; }
+    if (gfx.shadows == 'aus') return; if (shadeDirty || frame % (window.Ultra ? 90 : (inR ? 6 : rad > 100 ? 40 : 10) * (gfx.shadows == 'schoen' ? 1 : 3)) == 0) { ren.shadowMap.needsUpdate = true; shadeDirty = false; }
   }
 
   // ----- Feiern auf der Karte -----
@@ -801,7 +801,7 @@ const World = (() => {
     }
   }
   function mapTick(dt) {
-    const far = open < .97, sl = frame % 2, dt2 = far ? dt : dt * 2; if (land.tick && (far || sl)) safe('karte', () => land.tick(now, dt2)); // aus dem Raum gesehen reicht der Karte jedes zweite Bild if (far || frame % 2) for (const k in items) { const o = items[k]; if (o.tick && o.see && !o.hide && !(k[0] == 's' && (st.sites || [])[k.slice(1)] == 3)) safe('bau' + k, () => o.tick(now, dt2)); } if (far || sl) for (const o of outs) o.tick && safe('deko', () => o.tick(now, dt2));
+    const far = open < .97, sl = window.Ultra ? 1 : frame % 2, dt2 = far || window.Ultra ? dt : dt * 2; if (land.tick && (far || sl)) safe('karte', () => land.tick(now, dt2)); // aus dem Raum gesehen reicht der Karte jedes zweite Bild if (far || sl) for (const k in items) { const o = items[k]; if (o.tick && o.see && !o.hide && !(k[0] == 's' && (st.sites || [])[k.slice(1)] == 3)) safe('bau' + k, () => o.tick(now, dt2)); } if (far || sl) for (const o of outs) o.tick && safe('deko', () => o.tick(now, dt2));
     for (const p in dirtyPool) if (dirtyPool[p]) safe('sammeln', () => buildPool(p)); safe('aufdecken', () => revealTick(dt)); buildTick(dt); if (crowdG && gfx.crowd) safe('passanten', () => crowdG.tick(now, dt, { d: cur.d, hide: !far, y: land.walkY === undefined ? .06 : land.walkY })); safe('sicht', cull); safe('schilder', () => signTick(dt));
   }
 
