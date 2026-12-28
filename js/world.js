@@ -257,9 +257,9 @@ const World = (() => {
     }
     return B.geo();
   }
-  function farCard(i) { // ganz schlichte Karte für weite Blicke in große Hallen (rund 100 Dreiecke)
+  function farCard(i) { // ganz schlichte Karte für weite Blicke in große Hallen (rund 60 Dreiecke)
     const C = E.CARDS[i], S = STYLE[i] || {}, B = new Builder(), W = S.w || .6, H = S.h || .27, z = .05, glow = C.rgb ? RGB : LED, metal = i == 13 ? '#b9c1c9' : i == 14 ? '#262046' : S.fr ? mix(C.body, S.fr, .3) : mix(C.body, '#ffffff', .07);
-    B.box(W, H, .1, metal, 0, 0, 0); for (const x of C.fans || i == 13 ? S.x || [-.134, .134] : []) { B.add(new T.CircleGeometry(S.r || .11, 9), '#15171c', x, 0, z + .004); B.add(new T.RingGeometry((S.r || .11) * .92, (S.r || .11) * 1.2, 10), ACC[i], x, 0, z + .006, { fx: glow }); B.add(new T.CircleGeometry((S.r || .11) * .3, 6), ACC[i], x, 0, z + .008, { fx: glow }); }
+    B.box(W, H, .1, metal, 0, 0, 0); for (const x of C.fans || i == 13 ? S.x || [-.134, .134] : []) { B.add(new T.CircleGeometry((S.r || .11) * 1.2, 9), ACC[i], x, 0, z + .004, { fx: glow }); B.add(new T.CircleGeometry((S.r || .11) * .94, 9), '#15171c', x, 0, z + .007); }
     if (!C.fans && i != 13) { B.box(W * .8, H * .55, .01, i == 14 ? '#ffd36a' : i == 11 ? '#f0d58d' : '#23324a', 0, 0, z); B.box(W * .5, .03, .012, ACC[i], 0, 0, z + .008, { fx: glow }); }
     B.box(W * .8, .016, .04, ACC[i], 0, H / 2 + .008, .02, { fx: glow }); return B.geo();
   }
@@ -281,7 +281,7 @@ const World = (() => {
   for (let r = 9; r >= 0; r--) for (const s of [-1, 1]) SLOTS.cabinet.push([s * .222, .215 + r * .198, .36, -.14, .7]);
   const LOOK = [['#d79a5b', '#8a5a34', '#ffb347'], ['#c4c9d1', '#e0564a', '#ffcf5a'], ['#e2572e', '#3a3f48', '#ffb52e'], ['#f3efe6', '#c98a4e', '#ffd27a'], ['#f2b62c', '#2c2f36', '#ff8a3a'], ['#d8c9a6', '#8a5c38', '#ffc05a'],
     ['#eef1f5', '#4a90e2', '#5ab4ff'], ['#31486b', '#f08a2c', '#ffa63a'], ['#dcebf2', '#d8453b', '#63f0d8'], ['#2b3242', '#3aa0ff', '#3ab0ff'], ['#eef2f6', '#ff8a3a', '#5fe6ff']];
-  function rackGeo(type, loc) {
+  function rackGeo(type, loc, per) {
     const [a, b, led] = LOOK[loc] || LOOK[0], R = RACK[type], { w, h, d } = R, B = new Builder(), sl = SLOTS[type];
     const topFan = (x, z, r, y) => { // liegender Lüfter: Blätter drehen in der xz-Ebene
       B.add(new T.CircleGeometry(r, 18), '#0c0e12', x, y, z, { rx: -PI / 2 }); B.add(new T.RingGeometry(r * .94, r * 1.08, 20), b, x, y + .003, z, { rx: -PI / 2 });
@@ -294,6 +294,9 @@ const World = (() => {
       for (const s of [-1, 1]) { B.box(.045, h - .06, d, a, s * (w / 2 - .0225), h / 2, 0); B.box(.05, h - .1, .03, b, s * (w / 2 - .025), h / 2, d / 2); B.box(.016, h - .16, .012, led, s * (w / 2 - .025), h / 2, d / 2 + .018, { fx: LED }); }
       B.box(w, .06, d, a, 0, h - .03, 0); B.box(w, .1, d, dk, 0, .05, 0); B.box(w * .98, h - .1, .03, in1, 0, h / 2, -d / 2 + .02); B.box(w - .1, h - .1, .02, in1, 0, h / 2, .16);
       for (let r = 0; r < 11; r++) B.box(w - .09, .012, .16, '#59606c', 0, .108 + r * .198, .36); B.box(.016, h - .16, .1, '#2a2f38', 0, h / 2, .34);
+      if (per <= 16) { // die beiden unteren Fächer: Notstrom statt leerer Böden
+        for (const y of [.12, .318]) { B.box(w - .1, .184, .04, dk, 0, y + .092, .4); for (let i = 0; i < 6; i++) B.box(.05, .09, .012, '#0c0e13', -.33 + i * .075, y + .092, .422); B.box(.17, .07, .012, led, .26, y + .1, .422, { fx: LED }); B.box(.09, .02, .03, '#8d97a5', .26, y + .035, .43); }
+      }
       topFan(-.23, -.05, .17, h + .004); topFan(.23, -.05, .17, h + .004); B.box(w * .8, .014, .03, led, 0, h + .004, d / 2 - .05, { fx: LED }); B.box(w * .9, .05, .1, b, 0, h + .02, -d / 2 + .08);
     } else {
       const sh = type == 'shelf', p = sh ? .05 : .042, rows = sh ? 5 : 3, step = sh ? .355 : .335, y0 = sh ? .1 : .205;
@@ -838,7 +841,7 @@ const World = (() => {
     const S = def.sun || { color: '#fff', int: .7 }, L = W.L = { bg: new T.Color(def.bg || '#8fc7d8'), sky: new T.Color(def.sky || '#fff'), gr: new T.Color(def.ground || '#a98'), hemi: def.hemi === undefined ? .7 : def.hemi, sun: new T.Color(S.color), int: S.int }, bright = c => c.r * .3 + c.g * .6 + c.b * .1, sum = bright(L.sky) * L.hemi + bright(L.sun) * L.int * SUN0.y, over = sum > 1.04 ? 1.04 / sum : 1; L.hemi *= over; L.int *= over;
     // Racks, vorderste zuerst bestücken
     W.racks = def.racks.map(r => ({ x: r.x, z: r.z, ry: r.ry || 0, s: 0, v: 0, lv: 1 })).sort((p, q) => (q.x + q.z * 1.3) - (p.x + p.z * 1.3)); W.mid = new T.Vector3(); for (const r of W.racks) W.mid.add(V1.set(r.x, W.R.h * .5, r.z)); W.mid.divideScalar(W.racks.length); yield;
-    const N = W.racks.length; W.rackM = new T.InstancedMesh(rackGeo(type, loc), rigMat, N); W.rackM.castShadow = W.rackM.receiveShadow = true; W.rackM.frustumCulled = false; W.meshes.push(W.rackM); root.add(W.rackM); W.lichtM = null; for (let i = 0; i < N; i++) W.rackM.setColorAt(i, PC.set('#fff'));
+    const N = W.racks.length; W.rackM = new T.InstancedMesh(rackGeo(type, loc, W.per), rigMat, N); W.rackM.castShadow = W.rackM.receiveShadow = true; W.rackM.frustumCulled = false; W.meshes.push(W.rackM); root.add(W.rackM); W.lichtM = null; for (let i = 0; i < N; i++) W.rackM.setColorAt(i, PC.set('#fff'));
     const gp = new T.PlaneGeometry(1, 1); gp.rotateX(-PI / 2); W.glow = new T.InstancedMesh(gp, spill, N); W.glow.frustumCulled = false; W.glow.renderOrder = 1; W.racks.forEach((r, i) => { OB.position.set(r.x + Math.sin(r.ry) * (W.R.d / 2 + .3), .025 + i * .0006, r.z + Math.cos(r.ry) * (W.R.d / 2 + .3)); OB.rotation.set(0, r.ry, 0); OB.scale.set(W.R.w * 1.75, 1, 1.9); OB.updateMatrix(); W.glow.setMatrixAt(i, OB.matrix); W.glow.setColorAt(i, PC.set('#000')); }); root.add(W.glow);
     W.ct = E.CARDS.map(() => [null, null, null]); W.blank = new T.InstancedMesh(blankCache[type] || (blankCache[type] = blankGeo(type != 'cabinet')), rigMat, N * W.R.n); W.blank.frustumCulled = false; W.blank.receiveShadow = false; W.blank.count = 0; W.meshes.push(W.blank); root.add(W.blank); W.slots = []; for (let i = 0; i < N; i++) SLOTS[type].slice(0, W.per).forEach(s => { OB.position.set(s[0], s[1], s[2]); OB.rotation.set(s[3], 0, 0); OB.scale.setScalar(s[4]); OB.updateMatrix(); W.slots.push({ r: i, m: OB.matrix.clone(), t: -1, i: 0, im: null, pop: 1, wait: 0 }); });
     W.dirty = W.racks.map(() => true); W.first = true; yield;
