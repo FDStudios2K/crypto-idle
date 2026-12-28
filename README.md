@@ -28,7 +28,6 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - Währungen in `COINS` (`js/engine.js`): `vol` spreizt die Schwankung (Dogecoin viel, Bitcoin wenig), `up` den Anteil am steigenden Grundtrend (Bitcoin und Ethereum stark, Spaßwährungen kaum). Der Schürfertrag hängt nicht an `up`.
 - Markt (`market`): echter Zufallsweg mit wechselnder Unruhe, Sprüngen und schwacher Rückkehr zum Grundtrend. Aus dem Verlauf lässt sich nichts ablesen, Nachrichten kommen erst mit der Bewegung und verpuffen manchmal.
 - Insider in drei Stufen (`whale`, `tipInfo`): Tipps etwa alle 10, 7 und 5 Minuten, zuletzt mit genauer Zeit und genauem Kurs. Die Absprachen laufen auch ohne Upgrade, man sieht sie nur nicht.
-- Chart „Gesamt“ (`history`): ab dem echten Starttag der Währung (`born`), der Verlauf ist erfunden.
 - Stablecoin „Euro Coin“ (`fix`): ab Spielbeginn schürfbar, Kurs fest 1 €, bringt 85 % des besten offenen Coins bei Normalkurs (`B.stable`), nicht handelbar.
 - Sparplan im Handel: legt jede Minute einen Anteil des Geldes in einer Währung an.
 - `sw.py` zählt die Versionskennung im Ladebild hoch, sobald sich etwas geändert hat.
@@ -40,5 +39,7 @@ Spielen: https://fdstudios2k.github.io/crypto-idle/ (sobald GitHub Pages für di
 - Karten-Upgrades und Mengenboni (`MILE`) gelten für alle Karten gemeinsam. Eine neuere Karte ist dadurch immer stärker als eine ältere.
 - `rgb` an einer Karte (ab RX 7900 XTX): animierte Beleuchtung im Rack und am Bild im Kartenmenü. Räume mit mehr als sechs Racks zeichnen entfernte Karten vereinfacht (`lod` in `js/world.js`).
 - Update beim Start: `UPDATE` in `index.html` sieht beim Öffnen nach einer neuen Fassung, lädt sie hinter dem Ladebild und startet neu. Ohne oder mit sehr langsamem Netz geht es nach höchstens 2,5 Sekunden mit der gespeicherten Fassung los. `sw.js` lädt nur geänderte Dateien.
-- Chart als Linie oder Kerzen umschaltbar (Linie ist Standard, Wahl bleibt gespeichert). Zeiträume 1W, 1M und 1J baut `Trade.long`: der letzte Tag aus dem echten Spielverlauf, davor erfunden.
+- Chart als Linie oder Kerzen umschaltbar (Linie ist Standard, Wahl bleibt gespeichert).
 - „Automatisch verkaufen“ ist freiwillig und anfangs aus: Stopp und Gewinnziel für den Bestand (`setGuard`, löst einmal aus) und für Long und Short, bei offenen Positionen nachträglich änderbar (`protect`).
+- Alle Zeiträume von 1m bis AT sind Ausschnitte desselben Verlaufs: jede Kerzenreihe (`tiers` in `js/mod-trade.js`) ist ein Vielfaches der feineren und wächst mit jedem Schritt mit. Was vor dem Spielstart lag, erwürfelt `E.past` einmal für gut ein Jahr; „AT“ (`Trade.all`) hängt davor `E.history` ab dem echten Starttag (`born`). Prozentuale Achse, damit gleiche Bewegungen gleich groß aussehen.
+- Livekurs mit Punkt am rechten Rand, grün oder rot nach dem letzten Schritt. Volatilität nur als niedrig, mittel, hoch (`volName`). Grundtrend (`u`) und Lebhaftigkeit (`q`) jeder Währung wandern zufällig.
