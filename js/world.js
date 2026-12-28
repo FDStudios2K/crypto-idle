@@ -137,16 +137,18 @@ const World = (() => {
   function fotoCard(i, lod) {
     const C = E.CARDS[i], S = STYLE[i], B = new Builder(), W = S.w || .6, f0 = S.foto[0], H = f0 ? clamp(W * f0[2] / f0[3] * 232 / 512, .245, .28) : S.h || .27, D = S.d || .1, zf = D / 2, w = W / 2, h = H / 2, seg = [28, 16, 9][lod], acc = ACC[i], glow = C.rgb ? RGB : LED;
     const c0 = i % 2 * 512, r0 = (i >> 1) * 232, X = u => (u / 512 - .5) * W, Y = v => (.5 - v / 232) * H, uv = (x, y) => [(c0 + clamp((x / W + .5) * 512, 2, 510)) / 1488, (r0 + clamp((.5 - y / H) * 232, 2, 230)) / 1798];
-    if (lod == 2) { // von weitem reichen drei Flächen: Vorderseite aus dem kleinen Feld (RGB steckt in der Durchsichtigkeit), Oberseite, Leuchtstreifen
+    const fanQuad = ([u, v, a, b], z, n, k = 1) => { const x = X(u), y = Y(v), r = (a / 512 * W + b / 232 * H) / 2 * k; B.add(new T.CircleGeometry(r, n), '#fff', x, y, z, { fx: [x, y, 5, 0], uv: (p, q) => [(1140 + i % 2 * 232 + (p - x) / r * 111) / 1488, (r0 + 116 - (q - y) / r * 111) / 1798] }); return [x, y, r]; };
+    if (lod == 2) { // von weitem reichen wenige Flächen: Vorderseite aus dem kleinen Feld (RGB steckt in der Durchsichtigkeit), Oberseite, Leuchtstreifen
       const a = i % 7 * 192, b = 1624 + (i / 7 | 0) * 87, t = C.fans ? D : .05; B.add(new T.PlaneGeometry(W, H), '#fff', 0, 0, t / 2, { fx: [0, 0, 6, 0], uv: (x, y) => [(a + clamp((x / W + .5) * 192, 1.5, 190.5)) / 1488, (b + clamp((.5 - y / H) * 87, 1.5, 85.5)) / 1798] });
-      B.add(new T.PlaneGeometry(W, t), mix(C.body, '#fff', .1), 0, h, 0, { rx: -PI / 2 }); if (C.fans) B.add(new T.PlaneGeometry(W * .62, .02), acc, -W * .08, h + .004, 0, { rx: -PI / 2, fx: glow }); return B.geo();
+      B.add(new T.PlaneGeometry(W, t), mix(C.body, '#fff', .1), 0, h, 0, { rx: -PI / 2 }); if (C.fans) B.add(new T.PlaneGeometry(W * .62, .02), acc, -W * .08, h + .004, 0, { rx: -PI / 2, fx: glow });
+      for (const f of S.foto) fanQuad(f, t / 2 + .002, 8, .97); return B.geo(); // auch von weitem drehen alle Lüfter
     }
     const side = S.fr && S.art != 'band' && S.art != 'silber' ? mix(S.fr, '#000', .5) : mix(C.body, '#fff', .06), c = lod == 2 ? 0 : C.fans ? Math.min(S.cut || .02, .035) : .008;
     const sh = new T.Shape(); if (c) { sh.moveTo(-w + c, -h); sh.lineTo(w - c, -h); sh.quadraticCurveTo(w, -h, w, -h + c); sh.lineTo(w, h - c); sh.quadraticCurveTo(w, h, w - c, h); sh.lineTo(-w + c, h); sh.quadraticCurveTo(-w, h, -w, h - c); sh.lineTo(-w, -h + c); sh.quadraticCurveTo(-w, -h, -w + c, -h); }
     const dick = C.fans ? D : .03, z = C.fans ? zf : .012; if (c) B.add(new T.ExtrudeGeometry(sh, { depth: dick, bevelEnabled: false, curveSegments: lod ? 2 : 5 }), side, 0, 0, z - dick); else B.box(W, H, dick, side, 0, 0, z - dick / 2);
     B.add(c ? new T.ShapeGeometry(sh, lod ? 2 : 5) : new T.PlaneGeometry(W, H), '#fff', 0, 0, z + .0015, { fx: [0, 0, 4, 0], uv });
-    for (const [u, v, a, b] of S.foto) { // Lüfter aus dem Bild, darunter ist das Foto dunkel
-      const x = X(u), y = Y(v), r = (a / 512 * W + b / 232 * H) / 2; B.add(new T.CircleGeometry(r, seg), '#fff', x, y, z + .003, { fx: [x, y, 5, 0], uv: (p, q) => [(1140 + i % 2 * 232 + (p - x) / r * 111) / 1488, (r0 + 116 - (q - y) / r * 111) / 1798] });
+    for (const f of S.foto) { // Lüfter aus dem Bild, darunter ist das Foto dunkel
+      const [x, y, r] = fanQuad(f, z + .003, seg);
       if (C.rgb) B.add(new T.RingGeometry(r * .955, r * 1.055, seg + 4), acc, x, y, z + .005, { fx: glow });
     }
     if (C.rgb) for (const p of lod < 2 && S.licht || []) for (let k = 2; k < p.length; k += 2) { const [a, b, q, d] = [X(p[k - 2]), Y(p[k - 1]), X(p[k]), Y(p[k + 1])]; B.add(new T.PlaneGeometry(Math.hypot(q - a, d - b) + .003, .0065), acc, (a + q) / 2, (b + d) / 2, z + .005, { rz: Math.atan2(d - b, q - a), fx: glow }); }
@@ -259,7 +261,7 @@ const World = (() => {
   }
   function farCard(i) { // ganz schlichte Karte für weite Blicke in große Hallen (rund 60 Dreiecke)
     const C = E.CARDS[i], S = STYLE[i] || {}, B = new Builder(), W = S.w || .6, H = S.h || .27, z = .05, glow = C.rgb ? RGB : LED, metal = i == 13 ? '#b9c1c9' : i == 14 ? '#262046' : S.fr ? mix(C.body, S.fr, .3) : mix(C.body, '#ffffff', .07);
-    B.box(W, H, .1, metal, 0, 0, 0); for (const x of C.fans || i == 13 ? S.x || [-.134, .134] : []) { B.add(new T.CircleGeometry((S.r || .11) * 1.2, 9), ACC[i], x, 0, z + .004, { fx: glow }); B.add(new T.CircleGeometry((S.r || .11) * .94, 9), '#15171c', x, 0, z + .007); }
+    B.box(W, H, .1, metal, 0, 0, 0); for (const x of C.fans || i == 13 ? S.x || [-.134, .134] : []) { B.add(new T.CircleGeometry((S.r || .11) * 1.2, 9), ACC[i], x, 0, z + .004, { fx: glow }); B.add(new T.CircleGeometry((S.r || .11) * .94, 9), '#15171c', x, 0, z + .007); for (let k = 0; k < 5; k++) B.add(new T.CircleGeometry((S.r || .11) * .86, 1, k * PI * .4, .62), '#59616c', x, 0, z + .009, { fx: [x, 0, 1, 0] }); }
     if (!C.fans && i != 13) { B.box(W * .8, H * .55, .01, i == 14 ? '#ffd36a' : i == 11 ? '#f0d58d' : '#23324a', 0, 0, z); B.box(W * .5, .03, .012, ACC[i], 0, 0, z + .008, { fx: glow }); }
     B.box(W * .8, .016, .04, ACC[i], 0, H / 2 + .008, .02, { fx: glow }); return B.geo();
   }
@@ -879,8 +881,10 @@ const World = (() => {
     W.blank.visible = W.blank.count > 0; for (const l of W.ct) for (const m of l) if (m) m.visible = m.count > 0; W.dirty.fill(true);
   }
   const RM = new T.Matrix4(), SM = new T.Matrix4(), TM = new T.Matrix4(), WHITE = new T.Color('#fff');
+  // Alle Lüfter im Raum drehen gleich schnell. Mehr als ein Drittel Blattabstand je Bild sieht aus wie Stocken oder Rückwärtslaufen, deshalb auch bei Turbo nicht schneller und bei wenig Bildern langsamer
+  const LUFT = 7; let luft = LUFT, dreh = 0;
   function rackTick(dt) {
-    const oc = st.oc || st.frenzy; fanSpeed += ((W.cards.length ? oc ? 34 : 11 : 0) - fanSpeed) * damp(2, dt); U.uFan.value = (U.uFan.value + fanSpeed * dt) % (PI * 2000); U.uT.value = now % 1000;
+    const oc = st.oc || st.frenzy; fanSpeed += ((W.cards.length ? 1 : 0) - fanSpeed) * damp(2, dt); U.uFan.value = (U.uFan.value + fanSpeed * luft * Math.min(dt, .034)) % (PI * 2000); U.uT.value = now % 1000;
     heat += (clamp((1 - (st.eff === undefined ? 1 : st.eff)) * 1.5, 0, .8) - heat) * damp(2, dt); U.uHeat.value = heat; flash *= Math.exp(-7 * dt); U.uFlash.value = clamp(flash + (oc ? .25 : 0), 0, 1.2);
     if (W.re || frame % 5 == 0) levels(); const touched = new Set();
     W.racks.forEach((r, i) => {
@@ -972,7 +976,7 @@ const World = (() => {
   }
   function platzTick(dt) { // Stühle rollen mit, Lüfter laufen, stehen aber still, solange jemand daran schraubt
     WORK().tick(dt); for (const p of W.plaetze) {
-      if (p.stuhl) p.stuhl.position.z = -.87 + .7 * smooth(p.roll); if (p.rotoren) { p.v = (p.v || 0) + ((p.still ? 0 : 13) - (p.v || 0)) * damp(1.6, dt); for (const r of p.rotoren) r.rotation.z += p.v * dt; } if (p.tasse && p.tasse.visible && (p.kaffee -= dt) < 0) p.tasse.visible = false;
+      if (p.stuhl) p.stuhl.position.z = -.87 + .7 * smooth(p.roll); if (p.rotoren) { p.v = (p.v || 0) + ((p.still ? 0 : luft) - (p.v || 0)) * damp(1.6, dt); for (const r of p.rotoren) r.rotation.z += p.v * dt; } if (p.tasse && p.tasse.visible && (p.kaffee -= dt) < 0) p.tasse.visible = false;
     }
   }
 
@@ -1240,7 +1244,8 @@ const World = (() => {
     frame++; safe('groesse', () => resize()); safe('kamera', () => view(dt)); if (!land) return; safe('raeume', () => rooms(dt)); safe('kamera', () => look(0));
     if (W && W.ready && (open > .004 || W.warm > 0)) {
       if (W.more1) safe('team', () => crew(2));
-      if (W.tick) safe('raumtick', () => W.tick(now, dt, { oc: !!st.oc, eff: st.eff === undefined ? 1 : st.eff, cool: coolOf(W.loc), fusion: fusLvl() })); for (const m of W.ghost) m.material.opacity *= open * open;
+      luft = Math.min(LUFT, fps * .23); dreh = (dreh + luft * Math.min(dt, .034)) % (PI * 2000);
+      if (W.tick) safe('raumtick', () => W.tick(now, dt, { fan: dreh, oc: !!st.oc, eff: st.eff === undefined ? 1 : st.eff, cool: coolOf(W.loc), fusion: fusLvl() })); for (const m of W.ghost) m.material.opacity *= open * open;
       safe('kauf', pending); safe('racks', () => rackTick(dt)); safe('figuren', () => figTick(dt)); safe('katze', () => catTick(dt)); if (W.fus) safe('fusion', () => fusTick(dt)); for (const o of W.deco) o.tick && safe('deko', () => o.tick(now, dt)); W.t0 = 1;
       if (W.fault) { const b = big(), k = 1 + (still ? 0 : Math.sin(now * 7) * .08); warn.visible = open > .5; warn.position.set(W.fault.x, W.R.h + .45 + .17 * b + (still ? 0 : Math.abs(Math.sin(now * 3.5)) * .1), W.fault.z); warn.scale.setScalar(.6 * b * k); } else warn.visible = false;
     } else warn.visible = false;

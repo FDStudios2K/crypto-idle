@@ -23,7 +23,7 @@
   function fans(ticks, list, r, frame, blade) {
     const s = r * 2.3, hous = geo(...[-1, 1].flatMap(k => [box(s, s * .12, .22, frame, 0, k * s * .44 - s * .06, 0), box(s * .12, s, .22, frame, k * s * .44, -s / 2, 0)]), box(s * .9, s * .9, .04, '#1b2430', 0, -s * .45, -.08));
     const rot = geo(disc(r * .24, .1, frame, 0, 0, .06), ...range(5, i => { const b = box(r * .4, r * .75, .03, blade, 0, 0, .04); b.geometry.translate(0, r * .5, 0); b.position.y = 0; b.rotation.set(0, .35, i * PI * .4, 'ZYX'); return b; }));
-    let spin = 0; ticks.push((t, dt, q) => { spin += dt * (4 + (q.cool || 0) * 1.6 + (q.oc ? 8 : 0)); });
+    let spin = 0; ticks.push((t, dt, q) => { spin = q.fan || 0; });
     const put = turn => (i, t, d, q) => { const [x, y, z, ry] = list[i]; d.position.set(x, y, z); d.rotation.set(0, ry, 0); if (turn) d.rotateZ(-spin - i); d.scale.setScalar(i <= (q.cool ?? 2) ? 1 : 0); };
     return [swarm(ticks, list.length, hous, K.lit, put(0)), swarm(ticks, list.length, rot, K.lit, put(1))];
   }
