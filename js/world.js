@@ -611,7 +611,7 @@ const World = (() => {
       if (o.cover && see) return fresh.push({ key, k, i, t: 0 }); if (!o.cover && !see) return putItem(k, i); if (!see || k == 's') return; const l = k == 'p' ? (st.plants || [])[i] | 0 : ((st.plots || [])[i] || {}).l | 0, b = k == 'b' && (st.plots || [])[i], id = b ? b.id !== undefined ? b.id : (E.BUILDS[b.b] || {}).id : ''; if (o.lvl != l || o.id != id) putItem(k, i);
     });
     if (st.reveal || fresh.length > 11) fresh.forEach(r => putItem(r.k, r.i)); else reveals.push(...fresh);
-    const dk = (st.deco || []).join() + '@' + st.site; if (dk != syncMap.d) { syncMap.d = dk; safe('deko', outdoor); if (W && W.ready) safe('deko', () => { indoor(); grid(); W.keys.clear(); for (const f of W.figs) f.key = null; }); }
+    const dk = (st.deco || []).join() + '@' + st.site; if (dk != syncMap.d) { syncMap.d = dk; safe('deko', outdoor); if (W && W.ready) safe('deko', () => { indoor(); grid();  }); }
   }
   // Aufdecken: Die Landschaft schrumpft weg, der neue Ort wächst mit kleiner Feier. Wartet, bis der Spieler die Karte sieht.
   const hush = key => { const r = reveals.find(q => q.key == key); if (!r) return; if (r.old) { mapG.remove(r.old); trash(r.old); const o = items[key]; o.g.scale.set(1, 1, 1); o.anim = false; if (key != 's' + cutI) setCut(o, false); } reveals = reveals.filter(q => q != r); if (items[key].cover) putItem(r.k, r.i); };
@@ -648,7 +648,7 @@ const World = (() => {
   function indoor() { // kleine Deko an freien Wandplätzen im Raum
     for (const o of W.deco || []) { root.remove(o.g); trash(o.g); } W.deco = []; W.more = []; if (W.loc != (st.site | 0) || !BART().deco) return; const [w, d] = W.size, rk = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: (s ? W.R.d + 2 : W.R.w + .4), d: (s ? W.R.w + .4 : W.R.d + 2) }; });
     for (const id of st.deco || []) {
-      if (!IN.includes(id)) continue; const q = BART().deco(id); if (!q || !q.group) continue; BX.setFromObject(q.group); const a = clamp(BX.max.x - BX.min.x, .3, 2) / 2, b = clamp(BX.max.z - BX.min.z, .3, 2) / 2, bl = [...(W.def.blocks || []), ...rk, ...W.more, ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : [])], c = W.cat, S = W.def.stations || [];
+      if (!IN.includes(id)) continue; const q = BART().deco(id); if (!q || !q.group) continue; BX.setFromObject(q.group); const a = clamp(BX.max.x - BX.min.x, .3, 2) / 2, b = clamp(BX.max.z - BX.min.z, .3, 2) / 2, bl = [...(W.def.blocks || []), ...rk, ...W.more, ...W.plaetze.map(p => WORK().rechteck(p.p, -p.A.w / 2, p.A.w / 2, -p.A.v, p.A.t)), ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : [])], c = W.cat, S = W.def.stations || [];
       const ok = (x, z) => !bl.some(o => Math.abs(x - o.x) < a + o.w / 2 + .04 && Math.abs(z - o.z) < b + o.d / 2 + .04) && !S.some(s => Math.abs(x - s.x) < a + .4 && Math.abs(z - s.z) < b + .4) && !(c && Math.abs(x - c.x) < a + .4 && Math.abs(z - c.z) < b + .4);
       let p = null, bs = 1e9; for (let x = -w / 2 + a + .12; x <= w / 2 - a - .12; x += .2) for (let z = -d / 2 + b + .12; z <= d / 2 - b - .12; z += .2) { const e = Math.min(x - a + w / 2, z - b + d / 2, (w / 2 - x - a) * 1.5 + 2, (d / 2 - z - b) * 1.5 + 2); if (e < bs && ok(x, z)) { bs = e; p = [x, z]; } }
       if (!p) { trash(q.group); continue; } const g = new T.Group(); g.add(q.group); g.position.set(p[0], 0, p[1]); g.traverse(m => { if (m.isLight) m.visible = false; }); root.add(g); W.more.push({ x: p[0], z: p[1], w: a * 2, d: b * 2 }); W.deco.push({ g, tick: q.tick });
@@ -780,7 +780,7 @@ const World = (() => {
   const OWN = new Set([K.lit, K.flat, K.glow, K.glass]);
   function trash(o) { o.traverse(m => { m.geometry && m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); if (m.isLight && m.dispose) m.dispose(); for (const q of [].concat(m.material || [])) if (!OWN.has(q)) { for (const k of ['map', 'alphaMap', 'emissiveMap']) q[k] && q[k].dispose(); q.dispose(); } }); }
   function leave() {
-    if (!W) return; for (const f of W.figs) f.P.dispose(); W.catM && freeSkin(W.catM); for (const m of W.meshes) if (m) { root.remove(m); m.dispose(); } W.rackM && W.rackM.geometry.dispose(); W.lichtM && W.lichtM.geometry.dispose();
+    if (!W) return; for (const f of W.figs) { lass(f); f.P.dispose(); } for (const p of W.plaetze) WORK().weg(p); W.catM && freeSkin(W.catM); for (const m of W.meshes) if (m) { root.remove(m); m.dispose(); } W.rackM && W.rackM.geometry.dispose(); W.lichtM && W.lichtM.geometry.dispose();
     if (W.fu && W.fu.g) { root.remove(W.fu.g); trash(W.fu.g); } if (W.glow) { root.remove(W.glow); W.glow.geometry.dispose(); W.glow.dispose(); } for (const o of W.deco || []) { root.remove(o.g); trash(o.g); } root.remove(W.group);
     for (const p of P.a) p.l = 0; warn.visible = false; pend = []; W = null;
   }
@@ -799,7 +799,7 @@ const World = (() => {
   function* enter(loc) {
     leave(); yield; fails.raumtick = fails.figuren = fails.katze = 0; const built = roomOf(loc), def = built.def; yield;
     const type = RACK[def.rackType] ? def.rackType : 'frame', lod = type == 'cabinet' || def.racks.length > 6 ? 1 : 0, [w, d] = def.size;
-    W = { loc, def, group: built.group, tick: built.tick, lamps: built.lamps, ghost: built.ghost, size: def.size, type, lod, R: RACK[type], meshes: [], figs: [], cards: [], deco: [], more: [], fault: null, keys: new Set(), per: def.per || RACK[type].n, fus: fusOf(loc), swap: rnd(30, 55), ready: false, warm: 9 };
+    W = { loc, def, group: built.group, tick: built.tick, lamps: built.lamps, ghost: built.ghost, size: def.size, type, lod, R: RACK[type], plaetze: [], meshes: [], figs: [], cards: [], deco: [], more: [], fault: null, keys: new Set(), per: def.per || RACK[type].n, fus: fusOf(loc), swap: rnd(30, 55), ready: false, warm: 9 };
     moveOrg(loc); root.add(W.group);
     // Überbelichtung abfangen: Boden soll nicht ausbrennen, sonst gehen die Farben verloren
     const S = def.sun || { color: '#fff', int: .7 }, L = W.L = { bg: new T.Color(def.bg || '#8fc7d8'), sky: new T.Color(def.sky || '#fff'), gr: new T.Color(def.ground || '#a98'), hemi: def.hemi === undefined ? .7 : def.hemi, sun: new T.Color(S.color), int: S.int }, bright = c => c.r * .3 + c.g * .6 + c.b * .1, sum = bright(L.sky) * L.hemi + bright(L.sun) * L.int * SUN0.y, over = sum > 1.04 ? 1.04 / sum : 1; L.hemi *= over; L.int *= over;
@@ -809,12 +809,12 @@ const World = (() => {
     const gp = new T.PlaneGeometry(1, 1); gp.rotateX(-PI / 2); W.glow = new T.InstancedMesh(gp, spill, N); W.glow.frustumCulled = false; W.glow.renderOrder = 1; W.racks.forEach((r, i) => { OB.position.set(r.x + Math.sin(r.ry) * (W.R.d / 2 + .3), .025 + i * .0006, r.z + Math.cos(r.ry) * (W.R.d / 2 + .3)); OB.rotation.set(0, r.ry, 0); OB.scale.set(W.R.w * 1.75, 1, 1.9); OB.updateMatrix(); W.glow.setMatrixAt(i, OB.matrix); W.glow.setColorAt(i, PC.set('#000')); }); root.add(W.glow);
     W.ct = E.CARDS.map(() => [null, null, null]); W.blank = new T.InstancedMesh(blankCache[type] || (blankCache[type] = blankGeo(type != 'cabinet')), rigMat, N * W.R.n); W.blank.frustumCulled = false; W.blank.receiveShadow = false; W.blank.count = 0; W.meshes.push(W.blank); root.add(W.blank); W.slots = []; for (let i = 0; i < N; i++) SLOTS[type].slice(0, W.per).forEach(s => { OB.position.set(s[0], s[1], s[2]); OB.rotation.set(s[3], 0, 0); OB.scale.setScalar(s[4]); OB.updateMatrix(); W.slots.push({ r: i, m: OB.matrix.clone(), t: -1, i: 0, im: null, pop: 1, wait: 0 }); });
     W.dirty = W.racks.map(() => true); W.first = true; yield;
-    safe('katze', () => def.cat && cat(def.cat)); safe('deko', indoor); grid(); yield; syncRoom(2); yield; while (W.more1) { safe('team', () => crew(2)); yield; } W.ready = true; W.warm = 4; tellSite();
+    safe('katze', () => def.cat && cat(def.cat)); grid(); yield; safe('arbeit', moebel); yield; safe('deko', indoor); grid(); yield; syncRoom(2); yield; while (W.more1) { safe('team', () => crew(2)); yield; } W.ready = true; W.warm = 4; tellSite();
   }
   // Zustand auf den geladenen Raum anwenden
   function syncRoom(few) {
     let c = st.site == W.loc ? st.cards : null; if (!c && cb.cardsOf) c = cb.cardsOf(W.loc); const ck = c ? c.join() : W.cardsKey || ''; if (ck != W.cardsKey) { W.cardsKey = ck; W.cards = c && c.some(n => n > 0) ? c : []; layout(c || []); W.first = !c; }
-    const sk = (st.staff || []).join(); if (sk != W.staffKey || !W.figs.length) { W.staffKey = sk; safe('team', () => crew(few)); }
+    const sk = (st.staff || []).join(); if (sk != W.staffKey || !W.figs.length) { W.staffKey = sk; if (W.ready && besetzt() != W.moebelKey) safe('arbeit', () => { for (const f of W.figs) frei(f); moebel(); indoor(); grid(); for (const f of W.figs) { f.key = null; } W.keys.clear(); for (const f of W.figs) { f.plan = []; next(f); } }); safe('team', () => crew(few)); }
     const bad = !!st.fault && (st.faultSite === undefined || st.faultSite == W.loc);
     if (bad != !!W.fault) { if (bad) { const c = W.racks.filter(r => r.spot && r.n), a = c.length ? c : W.racks.filter(r => r.spot); W.fault = pick(a.length ? a : W.racks); if (isOpen()) shake = still ? 0 : .7; } else { const r = W.fault; W.fault = null; if (!still) r.v += 1.6; for (let i = 0; i < 16; i++) part(...rackPt(r), { k: STAR, c: i % 2 ? '#7dff9a' : '#fff', s: .22 * big(), l: rnd(.4, .9), vy: rnd(.4, 1.8), vx: rnd(-.8, .8) }); } }
   }
@@ -824,7 +824,7 @@ const World = (() => {
     const list = []; for (let t = NC15 - 1; t >= 0; t--) for (let k = 0; k < (cards[t] || 0) && list.length < W.slots.length; k++) list.push(t);
     const cnt = Array(NC15).fill(0); list.forEach(t => cnt[t]++);
     let fresh = 0; W.slots.forEach((s, i) => { const t = i < list.length ? list[i] : -1; if (t != s.t) { s.t = t; if (t >= 0) { s.pop = W.first || still ? 1 : 0; s.wait = W.first ? 0 : Math.min(fresh++ * .035, .7); } } });
-    W.cnt = cnt; W.first = false; W.re = true;
+    W.cnt = cnt; W.first = false; W.re = true; safe('pruefstand', pruefling);
     W.racks.forEach((r, i) => { const h = {}; let n = 0; for (const s of W.slots) if (s.r == i && s.t >= 0) { h[s.t] = (h[s.t] || 0) + 1; n++; } const b = Object.keys(h).sort((x, y) => h[y] - h[x] || y - x)[0]; r.n = n; r.best = b === undefined ? -1 : +b; r.licht = r.best >= 0 && !!E.CARDS[r.best].rack; W.dirty[i] = true; });
     if (!W.lichtM && W.racks.some(r => r.licht)) { W.lichtM = new T.InstancedMesh(rackLight(W.type), rigMat, W.racks.length); W.lichtM.frustumCulled = false; W.meshes.push(W.lichtM); root.add(W.lichtM); } if (W.lichtM) W.lichtM.visible = W.racks.some(r => r.licht);
   }
@@ -854,7 +854,7 @@ const World = (() => {
     }); W.glow.instanceColor.needsUpdate = true;
     for (const s of W.slots) {
       if (!s.im) continue; const anim = s.t >= 0 && s.pop < 1; if (anim) { if (s.wait > 0) s.wait -= dt; else { s.pop = Math.min(1, s.pop + dt * 2.6); if (s.pop == 1 || !s.did) { s.did = s.pop < 1; if (s.did) { const r = W.racks[s.r]; r.v += .5; TM.multiplyMatrices(r.m, s.m); V1.setFromMatrixPosition(TM); for (let k = 0; k < 4; k++) part(V1.x + Math.sin(r.ry) * .1, V1.y, V1.z + Math.cos(r.ry) * .1, { k: STAR, s: .16 * big(), l: rnd(.3, .6), c: ACC[s.t], vx: rnd(-1, 1), vy: rnd(.2, 1.4), vz: rnd(-1, 1), g: 2 }); } } } }
-      if (!anim && !W.dirty[s.r]) continue;
+      if (!anim && !W.dirty[s.r]) continue; if (s.weg) { s.im.setMatrixAt(s.i, NIX); touched.add(s.im); continue; }
       TM.multiplyMatrices(W.racks[s.r].m, s.m); if (anim) { const p = s.pop, e = p <= 0 ? 0 : 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2; RM.makeScale(e, e, e); SM.makeTranslation(0, 0, (1 - p) * .7); TM.multiply(SM).multiply(RM); } s.im.setMatrixAt(s.i, TM); touched.add(s.im);
     } touched.forEach(m => m.instanceMatrix.needsUpdate = true); W.dirty.fill(false);
     // Störung: Rack flackert dunkel
@@ -862,7 +862,7 @@ const World = (() => {
     // Umgebungseffekte
     ambT += dt * (gfx.particles ? 1 : .3); while (ambT > .3) { ambT -= .3; ambient(); }
   }
-  const V_HOT = new T.Color('#ff3a10');
+  const NIX = new T.Matrix4().makeScale(0, 0, 0), V_HOT = new T.Color('#ff3a10');
   const rackPt = (r, y = rnd(.3, 1) * W.R.h, f = 0) => { const a = rnd(-.42, .42) * W.R.w, q = W.R.d / 2 + f; return [r.x + Math.cos(r.ry) * a + Math.sin(r.ry) * q, y, r.z - Math.sin(r.ry) * a + Math.cos(r.ry) * q]; };
   function ambient() {
     const full = W.racks.filter(r => r.n); if (!full.length) return; const k = big(), r = pick(full), p = rackPt(r);
@@ -880,7 +880,7 @@ const World = (() => {
   const CELL = .2;
   function grid() {
     const [w, d] = W.size, nx = Math.ceil(w / CELL), nz = Math.ceil(d / CELL), g = new Uint8Array(nx * nz), G = W.G = { nx, nz, g, ox: -w / 2, oz: -d / 2 }, pad = .19;
-    const bl = [...(W.def.blocks || []), ...(W.more || []), ...(W.fus ? [{ ...W.fus, w: 6, d: 6 }] : []), ...W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: s ? W.R.d : W.R.w, d: s ? W.R.w : W.R.d }; })];
+    const bl = [...(W.def.blocks || []), ...(W.more || []), ...W.plaetze.flatMap(p => WORK().sperre(p.p)), ...(W.fus ? [{ ...W.fus, w: 6, d: 6 }] : []), ...W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: s ? W.R.d : W.R.w, d: s ? W.R.w : W.R.d }; })];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = G.ox + (i + .5) * CELL, z = G.oz + (j + .5) * CELL; if (Math.abs(x) > w / 2 - .2 || Math.abs(z) > d / 2 - .2 || bl.some(b => Math.abs(x - b.x) < b.w / 2 + pad && Math.abs(z - b.z) < b.d / 2 + pad)) g[j * nx + i] = 1; }
     // größtes zusammenhängendes Gebiet; Inseln gelten als gesperrt
     const lab = new Int32Array(nx * nz); let best = 0, bn = 0, L = 0; for (let s = 0; s < g.length; s++) if (!g[s] && !lab[s]) { L++; let n = 0; const q = [s]; lab[s] = L; while (q.length) { const c = q.pop(); n++; const x = c % nx; for (const e of [x && c - 1, x < nx - 1 && c + 1, c - nx, c + nx]) if (e !== false && e >= 0 && e < g.length && !g[e] && !lab[e]) { lab[e] = L; q.push(e); } } if (n > bn) { bn = n; best = L; } }
@@ -889,7 +889,11 @@ const World = (() => {
     const near = (x, z) => { let b = -1, bd = 1e9; for (let s = 0; s < g.length; s++) if (!g[s]) { const q = cen(s), e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < bd) { bd = e; b = s; } } return [b, Math.sqrt(bd)]; };
     W.spots = []; W.racks.forEach((r, i) => { const o = W.type == 'cabinet' ? 0 : W.R.w * .4, sn = Math.sin(r.ry), cs = Math.cos(r.ry), [c, e] = near(r.x + sn * (W.R.d / 2 + .42) - o * Math.abs(cs), r.z + cs * (W.R.d / 2 + .42) - o * Math.abs(sn)); // seitlich versetzt, damit die Figur die Karten nicht verdeckt
       if (c >= 0 && e < .6) { const q = cen(c); W.spots.push({ key: 'r' + i, c, x: q[0], z: q[1], ry: Math.atan2(r.x - q[0], r.z - q[1]), rack: r }); r.spot = W.spots[W.spots.length - 1]; } });
-    (W.def.stations || []).forEach((s, i) => { const [c, e] = near(s.x, s.z); if (c < 0) return; const q = cen(c), ok = e < .45; W.spots.push({ key: 's' + i, c, x: ok ? s.x : q[0], z: ok ? s.z : q[1], ry: s.ry || 0, act: s.act || 'inspect' }); });
+    (W.def.stations || []).forEach((s, i) => { const [c, e] = near(s.x, s.z); if (c < 0) return; const q = cen(c), ok = e < .45; if (!ok && e > .7) return; W.spots.push({ key: 's' + i, c, x: ok ? s.x : q[0], z: ok ? s.z : q[1], ry: s.ry || 0, act: s.act || 'inspect' }); });
+    for (const p of W.plaetze) { // Zugang seitlich neben dem Stuhl, sonst direkt davor
+      const A = p.A, z = A.sitz ? -.4 : -.46, q = WORK().welt(p.p, 0, z); let b = -1, be = 1e9; for (const x of A.sitz ? [-.68, .68, -.9, .9] : [0]) { const [c, e] = near(...WORK().welt(p.p, x, z)); if (c >= 0 && e < be - .02) { b = c; be = e; } }
+      p.ok = b >= 0 && be < .34; if (!p.spot) p.spot = { key: 'p' + p.art, platz: p, act: p.art, frei: true }; Object.assign(p.spot, { c: b, x: q[0], z: q[1], ry: p.p.ry });
+    }
     { const c = snap(w * .22, d / 2 - .3); W.door = { key: 'door', c, x: cen(c)[0], z: cen(c)[1], ry: PI / 4, act: 'wave' }; } // hier kommt und geht die Belegschaft
     if (!W.spots.length) { const [c] = near(0, 0); if (c >= 0) W.spots.push({ key: 'x', c, x: cen(c)[0], z: cen(c)[1], ry: PI / 4, act: 'inspect' }); }
   }
@@ -909,58 +913,140 @@ const World = (() => {
   }
 
   // ================= Figuren: Verhalten =================
-  const TASK = [ // je Typ: [Arbeit am Rack..., Stationsarbeiten...]
-    { rack: ['screw', 'insert', 'dust', 'tablet'], st: ['type', 'drink', 'phone', 'inspect', 'sleep'], p: .62 }, { rack: ['insert', 'dust'], st: ['sweep', 'carry', 'sweep', 'drink'], p: .35 }, { rack: ['screw', 'screw', 'dust'], st: ['inspect', 'drink', 'carry'], p: .75 }, { rack: ['tablet', 'tablet', 'insert'], st: ['type', 'inspect', 'drink'], p: .7 },
-    { rack: ['gauge', 'gauge', 'dust'], st: ['inspect', 'drink', 'carry'], p: .75 }, { rack: ['phone'], st: ['phone', 'type', 'phone', 'drink'], p: .15 }, { rack: ['plan', 'tablet'], st: ['inspect', 'type', 'inspect'], p: .55 }, { rack: ['radio'], st: ['radio', 'inspect', 'radio', 'drink'], p: .2 }, { rack: ['clip', 'clip'], st: ['clip', 'phone', 'type', 'clip'], p: .45 }];
-  const HABIT = { 1: 'sweep', 5: 'phone', 7: 'radio', 8: 'clip' }; // womit sie sich an fremden Stationen beschäftigen
+  // Jede Figur hat einen Plan aus Schritten: { s: Platz (leer = hier bleiben), a: Bewegung, d: Dauer, bild: je Bild, an/ab: Anfang/Ende, hand: Gegenstand beim Gehen }
+  const WORK = () => window.Arbeit, platz = art => W.plaetze.find(p => p.art == art && p.ok), fest = f => !!(f.sitzt || f.karte || f.hockt);
+  const besetzt = () => WORK().FOLGE.filter(a => { const r = WORK().ART[a].role; return r ? (st.staff || [])[r - 1] | 0 : W.loc > 0; }).join();
+  const lagen = {}; // je Standort: einmal gefundene Plätze bleiben, wo sie sind
+  function moebel() { // Arbeitsplätze der eingestellten Leute aufstellen, solange Platz ist
+    for (const p of W.plaetze) WORK().weg(p); W.plaetze = []; W.moebelKey = besetzt(); const L = lagen[W.loc] = lagen[W.loc] || {}, rk = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: s ? W.R.d : W.R.w, d: s ? W.R.w : W.R.d }; });
+    const vorn = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5, q = W.R.d / 2 + .5; return { x: r.x + Math.sin(r.ry) * q, z: r.z + Math.cos(r.ry) * q, w: s ? 1 : W.R.w, d: s ? W.R.w : 1 }; }), bl = [...(W.def.blocks || []), ...rk, ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : []), ...(W.cat && W.cat.y < .3 ? [{ x: W.cat.x, z: W.cat.z, w: .6, d: .6 }] : [])];
+    grid(); const da = () => W.spots.filter(s => s.rack).length, n0 = da();
+    for (const art of W.moebelKey.split(',').filter(Boolean)) {
+      if (W.plaetze.length >= [0, 2, 3, 5, 7][W.loc]) break; // kleine Räume nicht zustellen
+      const A = WORK().ART[art], o = { art, A, p: null, roll: 0, still: 0 }, C = L[art] ? [L[art]] : WORK().suche(art, W.size, bl, vorn, W.plaetze.map(p => p.p), W.mid); if (!C.length) { L[art] = null; continue; }
+      let gut = null; for (const p of C.slice(0, 7)) { o.p = p; o.spot = null; W.plaetze.push(o); grid(); if (o.ok && da() >= n0 && W.plaetze.every(q => q.ok)) { gut = p; break; } W.plaetze.pop(); }
+      if (!gut) { grid(); continue; } L[art] = gut;
+      Object.assign(o, WORK().build(art), { A, art }); o.group.position.set(gut.x, 0, gut.z); o.group.rotation.y = gut.ry; root.add(o.group); o.group.updateMatrixWorld(true);
+    }
+    pruefling();
+  }
+  function pruefling() { // auf dem Prüfstand läuft die beste Karte aus dem Raum
+    const p = W.plaetze.find(p => p.halter); if (!p) return; const t = W.slots.reduce((a, s) => Math.max(a, s.t), -1); if (p.karte === t) return; p.karte = t; for (const m of [...p.halter.children]) { p.halter.remove(m); m.dispose(); }
+    if (t >= 0) { const m = new T.InstancedMesh(getCard(t, W.lod ? 1 : 0), rigMat, 1); m.setMatrixAt(0, new T.Matrix4()); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3); m.frustumCulled = false; p.halter.add(m); }
+  }
+  function platzTick(dt) { // Stühle rollen mit, Lüfter laufen, stehen aber still, solange jemand daran schraubt
+    WORK().tick(dt); for (const p of W.plaetze) {
+      if (p.stuhl) p.stuhl.position.z = -.87 + .7 * smooth(p.roll); if (p.rotoren) { p.v = (p.v || 0) + ((p.still ? 0 : 13) - (p.v || 0)) * damp(1.6, dt); for (const r of p.rotoren) r.rotation.z += p.v * dt; } if (p.tasse && p.tasse.visible && (p.kaffee -= dt) < 0) p.tasse.visible = false;
+    }
+  }
+
+  // ----- Echte Karten aus dem Rack nehmen -----
+  const ausGeo = {}, stillGeo = t => ausGeo[t] || (ausGeo[t] = (() => { const g = getCard(t, 0).clone(), a = g.attributes.fx.array; for (let i = 2; i < a.length; i += 4) a[i] = 0; return g; })()); // dieselbe Karte, stromlos: Lüfter stehen, Licht aus
+  function kartenplatz(f) { // eine gesteckte Karte in bequemer Höhe samt Standplatz davor
+    const S = W.slots.filter(s => s.t >= 0 && !s.weg && s.im && s.pop == 1 && W.racks[s.r].spot && W.racks[s.r] != W.fault && !W.keys.has('r' + s.r) && s.m.elements[13] > .65 && s.m.elements[13] < 1.5); if (!S.length) return null;
+    for (let n = 0; n < 6; n++) { const s = pick(S), r = W.racks[s.r], x = s.m.elements[12], q = W.R.d / 2 + .46, sn = Math.sin(r.ry), cs = Math.cos(r.ry), X = r.x + cs * x + sn * q, Z = r.z - sn * x + cs * q, c = snap(X, Z), p = cen(c); if (Math.hypot(p[0] - X, p[1] - Z) < .24) return { slot: s, spot: { key: 'r' + s.r, c, x: X, z: Z, ry: r.ry + PI, rack: r, frei: true } }; } return null;
+  }
+  function lass(f) { const k = f.karte; if (!k) return; k.obj.parent && k.obj.parent.remove(k.obj); k.obj.dispose(); k.s.weg = false; if (W && W.racks[k.s.r]) W.dirty[k.s.r] = true; f.karte = null; f.halt && W.keys.delete(f.halt); f.halt = null; }
+  const amRack = k => k.ort.multiplyMatrices(W.racks[k.s.r].m, k.s.m);
+  function raus(f, s) { // Karte greifen, lösen, herausziehen
+    if (!f.karte) { if (!f.P.mesh || s.t < 0 || s.weg) { f.plan = []; f.dur = 0; return; } const S = STYLE[s.t] || {}, obj = new T.InstancedMesh(stillGeo(s.t), rigMat, 1); obj.setMatrixAt(0, new T.Matrix4()); obj.instanceColor = new T.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3); obj.frustumCulled = false; obj.castShadow = true; obj.matrixAutoUpdate = false; f.P.mesh.add(obj); f.karte = { s, t: s.t, obj, ort: new T.Matrix4(), k: 0, an: 0, b: (S.w || .6) / 2, y: s.m.elements[13] }; s.weg = true; W.dirty[s.r] = true; f.halt = 'r' + s.r; W.keys.add(f.halt); }
+    const k = f.karte, t = f.t; amRack(k); k.weg = .28; k.an = smooth(t / .7); k.k = smooth((t - 1.3) / 1.5); if (t > .8 && t < 1.3) { k.ort.multiply(SM.makeTranslation(Math.sin(t * 34) * .004, 0, 0)); }
+  }
+  function rein(f) { const k = f.karte; if (!k) return; amRack(k); k.y = k.s.m.elements[13]; k.weg = .28; k.k = 1 - smooth((f.t - .2) / 1.7); k.an = 1 - smooth((f.t - 2.1) / .5); if (f.t > 2 && k.s.weg) { k.s.weg = false; k.obj.visible = false; const r = W.racks[k.s.r]; W.dirty[k.s.r] = true; if (!still) r.v += .5; } }
+  function pruefen(f) { const k = f.karte; if (!k) return; k.k = 1; k.an = 1; k.dreh = Math.sin(clamp(f.t / f.dur, 0, 1) * PI * 2) * .75; }
+  const BM = new T.Matrix4(), BX1 = new T.Vector3(-1, 0, 0), BY1 = new T.Vector3(0, 0, 1), BZ1 = new T.Vector3(0, 1, 0);
+  function bankOrt(k, p) { const e = V2.setFromMatrixScale(k.s.m).x; BM.makeBasis(BX1, BY1, BZ1).scale(V1.set(e, e, e)).setPosition(p.ort[0], p.ort[1] + .05 * e, p.ort[2]); k.ort.multiplyMatrices(p.group.matrix, BM); k.y = p.ort[1]; k.weg = .1; k.dreh = 0; }
+  const legen = p => f => { const k = f.karte; if (!k) return; bankOrt(k, p); k.k = 1 - smooth(f.t / 1.1); k.an = 1 - smooth((f.t - 1.15) / .4); };
+  const liegt = p => f => { const k = f.karte; if (k) { bankOrt(k, p); k.k = k.an = 0; } };
+  const nehmen = p => f => { const k = f.karte; if (!k) return; bankOrt(k, p); k.an = smooth(f.t / .5); k.k = smooth((f.t - .55) / 1); };
+  function tausch(f, bank) { // Karte ausbauen, prüfen oder an der Werkbank richten, wieder einbauen
+    const q = kartenplatz(f); if (!q) return null; const s = q.spot, L = [{ s, a: 'karte', d: 3, bild: f => raus(f, q.slot) }];
+    if (bank) L.push({ s: bank.spot, a: 'karte', d: 1.7, bild: legen(bank) }, { a: 'werk', d: rnd(9, 15), bild: liegt(bank) }, { a: 'karte', d: 1.7, bild: nehmen(bank) }); else L.push({ a: 'karte', d: rnd(3.5, 5), bild: pruefen });
+    L.push({ s, a: 'karte', d: 2.8, bild: rein, ab: lass }); if (Math.random() < .5) L.push({ a: 'screw', d: rnd(3, 5) }); return L;
+  }
+
+  // ----- Bausteine der Pläne -----
+  const freie = () => W.spots.filter(s => !W.keys.has(s.key)), rackspot = f => pick(freie().filter(s => s.rack && s != f.spot && s.rack.n)) || pick(freie().filter(s => s.rack));
+  const station = (f, ...a) => pick(freie().filter(s => !s.rack && s != f.spot && a.includes(s.act)));
+  function sitzen(f, p, lang, tel) { // hinsetzen, heranrollen, arbeiten, umsehen, vielleicht telefonieren, aufstehen
+    if (!p || W.keys.has(p.spot.key) && f.key != p.spot.key) return null; const roll = z => f => { p.roll = clamp(p.roll + (z ? 1 : -1) * dtF / .95, 0, 1); }, L = [{ s: p.spot, a: 'setzen', an: f => { f.sitzt = p; } }]; let t = lang;
+    while (t > 0) { const d = Math.min(t, rnd(11, 20)); L.push({ a: 'sitzen', d, bild: roll(1) }); t -= d; if (t > 4) L.push(tel && Math.random() < .4 ? { a: 'sitztel', d: rnd(7, 12), bild: roll(1) } : { a: 'sitzschau', bild: roll(1) }); }
+    L.push({ a: 'sitzen', d: 1, bild: roll(0) }, { a: 'aufstehen', ab: f => { f.sitzt = null; p.roll = 0; } }); return L;
+  }
+  function neben(f, o) { // freier Stehplatz neben jemandem, mit Blick zu ihm oder ihr
+    for (const w of [1.75, -1.75, 2.2, -2.2, 1.3, -1.3]) for (const r of [.95, 1.2]) { const x = o.x + Math.sin(o.ry + w) * r, z = o.z + Math.cos(o.ry + w) * r, c = snap(x, z), p = cen(c); if (Math.hypot(p[0] - x, p[1] - z) > .16 || W.figs.some(q => q != f && q != o && Math.hypot(q.x - x, q.z - z) < .6)) continue; return { key: 'n' + f.type + '_' + f.seed, c, x: p[0], z: p[1], ry: Math.atan2(o.x - p[0], o.z - p[1]) }; } return null;
+  }
+  const bei = (f, wer, a, d, hand) => { const o = pick(W.figs.filter(q => q != f && q.act != 'walk' && !q.out && !(q.karte && q.karte.an) && (!wer || wer(q)))), s = o && neben(f, o); return s && { s, a, d, hand, bei: o }; };
+  function helfen(f) { // Praktikant geht jemandem zur Hand
+    const o = pick(W.figs.filter(q => q != f && q.type && q.act != 'walk' && !q.out)); if (!o) return null; const s = neben(f, o); if (!s) return null;
+    if (o.sitzt && o.sitzt.tasse && !o.sitzt.tasse.visible && Math.random() < .6) { const k = station(f, 'drink'); return [...(k ? [{ s: k, a: 'idle', d: 2.5 }] : []), { s, a: 'idle', d: 1.1, hand: 'cup', bei: o, ab: () => { if (o.sitzt) { o.sitzt.tasse.visible = true; o.sitzt.kaffee = 90; } } }, { a: 'rede', d: rnd(4, 6), bei: o }]; }
+    if (['screw', 'werk', 'hockschraub', 'repair'].includes(o.act)) return [{ s, a: 'screw', d: rnd(5, 8), bei: o }, { a: 'notiz', d: rnd(4, 7), hand: 'block', bei: o }]; return [{ s, a: 'rede', d: rnd(3, 5), hand: 'block', bei: o }, { a: 'notiz', d: rnd(6, 10), bei: o }];
+  }
+  const runde = f => { let b = null, bd = 0; for (let i = 0; i < 9; i++) { const c = Math.random() * W.G.g.length | 0; if (W.G.g[c]) continue; const p = cen(c), d = Math.hypot(p[0] - f.x, p[1] - f.z) - (W.plaetze.some(q => Math.hypot(q.p.x - p[0], q.p.z - p[1]) < 1.3) ? 9 : 0); if (d > bd) { bd = d; b = { key: 'w' + f.type + '_' + f.seed, c, x: p[0], z: p[1], ry: Math.atan2(W.mid.x - p[0], W.mid.z - p[1]) }; } } return b; };
+  const kaffee = f => { const s = station(f, 'drink'); return s && [{ s, a: 'drink', d: rnd(7, 11) }]; };
+  const amR = (f, a, d, hand) => { const s = rackspot(f); return s && [{ s, a, d, hand }]; };
+  const JOB = [ // je Figur: [Gewicht, Tätigkeit]
+    f => [[5, () => tausch(f)], [3, () => sitzen(f, platz('ich'), rnd(24, 40))], [2, () => amR(f, 'tablet', rnd(5, 8), 'tablet')], [1, () => amR(f, 'screw', rnd(5, 8))], [.7, () => kaffee(f)]],
+    f => [[4, () => amR(f, 'notiz', rnd(6, 10), 'block')], [5, () => helfen(f)], [1.5, () => { const s = station(f, 'inspect', 'type'); return s && [{ s, a: 'notiz', d: rnd(5, 8), hand: 'block' }]; }], [.6, () => kaffee(f)]],
+    f => [[7, () => tausch(f, platz('bank'))], [1.5, () => amR(f, 'screw', rnd(6, 9))], [.6, () => kaffee(f)]],
+    f => [[6, () => sitzen(f, platz('test'), rnd(28, 48))], [2, () => amR(f, 'tablet', rnd(6, 9), 'tablet')], [1.5, () => tausch(f)], [.5, () => kaffee(f)]],
+    f => { const p = platz('kuehl'), zu = z => () => { if (p) p.still = z; }; return [[5, () => p && !W.keys.has(p.spot.key) && (Math.random() < .6 ? [{ s: p.spot, a: 'hocken', an: f => { f.hockt = 1; zu(1)(); } }, { a: 'hockschraub', d: rnd(9, 15) }, { a: 'hochkommen', ab: f => { f.hockt = 0; zu(0)(); } }, { a: 'gauge', d: rnd(3, 5) }] : [{ s: p.spot, a: 'screw', d: rnd(8, 13), an: zu(1), ab: zu(0) }, { a: 'gauge', d: rnd(3, 5) }])], [3, () => amR(f, 'dust', rnd(5, 8))], [2.5, () => amR(f, 'gauge', rnd(5, 8))], [.6, () => kaffee(f)]]; },
+    f => [[8, () => sitzen(f, platz('trade'), rnd(40, 70), 1)], [1.2, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(8, 13), hand: 'phone' }]; }], [.6, () => kaffee(f)]],
+    f => { const p = platz('strom'); return [[5, () => p && !W.keys.has(p.spot.key) && [{ s: p.spot, a: 'gauge', d: rnd(5, 8) }, { a: 'screw', d: rnd(6, 10) }, { a: 'gauge', d: rnd(3, 5) }]], [3, () => amR(f, 'gauge', rnd(5, 8))], [1, () => amR(f, 'plan', rnd(6, 9), 'plan')], [.6, () => kaffee(f)]]; },
+    f => [[4, () => sitzen(f, platz('wache'), rnd(25, 45))], [5, () => { const s = runde(f); return s && [{ s, a: 'umsehen' }, ...(Math.random() < .4 ? [{ a: 'radio', d: rnd(5, 8) }] : [])]; }], [.4, () => kaffee(f)]],
+    f => [[5, () => sitzen(f, platz('chefin'), rnd(28, 45), 1)], [2.5, () => { const x = bei(f, q => q.type, 'rede', rnd(5, 8), 'clip'); return x && [x, { a: 'clip', d: rnd(4, 7), bei: x.bei }]; }], [2, () => amR(f, 'clip', rnd(5, 8), 'clip')], [.8, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(7, 11), hand: 'phone' }]; }], [.5, () => kaffee(f)]]
+  ];
+  function neuerPlan(f) { const L = (JOB[f.type] || JOB[0])(f).map(x => [Math.random() ** (1 / x[0]), x[1]]).sort((a, b) => b[0] - a[0]); for (const [, k] of L) { const p = k(); if (p && p.length) return p; } const s = runde(f); return s ? [{ s, a: 'umsehen' }] : [{ a: 'idle', d: 4 }]; }
   function crew(few) { // sichtbare Besetzung
     if (!W.cast || !few || W.castKey != W.staffKey) { W.castKey = W.staffKey; casting(); } const out = [0, ...W.cast]; let room = few || 99; W.more1 = false; const have = W.figs.map(f => f.type);
     for (const t of new Set([...out, ...have])) { let a = out.filter(x => x == t).length, b = have.filter(x => x == t).length; while (b < a) { if (!room-- || W.figs.length > W.cast.length) { W.more1 = W.figs.length <= W.cast.length; return; } spawn(t, b++); } while (b > a) { const i = W.figs.map(f => f.type).lastIndexOf(t), f = W.figs[i]; if (f.out) break; drop(f); b--; } }
   }
-  const drop = f => { f.key && W.keys.delete(f.key); f.P.dispose(); W.figs.splice(W.figs.indexOf(f), 1); };
+  const drop = f => { lass(f); if (f.sitzt) f.sitzt.roll = 0; f.key && W.keys.delete(f.key); f.P.dispose(); W.figs.splice(W.figs.indexOf(f), 1); };
   // Wer ist gerade hier? Nur so viele, wie gemütlich hineinpassen, die anderen arbeiten an anderen Standorten.
-  const CROWD = [3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7], crewPool = () => { const n = (st.staff || []).slice(0, E.STAFF.length).map(x => x | 0), p = []; for (let k = 0; k < 4; k++) { const l = []; n.forEach((x, i) => x > k && l.push(i + 1)); for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } p.push(...l); } return p; };
+  const CROWD = [3, 3, 4, 5, 6, 6, 7, 8, 8, 9, 9], crewPool = () => { const n = (st.staff || []).slice(0, E.STAFF.length).map(x => x | 0), p = []; for (let k = 0; k < 4; k++) { const l = []; n.forEach((x, i) => x > k && l.push(i + 1)); for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } p.push(...l); } return p; };
   function casting() {
     const pool = crewPool(), max = (CROWD[W.loc] || 16) - 1, old = W.cast || [], was = W.was, out = [], take = t => { const i = pool.indexOf(t); if (i >= 0 && out.length < max) { pool.splice(i, 1); out.push(t); } };
     if (was) for (const t of new Set(pool)) if (!was.has(t)) take(t); W.was = new Set([...pool, ...out]); old.forEach(take); while (pool.length && out.length < max) take(pool[0]); W.cast = out;
   }
   function relief() { // Schichtwechsel: jemand geht, jemand anderes kommt
-    W.swap = rnd(35, 70); if (W.fault || W.figs.some(f => f.out)) return; const free = crewPool(); for (const t of W.cast) free.splice(free.indexOf(t), 1); const a = free.filter(t => !W.cast.includes(t)), t = pick(a.length ? a : free), f = pick(W.figs.filter(f => f.type && f.act != 'repair' && f.type != t)); if (!t || !f) return;
-    W.cast.splice(W.cast.indexOf(f.type), 1, t); f.out = 1; f.carry = false; go(f, W.door, 'wave');
+    W.swap = rnd(35, 70); if (W.fault || W.figs.some(f => f.out)) return; const free = crewPool(); for (const t of W.cast) free.splice(free.indexOf(t), 1); const a = free.filter(t => !W.cast.includes(t)), t = pick(a.length ? a : free), f = pick(W.figs.filter(f => f.type && f.act != 'repair' && f.type != t && !fest(f))); if (!t || !f) return;
+    W.cast.splice(W.cast.indexOf(f.type), 1, t); f.out = 1; frei(f); go(f, W.door, 'wave');
   }
   const farFig = was => ch / (2 * TANF * cur.d) < (was ? 50 : 44); // Bildpunkte je Meter
   function spawn(type, seed) {
     const free = W.spots.filter(s => !W.keys.has(s.key)), s = W.t0 && W.door || (type == 0 && free.find(q => q.rack)) || pick(free.length ? free : W.spots); if (!s || !PEOPLE()) return; const few = farFig(), Q = PEOPLE().make({ role: type, seed, lod: few ? 1 : 0, loc: W.loc, still });
     const f = { type, seed, few, P: Q, mesh: Q.group, x: s.x, z: s.z, ry: s.ry, v: 0, w: 0, path: [], act: null, t: 0, dur: 0, sp: rnd(.93, 1.1), pop: W.t0 ? 0 : 1, stuck: 0, ghost: 0 };
-    root.add(Q.group); W.figs.push(f); if (type == 0 && !W.t0) { f.spot = s; f.key = s.key; W.keys.add(s.key); start(f); } else next(f); if (!W.t0) for (let i = 0; i < 8; i++) show(f, .05);
+    root.add(Q.group); W.figs.push(f); f.plan = []; if (W.t0) next(f); else { // beim Betreten sind alle schon bei der Arbeit
+      f.spot = s; f.plan = neuerPlan(f); const e = f.plan[0]; if (e.s) { if (e.s != s) { f.x = e.s.x; f.z = e.s.z; } f.spot = e.s; f.ry = e.s.ry; f.key = e.s.key; W.keys.add(f.key); }
+      f.plan.shift(); if (e.a == 'setzen') { f.sitzt = e.s.platz; f.sitzt.roll = 1; const q = f.plan.shift(); q.d = rnd(5, q.d); tu(f, q); } else tu(f, e); for (let i = 0; i < 8; i++) show(f, .05); }
     if (W.t0) for (let i = 0; i < 8; i++) part(f.x, .9, f.z, { k: STAR, c: '#fff3b0', s: .2 * big(), l: .7, vx: rnd(-1.4, 1.4), vy: rnd(0, 2), vz: rnd(-1.4, 1.4), g: 2 });
   }
-  function go(f, s, act, run) { f.key && W.keys.delete(f.key); f.key = s.key; W.keys.add(s.key); f.spot = s; f.todo = act; f.run = run; f.path = route(f.x, f.z, s.c); f.path.push([s.x, s.z]); f.act = 'walk'; f.stuck = f.ghost = 0; }
-  function next(f) {
-    const J = TASK[f.type], free = W.spots.filter(s => !W.keys.has(s.key) && s != f.spot), racks = free.filter(s => s.rack), sta = free.filter(s => !s.rack); f.carry = false;
-    if (f.bring) { f.bring = 0; const s = pick(racks); if (s) { f.carry = true; return go(f, s, 'insert'); } }
-    if (racks.length && (Math.random() < J.p || !sta.length)) return go(f, pick(racks), pick(J.rack)); if (!sta.length) { f.act = 'wave'; f.t = 0; f.dur = 2.5; return; }
-    const want = pick(J.st), fit = sta.filter(s => s.act == want), ok = sta.filter(s => J.st.includes(s.act)), s = pick(fit.length ? fit : ok.length ? ok : sta); go(f, s, s.act == 'sleep' && f.type ? 'drink' : J.st.includes(s.act) || s.act == 'type' ? s.act : HABIT[f.type] || 'inspect');
-  }
-  function start(f) { f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = { insert: 3.4, dust: rnd(3, 5), drink: rnd(5, 8), carry: 1.6, sleep: 12, sweep: rnd(6, 10), type: rnd(6, 11), phone: rnd(6, 10), radio: rnd(5, 9), clip: rnd(5, 9) }[f.act] || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; once(f); }
-  const PAUSE = ['wave', 'cheer', 'carry', 'stretch', 'scratch'], once = f => { const l = PEOPLE().dur(f.type, f.act); if (l) f.dur = f.act == 'cheer' ? Math.min(l, 3) : l; }; // aufgezeichnete Gesten ausspielen
+  function go(f, s, act, run) { f.key && f.key != f.halt && W.keys.delete(f.key); f.key = s.key; W.keys.add(s.key); f.spot = s; f.todo = act; f.run = run; f.path = route(f.x, f.z, s.c); f.path.push([s.x, s.z]); f.act = 'walk'; f.stuck = f.ghost = 0; }
+  function tu(f, e) { f.step = e; f.todo = e.a; if (e.s) go(f, e.s, e.a); else start(f); }
+  function frei(f) { // alles weglegen, aufstehen, Plan vergessen
+    lass(f); if (f.sitzt) { f.sitzt.roll = 0; f.sitzt = null; } if (f.type == 4) for (const p of W.plaetze) p.still = 0; f.hockt = 0; f.plan = []; f.step = null; }
+  function next(f) { const e = f.step; f.step = null; if (e && e.ab) e.ab(f); if (!f.plan || !f.plan.length) f.plan = neuerPlan(f); tu(f, f.plan.shift()); }
+  function start(f) { const e = f.step; f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = e && e.a == f.act && e.d || PEOPLE().dur(f.type, f.act) || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; if (f.out) f.dur = Math.min(f.dur, 3); if (e && e.an) e.an(f); }
+  let dtF = 0;
   function figLod() { // außer Sicht gar nicht, die nächsten sechs fein, alle weiteren einfach
     FR.setFromProjectionMatrix(RM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const f of W.figs) { SPH.center.set(f.x, .9, f.z); SPH.radius = 1.5; f.mesh.visible = FR.intersectsSphere(SPH); f.far = cam.position.distanceTo(SPH.center); if (f.mesh.visible) L.push(f); }
     L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > 5 || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
   }
   function figTick(dt) {
+    dtF = dt; safe('plaetze', () => platzTick(dt));
     if (frame % 6 == 0) figLod();
     if (W.fault && !W.figs.some(f => f.todo == 'repair' || f.act == 'repair') && W.fault.spot) { // nächste Figur, Technikerin bevorzugt
-      const s = W.fault.spot; let b = null, bd = 1e9; for (const f of W.figs) { const d = Math.hypot(f.x - s.x, f.z - s.z) * (f.type == 2 ? .4 : 1); if (d < bd) { bd = d; b = f; } } for (const f of W.figs) if (f != b && f.spot == s) next(f); if (b) { b.bang = 1; b.carry = false; part(b.x, 2, b.z, { k: STAR, c: '#ff5a3c', s: .4, l: .6 }); go(b, s, 'repair', true); W.keys.add(s.key); }
+      const s = W.fault.spot; let b = null, bd = 1e9; for (const f of W.figs) { if (fest(f)) continue; const d = Math.hypot(f.x - s.x, f.z - s.z) * (f.type == 2 ? .4 : 1); if (d < bd) { bd = d; b = f; } } if (!b) { const f = W.figs.find(f => f.sitzt && f.act != 'aufstehen'); if (f && f.plan.length > 2) { f.plan = f.plan.slice(-2); f.dur = 0; } } else { for (const f of W.figs) if (f != b && f.spot == s && !fest(f)) next(f); b.bang = 1; frei(b); part(b.x, 2, b.z, { k: STAR, c: '#ff5a3c', s: .4, l: .6 }); go(b, s, 'repair', true); W.keys.add(s.key); }
     }
     if (W.figs.length > 1 && (W.swap -= dt) < 0) relief();
     for (const f of [...W.figs]) {
       f.t += dt; if (!W.fault && (f.act == 'repair' || f.act == 'walk' && f.todo == 'repair')) { f.todo = 'cheer'; start(f); }
-      if (f.act == 'walk') { if (!f.path.length) { if (f.todo == 'carry') f.bring = 1; start(f); } else walk(f, dt); }
+      if (f.act == 'walk') { if (!f.path.length) start(f); else walk(f, dt); }
       else {
         const l = Math.hypot(f.spot.x - f.x, f.spot.z - f.z), m = Math.min(l, .07 * dt); if (l > .001) { f.x += (f.spot.x - f.x) / l * m; f.z += (f.spot.z - f.z) / l * m; } f.v = 0; // den letzten Zentimeter unmerklich
-        turn(f, f.act == 'wave' || f.act == 'cheer' ? cur.yaw : f.spot.ry + (f.act == 'sweep' ? Math.sin(f.t * .45) * .55 : 0), dt);
-        if (f.t > f.dur) { if (!f.out && !PAUSE.includes(f.act) && Math.random() < .28) { f.act = pick(['wave', 'stretch', 'scratch']); f.t = 0; f.dur = rnd(1.8, 2.8); once(f); } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
+        const e = f.step, dreh = turn(f, f.out ? cur.yaw : e && e.bei && !e.bei.sitzt ? Math.atan2(e.bei.x - f.x, e.bei.z - f.z) : f.spot.ry, dt); if ((f.act == 'setzen' || f.act == 'karte' && !(f.karte && f.karte.k < 1 && f.t > .1) || f.act == 'hocken') && Math.abs(dreh) > .16 && f.t < .3) f.t = 0; // erst ausrichten, dann anfangen
+        if (e && e.bild) e.bild(f); if (e && e.bei && (e.bei.act == 'walk' || e.bei.out)) f.dur = Math.min(f.dur, f.t + .8);
+        if (f.t > f.dur) { if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
       }
       show(f, dt); if (f.mesh.visible) figFx(f);
     }
@@ -976,21 +1062,21 @@ const World = (() => {
       const ax = o.x - f.x, az = o.z - f.z, ah = ax * s + az * c, sd = ax * c - az * s; if (ah < -.05 || ah > 1.25 || Math.abs(sd) > .55) continue; const q = (sd >= -.06 ? -1 : 1) * (1 - Math.abs(sd) / .62) * (1.25 - ah) * .95, b = a + q; // rechts vorbei, außer der andere steht schon weit rechts
       if (!W.G.g[cellOf(f.x + Math.sin(b) * .45, f.z + Math.cos(b) * .45)]) a = b; else slow = Math.min(slow, .4); if (ah < .55 && Math.abs(sd) < .3) slow = Math.min(slow, o.act == 'walk' && W.figs.indexOf(o) < W.figs.indexOf(f) ? 0 : .5);
     }
-    const e = turn(f, a, dt, f.run ? 8 : 5), top = f.run ? 2.7 : clamp(1.26 * f.sp * (f.carry ? .88 : 1), 1.02, 1.4), v = Math.min(top * slow * clamp(1.35 - Math.abs(e) * 1.2, 0, 1), Math.sqrt(2 * (f.run ? 3 : 1.3) * Math.max(0, rem - .02)) + .06), up = f.run ? 5 : 2.2; f.v += clamp(v - f.v, -up * 1.7 * dt, up * dt);
-    let nx = f.x + Math.sin(f.ry) * f.v * dt, nz = f.z + Math.cos(f.ry) * f.v * dt; if (W.G.g[cellOf(nx, nz)] && !W.G.g[cellOf(f.x, f.z)]) { const q = f.v * dt * .7; if (!W.G.g[cellOf(nx, f.z)]) nz = f.z; else if (!W.G.g[cellOf(f.x, nz)]) nx = f.x; else { nx = f.x + dx / (Math.hypot(dx, dz) || 1) * q; nz = f.z + dz / (Math.hypot(dx, dz) || 1) * q; } }
+    const e = turn(f, a, dt, f.run ? 8 : 5), top = f.run ? 2.7 : clamp(1.26 * f.sp * (f.karte ? .88 : 1), 1.02, 1.4), v = Math.min(top * slow * clamp(1.35 - Math.abs(e) * 1.2, 0, 1), Math.sqrt(2 * (f.run ? 3 : 1.3) * Math.max(0, rem - .02)) + .06), up = f.run ? 5 : 2.2; f.v += clamp(v - f.v, -up * 1.7 * dt, up * dt);
+    let nx = f.x + Math.sin(f.ry) * f.v * dt, nz = f.z + Math.cos(f.ry) * f.v * dt; if (W.G.g[cellOf(nx, nz)] && !W.G.g[cellOf(f.x, f.z)] && !(P.length == 1 && f.spot && f.spot.frei)) { const q = f.v * dt * .7; if (!W.G.g[cellOf(nx, f.z)]) nz = f.z; else if (!W.G.g[cellOf(f.x, nz)]) nx = f.x; else { nx = f.x + dx / (Math.hypot(dx, dz) || 1) * q; nz = f.z + dz / (Math.hypot(dx, dz) || 1) * q; } }
     f.stuck = Math.hypot(nx - f.x, nz - f.z) < .15 * dt && Math.abs(e) < .5 ? f.stuck + dt : Math.max(0, f.stuck - dt); f.x = nx; f.z = nz; if (f.stuck > 1.2) { f.stuck = 0; f.ghost = 1.6; }
     if (P.length == 1 && (l < .05 || l < .16 && Math.abs(e) > 1)) P.shift();
   }
-  const inHand = f => f.haul ? 'box' : f.carry ? 'card' : f.todo == 'repair' ? 'wrench' : f.type == 1 && f.todo == 'sweep' ? 'broom' : f.type == 5 && f.todo == 'phone' ? 'phone' : f.type == 3 || f.type == 6 ? 'tablet' : f.type == 7 ? 'radio' : f.type == 8 ? 'clip' : '';
+  const inHand = f => f.haul ? 'box' : f.karte ? '' : f.todo == 'repair' ? 'wrench' : f.step && f.step.hand || (f.type == 7 ? 'radio' : f.type == 1 ? 'block' : '');
   function show(f, dt, ox = 0, oz = 0) {
-    if (f.die) f.pop = Math.max(.01, f.pop - dt * 3); else if (f.pop < 1) f.pop = Math.min(1, f.pop + dt * 2.2); const e = f.pop - 1, g = f.P.group; g.position.set(f.x, 0, f.z); g.rotation.y = f.ry; g.scale.setScalar(Math.max(.01, 1 + 2.7 * e ** 3 + 1.7 * e * e));
-    f.P.update(dt, { act: f.act, t: f.act == 'walk' ? undefined : f.t, hold: f.act == 'walk' ? inHand(f) : undefined, look: f.act == 'wave' ? [cam.position.x + ox, cam.position.y * .4 + 1, cam.position.z + oz] : null });
+    if (f.die) f.pop = Math.max(.01, f.pop - dt * 3); else if (f.pop < 1) f.pop = Math.min(1, f.pop + dt * 2.2); const e = f.pop - 1, g = f.P.group; { const q = f.sitzt ? .7 * smooth(f.sitzt.roll) : 0; g.position.set(f.x + Math.sin(f.ry) * q, 0, f.z + Math.cos(f.ry) * q); } g.rotation.y = f.ry; g.scale.setScalar(Math.max(.01, 1 + 2.7 * e ** 3 + 1.7 * e * e));
+    f.P.update(dt, { act: f.act, t: f.act == 'walk' ? undefined : f.t, hold: f.karte ? f.act == 'werk' ? undefined : '' : f.act == 'walk' ? inHand(f) : f.act == 'idle' && f.step ? f.step.hand : undefined, karte: f.karte, breit: f.sitzt ? f.sitzt.A.breit : 0, maus: f.sitzt ? f.sitzt.A.maus : 0, look: f.act == 'wave' ? [cam.position.x + ox, cam.position.y * .4 + 1, cam.position.z + oz] : null });
   }
   function figFx(f) { // Funken, Staub und Glitzer zur Arbeit
     const t = f.t, s = Math.sin, A = f.act, rk = f.spot && f.spot.rack, near = (y, z) => { const r = rk, q = r ? W.R.d / 2 + z : .5; return r ? [f.x * .5 + (r.x + s(r.ry) * q) * .5 + s(r.ry) * .12, y, f.z * .5 + (r.z + Math.cos(r.ry) * q) * .5 + Math.cos(r.ry) * .12] : [f.x + s(f.ry) * .55, y, f.z + Math.cos(f.ry) * .55]; }, beat = q => { const k = Math.floor(f.t / q); if (k != f.k) { f.k = k; return k > 0; } };
     if (A == 'walk') { if (f.run && beat(.3)) part(f.x, .05, f.z, { k: PUFF, c: '#fff', s: .14, gr: 1, l: .4, a: .4, solid: 1, vy: .2 }); }
     else if (A == 'screw' || A == 'repair') { if (beat(A == 'repair' ? .35 : 1.7)) sparks(...near(1, .05), A == 'repair' ? 8 : 4); }
-    else if (A == 'insert') { if (f.t > 2.2 && f.did != f.dur + f.seed) { f.did = f.dur + f.seed; if (rk && !still) rk.v += .7; const n = near(1, .08); for (let i = 0; i < 5; i++) part(...n, { k: STAR, c: '#fff3a0', s: .16 * big(), l: .5, vx: rnd(-1, 1), vy: rnd(0, 1.4), vz: rnd(-1, 1) }); } }
+    else if (A == 'werk' || A == 'hockschraub') { if (beat(2.3)) sparks(f.x + s(f.ry) * .42, A == 'werk' ? .98 : .7, f.z + Math.cos(f.ry) * .42, 3); }
     else if (A == 'dust') { if (s(t * 3) > -.2 && beat(.14)) part(...near(1.2 + s(t * .9) * .1, .12), { k: PUFF, c: '#f5efe2', s: .13, gr: 2.2, l: .7, vx: rnd(-.5, .5), vy: rnd(.1, .6), vz: rnd(-.3, .5), a: .5, solid: 1 }); }
     else if (A == 'gauge') { if (beat(1.2)) part(...near(1.2, .1), { k: RING, c: '#7fe8ff', s: .12, gr: 2.5, l: .6, a: .9 }); }
     else if (A == 'drink') { if (beat(.6)) part(f.x + s(f.ry) * .32, 1.3, f.z + Math.cos(f.ry) * .32, { k: SOFT, c: '#fff', s: .1, gr: 1.5, l: 1, vy: .3, a: .3, solid: .6 }); }
@@ -1159,7 +1245,7 @@ const World = (() => {
   function block(q = 0) {
     q = clamp(q | 0, 0, 3); const col = ['#ffd23f', '#5ab4ff', '#c77dff', '#ff9d2e'][q]; if (!isOpen()) return outsideFx([4, 7, 10, 14][q], col, q); const b = big(), [w, d] = W.size, mid = W.mid; wave(mid.x, mid.z, col, .8 + q * .25); if (q) for (let i = 0; i < Math.min(q, 2); i++) halo(mid.x, .06, mid.z, Math.max(w, d) * (.45 + q * .12 + i * .22), col, .9 + q * .2 + i * .3);
     for (const r of W.racks) { if (!still) r.v += 1.2 + q * .5; for (let i = 0; i < Math.min(6, (4 + q * 10) / W.racks.length + .5); i++) part(...rackPt(r), { k: STAR, c: i % 3 ? col : '#fff', s: rnd(.1, .2 + q * .03) * b, l: rnd(.4, .9), vx: rnd(-.9, .9), vy: rnd(.6, 2.2), vz: rnd(-.9, .9), g: 2.5 }); }
-    flash = Math.min(1.2, .4 + q * .25); if (!still && q > 1) shake = q * .3; if (q) for (const f of W.figs) if (f.act != 'walk' && f.act != 'repair') { f.todo = 'cheer'; start(f); } if (q > 1) focus();
+    flash = Math.min(1.2, .4 + q * .25); if (!still && q > 1) shake = q * .3; if (q > 1) for (const f of W.figs) if (f.act != 'walk' && f.act != 'repair' && !fest(f)) { f.plan = f.plan || []; if (f.step) f.plan.unshift(f.step); f.step = null; f.todo = 'cheer'; start(f); } if (q > 1) focus();
   }
   function party() { if (still || !ready) return; if (!isOpen()) return confetti(cur.x, cur.d * .08, cur.z, clamp(cur.d / 22, 1, 14)); const [w, d] = W.size, k = big(); for (const p of KF.a) { p.x = rnd(-w / 2, w / 2) * .8; p.z = rnd(-d / 2, d / 2) * .8; p.y = rnd(1.5, 4) * k ** .5; p.vx = rnd(-1.5, 1.5); p.vz = rnd(-1.5, 1.5); p.vy = rnd(1, 5); p.s = rnd(.08, .14) * k; p.l = rnd(2.6, 4.6); } for (const f of W.figs) if (f.act != 'repair' && f.act != 'walk') { f.todo = 'cheer'; start(f); f.dur = 3; } }
   const focus = () => { if (!zoomPulse && isOpen()) zoomPulse = 1; };
