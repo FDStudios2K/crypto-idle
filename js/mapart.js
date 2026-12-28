@@ -735,7 +735,7 @@ window.MapArt = (() => {
       const T0 = on && gr == 2 ? 1 : 0; if (T0 && PAINT) PAINT(); if (TX.uTex.value != T0) TX.uTex.value = T0 ? Math.min(1, TX.uTex.value + .08) : Math.max(0, TX.uTex.value - .12);
       const P = on && trees == 2; if (m.visible != P) { m.visible = P; low.visible = !P; last = {}; }
       if (P && !au && SE.uAutumn.value > .01 && !(ULTRA && ULTRA.baeume)) { au = true; img('atlas-trees-autumn').then(w => { tm.u.t1.value = atlas(w); tm.u.uHas.value.x = 1; }).catch(() => { }); }
-      let ch = false; for (const k in by) { const s = coverSize(k); if (last[k] === s) continue; last[k] = s; ch = true; if (ULTRA) ULTRA.deckung(k, s); if (P) for (const [i, b] of by[k]) iA[i * 4 + 3] = b * s; } if (!ch) return; if (P) return void (aA.needsUpdate = true);
+      let ch = false; if (ULTRA) for (const k in COV) by[k] = by[k] || []; for (const k in by) { const s = coverSize(k); if (last[k] === s) continue; last[k] = s; ch = true; if (ULTRA) ULTRA.deckung(k, s); if (P) for (const [i, b] of by[k]) iA[i * 4 + 3] = b * s; } if (!ch) return; if (P) return void (aA.needsUpdate = true);
       for (const q of subs) { q.L.forEach(([k, i, b], j) => { const s = Math.max(.0001, b * (last[k] === undefined ? coverSize(k) : last[k])); M.makeRotationY(FB[i * 4 + 1] * 6).scale(new T.Vector3(s, s, s)).setPosition(FA[i * 4], FA[i * 4 + 1], FA[i * 4 + 2]); q.m.setMatrixAt(j, M); }); q.m.instanceMatrix.needsUpdate = true; }
     } };
   }
