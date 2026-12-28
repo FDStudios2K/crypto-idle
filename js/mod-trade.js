@@ -1,4 +1,4 @@
-/* Handel für Fortgeschrittene (kein DOM): Long und Short mit Hebel, Stop-Loss und Verkauf bei Wunschkurs, Aufträge bei Wunschkurs, Sparplan, Kerzen für die Charts.
+/* Handel für Fortgeschrittene (kein DOM): Long und Short mit Hebel, Stop-Loss und Take-Profit, Limit- und Stop-Orders, Sparplan, Kerzen für die Charts.
    Zustand s.x.trade = { pos, ord, g:{Währung: {sl, tp, abs}} (Bestand automatisch verkaufen, Kursfaktoren), plan:{Währung: Anteil des Geldes je Minute}, log, st:{n,won,sum,best}, id, n (Schritte zu 2 s), k:[je Währung {a bis f}] }.
    Kerzen: flache Listen [hoch, tief, schluss, ...] als Kursfaktor (wie m.p), die letzte ist noch offen. Eröffnung = Schluss der Kerze davor.
    Eine Position belegt das Handelslimit mit ihrer ganzen Größe (Einsatz mal Hebel): Hebel spart Geld, hebt aber nicht das Limit.
@@ -26,7 +26,7 @@ const Trade = (() => {
     const have = s.eur / (1 + lev * feeOf(d)), norm = Math.min(have, (d.tradeCap - s.paid[c] - bound(s, c)) / lev); if (!risk || tipped(s, c)) return Math.max(0, norm);
     const used = X(s).pos.reduce((a, p) => a + p.m, 0); return Math.max(0, norm, Math.min(have, (s.eur + used) * Z.all - used));
   }
-  // o = { c, dir 1|-1, lev, e Einsatz, slAt, tpAt Wunschkurse als Kursfaktor (0 = aus) oder sl, tp als Anteil vom Einsatz, tr Nachziehen }
+  // o = { c, dir 1|-1, lev, e Einsatz, slAt, tpAt feste Kurse als Kursfaktor (0 = aus) oder sl, tp als Anteil vom Einsatz, tr Nachziehen }
   function open(s, d, o) {
     const x = X(s), lev = Math.min(maxLev(s), Z.lev.includes(o.lev) ? o.lev : 1), m = Math.min(+o.e || 0, room(s, d, o.c, lev, o.risk)); if (!(m >= .01) || !E.tradable(s, o.c) || x.pos.length >= Z.maxPos) return null;
     const en = s.market[o.c].p, fee = m * lev * feeOf(d), dir = o.dir < 0 ? -1 : 1, at = v => en * (1 + dir * v / lev); s.eur = Math.max(0, s.eur - m - fee);
@@ -37,8 +37,9 @@ const Trade = (() => {
     s.eur = Math.min(E.MAX, s.eur + e); if (win > 0) { s.free = Math.min(E.MAX, s.free + win); s.run = Math.min(E.MAX, s.run + win); s.life = Math.min(E.MAX, s.life + win); s.wins++; x.st.won++; } s.tradeSum += win; x.st.n++; x.st.sum += win; x.st.best = Math.max(x.st.best, win);
     const r = { c: p.c, dir: p.dir, lev: p.lev, e, win, m: p.m, why, gap }; x.log.unshift({ c: r.c, dir: r.dir, lev: r.lev, win, why }); x.log.length = Math.min(12, x.log.length); return r;
   }
-  // Auftrag: o = { c, k 'buy'|'sell'|'long'|'short', at Kursfaktor, f Anteil des Möglichen, lev, sl, tp, tr }
+  // Order: o = { c, k 'buy'|'sell'|'long'|'short', at Kursfaktor, f Anteil des Möglichen, lev, sl, tp, tr }
   function order(s, o) { const x = X(s), p = s.market[o.c].p; if (x.ord.length >= Z.maxOrd || !(o.at > 0) || Math.abs(o.at / p - 1) < .001) return null; const r = { id: x.id++, c: o.c, k: o.k, at: o.at, up: o.at > p, f: lim(o.f, .01, 1, 1), lev: o.lev || 1, sl: o.sl || 0, tp: o.tp || 0, slAt: o.slAt || 0, tpAt: o.tpAt || 0, tr: !!o.tr, risk: x.risk && o.k != 'buy' && o.k != 'sell' }; x.ord.push(r); return r; }
+  const kind = o => (o.k == 'buy' || o.k == 'long') == !!o.up ? 'Stop' : 'Limit'; // wie an der Börse: günstiger kaufen oder teurer verkaufen als jetzt = Limit, sonst Stop
   const cancel = (s, id) => { const x = X(s), n = x.ord.length; x.ord = x.ord.filter(o => o.id != id); return x.ord.length < n; };
   function fire(s, d, o) { // Rückgabe: { e, win } oder null, wenn gerade nichts ging
     if (o.k == 'buy') { const e = E.buyCoin(s, d, o.c, E.buyRoom(s, d, o.c) * o.f); if (e) renew(s, o.c); return e ? { e } : null; }
@@ -46,18 +47,18 @@ const Trade = (() => {
     const p = open(s, d, { c: o.c, dir: o.k == 'short' ? -1 : 1, lev: o.lev, e: room(s, d, o.c, Math.min(o.lev, maxLev(s)), !!o.risk) * o.f, risk: !!o.risk, sl: o.sl, tp: o.tp, slAt: o.slAt, tpAt: o.tpAt, tr: o.tr }); return p ? { e: p.m } : null;
   }
 
-  // Stop-Loss und automatischer Verkauf stehen immer als fester Wunschkurs (Kursfaktor, 0 = aus)
-  // Prüft Wunschkurse gegen den Kurs q. Rückgabe: '' oder 'sl' | 'tp' (falsche Seite vom Kurs) | 'ko' (Stop-Loss hinter der K.O.-Schwelle ko)
+  // Stop-Loss und Take-Profit stehen immer als fester Kurs (Kursfaktor, 0 = aus)
+  // Prüft beide gegen den Kurs q. Rückgabe: '' oder 'sl' | 'tp' (falsche Seite vom Kurs) | 'ko' (Stop-Loss hinter der K.O.-Schwelle ko)
   const wrong = (dir, q, sl, tp, ko = 0) => sl > 0 && dir * (q - sl) <= 0 ? 'sl' : tp > 0 && dir * (tp - q) <= 0 ? 'tp' : sl > 0 && ko > 0 && dir * (sl - ko) <= 0 ? 'ko' : '';
   // Normaler Bestand: löst einmal aus, dann ist es wieder aus
   const stopAt = g => g.sl || 0, goalAt = g => g.tp || 0;
   function setGuard(s, c, o) { const x = X(s), sl = lim(o?.sl, 0, 1e4), tp = lim(o?.tp, 0, 1e4), w = wrong(1, s.market[c].p, sl, tp); if (w) return w; if (sl || tp) x.g[c] = { sl, tp, abs: 1 }; else delete x.g[c]; return ''; }
-  const renew = (s, c) => { const g = X(s).g[c], p = s.market[c].p; if (!g) return; if (g.sl >= p) g.sl = 0; if (g.tp && g.tp <= p) g.tp = 0; if (!g.sl && !g.tp) delete X(s).g[c]; }; // beim Kauf schon überholte Wunschkurse fallen weg
+  const renew = (s, c) => { const g = X(s).g[c], p = s.market[c].p; if (!g) return; if (g.sl >= p) g.sl = 0; if (g.tp && g.tp <= p) g.tp = 0; if (!g.sl && !g.tp) delete X(s).g[c]; }; // beim Kauf schon überholte Kurse fallen weg
   function guards(s, d, emit) {
     const x = X(s); for (const c in x.g) { const g = x.g[c], p = s.market[c].p; if (!(s.wallet[c] > 0)) continue;
       const why = g.sl && p <= g.sl ? 'sl' : g.tp && p >= g.tp ? 'tp' : ''; if (!why) continue; const gap = why == 'tp' ? 0 : Math.max(0, 1 - p / g.sl), r = E.sellCoin(s, d, +c, 1); delete x.g[c]; emit('trade', { c: +c, dir: 1, lev: 1, e: r.e, win: r.win, why, gap }); }
   }
-  // Wunschkurse einer offenen Position ändern, Rückgabe wie wrong
+  // Stop-Loss und Take-Profit einer offenen Position ändern, Rückgabe wie wrong
   function protect(s, id, sl, tp) { const p = X(s).pos.find(p => p.id == id); if (!p) return 'weg'; const w = wrong(p.dir, s.market[p.c].p, sl, tp, liqAt(p)); if (!w) Object.assign(p, { sl: sl || 0, tp: tp || 0, tr: 0 }); return w; }
 
   const setPlan = (s, c, v) => { if (v > 0) X(s).plan[c] = v; else delete X(s).plan[c]; };
@@ -84,14 +85,15 @@ const Trade = (() => {
 
   function step(s, d, rnd, emit) {
     const x = X(s); fill(s, rnd);
-    for (let i = 0; i < N; i++) if (E.tradable(s, i)) for (const t in Z.tiers) candle(x.k[i][t], s.market[i].p, x.n % Z.tiers[t][0] == 0, Z.tiers[t][1]); x.n++;
+    for (let i = 0; i < N; i++) if (E.tradable(s, i)) for (const t in Z.tiers) { const l = x.k[i][t], neu = x.n % Z.tiers[t][0] == 0; if (neu && l.length >= Z.tiers[t][1] * 3) merke(s, i, t, x.n / Z.tiers[t][0] - l.length / 3, l); candle(l, s.market[i].p, neu, Z.tiers[t][1]); } x.n++;
+    for (let i = 0; i < N; i++) if (!E.COINS[i].fix && buch(s)[i].alt.s) merke(s, i, 's', x.n - 1, [s.market[i].p, s.market[i].p, s.market[i].p]);
     for (const p of [...x.pos]) {
       const q = s.market[p.c].p, D = p.dir; let why = ''; p.hold = Math.min(p.m, (p.hold || 0) + p.m * holdRate(p.lev) / 30); if (p.tr && D * (q - p.top) > 0) { p.top = q; const n = q * (1 - D * p.tr); if (D * (n - p.sl) > 0) p.sl = n; }
       if (pnl(s, p) <= -p.m * Z.liq) why = 'liq'; else if (p.sl && D * (q - p.sl) <= 0) why = p.tr && D * (p.sl - p.en) > 0 ? 'trail' : 'sl'; else if (p.tp && D * (q - p.tp) >= 0) why = 'tp';
       if (why) emit('trade', close(s, d, p.id, why, why == 'sl' || why == 'trail' ? Math.max(0, D * (1 - q / p.sl)) : 0));
     }
     guards(s, d, emit);
-    for (const o of [...x.ord]) { const q = s.market[o.c].p; if (o.up ? q < o.at : q > o.at) continue; cancel(s, o.id); const r = fire(s, d, o); emit('trade', { why: 'order', c: o.c, k: o.k, ok: !!r, e: r ? r.e : 0, win: r ? r.win : undefined }); }
+    for (const o of [...x.ord]) { const q = s.market[o.c].p; if (o.up ? q < o.at : q > o.at) continue; cancel(s, o.id); const r = fire(s, d, o); emit('trade', { why: 'order', typ: kind(o), c: o.c, k: o.k, ok: !!r, e: r ? r.e : 0, win: r ? r.win : undefined }); }
     if (x.n % 30 == 0) for (const c in x.plan) E.buyCoin(s, d, +c, s.eur * x.plan[c]);
   }
   E.ext.bound = bound;
@@ -121,6 +123,46 @@ const Trade = (() => {
   function all(s, i, now = Date.now()) {
     const y = candles(s, i, 'f'), edge = y[0].ago + y[0].len, v = E.history({ market: { [i]: { p: y[0].o } } }, i, now - edge * 1e3), r = []; for (let j = 0; j + 1 < v.length; j += 3) { const q = v.slice(j, j + 4), p = q.map(e => e[1]), e = q[q.length - 1]; r.push({ o: p[0], h: Math.max(...p), l: Math.min(...p), c: e[1], ago: (now - e[0]) / 1e3, len: (e[0] - q[0][0]) / 1e3 }); } return [...r, ...y];
   }
-  return { Z, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
+
+  // ---------- Verlauf zum Blättern ----------
+  // reihe() liefert jeden Abschnitt vom echten Starttag der Währung bis jetzt in jeder Auflösung. Zeiten sind Schritte zu 2 s (x.n = jetzt, davor auch negativ).
+  // Gespeichert ist je Reihe nur ihr jüngstes Stück. Davor gilt die nächstgröbere Kerze, in kleinere zerlegt: gleiche Eröffnung, gleiches Hoch, Tief und gleicher Schluss, dazwischen erwürfelt, aber an derselben Stelle immer gleich.
+  // Was während des Spielens aus einer Reihe herausfällt, bleibt bis zum Schließen im Speicher (alt), damit eben Gesehenes genau bleibt. Nichts davon kommt in den Spielstand
+  const LV = ['s', ...Object.keys(Z.tiers)], LEN = { s: 1 }, KEEP = 7200, books = new WeakMap(); for (const t in Z.tiers) LEN[t] = Z.tiers[t][0];
+  function buch(s) { let b = books.get(X(s)); if (!b) books.set(X(s), b = E.COINS.map(() => ({ alt: {}, neu: new Map(), ur: null }))); return b; }
+  function merke(s, i, t, k, l) { const a = buch(s)[i].alt; let q = a[t]; if (!q || q.k + q.v.length / 3 != k) q = a[t] = { k, v: [] }; q.v.push(l[0], l[1], l[2]); if (q.v.length > KEEP * 3.3) { q.v.splice(0, KEEP * .3 * 3); q.k += KEEP * .3; } }
+  function fein(s, i) { const a = buch(s)[i].alt, h = s.market[i].h; return a.s || (a.s = { k: X(s).n - h.length, v: h.flatMap(p => [p, p, p]) }); } // 2-Sekunden-Schritte
+  const erste = (s, i, t) => Math.floor((X(s).n - 1) / LEN[t]) + 1 - X(s).k[i][t].length / 3; // Nummer der ältesten gespeicherten Kerze
+  const abhier = (s, i, t) => { if (t == 's') return fein(s, i).k; const k = erste(s, i, t), q = buch(s)[i].alt[t]; return q && q.k + q.v.length / 3 == k ? q.k : k; };
+  function echt(s, i, t, k) { const q = buch(s)[i].alt[t], k0 = t == 's' ? Infinity : erste(s, i, t), v = k < k0 ? q.v : X(s).k[i][t], j = (k < k0 ? k - q.k : k - k0) * 3; return { h: v[j], l: v[j + 1], c: v[j + 2] }; }
+  function wuerfel(...q) { let z = q.reduce((a, v) => Math.imul(a ^ v, 0x9E3779B1) ^ (a >>> 15), 0x2545F491); return () => { z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // Zerlegt eine Kerze in m kleinere, die bei `end` aufhören. top, low: muss das Hoch, das Tief darin vorkommen?
+  function teile(q, m, end, top, low, rnd) {
+    const a = Math.log(q.o), e = Math.log(end), hi = Math.max(Math.log(q.h), a, e), lo = Math.min(Math.log(q.l), a, e), w = [0]; for (let j = 0; j < m; j++) w.push(w[j] + rnd() + rnd() + rnd() - 1.5);
+    const b = w.map((v, j) => v - w[m] * j / m), S = Math.max(...b) - Math.min(...b), f = S > 0 ? (hi - lo - .6 * Math.abs(e - a)) / S : 0, wick = (hi - lo) / Math.sqrt(m) * .3;
+    const y = b.map((v, j) => { let p = a + (e - a) * j / m + v * f; if (p > hi) p = 2 * hi - p; if (p < lo) p = 2 * lo - p; return Math.min(hi, Math.max(lo, p)); }), r = [];
+    for (let j = 0; j < m; j++) r.push({ o: y[j], c: y[j + 1], h: Math.min(hi, Math.max(y[j], y[j + 1]) + rnd() * wick), l: Math.max(lo, Math.min(y[j], y[j + 1]) - rnd() * wick) });
+    if (top) r.reduce((x, k) => k.h > x.h ? k : x).h = hi; if (low) r.reduce((x, k) => k.l < x.l ? k : x).l = lo; return r.map(k => ({ o: Math.exp(k.o), h: Math.exp(k.h), l: Math.exp(k.l), c: Math.exp(k.c) }));
+  }
+  function urzeit(s, i, k) { // vor der ältesten Reihe: derselbe Verlauf wie in all(), auf Kerzen zu 8 Tagen verteilt
+    const B = buch(s)[i], k0 = abhier(s, i, 'f'), len = LEN.f; if (!B.ur || B.ur.k != k0) { const t = Date.now() - (X(s).n - k0 * len) * 2e3; B.ur = { k: k0, v: E.history({ market: { [i]: { p: kerze(s, i, 'f', k0).o } } }, i, t).map(([ms, p]) => [(ms - t) / 2e3 / len, Math.log(p)]) }; }
+    const v = B.ur.v, amp = .05 * (.3 + .7 * E.COINS[i].vol), at = n => { const d = n - k0; let j = v.findIndex(q => q[0] >= d); if (j < 0) j = v.length - 1; if (!j) return v[0][1]; const [a, p] = v[j - 1], [b, q] = v[j]; return p + (q - p) * Math.min(1, (d - a) / (b - a)) + (wuerfel(i, 99, n)() * 2 - 1) * amp * Math.min(1, -d / 3); };
+    const o = at(k), c = at(k + 1), rnd = wuerfel(i, 98, k); return { o: Math.exp(o), c: Math.exp(c), h: Math.exp(Math.max(o, c) + rnd() * amp), l: Math.exp(Math.min(o, c) - rnd() * amp) };
+  }
+  function kerze(s, i, t, k) {
+    const k0 = abhier(s, i, t), n = X(s).n; if (k >= k0 && k * LEN[t] < n) { const q = echt(s, i, t, k), o = k > k0 ? echt(s, i, t, k - 1).c : q.c; return { o, h: Math.max(o, q.h), l: Math.min(o, q.l), c: q.c }; }
+    const up = LV[LV.indexOf(t) + 1]; if (!up) return urzeit(s, i, k);
+    const g = LEN[up] / LEN[t], P = Math.floor(k / g), m = Math.min(g, k0 - P * g), M = buch(s)[i].neu, id = `${t}${P}:${m}`; let r = M.get(id);
+    if (!r) { // reicht das Gespeicherte in diese Kerze hinein, endet das Erwürfelte genau dort
+      const q = kerze(s, i, up, P); let end = q.c, top = true, low = true; for (let j = k0; j < (P + 1) * g && j * LEN[t] < n; j++) { const e = echt(s, i, t, j); if (j == k0) end = e.c; if (e.h >= q.h * .999) top = false; if (e.l <= q.l * 1.001) low = false; }
+      r = teile(q, m, end, top, low, wuerfel(i, LV.indexOf(t), P)); if (M.size > 5000) M.clear(); M.set(id, r);
+    } return r[k - P * g];
+  }
+  // Kerzen der Reihe t, je `group` zusammengefasst, die den Abschnitt von..bis berühren: [{ o, h, l, c, a, b }], a und b = Anfang und Ende in Schritten
+  function reihe(s, i, t, group, von, bis) {
+    const x = X(s), len = LEN[t], G = len * group, r = []; if (!Object.keys(Z.tiers).every(t => full(x.k[i], t))) fill(s);
+    for (let j = Math.floor(von / G); j * G < Math.min(x.n, bis); j++) { let q = null; for (let k = j * group; k < (j + 1) * group && k * len < x.n; k++) { const e = kerze(s, i, t, k); if (q) { q.h = Math.max(q.h, e.h); q.l = Math.min(q.l, e.l); q.c = e.c; } else q = { ...e, a: j * G, b: Math.min(x.n, (j + 1) * G) }; } r.push(q); } return r;
+  }
+  return { Z, LEN, reihe, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, kind, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
 })();
 if (typeof globalThis != 'undefined') globalThis.Trade = Trade;
