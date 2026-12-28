@@ -353,7 +353,7 @@ const E = (() => {
   const internRate = (l, t) => l ? B.clickA * (1 + l) * (1 + B.clickT * t) : 0; // Klicks je Sekunde
   function derive(s) {
     const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, hand: B.hand, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
-      plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn
+      plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1, lent: 0, kiE: 0 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn. lent, kiE: an KI-Aufträge vermieteter Anteil und dessen Bezahlung (mod-ki.js)
     hook('pre', s, d); d.genM = d.gen;
     // Topf: Alle Prozente aus Upgrades, Team, Laboren, Mengenboni und Erfolgen addieren sich, damit Erträge und Preise in realistischen Größen bleiben. Karten-Upgrades gelten für alle Karten gleich: eine neuere Karte ist immer stärker
     let G = 1, A = 1, gw = 1;
@@ -554,7 +554,7 @@ const E = (() => {
   }
   // emit(name, daten): block {r,v} | gold | fault | fixed | news n | insider tipp (Text: tipInfo) | alarm {c,dir} | bot (siehe mod-bot.js) | auto {n,v}
   function tick(s, d, dt, emit = () => {}, rnd = Math.random) {
-    const f = boost(s, d); mine(s, d, d.sites * f * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
+    const f = boost(s, d); mine(s, d, d.sites * (1 - d.lent) * f * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
     s.play += dt; s.minEff = Math.min(s.minEff, d.eff); if (d.watt > 15e3 && d.autark >= 1) s.autark = 1;
     if (s.hold > 0) s.hold -= dt; else s.turbo = Math.max(0, s.turbo - dt / d.dur); if (s.ownH > 0) s.ownH -= dt; else s.own = Math.max(0, s.own - dt / B.handDur);
     s.combo = Math.max(0, s.combo - dt * 5); s.bull = Math.max(0, s.bull - dt); s.fever = Math.max(0, s.fever - dt);

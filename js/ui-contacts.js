@@ -134,5 +134,5 @@
     },
     dev: [{ label: 'Alle Kontakte, volles Vertrauen', run: a => { all(a); a.open('team', 'contacts'); } }, { label: 'Zufälliger Fall', run: a => { const ids = Object.keys(C.CASES), id = ids[Math.random() * ids.length | 0]; fire((s, d, emit) => { C.meet(s, 'import'); s.x.contacts.case = null; C.start(s, d, { id, p: id == 'bust' ? 'import' : null, k: 'a', F: 0 }, emit); }); } }, { label: 'Verdacht auf 80', run: a => a.act(s => { s.x.contacts.h = 80; }) }, { label: 'Verdacht auf 0', run: a => a.act(s => { s.x.contacts.h = 0; }) }],
   });
-  window.ContactsUI = { ART, ask, show(id) { open = id; if (root) update(); } };
+  window.ContactsUI = { ART, zeichnen: { R, O, P, L, face, shirt, specs, shades }, ask, show(id) { open = id; if (root) update(); } };
 })();

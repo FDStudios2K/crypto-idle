@@ -36,11 +36,9 @@
     { id: 'verbot', name: 'Verbot in Lummerau', text: 'Die Republik Lummerau verbietet {c}. Beide Nutzer sind empört.', kind: 'crash', r: 1, min: 1, dur: [80, 140], tone: -1, kurs: ['one', -.54] },
     { id: 'wal', name: 'Großinvestor steigt ein', text: 'Ein Unbekannter kauft {c} in rauen Mengen. Er zahlt bar.', kind: 'hype', r: 1, min: 1, dur: [80, 140], tone: 1, fx: { all: 1.08 }, kurs: ['one', .5], hype: 1 },
     // KI
-    { id: 'kiboom', name: 'KI-Boom', text: 'Alle wollen Grafikkarten. Rechenleistung ist gefragt, Nachschub teuer.', kind: 'ai', r: 0, min: 1, dur: [120, 200], tone: 0, fx: { all: 1.3, rabatt: 1.25 }, hype: 1 },
-    { id: 'kiblase', name: 'KI-Blase geplatzt', text: 'Ein Kühlschrank mit KI war wohl einer zu viel. Karten sind billig.', kind: 'ai', r: 1, min: 1, dur: [90, 150], tone: 0, fx: { rabatt: .75, all: .96 } },
-    { id: 'kimiete', name: 'KI-Firma will mieten', text: 'Ein Startup braucht deine Karten. Sofort. Für einen Kochbuch-Bot.', kind: 'ai', r: 1, min: 2, dur: [100, 160], tone: 1, opts: [
-      { t: 'Nur Restleistung vermieten', text: 'Kleiner Zuschlag, kein Risiko.', win: { fx: { all: 1.16 }, msg: 'Kleiner Vertrag läuft' } },
-      { t: 'Halbe Farm vermieten', text: 'Zahlt gut, wenn das Startup dann noch lebt.', p: .75, win: { fx: { all: .6 }, money: 105, msg: 'Rechnung sofort bezahlt' }, lose: { fx: { all: .8 }, msg: 'Startup pleite, Karten zurück' } }] },
+    { id: 'kiboom', name: 'KI-Boom', text: 'Alle wollen Grafikkarten. KI-Aufträge zahlen jetzt viel mehr als Schürfen, neue Karten sind teurer.', kind: 'ai', r: 0, min: 2, dur: [120, 200], tone: 1, fx: { rabatt: 1.2 } },
+    { id: 'kiblase', name: 'KI-Blase geplatzt', text: 'Ein Kühlschrank mit KI war wohl einer zu viel. Karten sind billig, Aufträge auch.', kind: 'ai', r: 1, min: 1, dur: [90, 150], tone: 0, fx: { rabatt: .75, all: .96 } },
+    { id: 'kimiete', name: 'KI-Messe', text: 'Drei Startups stehen gleichzeitig vor deiner Tür. Alle wollen Rechenleistung, alle sind zu früh.', kind: 'ai', r: 1, min: 2, dur: [100, 160], tone: 1 }, // Anfragen kommen im Minutentakt (mod-ki.js)
     { id: 'chatbot', name: 'Chatbot empfiehlt {c}', text: '„Als Sprachmodell rate ich zu {c}.“ Millionen hören zu.', kind: 'ai', r: 1, min: 0, dur: [80, 140], tone: 1, fx: { all: 1.08 }, kurs: ['mine', .4], hype: 1 },
     { id: 'deepfake', name: 'Deepfake-Panik', text: 'Im Video weint der Erfinder von {c}. Es ist ein Kürbis mit Filter.', kind: 'crash', r: 1, min: 1, dur: [80, 130], tone: -1, kurs: ['mine', -.4], opts: [
       { t: 'Aussitzen', text: 'Kürbisse beruhigen sich von selbst.', win: { msg: 'Ruhig geblieben' } },
