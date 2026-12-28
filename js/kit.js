@@ -44,22 +44,23 @@ const K = (() => {
   const KINDS = { // [Gruppe, Nummer, Kacheln je Meter, Stärke, Maserung folgt der Längsachse]
     floor_wood: ['innen', 1, .65, .9, 1], floor_parquet: ['innen', 2, .75, .9, 1], carpet: ['innen', 3, .8, .9], concrete: ['innen', 4, .4, .9], tiles: ['innen', 5, .5, .8], raised_floor: ['innen', 6, .8, .9], wall_plaster: ['innen', 7, .4, .8],
     wall_brick: ['innen', 8, .75, .9], wall_panel: ['innen', 9, .5, .9], metal_sheet: ['innen', 10, .5, .85], rock_wall: ['innen', 11, .22, .9], cardboard_wood: ['innen', 12, .9, .85, 1], fabric: ['innen', 13, 1.2, .8], snow_ground: ['innen', 14, .3, .9],
-    roof_tiles: ['fassaden', 15, .4, .9], facade_old: ['fassaden', 16, .5, 1], facade_70s: ['fassaden', 17, .5, 1], facade_glass: ['fassaden', 18, .5, 1], facade_plaster: ['fassaden', 19, .5, 1] };
+    roof_tiles: ['fassaden', 15, .4, .9], facade_old: ['fassaden', 16, .5, 1], facade_70s: ['fassaden', 17, .5, 1], facade_glass: ['fassaden', 18, .5, 1], facade_plaster: ['fassaden', 19, .5, 1],
+    moebel: ['innen', 20, .8, .9, 1], paket_a: ['innen', 21, 1, 1], paket_b: ['innen', 22, 1, 1], paket_oben: ['innen', 23, 1, 1] }, NK = 24; // paket_*: je Seite einer Kiste ein ganzes Bild, siehe paket()
   const SKIP = ['rock_wall', 'cardboard_wood']; // nicht freigegeben: Felswand und Kisten bleiben klassisch
-  const NAMES = Object.keys(KINDS), WALLS = ['wall_plaster', 'wall_brick', 'metal_sheet'], par = new Float32Array(40); // je Art: Kacheln, Stärke
+  const NAMES = Object.keys(KINDS), WALLS = ['wall_plaster', 'wall_brick', 'metal_sheet'], par = new Float32Array(NK * 2); // je Art: Kacheln, Stärke
   NAMES.forEach(k => par.set([KINDS[k][2], KINDS[k][3]], KINDS[k][1] * 2));
   // innen: für Räume. fassaden: Dächer und Fassaden; die glatten Wände darin nur, wenn auch 'innen' freigegeben ist
-  const GR = { innen: { list: NAMES.slice(0, 14).filter(n => !SKIP.includes(n)) }, fassaden: { list: [...NAMES.slice(14), ...WALLS] } };
-  for (const g of Object.values(GR)) Object.assign(g, { on: false, want: false, mats: new Set(), u: { value: null }, lay: { value: new Float32Array(20) } });
+  const GR = { innen: { list: NAMES.filter(n => KINDS[n][0] == 'innen' && !SKIP.includes(n)) }, fassaden: { list: [...NAMES.filter(n => KINDS[n][0] == 'fassaden'), ...WALLS] } };
+  for (const g of Object.values(GR)) Object.assign(g, { on: false, want: false, mats: new Set(), u: { value: null }, lay: { value: new Float32Array(NK) } });
   // Räume und Stadt haben getrennte Wandbilder und Maßstäbe: die Stadt nutzt img/neu/stadt-*.webp (Comic-Look)
-  GR.innen.pars = Array.from({ length: 20 }, (_, i) => new T.Vector2(par[i * 2], par[i * 2 + 1])); GR.fassaden.pars = GR.innen.pars.map(v => v.clone()); GR.fassaden.pars[KINDS.wall_brick[1]].x = .5; GR.fassaden.file = n => WALLS.includes(n) ? 'stadt-' + n : n;
+  GR.innen.pars = Array.from({ length: NK }, (_, i) => new T.Vector2(par[i * 2], par[i * 2 + 1])); GR.fassaden.pars = GR.innen.pars.map(v => v.clone()); GR.fassaden.pars[KINDS.wall_brick[1]].x = .5; GR.fassaden.file = n => WALLS.includes(n) ? 'stadt-' + n : n;
   const geos = new Set(), TIMG = {}, KDIR = 'img/neu/';
   const kimg = n => TIMG[n] || (TIMG[n] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete TIMG[n]; ok(null); }; i.src = KDIR + n + '.webp'; }));
   // Räume: Flächen mit Bildtextur verlieren die grelle Farbe und behalten Ton und Helligkeit
-  const NATUR = 'vec3 dc=diffuseColor.rgb;float dl=dot(dc,vec3(.3,.59,.11)),ds=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));diffuseColor.rgb=mix(dc,dl*vec3(1.03,1.,.95),smoothstep(.06,.5,ds)*.45)*mix(vec3(1.),kt*2.,kF.w);';
+  const NATUR = 'if(kF.y<3.5&&kU.x>.01)diffuseColor.rgb*=kU.x/64.;vec3 dc=diffuseColor.rgb;float dl=dot(dc,vec3(.3,.59,.11)),ds=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));diffuseColor.rgb=mix(dc,dl*vec3(1.03,1.,.95),smoothstep(.06,.5,ds)*.45)*mix(vec3(1.),kt*2.,kF.w);';
   const inject = (s, g, o) => {
     s.uniforms.kT = g.u; s.uniforms.kP = { value: g.pars }; s.uniforms.kL = g.lay;
-    s.vertexShader = 'attribute vec4 mat;uniform vec2 kP[20];uniform float kL[20];flat varying vec4 kF;varying vec3 kW;varying vec3 kN;varying vec2 kU;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = `attribute vec4 mat;uniform vec2 kP[${NK}];uniform float kL[${NK}];flat varying vec4 kF;varying vec3 kW;varying vec3 kN;varying vec2 kU;\n` + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 mm=${o.kind ? `vec4(${KINDS[o.kind][1]}.,3.,0.,0.)` : 'mat'}; if(mm.x>98.5){mm.x=0.;gl_Position=vec4(0.,0.,-9.,1.);} int ki=int(mm.x+.5); kF=vec4(mm.x,mm.y,kP[ki].x,kL[ki]<0.?0.:kP[ki].y); if(kL[ki]<0.)kF.x=0.; else kF.x=mm.x<.5?0.:kL[ki]+1.; kU=mm.zw*.5; kW=position; kN=normal;
       #ifdef USE_INSTANCING
       ${o.kind ? 'kW=(instanceMatrix*vec4(position,1.)).xyz;kN=mat3(instanceMatrix)*normal;' : ''}
@@ -88,7 +89,7 @@ const K = (() => {
     if (g.key == key && g.u.value) { flip(g, true); return Promise.resolve(true); }
     return Promise.all(list.map(n => kimg(g.file ? g.file(n) : n))).then(L => {
       if (!g.want || g.key == key && g.on) return g.on; const S = 512, ok = list.map((n, i) => [n, L[i]]).filter(q => q[1]); if (!ok.length) return false;
-      const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), O = new Uint8Array(S * S * 4 * ok.length), lay = new Float32Array(20).fill(-1);
+      const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }), O = new Uint8Array(S * S * 4 * ok.length), lay = new Float32Array(NK).fill(-1);
       ok.forEach(([n, im], l) => { x.drawImage(im, 0, 0, S, S); const a = x.getImageData(0, 0, S, S).data, m = [0, 0, 0], N = S * S; for (let i = 0; i < N * 4; i += 4) for (let k = 0; k < 3; k++) m[k] += a[i + k] / N; for (let i = 0, o = l * N * 4; i < N * 4; i += 4) { for (let k = 0; k < 3; k++) O[o + i + k] = Math.min(255, a[i + k] / m[k] * 127.5); O[o + i + 3] = 255; } lay[KINDS[n][1]] = l; });
       const t = new T.DataArrayTexture(O, S, S, ok.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
       if (g.u.value) g.u.value.dispose(); g.u.value = t; g.lay.value = lay; g.key = key; if (g.on) g.on = false; flip(g, true); return true;
@@ -112,23 +113,27 @@ const K = (() => {
       if (!o.isMesh || o.userData.tex !== undefined || o.material !== lit && o.material !== flat || !o.geometry.attributes.color) return; const g = o.geometry; g.boundingBox || g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld));
       const x = bb.max.x - bb.min.x, y = bb.max.y - bb.min.y, z = bb.max.z - bb.min.z, lo = Math.min(x, z), hi = Math.max(x, z), top = bb.max.y, big = Math.max(hi, y), sm = Math.min(lo, y), p = g.parameters || {}, c = g.attributes.color; let k;
       CO.setRGB(c.getX(0), c.getY(0), c.getZ(0)).getHSL(HS); const brown = HS.h > .04 && HS.h < .13 && HS.s > .22 && HS.l > .25 && HS.l < .86;
-      const live = root.userData.part;
+      const live = root.userData.part, lack = HS.s > .7 && HS.l < .78, hart = map.hart && map.hart.has(CO.getHex()); // lack: kräftig lackiertes Metall und Markierungen bleiben glatt
       if (!live && map.floor && top < .006 && top > -.07 && y < .16 && y > .015 && lo > .1 && x * z > .04 && bb.min.x > -W / 2 - .2 && bb.max.x < W / 2 + .2) k = map.floor;
-      else if (!live && map.wall && (bb.max.x < -W / 2 + .07 && z * y > .3 || bb.max.z < -D / 2 + .07 && x * y > .3) && y > .25 && bb.min.y > -.6) k = map.wall;
+      else if (!live && map.wall && (bb.max.x < -W / 2 + .07 && z * y > .3 || bb.max.z < -D / 2 + .07 && x * y > .3) && y > .25 && bb.min.y > -.6 && (bb.min.y < .5 || Math.min(x, z) > .08 && bb.min.y < 4.5)) k = map.wall;
       else if (!live && map.rock && o.material === flat && big > 1.2) k = map.rock;
       else if (!live && map.rug && top < .07 && top > .004 && y < .07 && lo > .7) k = map.rug;
-      else if (map.cloth && (p.widthSegments == 12 || p.widthSegments == 3 && big > .45 && sm > .07 && HS.s > .1)) k = map.cloth;
-      else if (map.crate && brown && sm > .22 && big < 1.7) k = map.crate;
-      else if (map.wood && brown && big > .55 && sm < .3) k = map.floor && y < .015 && x * z > 20 ? map.floor : map.wood; // große Bodenfläche aus einem Stück ist kein Holzteil
-      else if (map.metal && HS.s < .3 && big > .8 && lo > .25 && y > .25 && p.widthSegments !== 3) k = map.metal;
+      else if (!live && map.floor && y < .03 && top < .05 && x * z < 20) k = brown && lo > .3 && !lack ? map.floor : undefined; // Muster und Linien auf dem Boden sind kein Holz
+      else if (map.cloth && !hart && (p.widthSegments == 12 || p.widthSegments == 3 && big > .45 && sm > .07 && HS.s > .1)) k = map.cloth;
+            else if (map.wood && brown && !lack && !hart && HS.l < .8 && y != 0 && big > .55 && sm < .3 && !(sm < .013 && lo < .2)) k = map.floor && y < .015 && x * z > 20 ? map.floor : map.wood; // große Bodenfläche aus einem Stück ist kein Holzteil
+      else if (map.metal && !hart && o.material !== flat && HS.l < .9 && HS.s < .3 && big > 2.2 && lo > .25 && y > .25 && p.widthSegments !== 3) k = map.metal;
       if (k) o.userData.tex = k;
     });
   }
+  // Versandkarton: mit Bildtextur Etikett, Aufdruck und Klebeband aus den Bildern, ohne Bilder ein schlichter Streifen
+  const PAPPE = ['#d8a566', '#cf9a5c', '#dcae74', '#c99257'];
+  const paket = (w, h, d, x = 0, y = 0, z = 0, ry = 0, n = 0) => { const b = box(w, h, d, PAPPE[n % 4]), t = box(.06, h * 1.004, d * 1.006, '#ecd6a6'), l = box(w * .36, h * .3, .006, '#fbf7ee', -w * .2, h * .3, d / 2 + .001); b.userData.tex = n % 3 == 1 ? 'paket_b' : 'paket_a'; b.userData.cells = [2, 2, 2]; t.userData.tex = l.userData.tex = 'weg'; return at(group(b, t, l), x, y, z, ry); };
   const theme = m => { cur = m; }; let cur = null; // solange gesetzt, ordnet bake() die Teile selbst zu
   function kindsOf(o, g, m) { // Bytes je Ecke eines Teils
     const K1 = o.userData.tex == 'weg' ? [0, 99] : KINDS[o.userData.tex], n = g.attributes.position.count, a = new Uint8Array(n * 4); if (!K1) return a; const cell = o.userData.cells, uv = o.geometry.attributes.uv && g.attributes.uv; let L = 3;
     if (K1[4]) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(m); const s = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z]; L = s.indexOf(Math.max(...s)); }
-    for (let i = 0; i < n; i++) { if (cell && uv) { const N = g.userData.n0, ax = Math.abs(N[i * 3]) > .5 ? 0 : Math.abs(N[i * 3 + 1]) > .5 ? 1 : 2; if (ax != 1) a.set([K1[1], 4, Math.round(uv.getX(i) * cell[ax ? 0 : 2]), Math.round(uv.getY(i) * cell[1])], i * 4); } else a.set([K1[1], L, 0, 0], i * 4); }
+    const co = g.attributes.color, lum = i => co.getX(i) * .3 + co.getY(i) * .59 + co.getZ(i) * .11; let eben = 0; if (!cell && o.material === flat && /floor|concrete|carpet|tiles/.test(o.userData.tex)) { for (let i = 0; i < n; i++) eben += lum(i) / n; } // Boden aus bunten Dreiecken: mit Bildtextur eine ruhige Fläche
+    for (let i = 0; i < n; i++) { if (cell && uv) { const top = K1[1] == 21 || K1[1] == 22 ? 23 : 0, N = g.userData.n0, ax = Math.abs(N[i * 3]) > .5 ? 0 : Math.abs(N[i * 3 + 1]) > .5 ? 1 : 2; if (ax != 1 || top) a.set([ax == 1 ? top : K1[1], 4, Math.round(uv.getX(i) * cell[ax ? 0 : 2]), Math.round(uv.getY(i) * cell[1])], i * 4); } else a.set([K1[1], L, eben ? Math.max(1, Math.min(255, eben / lum(i) * 128)) : 0, 0], i * 4); }
     return a;
   }
   // Verschmilzt alle Teile mit den vier Baukasten-Materialien. Teile mit userData.live (und deren Kinder) bleiben beweglich.
@@ -151,5 +156,5 @@ const K = (() => {
     }
     return out;
   }
-  return { lit, flat, glow, glass, paint, box, cyl, ball, torus, shape, group, at, panel, soft, bake, KINDS, tex, skin, assign, theme, addArt, texOn: g => GR[g].on };
+  return { lit, flat, glow, glass, paint, box, cyl, ball, torus, shape, group, at, panel, soft, paket, bake, KINDS, tex, skin, assign, theme, addArt, texOn: g => GR[g].on };
 })();

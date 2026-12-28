@@ -1121,23 +1121,33 @@ const World = (() => {
   }
 
   // ================= Katze =================
-  const CB = [['body', -1, 0, .1, 0], ['head', 0, 0, .07, .19], ['tail1', 0, .06, -.02, -.2], ['tail2', 1 + 1, .05, 0, -.11], ['tail3', 3, .11, 0, -.02], ['open', 1, 0, .015, .09], ['shut', 1, 0, .01, .09]];
+  // Modell aus js/katze.js (liegt, Schwanz um den Körper), Augen, Nase und Schnurrhaare kommen hier dazu
+  function catGeo() {
+    const D = window.KATZE, raw = k => Uint8Array.from(atob(D[k]), c => c.charCodeAt(0)), P = new Int16Array(raw('p').buffer), C = raw('c'), BW = raw('b'), I = new Uint16Array(raw('i').buffer), n = D.n, [, hy, hz] = D.kopf, [s1, s2, s3] = D.schwanz, N = [0, .112, .125];
+    const defs = [['body', -1, 0, 0, 0], ['head', 0, ...N], ['tail1', 0, ...s1], ['tail2', 2, ...s2.map((v, i) => v - s1[i])], ['tail3', 3, ...s3.map((v, i) => v - s2[i])], ['open', 1, 0, hy - N[1], hz - N[2]], ['shut', 1, 0, hy - N[1], hz - N[2]]], B = new Builder(), A = (bone, sh, args, x, y, z, e = {}) => B[sh](...args, x, y + hy, z + hz, { ...e, bone });
+    A(1, 'ball', [.0095, '#e8808a'], 0, -.0065, .0735, { s: [1.15, .72, .7], seg: 10 }); A(1, 'box', [.0022, .011, .002, '#b06a5c'], 0, -.0165, .0745);
+    for (const s of [-1, 1]) {
+      const o = { s: [1, 1.02, .62], ry: s * .4, seg: 14 }; A(5, 'ball', [.0165, '#3a2412'], s * .0275, .009, .0468, o); A(5, 'ball', [.015, '#93cf58'], s * .0278, .009, .0489, o); A(5, 'ball', [.0098, '#10130f'], s * .0283, .009, .0529, { ...o, s: [.7, 1.15, .62] }); A(5, 'ball', [.0032, '#ffffff'], s * .0285 + .0035, .0142, .0585);
+      A(6, 'add', [new T.TorusGeometry(.0135, .0026, 5, 12, PI), '#4a230c'], s * .029, .0105, .0555, { rz: PI, ry: s * .4 });
+      for (const k of [-1, 0, 1]) A(1, 'box', [.062, .0011, .0011, '#fffdf6'], s * .056, -.019 + k * .005, .056, { rz: s * k * .16, ry: s * .45 });
+    }
+    const e = B.geo(true), m = e.attributes.position.count, t = n + m, pos = new Float32Array(t * 3), nor = new Float32Array(t * 3), col = new Float32Array(t * 3), si = new Uint16Array(t * 4), sw = new Float32Array(t * 4), ix = new Uint16Array(I.length + m), g = new T.BufferGeometry();
+    for (let i = 0; i < n * 3; i++) { pos[i] = P[i] / 20000; col[i] = C[i] / 255; }
+    const h = new T.BufferGeometry(); h.setAttribute('position', new T.BufferAttribute(pos.slice(0, n * 3), 3)); h.setIndex(new T.BufferAttribute(I, 1)); h.computeVertexNormals(); nor.set(h.attributes.normal.array); h.dispose();
+    const PAAR = [[0, 1], [0, 2], [2, 3], [3, 4]]; for (let i = 0; i < n; i++) { const [a, b] = PAAR[BW[i * 2]], w = BW[i * 2 + 1] / 255; si[i * 4] = a; si[i * 4 + 1] = b; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w; }
+    pos.set(e.attributes.position.array, n * 3); nor.set(e.attributes.normal.array, n * 3); col.set(e.attributes.color.array, n * 3); si.set(e.attributes.skinIndex.array, n * 4); sw.set(e.attributes.skinWeight.array, n * 4); ix.set(I); for (let i = 0; i < m; i++) ix[I.length + i] = n + i; e.dispose();
+    for (const [k, a, c] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['skinIndex', si, 4], ['skinWeight', sw, 4]]) g.setAttribute(k, new T.BufferAttribute(a, c)); g.setIndex(new T.BufferAttribute(ix, 1)); return { g, defs, y: N[1] };
+  }
   function cat(q) {
-    const o = '#f39a3d', d = '#cf6f22', w = '#fff3e2', B = new Builder(), W0 = []; CB.forEach(([, p, x, y, z], i) => { const a = p < 0 ? [0, 0, 0] : W0[p]; W0[i] = [a[0] + x, a[1] + y, a[2] + z]; });
-    const A = (bone, sh, args, x, y, z, e = {}) => B[sh](...args, x + W0[bone][0], y + W0[bone][1], z + W0[bone][2], { ...e, bone });
-    A(0, 'ball', [.155, o], 0, 0, -.02, { s: [1, .72, 1.45], seg: 18 }); for (const z of [-.13, -.05, .03]) A(0, 'add', [new T.TorusGeometry(.135, .017, 6, 14, PI), d], 0, -.012, z, { s: [1.02 - Math.abs(z + .05) * 1.3, .76, 1] });
-    for (const s of [-1, 1]) { A(0, 'cap', [.034, .08, w], s * .075, -.072, .2, { rx: PI / 2 }); A(0, 'ball', [.08, o], s * .1, -.035, -.12, { s: [.8, .7, 1.1] }); }
-    A(1, 'ball', [.105, o], 0, 0, 0, { s: [1.1, .9, .95], seg: 16 }); A(1, 'ball', [.048, w], 0, -.03, .075, { s: [1.25, .75, .8] }); A(1, 'ball', [.013, '#ff7f8f'], 0, -.008, .113);
-    for (const s of [-1, 1]) { A(1, 'add', [new T.ConeGeometry(.042, .085, 4), o], s * .066, .1, 0, { rz: -s * .28 }); A(1, 'add', [new T.ConeGeometry(.024, .055, 4), '#ffb3a8'], s * .064, .096, .014, { rz: -s * .28 }); A(5, 'ball', [.021, '#2c5a2a'], s * .046, .004, 0, { s: [1, 1.15, .6] }); A(5, 'ball', [.007, '#fff'], s * .046 + .007, .013, .012); A(6, 'add', [new T.TorusGeometry(.019, .005, 4, 8, PI), '#5a3014'], s * .046, .002, .003, { rz: PI }); A(1, 'box', [.07, .003, .003, '#fff'], s * .09, -.028, .07, { rz: s * .15, ry: -s * .4 }); }
-    for (const x of [-.03, 0, .03]) A(1, 'box', [.01, .012, .06, d], x, .088 - Math.abs(x) * .3, .02, { rx: .35 });
-    A(2, 'cap', [.03, .1, o], .025, 0, -.055, { rx: PI / 2, rz: -.0, ry: 0 }); A(3, 'cap', [.029, .1, d], .055, 0, -.01, { rz: PI / 2 }); A(4, 'cap', [.028, .08, w], .045, 0, .015, { rz: PI / 2, ry: -.4 });
-    const m = W.catM = skinned(cat.g || (cat.g = B.geo(true)), CB, figMat); m.position.set(q.x, q.y, q.z); m.rotation.y = q.ry === undefined ? PI / 4 + .25 : q.ry; m.scale.setScalar(1.15); root.add(m); W.cat = { x: q.x, y: q.y, z: q.z, up: 0, c: 0 };
+    if (!window.KATZE) return; const K0 = cat.m || (cat.m = catGeo());
+    const m = W.catM = skinned(K0.g, K0.defs, figMat); m.position.set(q.x, q.y, q.z); m.rotation.y = q.ry === undefined ? PI / 4 + .25 : q.ry; m.scale.setScalar(1.02); root.add(m); W.cat = { x: q.x, y: q.y, z: q.z, up: 0, c: 0 };
   }
   function catWake() { const c = W.cat; c.up = 3.2; for (let i = 0; i < 6; i++) part(c.x + rnd(-.15, .15), c.y + .35, c.z + rnd(-.15, .15), { k: HEART, c: pick(['#ff5a8a', '#ff86a8', '#ff3d6e']), s: rnd(.14, .26) * big(), l: rnd(.9, 1.6), vy: rnd(.45, .9), vx: rnd(-.3, .3), vz: rnd(-.2, .2), solid: 1 }); }
   function catTick(dt) {
-    const c = W.cat; if (!c) return; const b = W.catM.skeleton.bones, s = Math.sin; c.up -= dt; c.c += ((c.up > 0 ? 1 : 0) - c.c) * damp(8, dt); const e = c.c, br = s(now * 1.7) * .025; b[0].scale.set(1 + br, 1 + br * 1.6, 1);
-    b[1].position.y = .02 + e * .15; b[1].rotation.set(.12 - e * .3, s(now * 2) * .15 * e, .22 * (1 - e) + s(now * 5) * .08 * e); b[5].scale.setScalar(e > .5 ? 1 : .001); b[6].scale.setScalar(e > .5 ? .001 : 1);
-    const v = 1.5 + e * 4; c.p = (c.p || 0) + dt * v; b[2].rotation.y = s(c.p) * .25; b[3].rotation.y = s(c.p - .7) * .35; b[4].rotation.set(0, s(c.p - 1.4) * .5, .2 + s(c.p) * .25);
+    const c = W.cat; if (!c) return; const b = W.catM.skeleton.bones, s = Math.sin; c.up -= dt; c.c += ((c.up > 0 ? 1 : 0) - c.c) * damp(8, dt); const e = c.c, br = s(now * 1.7) * .025; b[0].scale.set(1 + br * .6, 1 + br, 1);
+    // Schläft mit dem Kopf auf den Pfoten; beim Antippen hebt sie ihn und schaut her
+    b[1].position.y = cat.m.y - .036 + e * .062; b[1].rotation.set(.16 - e * .2, s(now * 2) * .22 * e, .1 * (1 - e) + s(now * 5) * .05 * e); b[5].scale.setScalar(e > .5 ? 1 : .001); b[6].scale.setScalar(e > .5 ? .001 : 1);
+    const v = .9 + e * 3; c.p = (c.p || 0) + dt * v; b[3].rotation.y = (.5 + .5 * s(c.p)) * .12; b[4].rotation.set(-(.5 + .5 * s(c.p - 1)) * (.1 + e * .35), (.5 + .5 * s(c.p - .8)) * .35, 0);
     if (e < .2 && Math.floor(now / 2.4) != c.z0) { c.z0 = Math.floor(now / 2.4); part(c.x + .1, c.y + .32, c.z + .1, { k: ZZZ, c: '#ffffff', s: .15 * big() ** .6, gr: .8, l: 1.9, vy: .28, vx: .12, a: .85, solid: .8 }); }
   }
 

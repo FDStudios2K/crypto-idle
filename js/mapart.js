@@ -741,7 +741,7 @@ window.MapArt = (() => {
     const d = OPT.plants; for (const k in OPT) if (g[k] !== undefined) OPT[k] = g[k]; if (!DENS[OPT.plants]) OPT.plants = 'viel'; if (d != OPT.plants && GREEN) GREEN.fill(); apply(); return { ...OPT };
   }
   // Räume: Flächenarten je Raum, ohne die Räume umzuschreiben. bake() ordnet während build() zu.
-  const w0 = { cloth: 'fabric', crate: 'klassisch', wood: 'floor_wood' }, TH = [
+  const w0 = { cloth: 'fabric', wood: 'moebel', hart: new Set([0xe3d8bb, 0x3f9d86, 0xcfc3a2, 0xd3c7a6, 0xcfd8dc, 0x39424e, 0xe8452f, 0xe84931, 0xeef2f4, 0xbfe8f5, 0xf4b92f, 0x2c2c3a, 0x8a94a0, 0x5a3522, 0xfff6e0, 0x3a7fb5, 0x3777ac, 0xd99a2b, 0xe0a83c]) }, TH = [
     { ...w0, floor: 'floor_wood', wall: 'wall_plaster', rug: 'carpet' }, { ...w0, floor: 'concrete', wall: 'wall_plaster', rug: 'carpet' }, { ...w0, floor: 'concrete', wall: 'wall_plaster', rug: 'carpet', metal: 'metal_sheet' }, { ...w0, floor: 'floor_wood', wall: 'wall_plaster', rug: 'carpet' },
     { ...w0, floor: 'concrete', wall: 'wall_brick', rug: 'carpet', metal: 'metal_sheet' }, { ...w0, floor: 'carpet', wall: 'wall_plaster', rug: 'carpet', metal: 'metal_sheet' }, { ...w0, floor: 'floor_parquet', wall: 'wall_plaster', rug: 'carpet' }, { ...w0, floor: 'concrete', wall: 'metal_sheet', metal: 'metal_sheet' },
     { ...w0, floor: 'raised_floor', wall: 'metal_sheet', metal: 'metal_sheet', rock: 'snow_ground' }, { floor: 'raised_floor', wall: 'wall_plaster', cloth: 'fabric', metal: 'metal_sheet' }, { ...w0, floor: 'raised_floor', wall: 'concrete', rock: 'klassisch', metal: 'metal_sheet' }];
