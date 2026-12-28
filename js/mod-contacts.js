@@ -208,7 +208,7 @@ const Contacts = (() => {
   [['kon1', 'Eine Hand wäscht die andere', 'Erster Deal mit einem Kontakt', x => x.st.n - x.st.scam >= 1], ['kon50', 'Gut vernetzt', '50 Deals gemacht', x => x.st.n >= 50], ['konF', 'Aktenkundig', 'Zum ersten Mal erwischt worden', x => x.st.bust >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
-    id: 'contacts', Z, LIST, BY, MAL, CASES, fresh, load, deal, level, trust, isOpen, signed, running, effects, price, risk, scam, fine, loanSum, why, make, quit, optsOf, optCost, choose, start, notice, state: X,
+    id: 'contacts', Z, LIST, BY, MAL, CASES, fresh, load, deal, level, trust, isOpen, signed, running, effects, price, risk, scam, fine, loanSum, why, make, quit, meet: person, optsOf, optCost, choose, start, notice, state: X,
     revalue(x, n) { for (const k of ['loan', 'rate', 'debt']) x[k] = n(x[k]); for (const e of [...(x.due || []), x.case]) if (e) e.F = n(e.F); },
     pre(s, d) { const f = effects(s); for (const k in f) if (k == 'warn') d.warn = 1; else if (!['up', 'build', 'guard'].includes(k)) d[k] = (d[k] ?? 1) * f[k]; },
     derive(s, d) { d.hush = 0; if (!live(s)) return; for (const c of X(s).con) { const f = deal(c.p, 'v').fee; d.hush += d.gross * (f.gross || 0) + d.stromCost * (f.strom || 0); } d.cost += d.hush; d.net -= d.hush; }, // Schweigegeld läuft wie Strom und Miete

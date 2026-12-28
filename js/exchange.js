@@ -277,7 +277,7 @@ window.Exchange = (() => {
     if (hit) { play('tabs'); key = ''; return update(); }
     if (b.dataset.p) { play('tabs'); return setPct(+b.dataset.p); }
     switch (b.dataset.a) {
-      case 'news': { const q = E.tipInfo(s) || s.news; if (q) select(q.c, true); return; }
+      case 'news': { const q = E.tipInfo(s) || s.news; if (q) select(q.c, true); else window.App?.open('team', 'contacts'); return; }
       case 'buy': return side == 'hebel' ? lever(1) : waits() ? order('buy') : buy();
       case 'sell': return side == 'hebel' ? lever(-1) : waits() ? order('sell') : sell();
       case 'more': more = !more; key = ''; play('tabs'); break;
@@ -411,7 +411,7 @@ window.Exchange = (() => {
     if (k != newsKey) {
       newsKey = k; el.newsI.innerHTML = svg(v ? n.dir > 0 ? I.up : I.down : I.news); box.classList.toggle('ex-pos', !!v && n.dir > 0); box.classList.toggle('ex-neg', !!v && n.dir < 0); box.classList.toggle('ex-tip', !!tip);
     }
-    set(el.newsT, v ? n.text : 'Gerade ist es ruhig am Markt.');
+    set(el.newsT, v ? n.text : 'Insider-Infos gibt es bei deinen Kontakten.');
     set(el.newsH, tip ? tip.title : v ? `Nachricht zu ${E.COINS[n.c].name}` : 'Nachrichten');
   }
   const press = (a, v) => root.querySelectorAll(`[data-${a}]`).forEach(b => attr(b, 'aria-pressed', b.dataset[a] == String(v)));
