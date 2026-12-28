@@ -11,8 +11,8 @@ const WorldFx = (() => {
 
   // ================= Licht über den Tag =================
   // Zeit, Sonne, Stärke, Himmel, Boden, Stärke, Hintergrund, Nacht. Mittags = Grundlicht der Karte
-  const KEY = [[0, '#a9bcff', .36, '#8093ea', '#4d4c80', .6, '#172150', 1], [.2, '#a9bcff', .36, '#8093ea', '#4d4c80', .6, '#1b2659', 1], [.26, '#ffb58a', .46, '#d6c0d8', '#86707c', .6, '#d99a98', .5], [.33, '#ffe9cc', .74, '#eef2f8', '#a39c90', .6, '#a9cfe0', 0],
-    [.5, '#fff6e8', .78, '#eaf1fb', '#a39c90', .6, '#9fc8dc', 0], [.67, '#fff1da', .8, '#edf2fa', '#a39c90', .6, '#a2c8da', 0], [.75, '#ffc987', .84, '#f2e2d4', '#a08c80', .56, '#ecbd92', .12], [.81, '#ff9470', .52, '#cba8dc', '#7a6084', .58, '#a86f9f', .6], [.88, '#a9bcff', .37, '#8797e6', '#50507f', .6, '#262f6b', .96], [1, '#a9bcff', .36, '#8093ea', '#4d4c80', .6, '#172150', 1]]
+  const KEY = [[0, '#a9bcff', .36, '#8093ea', '#4d4c80', .6, '#172150', 1], [.2, '#a9bcff', .36, '#8093ea', '#4d4c80', .6, '#1b2659', 1], [.26, '#ffb58a', .42, '#dcbcd8', '#8a6a7c', .6, '#d99a98', .5], [.33, '#ffe2b4', .56, '#fff4ea', '#b9a184', .63, '#a9daef', 0],
+    [.5, '#fff2d6', .56, '#ffffff', '#b9a184', .63, '#8fd3f0', 0], [.67, '#ffeec6', .58, '#fffaf2', '#b9a184', .62, '#93d2ec', 0], [.75, '#ffbf66', .74, '#ffe4c8', '#ad8878', .56, '#f7bb80', .12], [.81, '#ff9470', .52, '#cba8dc', '#7a6084', .58, '#a86f9f', .6], [.88, '#a9bcff', .37, '#8797e6', '#50507f', .6, '#262f6b', .96], [1, '#a9bcff', .36, '#8093ea', '#4d4c80', .6, '#172150', 1]]
     .map(k => k.map((v, i) => typeof v == 'string' ? C(v) : v));
   const L = { sunColor: C('#fff'), sunInt: .5, sunDir: [.5, .74, .44], hemiSky: C('#fff'), hemiGround: C('#fff'), hemiInt: .6, bg: C('#8fd3f0'), night: 0 }, c1 = C('#fff'), GREY = C('#c4cfdf'), SNOWY = C('#eaf2ff'), WHITE = C('#ffffff');
   const tint = (col, i) => { for (const k of ['sunColor', 'hemiSky', 'hemiGround', 'bg']) L[k].lerp(c1.set(col), i); };
