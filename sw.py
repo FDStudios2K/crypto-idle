@@ -19,8 +19,16 @@ if neu:
     seite = KENNUNG.sub(lambda m: f"Version {int(m[1]) + 1} vom {datetime.date.today():%d.%m.%Y}", seite)
     (W / 'index.html').write_text(seite, encoding='utf8')
 kern = ['./'] + [p for p in alle if not any(p.startswith(s + '/') for s in SPAETER)]
-js = f"""const V = '{KUERZEL}-{h.hexdigest()[:12]}', F = {json.dumps(kern, ensure_ascii=False)};
-addEventListener('install', e => {{ skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(F.map(u => new Request(u, {{ cache: 'reload' }}))))); }});
+hashes = {p: h.hexdigest()[:12] if p == './' else hashlib.sha256((W / p).read_bytes()).hexdigest()[:12] for p in kern}
+js = f"""const V = '{KUERZEL}-{h.hexdigest()[:12]}', F = {json.dumps(hashes, ensure_ascii=False)}, LISTE = '__liste';
+// Unveränderte Dateien kommen aus dem alten Zwischenspeicher, geladen wird nur, was neu ist. ?h= geht an Zwischenspeichern im Netz vorbei
+addEventListener('install', e => {{ skipWaiting(); e.waitUntil((async () => {{
+  const neu = await caches.open(V), alt = []; for (const n of await caches.keys()) if (n.startsWith('{KUERZEL}-') && n !== V) {{ const c = await caches.open(n), l = await c.match(LISTE); if (l) alt.push([c, await l.json()]); }}
+  await Promise.all(Object.entries(F).map(async ([p, h]) => {{
+    for (const [c, l] of alt) if (l[p] === h) {{ const r = await c.match(p); if (r) return neu.put(p, r); }}
+    const r = await fetch(p + '?h=' + h, {{ cache: 'reload' }}); if (!r.ok) throw Error(p); return neu.put(p, r);
+  }})); await neu.put(LISTE, new Response(JSON.stringify(F)));
+}})()); }});
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('{KUERZEL}-') && n !== V).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {{ if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(V).then(c => c.match(e.request, {{ ignoreSearch: true }}).then(r => r || fetch(e.request).then(n => {{ if (n.ok && n.type === 'basic') c.put(e.request, n.clone()); return n; }})))); }});

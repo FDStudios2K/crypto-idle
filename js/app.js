@@ -588,5 +588,5 @@
     const l = $('load'); setTimeout(() => { l.classList.add('off'); setTimeout(() => l.remove(), 600); }, 350);
     try { const hot = window.claude?.hot; hot?.snapshot?.(() => { SV('now'); return null; }); hot?.ready?.(() => { }); } catch (e) { }
   }
-  setTimeout(start, 40);
+  Promise.resolve(window.UPDATE).then(() => setTimeout(start, 40)); // index.html sieht vorher nach einem Update
 })();
