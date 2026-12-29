@@ -1,9 +1,9 @@
 /* Kontakte und Finanzaufsicht (kein DOM): vier erfundene Personen, jede mit eigenem Glücksspiel und festen Vorteilen ab einem gewissen Vertrauen. Oberfläche: ui-contacts.js.
    fahrt (Ramona): Ware über fünf Stationen schmuggeln, an jeder zwischen zwei Wegen wählen oder verkaufen. umschlag (Timo): einer von vier Umschlägen. wuerfel (Bodo): um die eigene Akte. kurs (Victoria): eine Absprache immer weiter ausbauen, bis man sie startet oder sie platzt.
    Insider-Infos stimmen immer, ein Umschlag kann aber leer sein. Jede Chance, die angezeigt wird, ist die echte.
-   Jeder Deal und auffälliges Handeln (hoher Hebel, All-in, viele schnelle Geschäfte, Rugpull) steigern den Verdacht h (0 bis 100). Er senkt die Chancen in den Spielen und ruft die Finanzaufsicht. Wer sauber spielt, hat 0 und bekommt höchstens Post vom Netzbetreiber, weil der große Stromanschluss nicht angemeldet ist.
+   Jeder Deal und auffälliges Handeln (sehr hoher Einsatz über dem Handelslimit, viele schnelle Geschäfte, Rugpull) steigern den Verdacht h (0 bis 100). Er senkt die Chancen in den Spielen und ruft die Finanzaufsicht. Wer sauber spielt, hat 0 und bekommt höchstens Post vom Netzbetreiber, weil der große Stromanschluss nicht angemeldet ist.
    Zustand s.x.contacts = { h, p:{Person: {t Vertrauenspunkte, cd Pause, off abgetaucht (s)}}, play: laufendes Spiel | null (siehe START), due:[geplante Folgen {in,id,p,F}], mal:[Auflagen {id,left}],
-   case: offener Fall {id,p,F,left} | null, calm (s bis zur nächsten Prüfung), debt, tid/tn/rugs (zuletzt gesehene Geschäfte), churn, post:{site, in} (Post zum Stromanschluss, einmal je Standort), st, wall, back, backD, backU, backT (erstattete Insider-Upgrades, Deko, entfernte Upgrades, billigere Mitarbeiter, €), gut (Erstattung für die acht alten Kontakte in Sekunden Ertrag), neu }.
+   case: offener Fall {id,p,F,left} | null, calm (s bis zur nächsten Prüfung), debt, tid/tn/rugs (zuletzt gesehene Geschäfte), churn, post:{site, in} (Post zum Stromanschluss, einmal je Standort), st, wall, back, backD, backU, backT, backH (erstattete Insider-Upgrades, Deko, entfernte Upgrades, billigere Mitarbeiter, ausgezahlte Hebel-Trades, €), backO (1 = Hebel-Orders gestrichen), gut (Erstattung für die acht alten Kontakte in Sekunden Ertrag), neu }.
    Beträge hängen an d.norm (Ertrag je Sekunde beim mittleren Kurs), am Handelslimit oder am Bargeld, damit sie in jede Spielphase passen. Abwesend steht alles still, nur der Verdacht sinkt. */
 const Contacts = (() => {
   // ---------- Zahlen ----------
@@ -64,7 +64,7 @@ const Contacts = (() => {
       { k: 'pay', t: 'Strafe zahlen', text: 'Teuer, aber danach ist Ruhe.', win: { f: 1, h: -30, msg: 'Strafe bezahlt' } },
       { k: 'law', t: 'Anwältin einschalten', text: 'Sie findet Formfehler in Einkaufszetteln.', cost: .2, p: .55, win: { h: -20, msg: 'Verfahren eingestellt' }, lose: { f: 1.3, h: -20, msg: 'Der Richter fand sie nicht lustig' } },
       { k: 'rat', t: 'Auspacken', text: '{p} ist dann sauer und lange weg.', win: { f: .3, h: -45, rat: 1, msg: 'Kronzeuge mit Rabatt' } }, CALL] },
-    hebel: { title: 'Ungewöhnlich hoher Hebel', who: AMT, sec: 50, text: '„So viel Geld auf eine einzige Wette? Entweder wissen Sie etwas, oder Sie wissen gar nichts. Was davon ist es?“', opts: [
+    einsatz: { title: 'Ungewöhnlich hoher Einsatz', who: AMT, sec: 50, text: '„So viel Geld auf eine einzige Wette? Entweder wissen Sie etwas, oder Sie wissen gar nichts. Was davon ist es?“', opts: [
       { k: 'doc', t: 'Unterlagen vorlegen', text: 'Sie liest jede Seite. Zweimal.', win: { h: -25, mal: 'limit', msg: 'Geprüft, mit Auflagen' } },
       { k: 'shut', t: 'Alle Positionen schließen', text: 'Zum aktuellen Kurs, sofort.', need: trades, win: { h: -40, close: 1, msg: 'Alles geschlossen, sie nickt' } },
       { k: 'boy', t: 'Der Praktikant war es', text: 'Er wird rot. Das kann helfen.', p: .5, win: { h: -25, msg: 'Sie gibt ihm ein Taschenbuch über Risiko' }, lose: { f: 1, h: 10, msg: 'Er hatte an dem Tag Berufsschule' } }, CALL] },
@@ -100,7 +100,7 @@ const Contacts = (() => {
 
   // ---------- Hilfen ----------
   const X = s => s.x.contacts, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, base = d => Math.max(d.norm, .5);
-  const fresh = () => ({ h: 0, p: {}, play: null, due: [], mal: [], case: null, calm: 0, debt: 0, tid: 0, tn: 0, rugs: -1, churn: 0, post: { site: -1, in: -1 }, st: { n: 0, bust: 0, fine: 0, ride: 0, goal: 0, top: 0, plus: 0 }, wall: 0, back: 0, backD: 0, backU: 0, backT: 0, gut: 0, neu: 0 });
+  const fresh = () => ({ h: 0, p: {}, play: null, due: [], mal: [], case: null, calm: 0, debt: 0, tid: 0, tn: 0, rugs: -1, churn: 0, post: { site: -1, in: -1 }, st: { n: 0, bust: 0, fine: 0, ride: 0, goal: 0, top: 0, plus: 0 }, wall: 0, back: 0, backD: 0, backU: 0, backT: 0, backH: 0, backO: 0, gut: 0, neu: 0 });
   const person = (s, id) => X(s).p[id] || (X(s).p[id] = { t: 0, cd: 0, off: 0 }), level = t => Z.lvl.filter(n => t >= n).length, trust = (s, id) => level(X(s).p[id]?.t || 0);
   const live = s => { const x = X(s); return !!x && Date.now() - x.wall < Z.wall; }, isOpen = (s, id) => s.maxLoc >= BY[id].loc, perk = (s, id, l) => trust(s, id) >= l && isOpen(s, id) && !(X(s).p[id].off > 0);
   // alle Faktoren, die gerade wirken: Vorteile der Kontakte (immer) und Auflagen (nur, solange man da ist)
@@ -179,10 +179,10 @@ const Contacts = (() => {
     if (!x.tid) { x.tid = T.id; x.tn = T.st.n; } // erster Takt: Geschäfte von früher zählen nicht
     if (T.id != x.tid) {
       for (const p of T.pos) if (p.id >= x.tid) {
-        const size = p.m * p.lev, used = T.pos.reduce((a, q) => a + q.m, 0), share = used / Math.max(1, s.eur + used), all = share >= Trade.Z.all * .8 && p.m > used * .2, // so viel vom ganzen Geld steckt in offenen Trades, „volles Risiko“ erlaubt höchstens Trade.Z.all
-          big = p.m > d.tradeCap * .85, tip = s.tip?.lvl > 0 && s.tip.c == p.c && (s.tip.to > p.en ? 1 : -1) == p.dir && s.tip.b > 0;
-        if (p.lev >= 10 && all) notice(s, d, 'hebel', 16, .3, size * .12, rnd); else if (p.lev >= 5 && (share >= .3 || p.m > d.tradeCap * 1.05)) notice(s, d, 'hebel', 9, .12, size * .12, rnd); else if (p.lev >= 10 && big) notice(s, d, 'hebel', 5, .05, size * .12, rnd);
-        if (tip && p.m > d.tradeCap * .3) notice(s, d, 'insider', 5, .05, size * .15, rnd);
+        const used = T.pos.reduce((a, q) => a + q.m, 0), share = used / Math.max(1, s.eur + used), all = share >= Trade.Z.all * .8 && p.m > used * .2, // so viel vom ganzen Geld steckt in offenen Trades, „volles Risiko“ erlaubt höchstens Trade.Z.all
+          tip = s.tip?.lvl > 0 && s.tip.c == p.c && (s.tip.to > p.en ? 1 : -1) == p.dir && s.tip.b > 0;
+        if (p.m > d.tradeCap * 1.05) all ? notice(s, d, 'einsatz', 16, .3, p.m * .12, rnd) : notice(s, d, 'einsatz', 9, .12, p.m * .12, rnd); // nur mit „volles Risiko“ möglich
+        if (tip && p.m > d.tradeCap * .3) notice(s, d, 'insider', 5, .05, p.m * .15, rnd);
       } x.tid = T.id;
     }
     if (T.st.n > x.tn) {
@@ -209,7 +209,7 @@ const Contacts = (() => {
   const ALT = { import: 45, presse: 30, strom: 40, polizei: 60, bank: 60, chip: 60, fonds: 80, amt: 60 }; // bis Version 51 gab es acht Kontakte mit Verträgen und Gefälligkeiten: Preis der Verträge in Sekunden Ertrag, wird erstattet, offene Kredite sind erlassen
   function load(o) {
     const f = fresh(), P = v => BY[v] ? v : null, arr = v => Array.isArray(v) ? v.filter(q => q && typeof q == 'object') : [], big = v => num(v, 0, E.MAX), int = (v, lo, hi, z) => Math.floor(num(v, lo, hi, z));
-    f.h = num(o.h, 0, 100); f.calm = num(o.calm, 0, 600); f.churn = num(o.churn, 0, 99); for (const k of ['debt', 'back', 'backD', 'backU', 'backT', 'neu']) f[k] = big(o[k]); f.gut = num(o.gut, 0, 1e3); f.tid = int(o.tid, 0, 1e12); f.tn = int(o.tn, 0, 1e12); f.rugs = int(o.rugs, -1, 1e9, -1); f.post = { site: int(o.post?.site, -1, 99, -1), in: num(o.post?.in, -1, 1200, -1) }; f.wall = num(o.wall, 0, Date.now());
+    f.h = num(o.h, 0, 100); f.calm = num(o.calm, 0, 600); f.churn = num(o.churn, 0, 99); for (const k of ['debt', 'back', 'backD', 'backU', 'backT', 'backH', 'backO', 'neu']) f[k] = big(o[k]); f.gut = num(o.gut, 0, 1e3); f.tid = int(o.tid, 0, 1e12); f.tn = int(o.tn, 0, 1e12); f.rugs = int(o.rugs, -1, 1e9, -1); f.post = { site: int(o.post?.site, -1, 99, -1), in: num(o.post?.in, -1, 1200, -1) }; f.wall = num(o.wall, 0, Date.now());
     for (const k in f.st) f.st[k] = num(o.st?.[k], k == 'plus' ? -E.MAX : 0, E.MAX);
     for (const p of LIST) { const q = o.p?.[p.id]; if (q) f.p[p.id] = { t: int(q.t, 0, 1e6), cd: num(q.cd, 0, 3600), off: num(q.off, 0, 3600) }; }
     if (o.act || o.con) { f.gut = arr(o.con).slice(0, 2).reduce((a, c) => a + (ALT[c.p] || 0), 0) + arr(o.act).slice(0, 8).reduce((a, c) => a + 45 * num(c.left / c.dur, 0, 1), 0); if (Object.keys(o.p || {}).length) f.neu = 1; for (const id in f.p) f.p[id].cd = 0; }
@@ -217,6 +217,7 @@ const Contacts = (() => {
     if (r?.g == 'fahrt' && Array.isArray(y.w) && y.w.length == 2) f.play = { ...r, z: int(y.z, 0, 2), v: big(y.v), n: int(y.n, 0, Z.ride.n - 1), re: int(y.re, 0, 1), w: y.w.map((w, i) => ({ t: int(w?.t, 0, WAYS[i].length - 1), p: num(w?.p, .05, .99, .5), m: num(w?.m, 1, 3, 1) })) };
     else if (r?.g == 'umschlag' && Array.isArray(y.c) && y.c.length > 2 && y.c.length < 5) f.play = { ...r, c: y.c.map(v => int(v, 0, 3)), see: int(y.see, -1, y.c.length - 1, -1) };
     else if (r?.g == 'kurs' && E.COINS[y.c]) f.play = { ...r, c: y.c, dir: y.dir < 0 ? -1 : 1, n: int(y.n, 0, Z.pump.p.length), q: num(y.q, 0, 1) };
+    for (const e of [...arr(o.due), o.case]) if (e?.id == 'hebel') e.id = 'einsatz'; // hieß bis Version 65 so
     const fall = e => CASES[e.id] && (e.id != 'bust' || BY[e.p]); f.due = arr(o.due).filter(fall).slice(0, 9).map(e => ({ in: num(e.in, 0, 600), id: e.id, p: P(e.p), F: big(e.F) })); f.mal = arr(o.mal).filter(m => MAL[m.id]).slice(0, 6).map(m => ({ id: m.id, left: num(m.left, 0, MAL[m.id].dur) }));
     if (o.case && fall(o.case)) f.case = { id: o.case.id, p: P(o.case.p), F: big(o.case.F), left: num(o.case.left, 0, Z.wait) }; return f;
   }
