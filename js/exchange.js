@@ -44,7 +44,7 @@ window.Exchange = (() => {
 .ex-line{position:absolute;top:0;bottom:0;left:-1px;width:2px;background:var(--x-ink);opacity:.55}
 .ex-pin{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--x-ink);border:3px solid var(--x-panel)}
 .ex-bub{position:absolute;top:2px;left:0;background:var(--x-ink);color:#1d1420;border-radius:10px;padding:4px 10px;font-size:13px;white-space:nowrap;text-align:center}
-.ex-bub b{display:block;font:400 17px/1.15 var(--x-num)}.ex-bub span{display:block}.ex-bub span:empty{display:none}
+.ex-bub b{display:block;font:400 17px/1.15 var(--x-num)}.ex-bub span{display:block}.ex-bub span:empty,html:not(.pc) .ex-bub [data-e=bubO]{display:none}
 .ex-tl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.ex-tl .ex-s b{color:var(--x-ink);font-weight:500}
 .ex-root .ex-tl button{min-width:58px;height:44px;border-radius:11px;text-align:center;color:var(--x-mute);font-size:14px}.ex-tl button[aria-pressed=true]{background:var(--x-panel2);color:var(--x-ink)}.ex-tl>div{display:flex;gap:4px;flex:none}
 .ex-mood{display:inline-block;padding:1px 8px;border-radius:8px;background:var(--x-panel2);color:var(--x-ink);margin-right:6px}.ex-mood.ex-up{color:#0f2a10;background:var(--x-good)}.ex-mood.ex-down{color:#2b0d0d;background:var(--x-bad)}
@@ -132,7 +132,7 @@ window.Exchange = (() => {
 .ex-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--x-bg)}
 .ex-root .ex-tabs button{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border-radius:11px;text-align:center;color:var(--x-mute);font-weight:600;font-size:15px;white-space:nowrap}
 .ex-root .ex-tabs button[aria-pressed=true]{background:var(--x-panel2);color:var(--x-ink)}
-.ex-tabs.ex-sm{background:none;padding:0;margin-top:6px}.ex-root .ex-tabs.ex-sm button{min-height:40px;font-size:14px;font-weight:500}.ex-tabs.ex-sm{gap:2px}.ex-root .ex-tabs.ex-sm [data-iv]{padding:0}
+.ex-tabs.ex-sm{background:none;padding:0;margin-top:6px}.ex-root .ex-tabs.ex-sm button{min-height:40px;font-size:14px;font-weight:500}.ex-tabs.ex-sm{gap:2px}.ex-root .ex-tabs.ex-sm [data-iv],.ex-root .ex-tabs.ex-sm [data-ivk]{padding:0}
 .ex-tip2{flex:1.3 1 0;min-width:0;align-self:center;text-align:center;font-size:13px;line-height:1.2;color:var(--x-mute)}.ex-root .ex-tabs.ex-sm .ex-jetzt{flex:1.3 1 0;background:var(--x-gold);color:#2a1c05;font-weight:600}
 html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
 .ex-form{display:flex;flex-direction:column;gap:12px}
@@ -159,7 +159,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   const I = { up: '<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>', down: '<path d="M3 7l6 6 4-4 8 9M15 18h6v-6"/>', news: '<path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7.5 9h6M7.5 13h6"/>', pick: '<path d="M4 20L14 10M7 5c5-2 10 1 12 7M7 5l3 1M19 12l-1-3"/>' };
   const coinHtml = (c, x = '') => `<span class="ex-coin ${x}" style="--c:${c.color}" aria-hidden="true">${c.sym}</span>`;
 
-  let root, api, el = {}, items = [], sel = -1, pct = 50, side = 'spot', how = 'jetzt', lev = 2, dist = -5, want = { c: -1, sl: 0, tp: 0 }, edit = 0, art = 'linie', more = false, iv = 2, ro, key = '', keys = [], pts = [], scrubX = null, bis = null, zug = null, zeigT = 0, rz = 0, rs = 0, box = { w: 0, h: 0 }, raf = 0, cheerT = 0, newsKey = '', posKey = '', logDirty = true, logT = 0;
+  let root, api, el = {}, items = [], sel = -1, pct = 50, side = 'spot', how = 'jetzt', lev = 2, dist = -5, want = { c: -1, sl: 0, tp: 0 }, edit = 0, art = 'linie', more = false, iv = 2, ivK = 2, ro, key = '', keys = [], pts = [], scrubX = null, bis = null, zug = null, zeigT = 0, rz = 0, rs = 0, box = { w: 0, h: 0 }, raf = 0, cheerT = 0, newsKey = '', posKey = '', logDirty = true, logT = 0;
   const logs = []; try { if (localStorage.getItem('cryptominer.chart') == 'kerzen') art = 'kerzen'; } catch { }
 
   // ---------- Zahlen ----------
@@ -170,22 +170,37 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   const perc = (x, k = 1) => { const r = Math.abs(x) * 100; return (x < 0 && r >= .05 ? '−' : r >= .05 ? '+' : '') + r.toFixed(r < 10 ? k : 0).replace('.', ',') + ' %'; };
   const net = (s, d, i) => E.holdVal(s, i) * (1 - d.fee) * d.sell;    // was ein Verkauf jetzt brächte
   const change = m => m.h.length ? m.p / m.h[0] - 1 : 0;
-  // Zeiträume: Dauer in Sekunden, dann Reihe (Trade.reihe) und wie viele zusammengefasst, erst für die Linie, dann für Kerzen
-  const IV = [['1m', 60, 's', 1, 's', 2, '1 Minute'], ['5m', 300, 's', 1, 'a', 1, '5 Minuten'], ['15m', 900, 'a', 2, 'a', 2, '15 Minuten'], ['1h', 3600, 'b', 1, 'b', 1, '1 Stunde'], ['4h', 14400, 'b', 3, 'b', 3, '4 Stunden'], ['1T', 86400, 'c', 1, 'c', 2, '1 Tag'], ['1W', 604800, 'd', 1, 'd', 1, '1 Woche'], ['1M', 2592e3, 'e', 1, 'e', 1, '1 Monat'], ['1J', 31536e3, 'f', 1, 'f', 1, '1 Jahr'], ['AT', 0, '', 0, '', 0, 'Gesamter Verlauf']], ALL = 9;
-  // Uhrzeit eines Schritts (x.n = jetzt). T0 bleibt zwischen zwei Schritten stehen, sonst zittert die Zeitachse
-  let T0 = 0; const uhr = (s, q) => { const t = Date.now() - s.x.trade.n * STEP * 1e3; if (Math.abs(t - T0) > 3e3) T0 = Math.round(t / 1e3) * 1e3; return T0 + q * STEP * 1e3; };
-  // Sichtbarer Ausschnitt in Schritten: von l bis r. `bis` = rechter Rand, wenn zurückgeblättert ist, sonst null (läuft mit). Bei Kerzen endet er am Rand der letzten, damit immer gleich viele gleich breite zu sehen sind
-  function fenster(s) {
-    const K = art == 'kerzen', [, dur, ...q] = IV[iv], [t, g] = K ? q.slice(2) : q, n = s.x.trade.n, G = Trade.LEN[t] * g, span = K ? Math.round(dur / STEP / G) * G : dur / STEP, ende = K ? Math.ceil(n / G) * G : n;
+  // Linie: Der Knopf wählt den gezeigten Zeitraum. [Name, Dauer in Sekunden, Reihe (Trade.reihe), wie viele zusammengefasst, Vorlesetext]
+  const IV = [['1m', 60, 's', 1, '1 Minute'], ['5m', 300, 's', 1, '5 Minuten'], ['15m', 900, 'a', 2, '15 Minuten'], ['1h', 3600, 'b', 1, '1 Stunde'], ['4h', 14400, 'b', 3, '4 Stunden'], ['1T', 86400, 'c', 1, '1 Tag'], ['1W', 604800, 'd', 1, '1 Woche'], ['1M', 2592e3, 'e', 1, '1 Monat'], ['1J', 31536e3, 'f', 1, '1 Jahr'], ['AT', 0, '', 0, 'Gesamter Verlauf']], ALL = 9;
+  // Kerzen: wie an der Börse wählt der Knopf die Dauer einer Kerze, zu sehen sind immer KN Stück. [Name, Dauer, Reihe für Hoch und Tief, Text]. Der Kurs ändert sich alle 2 s, darum ist 10 s die kürzeste
+  const IK = [['10s', 10, 's', '10 Sekunden'], ['30s', 30, 's', '30 Sekunden'], ['1m', 60, 's', '1 Minute'], ['5m', 300, 'a', '5 Minuten'], ['15m', 900, 'a', '15 Minuten'], ['1h', 3600, 'b', '1 Stunde'], ['4h', 14400, 'b', '4 Stunden'], ['1T', 86400, 'c', '1 Tag'], ['1W', 604800, 'd', '1 Woche'], ['1M', 2592e3, 'e', '1 Monat']], KN = 40, TAG1 = 7, WOCHE = 8, MONAT1 = 9;
+  const kerzen = () => art == 'kerzen', alles = () => !kerzen() && iv == ALL;
+  // Uhrzeit eines Schritts (x.n = jetzt). T0 bleibt zwischen zwei Schritten stehen, sonst zittert die Zeitachse. Für Kerzen je Dauer eigen und nur um ganze Kerzen (höchstens 1 min) nachgestellt, sonst würden sich fertige Kerzen nachträglich ändern
+  let T0 = 0, TK = {}; const basis = s => {
+    const t = Date.now() - s.x.trade.n * STEP * 1e3; if (!kerzen()) { if (Math.abs(t - T0) > 3e3) T0 = Math.round(t / 1e3) * 1e3; return T0; }
+    const v = Math.min(60, IK[ivK][1]) * 1e3; if (TK[ivK] == null) TK[ivK] = Math.round(t / 2e3) * 2e3; else if (Math.abs(t - TK[ivK]) > v * .6) TK[ivK] += Math.round((t - TK[ivK]) / v) * v; return TK[ivK]; };
+  const uhr = (s, q) => basis(s) + q * STEP * 1e3, schritt = (s, ms) => (ms - basis(s)) / 1e3 / STEP;
+  // Kerzen beginnen zu runden Zeiten des Geräts: volle Minute, Mitternacht, Montag, Monatserster. nummer = welche Kerze zu dieser Zeit, grenze = ihr Anfang in ms
+  const zone0 = new Date().getTimezoneOffset() * 6e4, nummer = ms => { const d = new Date(ms); return ivK < TAG1 ? Math.floor((ms - zone0) / IK[ivK][1] / 1e3) : ivK == TAG1 ? tagNr(d) : ivK == WOCHE ? Math.floor((tagNr(d) + 3) / 7) : d.getFullYear() * 12 + d.getMonth(); };
+  const grenze = j => { if (ivK < TAG1) return j * IK[ivK][1] * 1e3 + zone0; if (ivK == MONAT1) return +new Date(Math.floor(j / 12), j % 12, 1); const d = new Date((ivK == WOCHE ? j * 7 - 3 : j) * 864e5); return +new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+  // Sichtbarer Ausschnitt in Schritten: von l bis r. `bis` = rechter Rand, wenn zurückgeblättert ist, sonst null (läuft mit). Bei Kerzen endet er am Ende der laufenden, damit immer gleich viele zu sehen sind
+  function fenster(s, live) {
+    const n = s.x.trade.n, j = kerzen() ? nummer(uhr(s, n - 1)) + 1 : 0, ende = kerzen() ? schritt(s, grenze(j)) : n, span = kerzen() ? ende - schritt(s, grenze(j - KN)) : IV[iv][1] / STEP;
     if (bis != null) { bis = Math.max(bis, span + n - (Date.now() - Date.parse(E.COINS[sel].born)) / 1e3 / STEP); if (bis >= ende) bis = null; }
-    const r = bis ?? ende; return { t, g, G, n, span, l: r - span, r };
+    const r = live ? ende : bis ?? ende; return { n, span, l: r - span, r };
   }
-  // Schnitt des gewählten Zeitraums (nach Dauer gewichtet) mit den Grenzen für teuer und günstig, r = rechter Rand in Schritten. Für Linie und Kerzen gleich.
-  // Die Zonen sind so breit wie im Spiel (E.zones), ab 1h mindestens so breit wie die übliche Abweichung im Zeitraum. Nur Anzeige: Preisalarm, Bot und Ertrag rechnen weiter mit E.avg
+  // Kerzen im Ausschnitt F: { o, h, l, c, a, b (Schritte), von, bis (ms) }
+  function kerzenIn(s, F) {
+    const t = IK[ivK][2], len = Trade.LEN[t], p = s.market[sel].p, r = []; for (let j = nummer(uhr(s, F.l) + 1); ; j++) {
+      const von = grenze(j), bis = grenze(j + 1), a = schritt(s, von), b = schritt(s, bis); if (a >= F.r - .01 || a >= F.n) return r;
+      const q = { ...(Trade.buendel(s, sel, t, Math.round(a / len), Math.round(b / len)) || { o: p, h: p, l: p, c: p }), a, b, von, bis }; if (b >= F.n) { q.c = p; q.h = Math.max(q.h, p); q.l = Math.min(q.l, p); } r.push(q); }
+  }
+  // Schnitt des gezeigten Ausschnitts l bis r in Schritten (nach Dauer gewichtet) mit den Grenzen für teuer und günstig.
+  // Die Zonen sind so breit wie im Spiel (E.zones), ab 1h mindestens so breit wie die übliche Abweichung im Ausschnitt. Nur Anzeige: Preisalarm, Bot und Ertrag rechnen weiter mit E.avg
   const mitteln = (k, l, r) => { let g = 0, a = 0; const q = k.map(q => [(q.o + q.c) / 2, Math.min(r, q.b) - Math.max(l, q.a)]).filter(q => q[1] > 0); for (const [p, d] of q) { a += p * d; g += d; } a /= g; return [a, Math.sqrt(q.reduce((x, [p, d]) => x + Math.log(p / a) ** 2 * d, 0) / g)]; };
-  function schnitt(s, r) {
-    let a, w; if (iv == ALL) { [a, w] = mitteln(gesamt(s), -Infinity, 0); } else { const [, dur, t, g] = IV[iv], b = Math.min(r, s.x.trade.n), l = b - dur / STEP; [a, w] = mitteln(Trade.reihe(s, sel, t, g, l, b), l, b); }
-    const z = E.zones(s, sel), eng = Math.log(z.hi / z.avg); w = iv > 2 ? Math.max(eng, w) : eng; return { lo: a * Math.exp(-w), avg: a, hi: a * Math.exp(w) };
+  function schnitt(s, l, r) {
+    let a, w; if (alles()) [a, w] = mitteln(gesamt(s), -Infinity, 0); else { r = Math.min(r, s.x.trade.n); const t = Object.keys(Trade.LEN).find(t => (r - l) / Trade.LEN[t] <= 600) || 'f'; [a, w] = mitteln(Trade.reihe(s, sel, t, 1, l, r), l, r); }
+    const z = E.zones(s, sel), eng = Math.log(z.hi / z.avg); w = alles() || r - l > 900 / STEP ? Math.max(eng, w) : eng; return { lo: a * Math.exp(-w), avg: a, hi: a * Math.exp(w) };
   }
   const gesamt = s => Trade.all(s, sel).map(q => ({ ...q, a: -q.ago - q.len, b: -q.ago })); // Zeiten in Sekunden vor jetzt
   // Linie über die Schlusskurse: [Schritt, Kurs]. Wo eine Kerze höher oder tiefer reicht als ihre Nachbarn, geht sie bis dorthin: gleiche Hochs und Tiefs wie bei den Kerzen, aber kein Gezappel
@@ -216,8 +231,9 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
 <div class="ex-coins" data-e="list" role="group" aria-label="Währung wählen"></div>
 <section class="ex-panel" data-e="card">
  <div class="ex-head"><span class="ex-coin" data-e="sym" aria-hidden="true"></span><div class="ex-t"><b data-e="name"></b><span class="ex-s ex-mood" data-e="mood"></span><span class="ex-s ex-mute" data-e="vola"></span></div><div class="ex-p"><span class="ex-num" data-e="price"></span><span class="ex-s" data-e="chg"></span></div></div>
- <div class="ex-chart" data-e="chart" role="img"><canvas data-e="cv"></canvas><span class="ex-dot" data-e="dot"></span><div class="ex-scrub" data-e="scrub"><span class="ex-line" data-e="line"></span><span class="ex-pin" data-e="pin"></span><div class="ex-bub" data-e="bub"><b data-e="bubP"></b><span data-e="bubT"></span><span data-e="bubH"></span></div></div></div>
- <div class="ex-tabs ex-sm" role="group" aria-label="Zeitraum">${IV.map((v, k) => `<button data-iv="${k}" aria-label="${v[6]}">${v[0]}</button>`).join('')}</div>
+ <div class="ex-chart" data-e="chart" role="img"><canvas data-e="cv"></canvas><span class="ex-dot" data-e="dot"></span><div class="ex-scrub" data-e="scrub"><span class="ex-line" data-e="line"></span><span class="ex-pin" data-e="pin"></span><div class="ex-bub" data-e="bub"><b data-e="bubP"></b><span data-e="bubT"></span><span data-e="bubO"></span><span data-e="bubH"></span></div></div></div>
+ <div class="ex-tabs ex-sm" role="group" aria-label="Zeitraum" data-e="ivL">${IV.map((v, k) => `<button data-iv="${k}" aria-label="${v[4]}">${v[0]}</button>`).join('')}</div>
+ <div class="ex-tabs ex-sm ex-hide" role="group" aria-label="Dauer einer Kerze" data-e="ivB">${IK.map((v, k) => `<button data-ivk="${k}" aria-label="${v[3]}">${v[0]}</button>`).join('')}</div>
  <div class="ex-tabs ex-sm" role="group" aria-label="Darstellung"><button data-art="linie">Linie</button><button data-art="kerzen">Kerzen</button><span class="ex-tip2" data-e="tipp">Ziehen zeigt früher</span><button class="ex-jetzt ex-hide" data-a="jetzt" data-e="jetzt">Zu jetzt</button></div>
 </section>
 <section class="ex-panel ex-form" data-e="form">
@@ -293,8 +309,8 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     const b = e.target.closest('button'); if (!b) return; const s = api.s();
     if (b.dataset.i) return select(+b.dataset.i);
     const q = b.dataset; let hit = true;
-    if (q.iv) { zeitraum(+q.iv); key = ''; } else if (q.side) side = q.side; else if (q.how) { how = q.how; key = ''; } else if (q.lev) { lev = +q.lev; }
-    else if (q.wx) { const [a, id] = q.wx.split(':'); setWish(a, id, 0); } else if (q.art) { art = q.art; halt(); still(); try { localStorage.setItem('cryptominer.chart', art); } catch { } }
+    if (q.iv) { umstellen(() => { iv = +q.iv; }); } else if (q.ivk) { umstellen(() => { ivK = +q.ivk; }); } else if (q.side) side = q.side; else if (q.how) { how = q.how; key = ''; } else if (q.lev) { lev = +q.lev; }
+    else if (q.wx) { const [a, id] = q.wx.split(':'); setWish(a, id, 0); } else if (q.art) { umstellen(() => { art = q.art; }); try { localStorage.setItem('cryptominer.chart', art); } catch { } }
     else if (q.edit) edit = edit == +q.edit ? 0 : +q.edit;
     else if (q.plan) api.act(s => Trade.setPlan(s, sel, +q.plan)); else if (q.pay) { let e = 0; api.act((s, d) => { e = Bot.pay(s, d, s.eur * +q.pay); }); if (e) api.toast?.(`Der Bot handelt jetzt mit ${eur(e)} mehr`, 'good'); else { play('error'); api.toast?.('Mehr Budget nimmt der Bot gerade nicht.', 'info'); return; } } else if (q.close) return closePos(+q.close); else if (q.cancel) api.act(s => Trade.cancel(s, +q.cancel)); else hit = false;
     if (hit) { play('tabs'); key = ''; return update(); }
@@ -403,21 +419,17 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     const c = E.COINS[sel], g = fit(el.cv, w, h + AX), css = getComputedStyle(root), mute = css.getPropertyValue('--x-mute').trim(), panel = css.getPropertyValue('--x-panel').trim(), t1 = Date.now(), k = gesamt(s), v = linie(k).map(([a, p]) => [t1 + a * 1e3, p]), t0 = v[0][0], hi = Math.max(...v.map(q => q[1])) * 1.08;
     const R = platz(g, s.market[sel]), X = t => 12 + (w - 12 - R) * (t - t0) / (t1 - t0), Y = p => h - 4 - Math.sqrt(p / hi) * (h - 34); pts = v.map(([t, p]) => [X(t), Y(p), p, t]); box = { w, h, sp: 0, x1: w }; achse(g, w, h, t0, t1, X, css.getPropertyValue('--x-ink').trim(), mute); g.lineJoin = g.lineCap = 'round';
     const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); }, [x, y] = pts[pts.length - 1], label = (t, x, y, al) => { g.textAlign = al; g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, x, y); g.fillStyle = mute; g.fillText(t, x, y); };
-    if (art == 'kerzen') { // zu rund 40 Kerzen zusammenfassen
-      const D = (t1 - t0) / 1e3 / 40, l = []; for (const q of k) { const b = Math.floor((q.ago + q.len / 2) / D), g = l[l.length - 1]; if (g && g.b == b) { g.h = Math.max(g.h, q.h); g.l = Math.min(g.l, q.l); g.c = q.c; g.d = t1 - q.ago * 1e3; } else l.push({ ...q, b, d: t1 - q.ago * 1e3 }); } l.forEach((q, j) => { q.x0 = j ? l[j - 1].x1 : X(t0); q.x1 = X(j < l.length - 1 ? t1 - q.b * D * 1e3 : t1); });
-      pts = l.map(q => [(q.x0 + q.x1) / 2, Y(q.c), q.c, q.d, { ...q, von: t1 + q.a * 1e3 }]); bars(g, l.map(q => [q.x0, q.x1, Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), css.getPropertyValue('--x-good').trim(), css.getPropertyValue('--x-bad').trim());
-    } else {
-    path(); g.lineTo(x, h); g.lineTo(pts[0][0], h); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill(); path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke(); }
+    path(); g.lineTo(x, h); g.lineTo(pts[0][0], h); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill(); path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke();
     g.font = '500 13px Rubik,system-ui,sans-serif';
     { const a = schnitt(s).avg, y = Y(a); g.save(); g.globalAlpha = .6; g.strokeStyle = mute; g.lineWidth = 1.5; g.setLineDash([2, 6]); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.restore(); label('Schnitt ' + kurs(a * c.base), 12, Math.max(38, y - 6), 'left'); }
     label(`Start am ${datum(t0, 1)} mit ${kurs(v[0][1] * c.base)}`, 12, 20, 'left'); live(g, x, y, s.market[sel], css.getPropertyValue('--x-good').trim(), css.getPropertyValue('--x-bad').trim(), h); return true;
   }
   function drawChart(s) { // Linie in Coinfarbe, oben grün = teuer, unten blau = günstig
     const w = el.chart.clientWidth, h = el.chart.clientHeight - AX; if (!w) return false;
-    const c = E.COINS[sel], m = s.market[sel], g = fit(el.cv, w, h + AX), css = getComputedStyle(root), col = v => css.getPropertyValue(v).trim(), K = art == 'kerzen';
+    const c = E.COINS[sel], m = s.market[sel], g = fit(el.cv, w, h + AX), css = getComputedStyle(root), col = v => css.getPropertyValue(v).trim(), K = kerzen();
     const good = col('--x-good'), bad = col('--x-bad'), ink = col('--x-ink'), mute = col('--x-mute'), panel = col('--x-panel'), cool = col('--x-cool'), gold = col('--x-gold');
-    const F = fenster(s), alt = bis != null, R = platz(g, m), X = q => (w - R) * (q - F.l) / F.span, k = Trade.reihe(s, sel, F.t, F.g, F.l - (K ? 0 : 2 * F.G), F.r + (K ? 0 : 2 * F.G)); { const q = k[k.length - 1]; if (q.b >= F.n) { q.c = m.p; q.h = Math.max(q.h, m.p); q.l = Math.min(q.l, m.p); } }
-    const v = K ? [] : linie(k), ps = K ? k.flatMap(q => [q.h, q.l]) : v.filter(([q], j) => (v[j + 1] || v[j])[0] >= F.l && (v[j - 1] || v[j])[0] <= F.r).map(q => q[1]), z = schnitt(s, F.r);
+    const F = fenster(s), alt = bis != null, R = platz(g, m), X = q => (w - R) * (q - F.l) / F.span, [, , t, g1] = IV[iv], G = K ? 0 : Trade.LEN[t] * g1, k = K ? kerzenIn(s, F) : Trade.reihe(s, sel, t, g1, F.l - 2 * G, F.r + 2 * G); { const q = k[k.length - 1]; if (!K && q.b >= F.n) { q.c = m.p; q.h = Math.max(q.h, m.p); q.l = Math.min(q.l, m.p); } }
+    const v = K ? [] : linie(k), ps = K ? k.flatMap(q => [q.h, q.l]) : v.filter(([q], j) => (v[j + 1] || v[j])[0] >= F.l && (v[j - 1] || v[j])[0] <= F.r).map(q => q[1]), z = schnitt(s, F.l, F.r);
     let lo = Math.min(...ps), hi = Math.max(...ps); const nah = !alt || hi > m.p * .4 && lo < m.p * 2.5; // lag der Kurs damals ganz woanders, zählt nur er für die Skala, ohne Marken von heute
     if (nah) { lo = Math.min(z.lo * .95, lo); hi = Math.max(z.hi * 1.05, hi); } else if (hi / lo < 1.02) { const q = Math.sqrt(1.02 * lo / hi); lo /= q; hi *= q; }
     // Marken: Einstieg, offene Positionen, Orders. Sie weiten die Skala nur, wenn sie in der Nähe liegen
@@ -430,13 +442,13 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     const pad = (hi / lo) ** .07; lo /= pad; hi *= pad;
     for (const q of kos) { if (q[0] < lo) { q[1] += ' ↓'; q[0] = lo * pad ** .3; } else if (q[0] > hi) { q[1] += ' ↑'; q[0] = hi / pad ** .3; } marks.push(q); } // liegt die Schwelle weit weg, steht sie am Rand mit Pfeil
     const Y = p => h - Math.log(p / lo) / Math.log(hi / lo) * h; // logarithmisch: gleiche Prozente sehen überall gleich groß aus
-    pts = K ? k.map(q => [X(q.a + F.G / 2), Y(q.c), q.c, uhr(s, q.b), { ...q, von: uhr(s, q.a), x1: X(q.a + F.G) }]) : v.map(([q, p]) => [X(q), Y(p), p, uhr(s, q)]); box = { w, h, sp: F.span / (w - R), x1: alt ? w - R : w };
-    const y1 = Math.max(0, Y(z.hi)), y2 = Math.min(h, Y(z.lo)); g.globalAlpha = .13; g.fillStyle = good; g.fillRect(0, 0, w, y1); g.fillStyle = cool; g.fillRect(0, y2, w, h - y2); g.globalAlpha = 1; achse(g, w, h, uhr(s, F.l), uhr(s, F.r), t => X((t - T0) / 1e3 / STEP), ink, mute); g.lineJoin = g.lineCap = 'round';
+    pts = K ? k.map(q => [X((q.a + q.b) / 2), Y(q.c), q.c, q.bis, { ...q, x1: X(q.b) }]) : v.map(([q, p]) => [X(q), Y(p), p, uhr(s, q)]); box = { w, h, sp: F.span / (w - R), x1: alt ? w - R : w };
+    const y1 = Math.max(0, Y(z.hi)), y2 = Math.min(h, Y(z.lo)); g.globalAlpha = .13; g.fillStyle = good; g.fillRect(0, 0, w, y1); g.fillStyle = cool; g.fillRect(0, y2, w, h - y2); g.globalAlpha = 1; achse(g, w, h, uhr(s, F.l), uhr(s, F.r), t => X(schritt(s, t)), ink, mute); g.lineJoin = g.lineCap = 'round';
     const dash = (y, color, ds) => { g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash(ds); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); };
     g.globalAlpha = .6; dash(Y(z.avg), mute, [2, 6]); g.globalAlpha = 1;
     const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); }, [x, y] = pts[pts.length - 1];
     g.save(); g.beginPath(); g.rect(0, 0, alt ? w - R : w, h); g.clip(); // zurückgeblättert endet der Verlauf vor dem Feld mit dem Livekurs
-    if (K) bars(g, k.map(q => [X(q.a), X(q.a + F.G), Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), good, bad); else {
+    if (K) bars(g, k.map(q => [X(q.a), X(q.b), Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), good, bad); else {
     path(); g.lineTo(x, h); g.lineTo(pts[0][0], h); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill();
     path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke(); } g.restore();
     const vis = marks.filter(q => q[0] >= lo && q[0] <= hi).sort((a, b) => b[0] - a[0]); for (const [p, , color] of vis) dash(Y(p), color, color == hot ? [] : [7, 5]);
@@ -451,14 +463,17 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   // ---------- Verlauf ansehen: Maus zeigt den Kurs, Ziehen blättert. Mit dem Finger: Tippen oder Halten zeigt den Kurs, Wischen blättert ----------
   const still = () => { scrubX = null; clearTimeout(zeigT); el.scrub?.classList.remove('ex-on'); }, halt = () => { cancelAnimationFrame(rs); rs = 0; };
   function scrub(e) { clearTimeout(zeigT); scrubX = e.clientX - el.chart.getBoundingClientRect().left; drawScrub(); }
-  function zeichne() { const s = api.s(); iv == ALL ? drawAll(s) : drawChart(s); knopf(); drawScrub(); }
-  function knopf() { const a = bis != null && iv != ALL; el.jetzt.classList.toggle('ex-hide', !a); el.tipp.classList.toggle('ex-hide', a); el.tipp.style.visibility = iv == ALL ? 'hidden' : ''; el.chart.classList.toggle('ex-fest', iv == ALL); }
+  function zeichne() { const s = api.s(); alles() ? drawAll(s) : drawChart(s); knopf(); drawScrub(); }
+  function knopf() {
+    const a = bis != null && !alles(), K = kerzen(); el.jetzt.classList.toggle('ex-hide', !a); el.tipp.classList.toggle('ex-hide', a); el.tipp.style.visibility = alles() ? 'hidden' : ''; set(el.tipp, K ? `1 Kerze = ${IK[ivK][3].replace('Sekunden', 'Sek.')}` : 'Ziehen zeigt früher');
+    el.chart.classList.toggle('ex-fest', alles()); el.ivL.classList.toggle('ex-hide', K); el.ivB.classList.toggle('ex-hide', !K);
+  }
   function blaettern(b) { bis = b; if (!rz) rz = requestAnimationFrame(() => { rz = 0; if (root) zeichne(); }); }
-  function zeitraum(k) { // zurückgeblättert bleibt die Mitte stehen, so kann man erst grob suchen und dann genauer hinsehen
-    halt(); still(); const s = api.s(), mitte = bis != null && iv != ALL && k != ALL ? fenster(s) : null; iv = k; bis = mitte ? mitte.r - mitte.span / 2 + IV[k][1] / STEP / 2 : null;
+  function umstellen(tu) { // Zeitraum oder Darstellung wechseln. Zurückgeblättert bleibt die Mitte stehen, so kann man erst grob suchen und dann genauer hinsehen
+    halt(); still(); key = ''; const s = api.s(), f = bis != null && !alles() ? fenster(s) : null; bis = null; tu(); if (f && !alles()) bis = f.r - f.span / 2 + fenster(s).span / 2;
   }
   function griff(e) {
-    if (e.button || zug) return; halt(); clearTimeout(zeigT); try { el.chart.setPointerCapture(e.pointerId); } catch { } const finger = e.pointerType != 'mouse', q = zug = { id: e.pointerId, x: e.clientX, finger, was: iv == ALL ? 'zeigen' : '', bis: iv == ALL ? 0 : fenster(api.s()).r, v: 0, lx: e.clientX, lt: e.timeStamp, t: 0 };
+    if (e.button || zug) return; halt(); clearTimeout(zeigT); try { el.chart.setPointerCapture(e.pointerId); } catch { } const finger = e.pointerType != 'mouse', q = zug = { id: e.pointerId, x: e.clientX, finger, was: alles() ? 'zeigen' : '', bis: alles() ? 0 : fenster(api.s()).r, v: 0, lx: e.clientX, lt: e.timeStamp, t: 0 };
     if (!finger || q.was) scrub(e); else q.t = setTimeout(() => { q.t = setTimeout(() => { if (zug == q && !q.was) { q.was = 'zeigen'; scrub(e); } }, 30); }, 240); // zweiter Anlauf, damit bei Rucklern schon wartende Bewegungen vorher ankommen
   }
   function zieh(e) {
@@ -479,10 +494,10 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     if (pts[0][4]) { let k = pts.findIndex(a => gx < a[4].x1); [x, y, p, t, q] = pts[k < 0 ? n : k]; } // Kerze unter dem Zeiger
     else { let k = pts.findIndex(a => a[0] >= gx); if (k < 0) k = n; const b = pts[k], a = pts[Math.max(0, k - 1)], f = b[0] > a[0] ? Math.max(0, Math.min(1, (gx - a[0]) / (b[0] - a[0]))) : 1; x = a[0] + (b[0] - a[0]) * f; y = a[1] + (b[1] - a[1]) * f; p = a[2] * (b[2] / a[2]) ** f; t = a[3] + (b[3] - a[3]) * f; } // genau auf der Linie, auch zwischen zwei Punkten
     el.line.style.transform = `translateX(${x}px)`; el.line.style.height = box.h + 'px'; el.pin.style.transform = `translate(${x}px,${Math.min(box.h - 6, Math.max(6, y))}px)`; set(el.bubP, kurs(p * B));
-    const alter = (Date.now() - t) / 1e3, fern = iv >= ALL - 1, sek = iv < (q ? 3 : 2), d = new Date(t); let z;
-    if (iv == ALL) z = datum(t, alter < 4e7); else if (q) { const a = new Date(q.von); z = fern ? `${tag(a, a.getFullYear() != d.getFullYear())} bis ${tag(d, true)}` : tagNr(a) == tagNr(d) ? `${wann(a, sek).replace(' Uhr', '')} bis ${zeit(d, sek)} Uhr` : `${tag(a)}, ${zeit(a)} bis ${tag(d)}, ${zeit(d)} Uhr`; }
+    const alter = (Date.now() - t) / 1e3, fern = iv >= ALL - 1, sek = q ? ivK < 2 : iv < 2, d = new Date(t); let z;
+    if (alles()) z = datum(t, alter < 4e7); else if (q) { const a = new Date(q.von), l = new Date(q.bis - 6e4 * 60 * 12), v = tagNr(new Date()) - tagNr(a); z = ivK < TAG1 ? `${wann(q.von, sek).replace(' Uhr', '')} bis ${zeit(d, sek)} Uhr` : ivK == TAG1 ? v == 0 ? 'Heute' : v == 1 ? 'Gestern' : tag(a) : ivK == WOCHE ? `${tag(a, a.getFullYear() != l.getFullYear())} bis ${tag(l)}` : `${MON[a.getMonth()]} ${a.getFullYear()}`; }
     else z = fern ? tag(d, true) : alter < 3 ? 'Jetzt' : wann(t, sek) + (alter < 172800 ? `, vor ${ago(alter)}` : '');
-    set(el.bubT, z); set(el.bubH, q ? `Hoch ${kurs(q.h * B)}, Tief ${kurs(q.l * B)}` : '');
+    set(el.bubT, z); set(el.bubO, q ? `Eröffnung ${kurs(q.o * B)}` : ''); set(el.bubH, q ? `Hoch ${kurs(q.h * B)}, Tief ${kurs(q.l * B)}` : '');
     el.scrub.classList.add('ex-on'); const bw = el.bub.offsetWidth, bh = el.bub.offsetHeight; el.bub.style.transform = `translate(${Math.max(6, Math.min(box.w - bw - 6, x - bw / 2))}px,${y < bh + 14 ? box.h - bh - 6 : 0}px)`;
   }
 
@@ -546,7 +561,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   }
   function update() {
     if (!root) return; const s = api.s(), d = api.d(); if (!E.tradable(s, sel)) { sel = first(s); showCoin(); }
-    let depot = 0; const cs = IV[iv];
+    let depot = 0; const cs = kerzen() ? IV[5] : IV[iv]; // bei Kerzen steht oben wie an der Börse die Änderung in 24 Stunden
     items.forEach((it, i) => {
       const open = E.tradable(s, i), v = E.holdVal(s, i); depot += v; if (it.open !== open) { it.open = open; it.b.classList.toggle('ex-hide', !open); } if (!open) return;
       attr(it.b, 'aria-current', i == sel); const q = change(s.market[i]); set(it.c, perc(q)); tone(it.c, Math.abs(q) < .0005 ? 0 : q); it.b.classList.toggle('ex-has', s.wallet[i] > 0 || s.x.trade.pos.some(p => p.c == i));
@@ -555,13 +570,13 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     set(el.konto, eur(s.eur)); set(el.depot, eur(depot)); set(el.trade, plus(s.tradeSum)); tone(el.trade, Math.abs(s.tradeSum) < .005 ? 0 : s.tradeSum); news(s, d);
     // gewählte Währung
     const c = E.COINS[sel], m = s.market[sel], has = s.wallet[sel] > 0, win = net(s, d, sel) - s.paid[sel];
-    const k = [stamp(m), entry(s, sel).toPrecision(3), sel, iv, art, JSON.stringify(s.x.trade.g[sel] || 0), s.x.trade.n, s.x.trade.ord.length, side, waits() ? dist : '', levNow(s), s.x.trade.pos.map(p => p.id + ':' + p.sl.toPrecision(4) + ':' + p.tp.toPrecision(4))].join();
+    const k = [stamp(m), entry(s, sel).toPrecision(3), sel, iv, art, JSON.stringify(s.x.trade.g[sel] || 0), s.x.trade.n, s.x.trade.ord.length, side, ivK, waits() ? dist : '', levNow(s), s.x.trade.pos.map(p => p.id + ':' + p.sl.toPrecision(4) + ':' + p.tp.toPrecision(4))].join();
     if (key != k) {
-      const q = iv == ALL ? 0 : m.p / Trade.reihe(s, sel, IV[iv][2], IV[iv][3], s.x.trade.n - cs[1] / STEP, s.x.trade.n - cs[1] / STEP + 1)[0].o - 1;
-      set(el.price, kurs(E.price(s, sel))); set(el.chg, `${perc(q)} in ${iv > 5 ? ['7 Tagen', '30 Tagen', '1 Jahr'][iv - 6] : ago(cs[1])}`); if (iv == ALL) set(el.chg, `seit ${datum(Date.parse(c.born))}`); tone(el.chg, Math.abs(q) < .0005 ? 0 : q);
-      const zs = schnitt(s, s.x.trade.n), r = m.p / zs.avg - 1, zo = m.p < zs.lo ? -1 : m.p > zs.hi ? 1 : 0, md = E.mood(s, sel), t = m.p >= m.ath * .995 && m.ath > 1.05 ? 'Allzeithoch' : zo ? `${zo < 0 ? 'Günstig' : 'Teuer'}, ${Math.abs(r * 100).toFixed(0)} % ${r < 0 ? 'unter' : 'über'} Schnitt` : md.name; set(el.mood, t); set(el.vola, E.volName(sel)); tone(el.mood, zo ? -zo : md.id == 'ruhig' ? 0 : md.dir);
-      press('iv', iv); press('art', art);
-      attr(el.chart, 'aria-label', `Kursverlauf ${c.name}, aktuell ${kurs(E.price(s, sel))}, ${t}`); if (iv == ALL ? drawAll(s) : drawChart(s)) key = k; knopf(); drawScrub();
+      const q = alles() ? 0 : m.p / Trade.reihe(s, sel, cs[2], cs[3], s.x.trade.n - cs[1] / STEP, s.x.trade.n - cs[1] / STEP + 1)[0].o - 1;
+      set(el.price, kurs(E.price(s, sel))); set(el.chg, `${perc(q)} in ${!kerzen() && iv > 5 ? ['7 Tagen', '30 Tagen', '1 Jahr'][iv - 6] : ago(cs[1])}`); if (alles()) set(el.chg, `seit ${datum(Date.parse(c.born))}`); tone(el.chg, Math.abs(q) < .0005 ? 0 : q);
+      const f = fenster(s, true), zs = schnitt(s, f.l, f.r), r = m.p / zs.avg - 1, zo = m.p < zs.lo ? -1 : m.p > zs.hi ? 1 : 0, md = E.mood(s, sel), t = m.p >= m.ath * .995 && m.ath > 1.05 ? 'Allzeithoch' : zo ? `${zo < 0 ? 'Günstig' : 'Teuer'}, ${Math.abs(r * 100).toFixed(0)} % ${r < 0 ? 'unter' : 'über'} Schnitt` : md.name; set(el.mood, t); set(el.vola, E.volName(sel)); tone(el.mood, zo ? -zo : md.id == 'ruhig' ? 0 : md.dir);
+      press('iv', iv); press('ivk', ivK); press('art', art);
+      attr(el.chart, 'aria-label', `Kursverlauf ${c.name}, aktuell ${kurs(E.price(s, sel))}, ${t}`); if (alles() ? drawAll(s) : drawChart(s)) key = k; knopf(); drawScrub();
     }
     set(el.hold, has ? eur(E.holdVal(s, sel)) : 'keiner'); set(el.amt, has ? `${amount(s.wallet[sel])} ${c.id}` : ''); set(el.gain, has ? `${plus(win)}${s.paid[sel] > 0 ? ` (${perc(win / s.paid[sel])})` : ''}` : ''); tone(el.gain, Math.abs(win) < .005 ? 0 : win);
     deal(s, d); positions(s, d); const fe = side == 'hebel' ? Trade.feeOf(d) : d.fee; set(el.fee, `Gebühr ${(fe * 100).toFixed(fe < .01 ? 2 : 1).replace('.', ',')} %${side == 'hebel' ? ' auf Einsatz mal Hebel' : d.sell > 1.0001 ? `, Verkaufsbonus ${perc(d.sell - 1)}` : ''}`);

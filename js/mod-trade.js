@@ -129,7 +129,7 @@ const Trade = (() => {
   // Gespeichert ist je Reihe nur ihr jüngstes Stück. Davor gilt die nächstgröbere Kerze, in kleinere zerlegt: gleiche Eröffnung, gleiches Hoch, Tief und gleicher Schluss, dazwischen erwürfelt, aber an derselben Stelle immer gleich.
   // Was während des Spielens aus einer Reihe herausfällt, bleibt bis zum Schließen im Speicher (alt), damit eben Gesehenes genau bleibt. Nichts davon kommt in den Spielstand
   const LV = ['s', ...Object.keys(Z.tiers)], LEN = { s: 1 }, KEEP = 7200, books = new WeakMap(); for (const t in Z.tiers) LEN[t] = Z.tiers[t][0];
-  function buch(s) { let b = books.get(X(s)); if (!b) books.set(X(s), b = E.COINS.map(() => ({ alt: {}, neu: new Map(), ur: null }))); return b; }
+  function buch(s) { let b = books.get(X(s)); if (!b) books.set(X(s), b = E.COINS.map(() => ({ alt: {}, neu: new Map(), fest: new Map(), ur: null }))); return b; }
   function merke(s, i, t, k, l) { const a = buch(s)[i].alt; let q = a[t]; if (!q || q.k + q.v.length / 3 != k) q = a[t] = { k, v: [] }; q.v.push(l[0], l[1], l[2]); if (q.v.length > KEEP * 3.3) { q.v.splice(0, KEEP * .3 * 3); q.k += KEEP * .3; } }
   function fein(s, i) { const a = buch(s)[i].alt, h = s.market[i].h; return a.s || (a.s = { k: X(s).n - h.length, v: h.flatMap(p => [p, p, p]) }); } // 2-Sekunden-Schritte
   const erste = (s, i, t) => Math.floor((X(s).n - 1) / LEN[t]) + 1 - X(s).k[i][t].length / 3; // Nummer der ältesten gespeicherten Kerze
@@ -163,6 +163,12 @@ const Trade = (() => {
     const x = X(s), len = LEN[t], G = len * group, r = []; if (!Object.keys(Z.tiers).every(t => full(x.k[i], t))) fill(s);
     for (let j = Math.floor(von / G); j * G < Math.min(x.n, bis); j++) { let q = null; for (let k = j * group; k < (j + 1) * group && k * len < x.n; k++) { const e = kerze(s, i, t, k); if (q) { q.h = Math.max(q.h, e.h); q.l = Math.min(q.l, e.l); q.c = e.c; } else q = { ...e, a: j * G, b: Math.min(x.n, (j + 1) * G) }; } r.push(q); } return r;
   }
-  return { Z, LEN, reihe, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, kind, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
+  // Eine Kerze aus den Stücken k0 bis k1 (ohne k1) der Reihe t, null wenn dort noch nichts war. Abgeschlossene merkt sich `fest`
+  function buendel(s, i, t, k0, k1) {
+    const x = X(s), len = LEN[t], zu = k1 * len <= x.n, M = buch(s)[i].fest, id = `${t}${k0}:${k1}`; let q = zu ? M.get(id) : null; if (q) return q; if (!Object.keys(Z.tiers).every(t => full(x.k[i], t))) fill(s);
+    for (let k = k0; k < k1 && k * len < x.n; k++) { const e = kerze(s, i, t, k); if (q) { q.h = Math.max(q.h, e.h); q.l = Math.min(q.l, e.l); q.c = e.c; } else q = { ...e }; }
+    if (zu) { if (M.size > 5000) M.clear(); M.set(id, q); } return q;
+  }
+  return { Z, LEN, reihe, buendel, holdRate, tipped, bound, size, maxLev, feeOf, pnl, net, liqAt, room, open, close, order, kind, cancel, setPlan, setGuard, renew, stopAt, goalAt, protect, wrong, candles, all };
 })();
 if (typeof globalThis != 'undefined') globalThis.Trade = Trade;
