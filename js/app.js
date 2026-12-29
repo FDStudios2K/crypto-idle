@@ -10,7 +10,7 @@
   // Aufrufe in Nachbarmodule: fehlt eins, läuft das Spiel still weiter
   const warned = {};
   const wrap = (name, get) => (m, ...a) => { try { const o = get(); return typeof o?.[m] == 'function' ? o[m](...a) : undefined; } catch (e) { const k = name + m; if (!warned[k]) { warned[k] = 1; console.warn(name + '.' + m, e); } } };
-  const mod = { World: () => typeof World != 'undefined' ? World : null, Sfx: () => typeof Sfx != 'undefined' ? Sfx : null, Save: () => typeof Save != 'undefined' ? Save : null, Exchange: () => typeof Exchange != 'undefined' ? Exchange : null, Dev: () => typeof Dev != 'undefined' ? Dev : null };
+  const mod = { World: () => typeof World != 'undefined' ? World : null, Sfx: () => typeof Sfx != 'undefined' ? Sfx : null, Save: () => typeof Save != 'undefined' ? Save : null, Exchange: () => typeof Exchange != 'undefined' ? Exchange : null, Dev: () => typeof Dev != 'undefined' ? Dev : null, Rivale: () => typeof Rivale != 'undefined' ? Rivale : null };
   const W = wrap('World', mod.World), SV = wrap('Save', mod.Save), X = wrap('Exchange', mod.Exchange), DV = wrap('Dev', mod.Dev), SF = wrap('Sfx', mod.Sfx);
   const free = () => !!mod.Dev()?.free; // Sandbox: alles kostenlos
   const sfx = (n, x) => SF('play', n, x), buzz = ms => SF('buzz', ms);
@@ -216,11 +216,11 @@
   const ask = (title, text, yes, fn, cls = 'hot') => dialog({ title, body: h('p', {}, text), acts: [['Abbrechen', ''], [yes, cls, fn]] });
 
   function breakdown() { // alle Zeilen in echten €/s aus E.flow: oben untereinander ergeben sie „Bleibt übrig“, dieselbe Zahl wie oben im Spiel
-    const r = { g: kv('Ertrag der Karten'), b: kv('Boosts'), v: kv('An KI vermietet'), a: kv('KI-Auftrag zahlt'), t: kv('Blitzhandel'), s: kv('Strom'), m: kv('Miete'), z: kv('Schulden abzahlen'), c: kv('Coins ins Wallet'), n: kv('Bleibt übrig') }, q = { b: kv('Blöcke'), p: kv('Praktikant') }, i = { d: kv('Netzwerk-Schwierigkeit'), h: kv('Drosselung durch Hitze'), w: kv('Strombedarf'), x: kv('Je Klick') }, t = h('p.small.mute'), extra = h('div', {}, h('p.kvh', {}, 'Kommt im Schnitt noch dazu'), Object.values(q));
+    const r = { g: kv('Ertrag der Karten'), b: kv('Boosts'), v: kv('An KI vermietet'), a: kv('KI-Auftrag zahlt'), t: kv('Blitzhandel'), u: kv('Raffke-Dividende'), s: kv('Strom'), m: kv('Miete'), z: kv('Schulden abzahlen'), c: kv('Coins ins Wallet'), n: kv('Bleibt übrig') }, q = { b: kv('Blöcke'), p: kv('Praktikant') }, i = { d: kv('Netzwerk-Schwierigkeit'), h: kv('Drosselung durch Hitze'), w: kv('Strombedarf'), x: kv('Je Klick') }, t = h('p.small.mute'), extra = h('div', {}, h('p.kvh', {}, 'Kommt im Schnitt noch dazu'), Object.values(q));
     r.n.classList.add('sum'); const minus = (e, v) => { e.set(v > 0 ? '−' + eur(v) + '/s' : 'keine', v > 0 ? 'bad' : 'good'); };
     dialog({ title: 'Deine Einnahmen', body: h('div', {}, Object.values(r), extra, h('p.kvh', {}, 'Gut zu wissen'), Object.values(i), t), upd() {
       const w = E.flow(S, D), n = S.x.ki?.con?.length || 0, cap = !D.owned && D.sites * E.B.rentMax < rentRaw();
-      r.g.set(eurs(w.cards), 'good'); r.b.key(`Boosts ×${nf(w.f)}`); r.b.set(eurs(w.boost), w.boost > 0 ? 'goldt' : 'mute'); r.v.set('−' + eur(w.lent) + '/s', 'bad'); r.a.key(n > 1 ? 'KI-Aufträge zahlen' : 'KI-Auftrag zahlt'); r.a.set(eurs(w.ki), 'good'); show(r.v, D.lent > 0); show(r.a, D.lent > 0); r.t.set(eurs(w.bot), 'good'); show(r.t, w.bot > 0);
+      r.g.set(eurs(w.cards), 'good'); r.b.key(`Boosts ×${nf(w.f)}`); r.b.set(eurs(w.boost), w.boost > 0 ? 'goldt' : 'mute'); r.v.set('−' + eur(w.lent) + '/s', 'bad'); r.a.key(n > 1 ? 'KI-Aufträge zahlen' : 'KI-Auftrag zahlt'); r.a.set(eurs(w.ki), 'good'); show(r.v, D.lent > 0); show(r.a, D.lent > 0); r.t.set(eurs(w.bot), 'good'); show(r.t, w.bot > 0); r.u.set(eurs(w.riv), 'good'); show(r.u, w.riv > 0);
       minus(r.s, w.power); minus(r.m, w.rent); minus(r.z, w.debt); show(r.z, w.debt > 0); r.c.set('−' + eur(w.hold) + '/s', 'mute'); show(r.c, w.hold > 0); r.n.set(eurs(w.net), w.net >= 0 ? 'good' : 'bad');
       q.b.key(w.hold > 0 ? 'Blöcke, in Coins' : 'Blöcke'); q.b.set(eurs(w.blocks), 'good'); show(q.b, w.blocks > 0); q.p.set(eurs(w.intern), 'good'); show(q.p, w.intern > 0); show(extra, w.blocks > 0 || w.intern > 0);
       i.d.set('÷' + nf(D.diff), D.diff > 1.5 ? 'bad' : ''); i.h.set(D.eff < 1 ? 'auf ' + pct(D.eff) : 'keine', D.eff < 1 ? 'bad' : 'good'); i.w.set(E.watt(D.watt)); i.x.set(eur(E.tapVal(S, D) * (S.fever > 0 ? E.B.fever : 1)));
@@ -582,9 +582,10 @@
 
   // ================= Werte schreiben =================
   let shown = 0, holdShown = false, cashW = 200, eurK = '';
+  function rivalSet() { const R = mod.Rivale(), x = S.x.rivale; return R && x?.da ? { l: R.stufe(S), name: R.name(S), mine: x.weg > 0 ? 1 : 0, dark: x.dark > 0 ? 1 : 0 } : null; }
   function worldSet() {
     const c = E.COINS[S.coin], site = S.sites[curSite]?.own && E.inUse(S, curSite) ? curSite : D.top;
-    W('set', { sites: S.sites.map((x, i) => x.own && !E.inUse(S, i) ? 3 : x.own), cool: S.sites.map(x => x.cool), site, cards: E.siteCards(S, site), plants: S.plants, plots: S.plots.map(x => x && { id: E.BUILDS[x.b].id, l: x.l }), deco: E.UPS.filter(u => u.kind == 'deko' && S.ups[u.id]).map(u => u.id), staff: S.staff, eff: D.eff, oc: S.turbo > .5, bull: S.bull > 0, frenzy: S.fever > 0, fault: S.fault > 0, faultSite, cps: D.cps * E.boost(S, D), coinColor: c.color, coinSym: c.sym, buildOpen: E.buildOpen(S), reveal: reveal(), price: { sites: E.SITES.map((_, i) => E.siteCost(S, D, i)), plants: E.PLANTS.map((_, i) => E.plantCost(S, i)) } });
+    W('set', { sites: S.sites.map((x, i) => x.own && !E.inUse(S, i) ? 3 : x.own), cool: S.sites.map(x => x.cool), site, cards: E.siteCards(S, site), plants: S.plants, plots: S.plots.map(x => x && { id: E.BUILDS[x.b].id, l: x.l }), deco: E.UPS.filter(u => u.kind == 'deko' && S.ups[u.id]).map(u => u.id), staff: S.staff, eff: D.eff, oc: S.turbo > .5, bull: S.bull > 0, frenzy: S.fever > 0, fault: S.fault > 0, faultSite, cps: D.cps * E.boost(S, D), coinColor: c.color, coinSym: c.sym, buildOpen: E.buildOpen(S), rival: rivalSet(), reveal: reveal(), price: { sites: E.SITES.map((_, i) => E.siteCost(S, D, i)), plants: E.PLANTS.map((_, i) => E.plantCost(S, i)) } });
   }
   function ui() { // ca. 5x/s und nach jeder Aktion
     const c = E.COINS[S.coin], m = S.market[S.coin]; netNow = E.flow(S, D).net;
@@ -658,7 +659,7 @@
   function start() {
     // Hatte dieses Gerät noch einen Stand von vor dem Umbau der Preise? Den räumt save.js weg, hier gibt es nur den Hinweis
     const V4 = E.fresh().v >= 4; let was = false; if (V4 && !store.get('neu4', false)) { try { const o = JSON.parse(localStorage.getItem('cryptominer.main')); was = !!o && typeof o == 'object' && !(o.v >= 4); } catch (e) { } was = was || !!(mod.Save()?.wiped); }
-    applyGfx(); W('init', $('world'), { onTap: (x, y) => doTap(x, y), onCat(x, y) { act(s => s.cat++); fly(x, y, '♥', 'crit heart'); sfx('coin'); }, onFault: (x, y) => fixFault(x, y), onSite, onPlant, onPlot, onView(m, i) { viewMode = m; if (m == 'map') { S.seen.zoom = 1; } else if (i != null && S.sites[i]?.own && i != curSite) { curSite = i; worldSet(); } if (started) ui(true); } });
+    applyGfx(); W('init', $('world'), { onTap: (x, y) => doTap(x, y), onCat(x, y) { act(s => s.cat++); fly(x, y, '♥', 'crit heart'); sfx('coin'); }, onFault: (x, y) => fixFault(x, y), onSite, onPlant, onPlot, onRival: () => openTab('team', 'rivale'), onView(m, i) { viewMode = m; if (m == 'map') { S.seen.zoom = 1; } else if (i != null && S.sites[i]?.own && i != curSite) { curSite = i; worldSet(); } if (started) ui(true); } });
     applyGfx(); measure();
     einteilen(); SV('start', { get: () => S, put: (s, info) => { if (!s || V4 && s.v != null && !(s.v >= 4)) { s = E.fresh(); info = null; } s = s && s.cards && s.market ? s : E.load(s); if (!info) info = E.offline(s); s.t = Date.now(); setState(s, info); }, onStatus: t => { saveText = String(t || ''); } });
     curSite = D.top; worldSet(); W('focusSite', curSite); started = true; for (const m of MODS) mcall(m, 'init', api); tell('start', null); running = !document.hidden; prev = performance.now(); S.t = Math.max(S.t, Date.now() - 4000); y = stops().closed; sight(); if (wide()) openTab('karten'); else setSheet('closed'); ui(true); dots(); frame(0); measure(); requestAnimationFrame(loop); if (!running) W('pause', true);
