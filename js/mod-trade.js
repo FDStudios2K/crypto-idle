@@ -1,7 +1,7 @@
 /* Handel für Fortgeschrittene (kein DOM): Long und Short mit Hebel, Stop-Loss und Take-Profit, Limit- und Stop-Orders, Sparplan, Kerzen für die Charts.
    Zustand s.x.trade = { pos, ord, g:{Währung: {sl, tp, abs}} (Bestand automatisch verkaufen, Kursfaktoren), plan:{Währung: Anteil des Geldes je Minute}, log, st:{n,won,sum,best}, id, n (Schritte zu 2 s), k:[je Währung {a bis f}] }.
    Kerzen: flache Listen [hoch, tief, schluss, ...] als Kursfaktor (wie m.p), die letzte ist noch offen. Eröffnung = Schluss der Kerze davor.
-   Eine Position belegt das Handelslimit mit ihrer ganzen Größe (Einsatz mal Hebel): Hebel spart Geld, hebt aber nicht das Limit.
+   Eine Position belegt das Handelslimit nur mit ihrem Einsatz, egal wie hoch der Hebel ist (Wunsch vom 29.12.2026, vorher zählte Einsatz mal Hebel).
    Volles Risiko (risk, nur auf Wunsch): Hebel-Trades dürfen über das Limit, offene Einsätze zusammen bis Z.all des Geldes. Bei einer Währung mit laufendem Insider-Tipp gilt weiter das normale Limit.
    Haltekosten: Hebel² / Z.hold Prozent vom Einsatz je Minute (ohne Hebel keine), sie gehen vom Einsatz ab und schieben die K.O.-Schwelle näher. Mehr als der Einsatz ist nie weg. */
 const Trade = (() => {
@@ -14,7 +14,7 @@ const Trade = (() => {
   };
   const N = E.COINS.length, lim = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, X = s => s.x.trade;
   const empty = () => ({ a: [], b: [], c: [], d: [], e: [], f: [] }), fresh = () => ({ pos: [], ord: [], g: {}, plan: {}, risk: false, log: [], st: { n: 0, won: 0, sum: 0, best: 0 }, id: 1, n: 0, k: E.COINS.map(empty) });
-  const size = p => p.m * p.lev, bound = (s, i) => { const x = X(s); let r = 0; if (x) for (const p of x.pos) if (p.c == i) r += size(p); return r; };
+  const size = p => p.m * p.lev, bound = (s, i) => { const x = X(s); let r = 0; if (x) for (const p of x.pos) if (p.c == i) r += p.m; return r; };
   const maxLev = s => s.maxLoc >= 3 || s.forks ? 10 : s.maxLoc >= 2 ? 5 : 3, feeOf = d => d.fee * Z.fee;
   const holdRate = lev => lev > 1 ? lev * lev / Z.hold : 0; // Anteil vom Einsatz je Minute
   const pnl = (s, p) => Math.max(-p.m, size(p) * p.dir * (s.market[p.c].p / p.en - 1) - (p.hold || 0));
@@ -23,7 +23,7 @@ const Trade = (() => {
   // höchster Einsatz für eine neue Position
   const tipped = (s, c) => !!(s.tip && s.tip.lvl && s.tip.c == c);
   function room(s, d, c, lev, risk = X(s).risk) {
-    const have = s.eur / (1 + lev * feeOf(d)), norm = Math.min(have, (d.tradeCap - s.paid[c] - bound(s, c)) / lev); if (!risk || tipped(s, c)) return Math.max(0, norm);
+    const have = s.eur / (1 + lev * feeOf(d)), norm = Math.min(have, d.tradeCap - s.paid[c] - bound(s, c)); if (!risk || tipped(s, c)) return Math.max(0, norm);
     const used = X(s).pos.reduce((a, p) => a + p.m, 0); return Math.max(0, norm, Math.min(have, (s.eur + used) * Z.all - used));
   }
   // o = { c, dir 1|-1, lev, e Einsatz, slAt, tpAt feste Kurse als Kursfaktor (0 = aus) oder sl, tp als Anteil vom Einsatz, tr Nachziehen }

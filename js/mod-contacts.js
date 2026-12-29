@@ -180,9 +180,9 @@ const Contacts = (() => {
     if (T.id != x.tid) {
       for (const p of T.pos) if (p.id >= x.tid) {
         const size = p.m * p.lev, used = T.pos.reduce((a, q) => a + q.m, 0), share = used / Math.max(1, s.eur + used), all = share >= Trade.Z.all * .8 && p.m > used * .2, // so viel vom ganzen Geld steckt in offenen Trades, „volles Risiko“ erlaubt höchstens Trade.Z.all
-          big = size > d.tradeCap * .85, tip = s.tip?.lvl > 0 && s.tip.c == p.c && (s.tip.to > p.en ? 1 : -1) == p.dir && s.tip.b > 0;
-        if (p.lev >= 10 && all) notice(s, d, 'hebel', 16, .3, size * .12, rnd); else if (p.lev >= 5 && (share >= .3 || size > d.tradeCap * 1.05)) notice(s, d, 'hebel', 9, .12, size * .12, rnd); else if (p.lev >= 10 && big) notice(s, d, 'hebel', 5, .05, size * .12, rnd);
-        if (tip && size > d.tradeCap * .3) notice(s, d, 'insider', 5, .05, size * .15, rnd);
+          big = p.m > d.tradeCap * .85, tip = s.tip?.lvl > 0 && s.tip.c == p.c && (s.tip.to > p.en ? 1 : -1) == p.dir && s.tip.b > 0;
+        if (p.lev >= 10 && all) notice(s, d, 'hebel', 16, .3, size * .12, rnd); else if (p.lev >= 5 && (share >= .3 || p.m > d.tradeCap * 1.05)) notice(s, d, 'hebel', 9, .12, size * .12, rnd); else if (p.lev >= 10 && big) notice(s, d, 'hebel', 5, .05, size * .12, rnd);
+        if (tip && p.m > d.tradeCap * .3) notice(s, d, 'insider', 5, .05, size * .15, rnd);
       } x.tid = T.id;
     }
     if (T.st.n > x.tn) {
