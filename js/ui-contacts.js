@@ -31,10 +31,10 @@
 .sp-r{text-align:center;padding:4px 0}.sp-r h3{font-size:24px}.sp-r.gut h3{color:var(--good)}.sp-r.weg h3{color:var(--bad)}.sp-r.top h3{color:var(--gold);font-size:30px}.sp-r p{margin-top:4px}.sp-r.neu{animation:spr .35s cubic-bezier(.2,1.6,.4,1) both}@keyframes spr{from{opacity:0;transform:scale(.7)}}
 .sp-c{transition:transform 1.25s cubic-bezier(.45,.05,.35,1)}.sp-c g{animation:spc .22s infinite}.sp-c.ruhe g{animation:none}.sp-c.weg{transition:transform .7s ease-in,opacity .7s}@keyframes spc{50%{transform:translateY(-1.5px)}}
 .sp-l{animation:spl .5s steps(1) infinite}@keyframes spl{50%{opacity:.15}}
-.sp-u{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.sp-u button{padding:0;text-align:center;font-size:13px;font-weight:600;line-height:1.25;color:var(--mute)}.sp-u svg{display:block;width:100%;overflow:visible;transition:transform .18s}.sp-u span{display:block;min-height:34px;margin-top:4px}
+.sp-u{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.sp-u button{padding:0;text-align:center;font-size:13px;font-weight:600;line-height:1.25;color:var(--mute)}.sp-u svg{display:block;width:100%;overflow:visible;transition:transform .18s}.sp-u span{display:block;min-height:34px;margin-top:4px}
 .sp-u .z{transform:translateY(32px);transition:transform .45s .24s cubic-bezier(.2,1.4,.4,1)}.sp-u .k{transform-origin:50% 38px;transition:transform .14s}.sp-u .k.o{transform:scaleY(0);transition-delay:.14s}.sp-u .auf .z{transform:none}.sp-u .auf .k{transform:scaleY(0)}.sp-u .auf .k.o{transform:none}.sp-u .hin svg{animation:spw .16s 4}@keyframes spw{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
 .sp-u .auf.w0 span{color:var(--bad)}.sp-u .auf.w1 span,.sp-u .auf.w2 span{color:var(--good)}.sp-u .auf.w3 span{color:var(--gold)}.sp-u .nein{opacity:.5}
-.sp-d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sp-d>div{background:var(--bg);border-radius:16px;padding:12px;text-align:center}.sp-d small{display:block;font-size:13px;color:var(--mute)}.sp-d span{display:flex;justify-content:center;gap:10px;margin:8px 0}.sp-d svg{width:min(58px,40%);display:block}.sp-d b{font:400 26px/1 var(--num)}.sp-d .an{color:var(--good)}.sp-d.los svg{animation:spd .28s linear infinite}.sp-d.los svg:nth-child(2){animation-direction:reverse}@keyframes spd{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-7px)}to{transform:rotate(360deg)}}
+.sp-d{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}.sp-d>div{background:var(--bg);border-radius:16px;padding:12px;text-align:center}.sp-d small{display:block;font-size:13px;color:var(--mute)}.sp-d span{display:flex;justify-content:center;gap:8px;margin:8px 0}.sp-d svg{width:50px;min-width:0;flex:0 1 50px;display:block}.sp-d b{font:400 26px/1 var(--num)}.sp-d .an{color:var(--good)}.sp-d.los svg{animation:spd .28s linear infinite}.sp-d.los svg:nth-child(2){animation-direction:reverse}@keyframes spd{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-7px)}to{transform:rotate(360deg)}}
 .sp-k path{transition:stroke-dashoffset .6s}`;
 
   // ---------- Porträts: 72 x 72, aus wenigen Flächen ----------
@@ -54,7 +54,7 @@
   };
   const WHO = { bust: 'kripo', netz: 'netz', plantage: 'hund' };
   const ICON = '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6.500 6.500-6.500S15.500 16 15.500 20M16 4.500h5.500M16 8.500h5.500M18 12.500h3.500"/>', EYE = '<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/>', ASK = '<path d="M8.500 9a3.600 3.600 0 117 1c-.6 2-3.500 2.200-3.500 4.600M12 18.600v.1"/>';
-  let api = null, root = null, el = {}, rows = [], open = '', coin = -1, dir = 1, size = 0, tisch = null, dlg = null, timer = 0, chipK = '', sig = '';
+  let api = null, root = null, el = {}, rows = [], open = '', coin = -1, dir = 1, size = 0, tisch = null, zug = false, dlg = null, timer = 0, chipK = '', sig = '';
   const A = () => api || (api = window.App?.api), X = () => A()?.s()?.x?.contacts, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const tx = (e, t) => { if (e && e._t !== t) e.textContent = e._t = t; }, cl = (e, k, v) => e.classList.toggle(k, !!v), eur = v => A().fmt(v) + ' €', pc = v => Math.max(1, Math.round(v * 100)) + ' %', mm = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, 0); };
   const mk = (cls, html, tag = 'div') => { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; if (tag == 'button') e.type = 'button'; return e; };
@@ -63,7 +63,7 @@
   const fire = fn => { const ev = [], r = A().act((s, d) => fn(s, d, (n, x) => ev.push([n, x]))); ev.forEach(([n, x]) => A().emit(n, x)); return r; };
 
   // ---------- Reiter ----------
-  const SPIEL = { fahrt: 'Schmuggelfahrt', umschlag: 'Drei Umschläge', kurs: 'Kurs treiben' }, wahl = () => ({ c: coin, dir, z: size });
+  const SPIEL = { fahrt: 'Schmuggelfahrt', umschlag: 'Umschläge', kurs: 'Kurs treiben' }, wahl = () => ({ c: coin, dir, z: size });
   function build() {
     const s = api.s(); rows = []; root.replaceChildren(); el.heat = mk('card ko-heat', `<div class="t"><h3></h3><b></b></div><div class="ko-m" role="img"><i></i><u style="left:${C.Z.watch}%"></u></div><p class="small mute"></p><div class="ko-run"></div>`); [el.hT, el.hN, el.hB, el.hP, el.run] = ['h3', '.t b', '.ko-m', 'p', '.ko-run'].map(q => el.heat.querySelector(q)); root.append(el.heat);
     for (const p of C.LIST) if (C.isOpen(s, p.id)) root.append(card(p));
@@ -106,6 +106,7 @@
   }
   const zahl = v => v.toFixed(v < 10 ? 2 : 1).replace('.', ',');
   function go(p, k) {
+    if (zug) return;
     const s = api.s(), d = api.d(), x = X(); if (x.play?.p == p.id && x.play.g == k.g) return spiel(); const o = wahl(), w = C.why(s, d, p.id, k, o); if (w) { api.sfx('error'); api.toast(w == 'geld' ? 'Dafür fehlt dir gerade Geld.' : reason(w, p, k), 'info'); return update(); }
     if (k.g == 'wuerfel') return wuerfel(p, k); const r = fire((s, d, emit) => C.make(s, d, p.id, k.id, o, emit)); if (!r) return update();
     api.sfx('coin'); if (k.g) spiel(); else if (!k.tip) api.toast('Deal!', 'good', k.info); update();
@@ -114,40 +115,42 @@
   // ---------- Spiele: ein Fenster, das jeder Zug neu füllt ----------
   const alive = t => tisch == t && t.box.isConnected, knopf = (cls, text, fn) => { const b = mk('btn ' + cls, text, 'button'); b.onclick = fn; return b; };
   function fenster(title) { const t0 = performance.now(), box = mk('sp'), t = tisch = { box, zu: false }; box.addEventListener('click', e => { if (performance.now() - t0 < 350) { e.stopPropagation(); e.preventDefault(); } }, true); t.close = A().dialog({ title, el: box, big: true, buttons: [], onClose: () => { if (tisch == t) tisch = null; chipK = null; update(); } }); return t; }
-  const sperre = (t, an) => { t.zu = an; cl(t.box, 'zu', an); }, spaeter = t => { const b = mk('sp-x', 'Später weiter', 'button'); b.onclick = () => t.close(); return b; };
+  const sperre = (t, an) => { t.zu = zug = an; // zug: solange einer läuft, geht kein zweites Fenster auf, sonst zeigte es noch die alten Chancen
+    cl(t.box, 'zu', an); }, spaeter = t => { const b = mk('sp-x', 'Später weiter', 'button'); b.onclick = () => t.close(); return b; };
+  const weiter = (t, kind, h, text) => { if (alive(t)) return; if (kind) A().banner({ title: h, text, kind: kind == 'weg' ? 'bad' : 'good', icon: EYE, wichtig: 1, ms: 6000 }); else spiel(); }; // Fenster mitten im Zug geschlossen: Ergebnis trotzdem melden oder weiterspielen
   const ergebnis = (kind, h, text) => mk('sp-r neu ' + kind, `<h3>${esc(h)}</h3>${text ? `<p>${esc(text)}</p>` : ''}`);
   const fertig = (t, tip) => { const b = knopf(tip ? '' : 'gold', 'Fertig', () => t.close()); if (!tip) return b; const g = mk('sp-2'); g.append(b, knopf('gold', 'Zum Handel', () => { t.close(); setTimeout(() => { A().open('boerse', 'handel'); window.Exchange?.select?.(tip.c); }, 250); })); return g; };
-  function spiel() { const y = X()?.play; if (!y || tisch) return; ({ fahrt, umschlag, kurs })[y.g](fenster(SPIEL[y.g]), y); }
+  function spiel() { const y = X()?.play; if (!y || tisch || zug) return; ({ fahrt, umschlag, kurs })[y.g](fenster(SPIEL[y.g]), y); }
 
   // Schmuggelfahrt
   const strecke = () => { const px = i => 34 + i * 54.4; return `<svg class="sp-b" viewBox="0 0 340 104" aria-hidden="true">${R(0, 0, 340, 104, '#241a35', 16)}${O(292, 24, 11, '#fff3c4')}${O(287, 21, 10, '#241a35')}${[[40, 18], [96, 30], [150, 14], [212, 26], [250, 12]].map(([x, y]) => O(x, y, 1.2, '#ffffff90')).join('')}${P('M0 74q40-34 84-14 44-30 92-4 50-28 92-2 36-16 72 2v48H0z', '#33264a')}${R(0, 70, 340, 34, '#1a1422')}${P('M0 90a14 14 0 0014 14h312a14 14 0 0014-14v14H0z', '#1a1422')}${L('M8 88h324', '#ffffff30', 2, 'stroke-dasharray="12 10"')}${[1, 2, 3, 4, 5].map(i => `<g class="st" data-i="${i}">${R(px(i) - 1.5, 44, 3, 28, '#8a7a94')}${i < 5 ? O(px(i), 42, 9, '#4a3852') : P(`M${px(i) + 1} 34h20l-5 7 5 7h-20z`, '#4a3852')}</g>`).join('')}<g class="sp-c ruhe"><g>${R(-22, 62, 28, 19, '#c9682f', 3)}${R(-19, 66, 22, 3, '#8f431a', 1)}${P('M6 68h9l6 7v6H6z', '#ffd23f')}${P('M9 70h5l4 5H9z', '#2b1f30')}${O(-13, 82, 5, '#0d0a12')}${O(12, 82, 5, '#0d0a12')}${O(-13, 82, 2, '#b9a9ba')}${O(12, 82, 2, '#b9a9ba')}${P('M21 76l22-4v9l-22-1z', '#fff3c430')}</g></g><g class="blau" style="display:none">${O(0, 34, 6, '#3f8bff', 'class="sp-l"')}${O(14, 34, 6, '#ff4b4b', 'class="sp-l" style="animation-delay:-.25s"')}</g></svg>`; };
   function fahrt(t, y) {
     const px = i => 34 + i * 54.4, e0 = y.e, sc = mk('', strecke()), car = sc.querySelector('.sp-c'), wert = mk('sp-w'), unten = mk('sp'), at = (x, extra = '') => { car.style.transform = `translateX(${x}px)${extra}`; }; t.box.append(sc, wert, unten);
     const marke = (i, f) => { const e = sc.querySelector(`.st[data-i="${i}"]`)?.lastChild; if (e) e.setAttribute('fill', f); }, zeig = v => { wert.innerHTML = `<div><small>Einsatz ${eur(e0)}</small>Ware wert</div><div><b class="${v >= e0 ? 'good' : 'bad'}">${eur(v)}</b><small>×${zahl(v / e0)}</small></div>`; };
-    const zug = () => {
+    const zeige = () => {
       const last = y.n == C.Z.ride.n - 1; zeig(y.v); unten.replaceChildren(); for (let i = 1; i <= y.n; i++) marke(i, '#7ee07a'); marke(y.n + 1, '#ffd23f');
       y.w.forEach((w, i) => { const [n, text] = C.WAYS[i][w.t], b = mk('evt-opt', `<span class="h"><b>${n}</b><i>${pc(w.p)}</i></span><p>${text}</p><span class="f">${last ? 'Am Ziel' : 'Kommt durch'}: <span class="good">${eur(y.v * w.m * (last ? C.Z.ride.goal : 1))}</span>, sonst <span class="bad">alles weg</span></span>`, 'button'); b.onclick = () => los(i); unten.append(b); });
       const v = knopf('gold wide', `Verkaufen: ${eur(y.v)}`, () => { if (t.zu) return; const r = fire(s => C.sell(s)); if (!r) return t.close(); ende(r.v > r.e ? 'gut' : '', r.v > r.e ? `+${eur(r.v - r.e)}` : 'Lieber nicht', r.v > r.e ? `Verkauft nach ${y.n} ${y.n == 1 ? 'Station' : 'Stationen'}, bevor es brenzlig wurde.` : 'Ramona behält eine kleine Gebühr.'); A().sfx('sell'); });
-      if (y.re) { const g = mk('sp-2'); g.append(knopf('', 'Andere Wege', () => { if (!t.zu && fire(s => C.reroute(s))) { A().sfx('tabs'); zug(); } }), v); unten.append(g); } else unten.append(v); unten.append(spaeter(t));
+      if (y.re) { const g = mk('sp-2'); g.append(knopf('', 'Andere Wege', () => { if (!t.zu && fire(s => C.reroute(s))) { A().sfx('tabs'); zeige(); } }), v); unten.append(g); } else unten.append(v); unten.append(spaeter(t));
     };
-    const ende = (kind, h, text) => { unten.replaceChildren(ergebnis(kind, h, text), fertig(t)); chipK = null; update(); };
+    const ende = (kind, h, text) => { unten.replaceChildren(ergebnis(kind, h, text), fertig(t)); chipK = null; update(); weiter(t, kind || 'gut', h, text); };
     const los = i => {
       if (t.zu) return; sperre(t, true); const n = y.n; car.setAttribute('class', 'sp-c'); at(px(n + 1) - 12); A().sfx('shake', 1); setTimeout(() => A().sfx('shake', 2), 550);
       setTimeout(() => {
         const r = X()?.play === y ? fire((s, d) => C.drive(s, d, i)) : null; sperre(t, false); if (!r) return alive(t) && t.close(); car.setAttribute('class', 'sp-c ruhe');
-        if (r.ok && !r.end) { A().sfx('reveal', Math.min(2, n)); return zug(); }
+        if (r.ok && !r.end) { A().sfx('reveal', Math.min(2, n)); if (!alive(t)) return weiter(t); return zeige(); }
         if (r.ok) { for (let k = 1; k <= 5; k++) marke(k, '#7ee07a'); zeig(r.v); A().sfx('block', 3); return ende('top', `Am Ziel! +${eur(r.v - r.e)}`, `Die ganze Strecke geschafft, dein Einsatz mal ${zahl(r.v / r.e)}.`); }
         marke(n + 1, '#ff7a7a'); const b = sc.querySelector('.blau'); b.style.display = ''; b.setAttribute('transform', `translate(${px(n + 1) - 19} -14)`); zeig(0); A().sfx('loss'); car.setAttribute('class', 'sp-c ruhe weg'); at(px(n + 1) - 12, ' rotate(4deg)'); ende('weg', `−${eur(e0)}`, r.why);
       }, 1300);
     };
-    at(px(y.n) - 12); zug();
+    at(px(y.n) - 12); zeige();
   }
 
-  // Drei Umschläge
+  // Umschläge
   const FUND = [['Leer', '#8a7a94'], ['Kleiner Tipp', '#7ee07a'], ['Großer Tipp', '#6fd3ff'], ['Hauptgewinn', '#ffd23f']];
   const brief = w => `<svg viewBox="0 0 100 92" aria-hidden="true">${R(6, 36, 88, 52, '#a5875a', 6)}<g class="k o">${P('M8 38L47 12q3-2 6 0l39 26z', '#c7a970')}</g><g class="z">${R(14, 4, 72, 48, w == null ? '#fff6ea' : w ? '#fff6ea' : '#d8cfd6', 4)}${w ? L(w == 1 ? 'M26 32l13-6 11 4 24-10' : w == 2 ? 'M26 36l13-8 11 4 24-20' : 'M22 38l12-9 10 5 14-15 8 4 12-13', FUND[w][1] == '#ffd23f' ? '#e0a200' : w == 1 ? '#3e9a4a' : '#2b8fc0', 4) : w == 0 ? L('M42 14l16 16M58 14L42 30', '#a08fa3', 4) : ''}</g>${P('M6 40v42a6 6 0 006 6h76a6 6 0 006-6V40L50 68z', '#e9cf9d')}${L('M8 86l32-26M92 86L60 60', '#c7a970', 1.600)}<g class="k">${P('M6 40q0-4 5-4h78q5 0 5 4L54 68q-4 3-8 0z', '#d8b87e')}</g></svg>`;
   function umschlag(t, y) {
-    const text = mk('', 'Einer ist leer, einer enthält einen kleinen Tipp, einer einen großen. Ganz selten ist es der Hauptgewinn.', 'p'), g = mk('sp-u'), unten = mk('sp'); const bs = y.c.map((w, i) => { const b = mk('', brief(null) + '<span></span>', 'button'); b.setAttribute('aria-label', 'Umschlag ' + (i + 1)); b.onclick = () => wahl(i); g.append(b); return b; });
+    const text = mk('', y.c.length > 3 ? 'Einer ist leer, einer enthält einen kleinen Tipp, zwei einen großen. Manchmal ist sogar ein Hauptgewinn dabei.' : 'Einer ist leer, einer enthält einen kleinen Tipp, einer einen großen.', 'p'), g = mk('sp-u'), unten = mk('sp'); const bs = y.c.map((w, i) => { const b = mk('', brief(null) + '<span></span>', 'button'); b.setAttribute('aria-label', 'Umschlag ' + (i + 1)); b.onclick = () => wahl(i); g.append(b); return b; });
     const auf = (i, nein) => { const w = y.c[i], b = bs[i]; b.innerHTML = brief(w) + `<span>${FUND[w][0]}</span>`; b.getBoundingClientRect(); requestAnimationFrame(() => { b.classList.add('auf', 'w' + w); if (nein) b.classList.add('nein'); }); }; t.box.append(text, g, unten); unten.append(spaeter(t));
     if (y.see >= 0) { bs[y.see].lastChild.textContent = `Gegen das Licht: ${FUND[y.c[y.see]][0]}`; bs[y.see].lastChild.style.color = FUND[y.c[y.see]][1]; }
     const wahl = i => {
@@ -155,7 +158,7 @@
       setTimeout(() => {
         const r = X()?.play === y ? fire((s, d, emit) => C.pick(s, d, i, emit)) : null; if (!r) { sperre(t, false); return alive(t) && t.close(); } auf(i); A().sfx(r.w ? 'reveal' : 'loss', r.w);
         setTimeout(() => { bs.forEach((_, k) => { if (k != i) auf(k, true); }); sperre(t, false); bs.forEach(b => { b.onclick = null; }); const T = r.tip, n = T && E.COINS[T.c].name;
-          unten.replaceChildren(r.w ? ergebnis(r.w == 3 ? 'top' : 'gut', `${n} ${T.dir > 0 ? 'steigt' : 'fällt'} gleich`, `${['', 'Ein kleiner Tipp.', 'Ein großer Tipp.', 'Hauptgewinn! Das wird gewaltig.'][r.w]} Er stimmt sicher, los geht es in etwa einer Minute.`) : ergebnis('weg', 'Leer', 'Nur ein Döner-Gutschein. Abgelaufen.'), fertig(t, T)); chipK = null; update(); }, 750);
+          unten.replaceChildren(r.w ? ergebnis(r.w == 3 ? 'top' : 'gut', `${n} ${T.dir > 0 ? 'steigt' : 'fällt'} gleich`, `${['', 'Ein kleiner Tipp.', 'Ein großer Tipp.', 'Hauptgewinn! Das wird gewaltig.'][r.w]} Er stimmt sicher, los geht es in etwa einer Minute.`) : ergebnis('weg', 'Leer', 'Nur ein Döner-Gutschein. Abgelaufen.'), fertig(t, T)); chipK = null; update(); if (!r.w) weiter(t, 'weg', 'Umschlag leer', 'Nur ein Döner-Gutschein. Abgelaufen.'); }, 750);
       }, 650);
     };
   }
@@ -163,11 +166,11 @@
   // Würfeln um die Akte
   const PIP = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], wurf = (n, f = '#fff6ea') => `<svg viewBox="0 0 60 60" aria-hidden="true">${R(3, 3, 54, 54, f, 13)}${PIP[n].map(i => O(16 + i % 3 * 14, 16 + (i / 3 | 0) * 14, 5, '#2b1f30')).join('')}</svg>`;
   function wuerfel(p, k) {
-    if (tisch) return; const t = fenster('Würfeln um deine Akte'), g = mk('sp-d los', `<div><small>Du</small><span></span><b>?</b></div><div><small>Bodo Aktenberg</small><span></span><b>?</b></div>`), [a, b] = g.children, unten = mk('sp'), cost = eur(C.price(A().s(), A().d(), p.id, k)); t.box.append(g, unten); unten.append(mk('mute', `Einsatz ${cost}. Gleichstand gehört dir.`, 'p')); sperre(t, true);
-    const roll = () => { const z = () => 1 + Math.floor(Math.random() * 6); a.children[1].innerHTML = wurf(z()) + wurf(z()); b.children[1].innerHTML = wurf(z(), '#ffb9a8') + wurf(z(), '#ffb9a8'); }; roll(); const iv = setInterval(roll, 90); A().sfx('shake', 2); setTimeout(() => A().sfx('shake', 3), 500);
+    if (tisch || zug) return; const t = fenster('Würfeln um deine Akte'), g = mk('sp-d los', `<div><small>Du</small><span></span><b>?</b></div><div><small>Bodo Aktenberg</small><span></span><b>?</b></div>`), [a, b] = g.children, unten = mk('sp'), cost = eur(C.price(A().s(), A().d(), p.id, k)); t.box.append(g, unten); unten.append(mk('mute', `Einsatz ${cost}. Deine besten zwei Würfel zählen, Gleichstand gehört dir.`, 'p')); sperre(t, true);
+    const roll = () => { const z = () => 1 + Math.floor(Math.random() * 6); a.children[1].innerHTML = wurf(z()) + wurf(z()) + wurf(z()); b.children[1].innerHTML = wurf(z(), '#ffb9a8') + wurf(z(), '#ffb9a8'); }; roll(); const iv = setInterval(roll, 90); A().sfx('shake', 2); setTimeout(() => A().sfx('shake', 3), 500);
     setTimeout(() => {
-      clearInterval(iv); sperre(t, false); const r = fire((s, d, emit) => C.make(s, d, p.id, k.id, {}, emit)); if (!r) { A().toast('Dafür fehlt dir gerade Geld.', 'bad'); return alive(t) && t.close(); } const w = r.dice; g.classList.remove('los'); a.children[1].innerHTML = wurf(w[0]) + wurf(w[1]); b.children[1].innerHTML = wurf(w[2], '#ffb9a8') + wurf(w[3], '#ffb9a8'); a.lastChild.textContent = w[0] + w[1]; b.lastChild.textContent = w[2] + w[3]; (r.ok ? a : b).lastChild.classList.add('an'); A().sfx('stamp');
-      setTimeout(() => A().sfx(r.ok ? 'ach' : 'loss'), 200); unten.replaceChildren(r.ok ? ergebnis('gut', 'Welche Akte?', 'Verdacht auf null. Die nächsten 10 Minuten kommt niemand vorbei.') : ergebnis('weg', 'Bodo gewinnt', C.perk(A().s(), 'polizei', 4) ? `${cost} sind weg, aber er hat nichts gesehen.` : `${cost} sind weg, und er schreibt alles auf: Verdacht +${C.Z.dice.lose}.`), fertig(t)); update();
+      clearInterval(iv); sperre(t, false); const r = fire((s, d, emit) => C.make(s, d, p.id, k.id, {}, emit)); if (!r) { A().toast('Dafür fehlt dir gerade Geld.', 'bad'); return alive(t) && t.close(); } const w = r.dice; g.classList.remove('los'); const lo = w.indexOf(Math.min(w[0], w[1], w[2])); a.children[1].innerHTML = [0, 1, 2].map(i => wurf(w[i])).join(''); a.children[1].children[lo].style.opacity = .3; b.children[1].innerHTML = wurf(w[3], '#ffb9a8') + wurf(w[4], '#ffb9a8'); a.lastChild.textContent = w[0] + w[1] + w[2] - w[lo]; b.lastChild.textContent = w[3] + w[4]; (r.ok ? a : b).lastChild.classList.add('an'); A().sfx('stamp');
+      setTimeout(() => A().sfx(r.ok ? 'ach' : 'loss'), 200); unten.replaceChildren(r.ok ? ergebnis('gut', 'Welche Akte?', 'Verdacht auf null. Die nächsten 10 Minuten kommt niemand vorbei.') : ergebnis('weg', 'Bodo gewinnt', C.perk(A().s(), 'polizei', 4) ? `${cost} sind weg, aber er hat nichts gesehen.` : `${cost} sind weg, und er schreibt alles auf: Verdacht +${C.Z.dice.lose}.`), fertig(t)); update(); weiter(t, r.ok ? 'gut' : 'weg', r.ok ? 'Welche Akte?' : 'Bodo gewinnt', r.ok ? 'Verdacht auf null, 10 Minuten keine Prüfung.' : `${cost} sind weg.`);
     }, 1300);
   }
 
@@ -178,12 +181,12 @@
       const Y = v => up ? 92 - 74 * Math.abs(v) / max : 18 + 74 * Math.abs(v) / max, X0 = i => 26 + i * 56, pt = i => i < 0 ? [12, Y(0)] : [X0(i) + 28, Y(ziel(i))], f = weg ? '#ff7a7a' : up ? '#7ee07a' : '#ff9a5a', pts = Array.from({ length: y.n + 2 }, (_, i) => pt(i - 1)), line = 'M' + pts.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L'), last = pts.at(-1), nx = y.n < N - 1 && !weg ? pt(y.n + 1) : null;
       bild.innerHTML = `<svg class="sp-b sp-k" viewBox="0 0 340 110" aria-hidden="true">${R(0, 0, 340, 110, '#1d1420', 16)}${[28, 55, 82].map(q => L(`M12 ${q}h316`, '#ffffff12', 1)).join('')}${nx ? L(`M${last.join(' ')}L${nx.join(' ')}`, '#c3b1c4', 2.500, 'stroke-dasharray="5 6"') : ''}${L(line, f, 4.500, neu ? 'pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"' : '')}${weg ? L(`M${last.join(' ')}L${last[0] + 26} ${up ? 104 : 6}`, '#ff7a7a', 4.500) : O(last[0], last[1], 6, f)}</svg>`;
       wert.innerHTML = `<div>${m.name}<small>Dabei: ${C.CREW[y.n]}</small></div><div><b class="${weg ? 'bad' : up ? 'good' : 'bad'}">${weg ? '0 %' : pro(ziel(y.n))}</b><small>Stufe ${y.n + 1} von ${N}</small></div>`; };
-    const zug = neu => {
+    const zeige = neu => {
       zeig(false, neu); unten.replaceChildren(); if (y.n < N - 1) { const b = mk('evt-opt', `<span class="h"><b>Noch jemanden einweihen</b><i>${pc(y.q)}</i></span><p>Als Nächstes: ${C.CREW[y.n + 1]}</p><span class="f">Hält dicht: <span class="good">${pro(ziel(y.n + 1))}</span>, plaudert: <span class="bad">${eur(y.e)} weg</span>. Verdacht +${C.Z.pump.heat}</span>`, 'button'); b.onclick = mehr; unten.append(b); }
       unten.append(knopf('gold wide', `Jetzt starten: ${pro(ziel(y.n))}`, () => { if (t.zu) return; const r = fire((s, d, emit) => C.launch(s, d, emit)); if (!r) return t.close(); A().sfx('launch'); unten.replaceChildren(ergebnis(r.n >= 3 ? 'top' : 'gut', `${m.name} ${up ? 'steigt' : 'fällt'} gleich`, `Etwa ${pro(ziel(r.n))}, los geht es in etwa einer Minute. Steig vorher ein und rechtzeitig wieder aus.`), fertig(t, { c: r.c })); chipK = null; update(); }), spaeter(t));
     };
-    const mehr = () => { if (t.zu) return; sperre(t, true); A().sfx('charge', .9); setTimeout(() => { const r = X()?.play === y ? fire((s, d) => C.more(s, d)) : null; sperre(t, false); if (!r) return alive(t) && t.close(); if (r.ok) { A().sfx('reveal', Math.min(3, y.n - 1)); return zug(true); } zeig(true); A().sfx('rug'); unten.replaceChildren(ergebnis('weg', 'Geplatzt', `Jemand hat geplaudert. ${eur(r.e)} sind weg.`), fertig(t)); chipK = null; update(); }, 1000); };
-    zug();
+    const mehr = () => { if (t.zu) return; sperre(t, true); A().sfx('charge', .9); setTimeout(() => { const r = X()?.play === y ? fire((s, d) => C.more(s, d)) : null; sperre(t, false); if (!r) return alive(t) && t.close(); if (r.ok) { A().sfx('reveal', Math.min(3, y.n - 1)); if (!alive(t)) return weiter(t); return zeige(true); } zeig(true); A().sfx('rug'); unten.replaceChildren(ergebnis('weg', 'Geplatzt', `Jemand hat geplaudert. ${eur(r.e)} sind weg.`), fertig(t)); chipK = null; update(); weiter(t, 'weg', 'Geplatzt', `Jemand hat geplaudert. ${eur(r.e)} sind weg.`); }, 1000); };
+    zeige();
   }
 
   // ---------- Fälle ----------

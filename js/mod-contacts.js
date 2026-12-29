@@ -1,5 +1,5 @@
 /* Kontakte und Finanzaufsicht (kein DOM): vier erfundene Personen, jede mit eigenem Glücksspiel und festen Vorteilen ab einem gewissen Vertrauen. Oberfläche: ui-contacts.js.
-   fahrt (Ramona): Ware über fünf Stationen schmuggeln, an jeder zwischen zwei Wegen wählen oder verkaufen. umschlag (Timo): einer von drei Umschlägen. wuerfel (Bodo): um die eigene Akte. kurs (Victoria): eine Absprache immer weiter ausbauen, bis man sie startet oder sie platzt.
+   fahrt (Ramona): Ware über fünf Stationen schmuggeln, an jeder zwischen zwei Wegen wählen oder verkaufen. umschlag (Timo): einer von vier Umschlägen. wuerfel (Bodo): um die eigene Akte. kurs (Victoria): eine Absprache immer weiter ausbauen, bis man sie startet oder sie platzt.
    Insider-Infos stimmen immer, ein Umschlag kann aber leer sein. Jede Chance, die angezeigt wird, ist die echte.
    Jeder Deal und auffälliges Handeln (hoher Hebel, All-in, viele schnelle Geschäfte, Rugpull) steigern den Verdacht h (0 bis 100). Er senkt die Chancen in den Spielen und ruft die Finanzaufsicht. Wer sauber spielt, hat 0 und bekommt höchstens Post vom Netzbetreiber, weil der große Stromanschluss nicht angemeldet ist.
    Zustand s.x.contacts = { h, p:{Person: {t Vertrauenspunkte, cd Pause, off abgetaucht (s)}}, play: laufendes Spiel | null (siehe START), due:[geplante Folgen {in,id,p,F}], mal:[Auflagen {id,left}],
@@ -10,7 +10,7 @@ const Contacts = (() => {
   const Z = {
     cool: 1.6,                                    // Verdacht sinkt je Minute
     lvl: [1, 3, 6, 10, 15],                       // Vertrauenspunkte für Stufe 1 bis 5
-    heatRisk: .45, trustRisk: .05, playHeat: .15, // Erwischt: Aufschlag bei vollem Verdacht, Nachlass je Vertrauensstufe. playHeat: so viel schlechter stehen die Chancen in Spielen bei vollem Verdacht
+    heatRisk: .45, trustRisk: .05, playHeat: .1,  // Erwischt: Aufschlag bei vollem Verdacht, Nachlass je Vertrauensstufe. playHeat: so viel schlechter stehen die Chancen in Spielen bei vollem Verdacht
     secu: [.012, .3],                             // Security senkt das Risiko je wirksamer Stufe, höchstens
     fine: 4, fineCash: .2, fineSec: 60,           // Strafe: so viel mal der Preis, höchstens dieser Anteil des Geldes (oder so viele Sekunden Ertrag)
     off: 300, wait: 90, hold: 180,                // so lange taucht jemand ab, Bedenkzeit im Dialog, so lange wartet ein Fall auf ein laufendes Spiel
@@ -18,11 +18,11 @@ const Contacts = (() => {
     calm: 240, watch: 35, hunt: [.02, .1],        // Ruhe nach einer Prüfung, ab diesem Verdacht prüft die Aufsicht auch ohne Anlass (Chance je Minute)
     wall: 1e4,                                    // wie bei den Ereignissen: länger ohne Takt (ms) gilt als abwesend, dann wirkt nichts
     // Schmuggelfahrt: Stationen, Warenwert am Start (Anteil des Einsatzes), Aufschlag am Ziel, Chance auf dem ruhigen und dem wilden Weg, Wert je Weg (Chance mal Aufschlag), Verdacht und Risiko einer Anzeige, wenn sie scheitert
-    ride: { n: 5, start: .95, goal: 1.15, p: [[.86, .95], [.5, .76]], ev: [.92, 1.05], heat: 6, bust: .12 },
-    // Umschläge: Stärke der drei Funde (leer, klein, groß, Hauptgewinn) und Chance, dass der große ein Hauptgewinn ist
+    ride: { n: 5, start: .88, goal: 1.12, p: [[.94, .99], [.68, .88]], ev: [.95, 1.06], heat: 6, bust: .12 },
+    // Umschläge: Stärke je Fund (leer, klein, groß, Hauptgewinn) und Chance, dass der eine große ein Hauptgewinn ist
     env: { A: [0, .16, .36, .65], jack: .25 },
     dice: { lose: 12, calm: 600 },                // verlorener Wurf: Verdacht dazu; gewonnener: so lange keine Prüfung
-    pump: { A: [.16, .26, .4, .58, .85], p: [.88, .8, .7, .6], heat: 7, bust: .3, risk: .04 }, // Kurs treiben: Stärke je Stufe, Chance der nächsten Stufe, Verdacht je Stufe, Anzeige beim Platzen, Risiko je Stufe nach dem Start
+    pump: { A: [.16, .26, .4, .58, .85], p: [.96, .91, .85, .78], heat: 7, bust: .2, risk: .02 }, // Kurs treiben: Stärke je Stufe, Chance der nächsten Stufe, Verdacht je Stufe, Anzeige beim Platzen, Risiko je Stufe nach dem Start
   };
   /* Personen: loc = ab diesem Standort, mal = Auflage, wenn es auffliegt, perks = feste Vorteile ab Vertrauen lvl (fx = Faktoren wie in derive, guard = Risiko, warn = Vorwarnung vor Ereignissen), deals: id, name, text, info (Wirkung), risk, heat, cd Pause danach,
      cost: { sec: Ertrag, eur: Anteil des Bargelds (höchstens 3 mal sec), cap: Anteil des Handelslimits ohne den Faktor B.capX } (der höchste zählt), g = Spiel, sizes = wählbare Einsätze { name, sec, heat, lvl }, tip Stufe der Insider-Info, cool Verdacht senken */
@@ -30,18 +30,18 @@ const Contacts = (() => {
     { id: 'import', name: 'Ramona Kistner', job: 'Schmugglerin', loc: 1, mal: 'pruef', text: 'Ihre Kartons haben nie einen Absender.', perks: [
       { lvl: 2, text: 'Der Container: der größte Einsatz' }, { lvl: 4, text: 'Einmal je Fahrt findet sie zwei andere Wege für dich' }], deals: [
       { id: 'a', g: 'fahrt', name: 'Schmuggelfahrt', text: 'Fünf Stationen bis zum Ziel. An jeder wählst du den Weg oder verkaufst.', info: 'Die Ware wird unterwegs immer mehr wert. Oder ist weg.', cd: 210, risk: 0,
-        sizes: [{ name: 'Kofferraum', sec: 60, heat: 4 }, { name: 'Lieferwagen', sec: 160, heat: 7 }, { name: 'Container', sec: 400, heat: 12, lvl: 2 }] }] },
+        sizes: [{ name: 'Kofferraum', sec: 90, heat: 4 }, { name: 'Lieferwagen', sec: 240, heat: 7 }, { name: 'Container', sec: 600, heat: 12, lvl: 2 }] }] },
     { id: 'presse', name: 'Timo Schlagzeil', job: 'Börsenreporter', loc: 2, mal: 'limit', text: 'Weiß alles eine Stunde vor der Zeitung.', perks: [
-      { lvl: 2, text: 'Er hält einen der drei Umschläge für dich gegen das Licht' }, { lvl: 4, text: 'Warnt dich vor jedem Ereignis', fx: { warn: 1 } }], deals: [
-      { id: 'a', g: 'umschlag', name: 'Drei Umschläge', text: 'Er mischt sie vor deinen Augen. Schlecht, aber ehrlich.', info: 'Einer ist leer, einer gut, einer richtig gut', risk: .04, heat: 7, cd: 120, cost: { cap: .06, sec: 18 } },
+      { lvl: 2, text: 'Er hält einen der vier Umschläge für dich gegen das Licht' }, { lvl: 4, text: 'Warnt dich vor jedem Ereignis', fx: { warn: 1 } }], deals: [
+      { id: 'a', g: 'umschlag', name: 'Vier Umschläge', text: 'Er mischt sie vor deinen Augen. Schlecht, aber ehrlich.', info: 'Einer ist leer, einer gut, zwei sind richtig gut', risk: .04, heat: 7, cd: 120, cost: { cap: .085, sec: 27 } },
       { id: 'b', name: 'Vorab-Info', text: 'Ein Zettel unter der Kaffeetasse.', info: 'Sicher: welcher Kurs sich bewegt, wann und wie weit', risk: .06, heat: 11, cd: 180, cost: { cap: .1, sec: 30 }, tip: 2 }] },
     { id: 'polizei', name: 'Bodo Aktenberg', job: 'Kriminalkommissar', loc: 3, mal: 'pruef', text: 'Verliert ständig wichtige Unterlagen.', perks: [
       { lvl: 2, text: 'Risiko, erwischt zu werden, −30 %', fx: { guard: .7 } }, { lvl: 4, text: 'Ein verlorener Wurf macht keinen Verdacht' }], deals: [
-      { id: 'a', g: 'wuerfel', name: 'Würfeln um deine Akte', text: 'Zwei Würfel für dich, zwei für ihn. Gleichstand gehört dir.', info: 'Gewonnen: Verdacht auf null und 10 Minuten keine Prüfung', risk: 0, heat: 0, cd: 60, cost: { sec: 25 } },
+      { id: 'a', g: 'wuerfel', name: 'Würfeln um deine Akte', text: 'Du wirfst drei Würfel, die besten zwei zählen. Er hat nur zwei, und Gleichstand gehört dir.', info: 'Gewonnen: Verdacht auf null und 10 Minuten keine Prüfung', risk: 0, heat: 0, cd: 60, cost: { sec: 45 } },
       { id: 'b', name: 'Akte verlegt', text: 'Zuletzt gesehen in der Kantine.', info: 'Sicher: Verdacht −30', risk: 0, heat: 0, cd: 240, cost: { sec: 45, eur: .02 }, cool: 30 }] },
     { id: 'fonds', name: 'Victoria von Haien', job: 'Hedgefonds-Managerin', loc: 4, mal: 'limit', text: 'Lächelt nur, wenn andere nervös werden.', perks: [
       { lvl: 2, text: 'Handelslimit +25 %, Handelsgebühr −50 %', fx: { cap: 1.25, feeM: .5 } }, { lvl: 4, text: 'Verkaufspreis +6 %', fx: { sell: 1.06 } }], deals: [
-      { id: 'a', g: 'kurs', name: 'Kurs treiben', text: 'Je mehr mitmachen, desto stärker. Und desto eher plaudert jemand.', info: 'Du bestimmst Währung, Richtung und wann es losgeht', risk: 0, heat: 6, cd: 300, cost: { cap: .11, sec: 35 } }] },
+      { id: 'a', g: 'kurs', name: 'Kurs treiben', text: 'Je mehr mitmachen, desto stärker. Und desto eher plaudert jemand.', info: 'Du bestimmst Währung, Richtung und wann es losgeht', risk: 0, heat: 6, cd: 300, cost: { cap: .18, sec: 55 } }] },
   ];
   const BY = Object.fromEntries(LIST.map(p => [p.id, p])), deal = (p, k) => BY[p]?.deals.find(q => q.id == k);
   // Wege der Schmuggelfahrt: ruhig und wild. Eine Station nimmt aus jeder Reihe einen
@@ -126,14 +126,15 @@ const Contacts = (() => {
   const ways = (s, rnd) => WAYS.map((l, i) => { const p = rand(...Z.ride.p[i], rnd); return { t: Math.floor(rnd() * l.length), p: odds(s, p), m: Math.round(Math.max(1.02, rand(...Z.ride.ev, rnd) / p) * 100) / 100 }; }); // der Aufschlag richtet sich nach der Chance ohne Verdacht
   const START = { // Zustand eines Spiels: g Spiel, p Person, e Einsatz, t Alter in s
     fahrt: (s, e, o, rnd) => ({ z: o.z, v: e * Z.ride.start, n: 0, re: perk(s, 'import', 4) ? 1 : 0, w: ways(s, rnd) }),                       // z Größe, v Wert der Ware, n geschaffte Stationen, re = noch einmal andere Wege, w die zwei Wege { t Text, p Chance, m Aufschlag }
-    umschlag: (s, e, o, rnd) => { const c = [0, 1, rnd() < Z.env.jack ? 3 : 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return { c, see: perk(s, 'presse', 2) ? Math.floor(rnd() * 3) : -1 }; }, // c Inhalt je Umschlag, see gegen das Licht gehalten
+    umschlag: (s, e, o, rnd) => { const c = [0, 1, 2, rnd() < Z.env.jack ? 3 : 2]; for (let i = 3; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return { c, see: perk(s, 'presse', 2) ? Math.floor(rnd() * 4) : -1 }; }, // c Inhalt je Umschlag, see gegen das Licht gehalten
     kurs: (s, e, o) => ({ c: o.c, dir: o.dir < 0 ? -1 : 1, n: 0, q: odds(s, Z.pump.p[0]) }),                 // n Stufe, q Chance der nächsten
   };
   // Deal machen. Rückgabe null oder { cost, p, k, heat, dice? }
   function make(s, d, pid, kid, o = {}, emit = () => {}, rnd = Math.random) {
     const k = deal(pid, kid), x = X(s); if (!k) return null; if (k.sizes) o = { ...o, z: k.sizes[o.z] ? o.z : 0 }; if (why(s, d, pid, k, o)) return null;
     const q = person(s, pid), cost = price(s, d, pid, k, o), F = fine(s, d, pid, k), pb = risk(s, d, pid, k), r = { cost, p: pid, k: kid }; s.eur -= cost; x.wall = Date.now(); x.st.n++; q.cd = k.cd;
-    if (k.g == 'wuerfel') { const w = [0, 0, 0, 0].map(() => 1 + Math.floor(rnd() * 6)), ok = w[0] + w[1] >= w[2] + w[3]; r.dice = w; r.ok = ok; if (ok) { x.h = 0; x.calm = Math.max(x.calm, Z.dice.calm); } else if (!perk(s, pid, 4)) heat(s, Z.dice.lose); }
+    if (k.g == 'wuerfel') { const w = [0, 0, 0, 0, 0].map(() => 1 + Math.floor(rnd() * 6)), ok = w[0] + w[1] + w[2] - Math.min(w[0], w[1], w[2]) >= w[3] + w[4]; r.dice = w; // drei eigene, die besten zwei zählen (72 % Chance), dann seine zwei
+      r.ok = ok; if (ok) { x.h = 0; x.calm = Math.max(x.calm, Z.dice.calm); } else if (!perk(s, pid, 4)) heat(s, Z.dice.lose); }
     else if (k.g) x.play = { g: k.g, p: pid, e: cost, t: 0, ...START[k.g](s, cost, o, rnd) };
     heat(s, k.sizes ? k.sizes[o.z].heat : k.heat); if (k.cool) heat(s, -k.cool); if (k.tip) E.makeTip(s, { lvl: Math.min(3, k.tip + (d.insider || 0)) }, emit, rnd);
     if (pb && rnd() < pb) bust(s, d, pid, F, 25 + 60 * rnd()); q.t++; return r;
@@ -214,7 +215,7 @@ const Contacts = (() => {
     if (o.act || o.con) { f.gut = arr(o.con).slice(0, 2).reduce((a, c) => a + (ALT[c.p] || 0), 0) + arr(o.act).slice(0, 8).reduce((a, c) => a + 45 * num(c.left / c.dur, 0, 1), 0); if (Object.keys(o.p || {}).length) f.neu = 1; for (const id in f.p) f.p[id].cd = 0; }
     const y = o.play, r = y && BY[y.p]?.deals.some(k => k.g == y.g) && { g: y.g, p: y.p, e: big(y.e), t: num(y.t, 0, 1e9) };
     if (r?.g == 'fahrt' && Array.isArray(y.w) && y.w.length == 2) f.play = { ...r, z: int(y.z, 0, 2), v: big(y.v), n: int(y.n, 0, Z.ride.n - 1), re: int(y.re, 0, 1), w: y.w.map((w, i) => ({ t: int(w?.t, 0, WAYS[i].length - 1), p: num(w?.p, .05, .99, .5), m: num(w?.m, 1, 3, 1) })) };
-    else if (r?.g == 'umschlag' && Array.isArray(y.c) && y.c.length == 3) f.play = { ...r, c: y.c.map(v => int(v, 0, 3)), see: int(y.see, -1, 2, -1) };
+    else if (r?.g == 'umschlag' && Array.isArray(y.c) && y.c.length > 2 && y.c.length < 5) f.play = { ...r, c: y.c.map(v => int(v, 0, 3)), see: int(y.see, -1, y.c.length - 1, -1) };
     else if (r?.g == 'kurs' && E.COINS[y.c]) f.play = { ...r, c: y.c, dir: y.dir < 0 ? -1 : 1, n: int(y.n, 0, Z.pump.p.length), q: num(y.q, 0, 1) };
     const fall = e => CASES[e.id] && (e.id != 'bust' || BY[e.p]); f.due = arr(o.due).filter(fall).slice(0, 9).map(e => ({ in: num(e.in, 0, 600), id: e.id, p: P(e.p), F: big(e.F) })); f.mal = arr(o.mal).filter(m => MAL[m.id]).slice(0, 6).map(m => ({ id: m.id, left: num(m.left, 0, MAL[m.id].dur) }));
     if (o.case && fall(o.case)) f.case = { id: o.case.id, p: P(o.case.p), F: big(o.case.F), left: num(o.case.left, 0, Z.wait) }; return f;
