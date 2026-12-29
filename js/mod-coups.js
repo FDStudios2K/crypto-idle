@@ -70,7 +70,7 @@ const Coups = (() => {
   function buyGear(s, d, id) { if (!GB[id] || gearWhy(s, d, id)) return false; s.eur -= gearCost(s, d, id); X(s).lv[id]++; return true; }
 
   // ---------- Überfall ----------
-  let warten = () => false; // die Oberfläche sagt, wenn gerade ein Fenster offen ist
+  let warten = () => false, halt = () => false; // die Oberfläche sagt, wann kein Überfall beginnen soll und wann ein laufender stillsteht (ein Fenster liegt darüber)
   const open = s => E.topSite(s) >= Z.loc, hit = (s, d) => ganz(Math.min(Z.hitMax, Z.hit + GB.cam.hit * lvl(s, 'cam') + Z.secu[1] * secu(d))), pause = d => Z.zug * (1 - Z.secu[2] * secu(d)), anzahl = loc => Z.n.reduce((a, [l, n]) => loc >= l ? n : a, 2);
   const beste = s => { let r = -1; s.cards.forEach((n, i) => { if (n > 0 && (r < 0 || E.CARDS[i].rate > E.CARDS[r].rate)) r = i; }); return r; };
   function starte(s, d, emit = () => {}, rnd = Math.random, pro) {
@@ -133,7 +133,7 @@ const Coups = (() => {
 
   function tick(s, d, dt, emit, rnd) {
     const x = X(s); x.wall = Date.now(); x.cd = Math.max(0, x.cd - dt); if (x.look?.left > 0 && (x.look.left -= dt) <= 0) { x.look.left = 0; emit('coups:look', { id: x.look.id }); }
-    if (x.raid) return raidTick(s, d, dt, emit, rnd); if (!open(s) || d.used < 12) return;
+    if (x.raid) return halt() ? undefined : raidTick(s, d, dt, emit, rnd); if (!open(s) || d.used < 12) return;
     if (x.in > 0) x.in -= dt; else if (!warten() && !s.fault && !s.x.contacts?.case && !s.x.events?.choice) { x.in = Z.gap[0] + (Z.gap[1] - Z.gap[0]) * rnd(); starte(s, d, emit, rnd); }
   }
   function load(o) {
@@ -146,7 +146,7 @@ const Coups = (() => {
   [['cou1', 'Schönen Gruß an die Wache', 'Einen Überfall ohne Verlust abgewehrt', x => x.st.sauber >= 1], ['cou2', 'Sammelstelle', '25 Diebe gefasst', x => x.st.dieb >= 25], ['cou3', 'Alles wieder da', 'Das Versteck der Bande leer geräumt', x => x.st.all >= 1], ['cou4', 'Saubere Arbeit', 'Bei einem Coup auch den letzten Raum ausgeräumt', x => x.st.top >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
-    id: 'coups', Z, GEAR, LIST, BY, CREW, CB, WAYS, ROOMS, fresh, load, state: X, lvl, gearCost, gearWhy, buyGear, open, hit, pause, secu, starte, grab, da, rest, lostN, isOpen, einsatz, cost, looked, why, spanne, voll, observe, start, step, flee, exit, noise, zurueck, tick, get warten() { return warten; }, set warten(f) { warten = f; },
+    id: 'coups', Z, GEAR, LIST, BY, CREW, CB, WAYS, ROOMS, fresh, load, state: X, lvl, gearCost, gearWhy, buyGear, open, hit, pause, secu, starte, grab, da, rest, lostN, isOpen, einsatz, cost, looked, why, spanne, voll, observe, start, step, flee, exit, noise, zurueck, tick, get warten() { return warten; }, set warten(f) { warten = f; }, get halt() { return halt; }, set halt(f) { halt = f; },
     revalue(x, n) { if (x.play) { x.play.e = n(x.play.e); x.play.c = n(x.play.c); } },
     offline(s, d, sec) { const x = X(s); x.raid = null; x.cd = Math.max(0, x.cd - sec); if (x.look) x.look.left = Math.max(0, x.look.left - sec); x.in = Math.max(x.in, 90); }, // wer weg war, wird nicht sofort überfallen
     fork(a) { const f = fresh(); if (a) f.st = { ...a.st }; f.in = Z.gap[0]; return f; },

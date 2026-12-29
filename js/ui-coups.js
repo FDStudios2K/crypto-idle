@@ -157,7 +157,7 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
   }
   const chips = () => { const y = X()?.play; A().chip('coup', y && !tisch ? { text: 'Coup läuft', icon: ICON, kind: 'boost', onTap: coup } : null); };
 
-  C.warten = () => !!document.querySelector('#dlg.on') || document.body.classList.contains('gross') || !!document.getElementById('lt') || zug;
+  C.halt = () => !!document.querySelector('#dlg.on') || !!document.getElementById('lt'); C.warten = () => C.halt() || document.body.classList.contains('gross') || zug;
   const alles = fn => a => { a.act((s, d) => { s.maxLoc = Math.max(s.maxLoc, 1); fn(s, d); }); sig = ''; update(); };
   (window.MODUI = window.MODUI || []).push({
     id: 'coups', title: 'Coups', tab: 'team', icon: ICON, order: 6, locked: s => s.maxLoc >= Z.loc ? false : `Ab Standort ${E.SITES[Z.loc].name}`,

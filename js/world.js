@@ -350,6 +350,7 @@ const World = (() => {
   const SITES = (ART().SITES || [[0, 0], [22, -8], [-24, 10], [6, -32], [-32, -22], [36, 20], [46, -30], [-60, 30], [-62, -80], [84, -50], [24, -94]]).slice(0, NS);
   const PLANTS = ART().PLANTS || [[-46, -10], [-88, -30], [-84, 34], [0, 70], [70, 84]];
   const PLOTS = ART().PLOTS || [[-28, 52], [-10, 46], [22, 48], [44, 52], [-54, 58], [58, 4], [62, -12], [-60, 2]];
+  const RIVAL = [ART().RIVAL || [-52, -25]], seesRival = () => !!(st.rival && st.rival.l || st.reveal); // Firmensitz des Rivalen
   const plantsOut = () => PLANTS.filter((p, i) => p && i != FUS && i < E.PLANTS.length), fusOf = i => i == FUSLOC && ((window.ROOMS || [])[i] || {}).fusion || null;
   const OVER = { 4: 1.4, 5: 0 }; // Räume, die nach vorn (+z) über ihre Grundfläche ragen
   const sizeOf = i => ((window.ROOMS || [])[i] || {}).size || [[9, 8], [10, 9], [12, 10], [13, 11], [15, 12], [17, 13], [19, 15], [24, 18], [24, 20], [26, 20], [36, 28]][i] || [12, 10];
@@ -516,7 +517,7 @@ const World = (() => {
     if (inside && W.fus && !quick && !W.fault && fusHit(r, x, y)) { tapped.any = 0; return cb.onPlant && cb.onPlant(FUS); }
     if (inside && cur.d < siteView(W.loc).d * 1.05) return roomHit(x, y); // im Raum führt kein Fehltipp hinaus
     if (inside) { const [w, d] = W.size; BX.min.set(-w / 2 - .4, -.1, -d / 2 - .4); BX.max.set(w / 2 + .4, 2.4, d / 2 + .4 + (OVER[W.loc] || 0)); if (quick || r.intersectBox(BX, HP)) return roomHit(x, y); }
-    let best = null, bd = 1e9; const call = k => { bump(k); const f = { s: 'onSite', p: 'onPlant', b: 'onPlot' }[k[0]]; cb[f] && cb[f](+k.slice(1)); };
+    let best = null, bd = 1e9; const call = k => { bump(k); const f = { s: 'onSite', p: 'onPlant', b: 'onPlot', r: 'onRival' }[k[0]]; cb[f] && cb[f](+k.slice(1)); };
     for (const s of signs) if (s.a > .5 && s.box && px > s.box[0] - 4 && px < s.box[2] + 4 && py > s.box[1] - 4 && py < s.box[3] + 4 && s.pr < bd) { bd = s.pr; best = s.key; } if (best) return call(best);
     for (const k in items) { const o = items[k]; if (inside && k == 's' + W.loc || o.cover) continue; const m = Math.max(0, cur.d * .012 - 1); BX.min.set(o.x - o.w - m - org.x, -.2, o.z - o.d - m - org.z); BX.max.set(o.x + o.w + m - org.x, o.h, o.z + o.d + m - org.z); if (r.intersectBox(BX, HP)) { const d = HP.distanceTo(r.origin); if (d < bd) { bd = d; best = k; } } }
     if (best) return call(best); if (inside) return roomHit(x, y);
@@ -628,18 +629,18 @@ const World = (() => {
     for (let n = 0; n < w * d / 9; n++) { const x = (q() * 2 - 1) * (w - .8), z = (q() * 2 - 1) * (d - .8), h = .8 + q() * 1.1; if (bare) g.add(K.ball(.8 + q() * 1.6, '#97928b', x, -.5, z, { mat: 'flat' })); else { g.add(K.cyl(.09, .13, h, '#7a5334', x, 0, z, { seg: 5 }), K.ball(.6 + q() * .5, i == 8 ? '#e8f0f2' : ['#4f9a3e', '#5fae48', '#6bb552'][n % 3], x, h * .75, z, { mat: 'flat' })); } } return { group: K.bake(g), h: 3 };
   }
   // Ein Platz auf der Karte: k = 's' Standort, 'p' Kraftwerk, 'b' Bauplatz
-  const KINDS = { s: 'site', p: 'plant', b: 'plot' }, sees = (k, i) => k == 's' ? seesSite(i) : k == 'p' ? seesPlant(i) : seesPlot(i); let crowdG = null, reveals = [];
+  const KINDS = { s: 'site', p: 'plant', b: 'plot', r: 'rival' }, sees = (k, i) => k == 's' ? seesSite(i) : k == 'p' ? seesPlant(i) : k == 'r' ? seesRival() : seesPlot(i), rivalLvl = () => { const r = st.rival || {}; return (r.l || 1) * 10 + (r.mine ? 1 : 0) + (r.dark ? 2 : 0); }; let crowdG = null, reveals = [];
   function putItem(k, i) {
-    const [x, z] = { s: SITES, p: PLANTS, b: PLOTS }[k][i], key = k + i, see = sees(k, i); let w = 7, d = 7, lvl = 0, id = '', a; if (k == 's') { [w, d] = sizeOf(i).map(v => v / 2 + .3); }
-    if (k == 'p') lvl = (st.plants || [])[i] | 0; else if (k == 'b') { const b = (st.plots || [])[i]; lvl = b ? b.l : 0; id = b ? b.id !== undefined ? b.id : (E.BUILDS[b.b] || {}).id : ''; }
-    if (!see) a = coverOf(KINDS[k], i, w, d); else a = k == 's' ? shellOf(i) : !lvl ? art('site', [], 10, .5, 10, '#d9b98a') : k == 'p' ? art('plant', [i, lvl], 9, 4 + lvl * .5, 9, '#d8dde6') : art('building', [id, lvl], 11, 4 + lvl * 2, 11, '#a9c8e8');
+    const [x, z] = { s: SITES, p: PLANTS, b: PLOTS, r: RIVAL }[k][i], key = k + i, see = sees(k, i); let w = 7, d = 7, lvl = 0, id = '', a; if (k == 's') { [w, d] = sizeOf(i).map(v => v / 2 + .3); }
+    if (k == 'r') { w = d = 5.5; lvl = rivalLvl(); } else if (k == 'p') lvl = (st.plants || [])[i] | 0; else if (k == 'b') { const b = (st.plots || [])[i]; lvl = b ? b.l : 0; id = b ? b.id !== undefined ? b.id : (E.BUILDS[b.b] || {}).id : ''; }
+    if (!see) a = coverOf(KINDS[k], i, w, d); else a = k == 's' ? shellOf(i) : k == 'r' ? art('rival', [lvl / 10 | 0, lvl % 10 & 1, lvl % 10 & 2], 9, 6, 9, '#a83426') : !lvl ? art('site', [], 10, .5, 10, '#d9b98a') : k == 'p' ? art('plant', [i, lvl], 9, 4 + lvl * .5, 9, '#d8dde6') : art('building', [id, lvl], 11, 4 + lvl * 2, 11, '#a9c8e8');
     const n = item(key, k, i, x, z, w, d, a); n.lvl = lvl; n.id = id; n.cover = !see; if (key == 's' + cutI) cutI = -1; signsDirty = true; return n;
   }
   function syncMap() { // Standorte, Kraftwerke, Bauplätze
     const S = (st.sites || []).join(); if (S != syncMap.s) { syncMap.s = S; dirtyPool.s = true; signsDirty = true; } const fresh = [];
-    for (const [k, L] of [['s', SITES], ['p', PLANTS], ['b', PLOTS]]) L.forEach((c, i) => {
+    for (const [k, L] of [['s', SITES], ['p', PLANTS], ['b', PLOTS], ['r', RIVAL]]) L.forEach((c, i) => {
       if (!c || k == 'p' && (i == FUS || !E.PLANTS[i])) return; const key = k + i, o = items[key], see = sees(k, i); if (!o) return putItem(k, i); if (reveals.some(r => r.key == key)) { if (!see) reveals = reveals.filter(r => r.key != key); return; }
-      if (o.cover && see) return fresh.push({ key, k, i, t: 0 }); if (!o.cover && !see) return putItem(k, i); if (!see || k == 's') return; const l = k == 'p' ? (st.plants || [])[i] | 0 : ((st.plots || [])[i] || {}).l | 0, b = k == 'b' && (st.plots || [])[i], id = b ? b.id !== undefined ? b.id : (E.BUILDS[b.b] || {}).id : ''; if (o.lvl != l || o.id != id) putItem(k, i);
+      if (o.cover && see) return fresh.push({ key, k, i, t: 0 }); if (!o.cover && !see) return putItem(k, i); if (!see || k == 's') return; const l = k == 'r' ? rivalLvl() : k == 'p' ? (st.plants || [])[i] | 0 : ((st.plots || [])[i] || {}).l | 0, b = k == 'b' && (st.plots || [])[i], id = b ? b.id !== undefined ? b.id : (E.BUILDS[b.b] || {}).id : ''; if (o.lvl != l || o.id != id) putItem(k, i);
     });
     if (st.reveal || fresh.length > 11) fresh.forEach(r => putItem(r.k, r.i)); else reveals.push(...fresh);
     const dk = (st.deco || []).join() + '@' + st.site; if (dk != syncMap.d) { syncMap.d = dk; safe('deko', outdoor); if (W && W.ready) safe('deko', () => { indoor(); grid();  }); }
@@ -688,7 +689,7 @@ const World = (() => {
 
   // ----- Schilder: alle in einem Draw Call, Größe in Bildpunkten -----
   const CW = 512, CH = 128, ROWS = 8, LH = 46; let signM = null, signs = [], signsDirty = true, signT = 0, atl;
-  const INK = { own: ['#2b1f30', '#fff6ea', '#ffd23f'], next: ['#ffd23f', '#2a1a10', '#7a4a00'], lock: ['#efeaf2', '#5a4b60', '#8b7c92'], bad: ['#e23b35', '#ffffff', '#ffe27a'], plant: ['#1f4a5c', '#eafcff', '#7fe6ff'], plot: ['#4a3a24', '#fff3dc', '#ffc56b'] };
+  const INK = { own: ['#2b1f30', '#fff6ea', '#ffd23f'], next: ['#ffd23f', '#2a1a10', '#7a4a00'], lock: ['#efeaf2', '#5a4b60', '#8b7c92'], bad: ['#e23b35', '#ffffff', '#ffe27a'], plant: ['#1f4a5c', '#eafcff', '#7fe6ff'], plot: ['#4a3a24', '#fff3dc', '#ffc56b'], rival: ['#8c2418', '#fff1ea', '#ffc9a8'] };
   function glyph(g, k, x, y, s, c) { // Symbole als Pfade, Mitte x,y, Größe s
     g.save(); g.translate(x, y); g.scale(s / 24, s / 24); g.fillStyle = g.strokeStyle = c; g.lineWidth = 2.6; g.lineJoin = g.lineCap = 'round'; const P = (a, z = 1) => { g.beginPath(); a.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); z && g.closePath(); };
     if (k == 'lock') { g.beginPath(); g.arc(0, -3, 5, PI, 0); g.lineTo(5, 0); g.moveTo(-5, -3); g.lineTo(-5, 0); g.stroke(); g.beginPath(); g.rect(-8, -1, 16, 11); g.fill(); }
@@ -700,7 +701,7 @@ const World = (() => {
     else if (k == 'warn') { P([[0, -9], [10, 8], [-10, 8]]); g.stroke(); g.fill(); g.fillStyle = '#e23b35'; g.fillRect(-1.5, -4, 3, 7); g.fillRect(-1.5, 4.4, 3, 3); }
     g.restore();
   }
-  const PINS = [['house', 'own'], ['star', 'own'], ['tag', 'next'], ['lock', 'lock'], ['bolt', 'plant'], ['plus', 'plot'], ['warn', 'bad'], ['house', 'plot']];
+  const PINS = [['house', 'own'], ['star', 'own'], ['tag', 'next'], ['lock', 'lock'], ['bolt', 'plant'], ['plus', 'plot'], ['warn', 'bad'], ['house', 'plot'], ['warn', 'rival']];
   const pill = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   function buildSigns() {
     atl = document.createElement('canvas'); atl.width = CW * 4; atl.height = CH * ROWS; const tex = new T.CanvasTexture(atl); tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; const n = 32, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -718,13 +719,14 @@ const World = (() => {
     SITES.forEach(([x, z], i) => { if (!shown('s', i)) return; const o = own[i] | 0, bad = st.fault && st.faultSite == i && o, q = items['s' + i], l = q && q.label || [0, 0, 0], y = Math.max(l[1], q ? q.h : 4) + .6; const c = (st.cool || [])[i]; add('s' + i, x + l[0], z + l[2], y, E.SITES[i].name, bad ? 'Störung!' : o ? (o == 3 ? 'Verkauft' : o == 2 ? 'Eigentum' : 'Gemietet') + (c > 0 ? ' · Kühlung ' + c : '') : euro(price('sites', i, E.SITES[i].cost)), bad ? 'bad' : o ? 'own' : 'next', bad ? 'warn' : o == 2 ? 'star' : o ? 'house' : 'tag', bad ? 6 : o == 2 ? 1 : o ? 0 : 2, bad ? 0 : i == st.site ? .9 : o ? 2 + (top - i) * .1 : i == top + 1 ? 1 : 5 + i * .1); });
     PLANTS.forEach((c, i) => { if (!c || i == FUS || !E.PLANTS[i] || !shown('p', i)) return; const [x, z] = c, l = (st.plants || [])[i] | 0, E1 = E.PLANTS[i], q = items['p' + i]; add('p' + i, x, z, (q ? q.h : 3) + .8, E1.name, l ? 'Stufe ' + l : euro(price('plants', i, E1.cost)), l ? 'plant' : 'next', l ? 'bolt' : 'tag', l ? 4 : 2, l ? 4 : 3.5); });
     PLOTS.forEach(([x, z], i) => { if (!shown('b', i)) return; const b = (st.plots || [])[i], q = items['b' + i], B = b && (E.BUILDS.find(u => u.id == b.id) || E.BUILDS[b.b]); add('b' + i, x, z, (q ? q.h : 2) + .8, B ? B.name : 'Bauplatz', b ? 'Stufe ' + b.l : 'Frei zum Bauen', 'plot', b ? 'house' : 'plus', b ? 7 : 5, b ? 4.5 : 4.8); });
+    if (shown('r', 0) && st.rival) { const [x, z] = RIVAL[0], q = items.r0; add('r0', x, z, q.h + .8, st.rival.name, st.rival.mine ? 'Gehört dir' : st.rival.dark ? 'Kein Strom' : 'Konkurrenz', st.rival.mine ? 'own' : 'rival', st.rival.mine ? 'star' : 'house', st.rival.mine ? 1 : 8, 3); }
     const F = '"Lilita One",Rubik,system-ui,-apple-system,sans-serif', F2 = 'Rubik,system-ui,-apple-system,sans-serif';
     signs.forEach((s, n) => {
       const X = n % 4 * CW, Y = (n >> 2) * CH, c = INK[s.k], q = CH / LH; g.save(); g.translate(X, Y); g.scale(q, q); let fs = 16; g.font = `${fs}px ${F}`; const max = CW / q - 50; let w = g.measureText(s.name).width; if (w > max) { fs *= max / w; w = max; } g.font = `600 13px ${F2}`; w = Math.max(w, Math.min(max, g.measureText(s.sub).width)); const W1 = w + 46, H1 = 38;
       g.fillStyle = 'rgba(20,8,24,.28)'; pill(g, 1, 3, W1, H1, 13); g.fill(); g.fillStyle = c[0]; g.beginPath(); g.moveTo(W1 / 2 - 6, H1); g.lineTo(W1 / 2 + 6, H1); g.lineTo(W1 / 2 + 1, H1 + 7); g.fill(); pill(g, 1, 1, W1, H1, 13); g.fill(); g.lineWidth = 1.5; g.strokeStyle = s.k == 'lock' ? 'rgba(90,75,96,.35)' : 'rgba(255,255,255,.35)'; pill(g, 1.8, 1.8, W1 - 1.6, H1 - 1.6, 12.2); g.stroke();
       glyph(g, s.ico, 20, 20, 21, c[2]); g.textBaseline = 'middle'; g.fillStyle = c[1]; g.font = `${fs}px ${F}`; g.fillText(s.name, 36, 13, max); g.fillStyle = s.k == 'next' ? c[1] : c[2]; g.font = `600 13px ${F2}`; g.fillText(s.sub, 36, 29, max); g.restore(); s.w = W1 + 2; s.uv = [X / atl.width, 1 - (Y + CH) / atl.height, (W1 + 2) * q / atl.width, CH / atl.height];
     });
-    PINS.forEach(([ic, k], i) => { const c = INK[k], X = (i % 4) * 128, Y = CH * 7; g.save(); g.translate(X + (i > 3 ? CW : 0) + 64, Y + 58); g.fillStyle = 'rgba(20,8,24,.28)'; g.beginPath(); g.arc(0, 5, 52, 0, 7); g.fill(); g.fillStyle = c[0]; g.beginPath(); g.moveTo(-14, 44); g.lineTo(14, 44); g.lineTo(2, 68); g.fill(); g.beginPath(); g.arc(0, 0, 50, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = k == 'lock' ? 'rgba(90,75,96,.35)' : 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(0, 0, 47, 0, 7); g.stroke(); glyph(g, ic, 0, 0, 58, c[2]); g.restore(); });
+    PINS.forEach(([ic, k], i) => { const c = INK[k], X = (i % 4) * 128, Y = CH * 7; g.save(); g.translate(X + (i >> 2) * CW + 64, Y + 58); g.fillStyle = 'rgba(20,8,24,.28)'; g.beginPath(); g.arc(0, 5, 52, 0, 7); g.fill(); g.fillStyle = c[0]; g.beginPath(); g.moveTo(-14, 44); g.lineTo(14, 44); g.lineTo(2, 68); g.fill(); g.beginPath(); g.arc(0, 0, 50, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = k == 'lock' ? 'rgba(90,75,96,.35)' : 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(0, 0, 47, 0, 7); g.stroke(); glyph(g, ic, 0, 0, 58, c[2]); g.restore(); });
     signM.material.uniforms.m.value.needsUpdate = true; signT = 0;
   }
   const bump = k => { const s = signs.find(q => q.key == k); if (s && !still) s.b = 1; const o = items[k]; if (o && !still) o.b = 1; };
@@ -740,7 +742,7 @@ const World = (() => {
     for (const s of signs) { if (s.k != 'next' || s.pr > 1 || !s.on || !s.full) continue; const bx = (q, m) => { const [a, y] = slide(q, q.w, LH); return [q.px + a - q.w / 2 - m, q.py + y - LH - m, q.px + a + q.w / 2 + m, q.py + y]; }, b = bx(s, 2), O = signs.filter(q => q != s && q.on && q.full).map(q => bx(q, 2)); let u = 0; while (u < 130 && O.some(p => b[0] < p[2] && b[2] > p[0] && b[1] - u < p[3] && b[3] - u > p[1])) u += 2; if (u && b[1] - u < ET) { s.full = 0; signT = 0; } else if (u < 130 && u > (s.ly || 0)) s.ly = u; }
     const A = G.attributes; let n = 0; for (const s of [...signs].sort((a, b) => b.pr - a.pr)) {
       s.a += ((s.on ? 1 : 0) - s.a) * damp(12, dt); s.b = Math.max(0, (s.b || 0) - dt * 3); s.box = null; if (s.f != s.full) { s.sw = 0; s.f = s.full; } s.sw = Math.min(1, (s.sw === undefined ? 1 : s.sw) + dt * 7); if (s.a < .02) continue; const pop = .75 + .25 * smooth(s.sw) + Math.sin(s.b * PI) * .14, dy = s.k == 'bad' && !still ? Math.abs(Math.sin(now * 4)) * 6 : s.k == 'next' && !still ? Math.sin(now * 2.4) * 1.5 + 1.5 + (s.ly = (s.ly || 0) + ((s.up || 0) - (s.ly || 0)) * damp(12, dt)) : 0;
-      const w = (s.full ? s.w : 40) * pop, h = (s.full ? LH : 40) * pop, ed = slide(s, w, h + dy); s.mv = s.mv === undefined || !s.wasOn ? ed[0] : s.mv + (ed[0] - s.mv) * damp(20, dt); s.wasOn = s.a > .05; const dz = dy - ed[1], u = s.full ? s.uv : [(s.pin % 4 * 128 + (s.pin > 3 ? CW : 0)) / atl.width, 0, 128 / atl.width, CH / atl.height]; A.at.setXYZ(n, s.x, s.y, s.z); A.uvr.setXYZW(n, ...u); A.px.setXYZW(n, w, h, dz, s.a * show); A.mv.setX(n, s.mv); n++; s.box = [s.px + s.mv - w / 2, s.py - h - dz, s.px + s.mv + w / 2, s.py - dz];
+      const w = (s.full ? s.w : 40) * pop, h = (s.full ? LH : 40) * pop, ed = slide(s, w, h + dy); s.mv = s.mv === undefined || !s.wasOn ? ed[0] : s.mv + (ed[0] - s.mv) * damp(20, dt); s.wasOn = s.a > .05; const dz = dy - ed[1], u = s.full ? s.uv : [(s.pin % 4 * 128 + (s.pin >> 2) * CW) / atl.width, 0, 128 / atl.width, CH / atl.height]; A.at.setXYZ(n, s.x, s.y, s.z); A.uvr.setXYZW(n, ...u); A.px.setXYZW(n, w, h, dz, s.a * show); A.mv.setX(n, s.mv); n++; s.box = [s.px + s.mv - w / 2, s.py - h - dz, s.px + s.mv + w / 2, s.py - dz];
     } G.instanceCount = n; for (const k of ['at', 'uvr', 'px', 'mv']) A[k].needsUpdate = true;
   }
 
@@ -780,7 +782,7 @@ const World = (() => {
   function confetti(x, y, z, s, n = NK) { if (still) return; if (!gfx.particles) n *= .3; for (let i = 0; i < n; i++) { const p = KF.a[KF.i = (KF.i + 1) % NK], a = rnd(PI * 2), v = rnd(1, 5) * s ** .5; p.x = x - org.x; p.y = y; p.z = z - org.z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = rnd(3, 8) * s ** .5; p.s = rnd(.09, .15) * s; p.l = rnd(2, 3.8); } }
   function celebrate(what, i) {
     if (what == 'plant' && i == FUS) { fuWait = 8; return; }
-    const key = { site: 's', plant: 'p', plot: 'b', own: 's' }[what] + i; if (!ready || !items[key]) return; hush(key); const o = items[key]; if (o.cover) return; const s = clamp(cur.d / 22, 1, 12); if (what == 'own' || still) { bump(key); confetti(o.x, o.h, o.z, s, 110); for (let n = 0; n < 24; n++) part(o.x - org.x + rnd(-o.w, o.w), rnd(1, o.h), o.z - org.z + rnd(-o.d, o.d), { k: STAR, c: n % 2 ? '#ffd23f' : '#fff', s: .4 * s, l: rnd(.6, 1.4), vy: rnd(.5, 2.5) }); return; }
+    const key = { site: 's', plant: 'p', plot: 'b', own: 's', rival: 'r' }[what] + i; if (!ready || !items[key]) return; hush(key); const o = items[key]; if (o.cover) return; const s = clamp(cur.d / 22, 1, 12); if (what == 'own' || still) { bump(key); confetti(o.x, o.h, o.z, s, 110); for (let n = 0; n < 24; n++) part(o.x - org.x + rnd(-o.w, o.w), rnd(1, o.h), o.z - org.z + rnd(-o.d, o.d), { k: STAR, c: n % 2 ? '#ffd23f' : '#fff', s: .4 * s, l: rnd(.6, 1.4), vy: rnd(.5, 2.5) }); return; }
     const old = builds.find(b => b.key == key); if (old) { mapG.remove(old.g); trash(old.g); builds.splice(builds.indexOf(old), 1); } const sc = art('scaffold', [o.w * 2, o.d * 2], .1, .1, .1, '#ffd23f'), g = new T.Group(); g.add(sc.group); g.position.set(o.x, 0, o.z); mapG.add(g); builds.push({ key, g, tick: sc.tick, t: 0, T: 2.6, s, h: sc.h || 5 }); dust(o.x, o.z, o.w, 14, .8 * s ** .6);
   }
   const back = q => { q -= 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
@@ -1298,13 +1300,13 @@ const World = (() => {
   let begun = false;
   function set(s) {
     if (!ready) return; st = { ...st, ...s }; if (st.site === undefined) st.site = st.loc | 0; if (!st.sites) st.sites = SITES.map((_, i) => i == st.site ? 1 : 0); if (st.fault && st.faultSite === undefined) st.faultSite = st.site;
-    const k = [st.sites, st.fault && st.faultSite, st.cool, st.buildOpen, st.reveal, st.forks, st.site, st.price && JSON.stringify(st.price)].join('|'); if (k != set.k) { set.k = k; signsDirty = true; } syncMap();
+    const k = [st.rival && Object.values(st.rival), st.sites, st.fault && st.faultSite, st.cool, st.buildOpen, st.reveal, st.forks, st.site, st.price && JSON.stringify(st.price)].join('|'); if (k != set.k) { set.k = k; signsDirty = true; } syncMap();
     if (!begun) { begun = true; Object.assign(cur, homeView(st.site)); safe('raum', () => { for (const _ of enter(st.site)); }); open = 1; } // Start direkt im Raum
     else if (W && W.ready) safe('zustand', () => syncRoom(2));
   }
   function focusSite(i) { if (!ready || !SITES[i]) return; const own = live(i); if (own) hush('s' + i); const o = items['s' + i]; flyTo(own ? homeView(i) : spotView(o.x, o.z, Math.max(o.w, o.d) + 1, o.h + 3), { site: own ? i : -1, home: !!own }); }
   const showMap = () => { if (ready) flyTo(mapView()); };
-  const spot = k => { const o = items[k]; if (ready && o) flyTo(spotView(o.x, o.z, 8, o.h + 3)); }, focusPlant = i => { if (i != FUS) return spot('p' + i); if (!ready || FUS < 0) return; const F = fusOf(FUSLOC); if (!F || !(st.sites || [])[FUSLOC]) return focusSite(FUSLOC); const [x, z] = SITES[FUSLOC]; flyTo(spotView(x + F.x, z + F.z, 4.6, 4), { site: FUSLOC }); }, focusPlot = i => spot('b' + i);
+  const spot = k => { const o = items[k]; if (ready && o) flyTo(spotView(o.x, o.z, 8, o.h + 3)); }, focusPlant = i => { if (i != FUS) return spot('p' + i); if (!ready || FUS < 0) return; const F = fusOf(FUSLOC); if (!F || !(st.sites || [])[FUSLOC]) return focusSite(FUSLOC); const [x, z] = SITES[FUSLOC]; flyTo(spotView(x + F.x, z + F.z, 4.6, 4), { site: FUSLOC }); }, focusPlot = i => spot('b' + i), focusRival = () => spot('r0');
   const resetView = () => { if (!ready) return; const i = W && open > .3 ? W.loc : -1; if (i >= 0) flyTo(homeView(i), { site: i }); else flyTo({ ...cur, yaw: YAW, po: 0 }, { T: .5 }); };
   const zoomBy = f => { if (ready) { fly = null; zoomAt(cw / 2 + (ins.l - ins.r) / 2, ch / 2 + (ins.t - ins.b) / 2, (zoomer ? zoomer.d : cur.d) / f); } }; // für Plus- und Minusknöpfe
   const rotateBy = a => { if (!ready) return; fly = zoomer = null; vel.x = vel.z = 0; const y = clamp(cur.yaw + a, YAW - YR, YAW + YR), c = ground(cw / 2, ch / 2); cur.yaw = y; const r = rel(cur, cw / 2, ch / 2); place(c[0] - r[0], c[1] - r[1], true); free = 0; }; // Drehen per Taste
@@ -1370,7 +1372,7 @@ const World = (() => {
     }) || '';
   }
   return {
-    init, set, tap, block, party, pause, quality, setGfx, gfx: () => ({ ...gfxWant, now: { ...gfx }, stufe: AU.l }), resetView, focus, cardIcon, focusSite, showMap, focusPlant, focusPlot, celebrate, setInsets, zoomBy, rotateBy, panBy, hook, ctx, light, toScreen, pickable, unpick, visitor, diebe,
+    init, set, tap, block, party, pause, quality, setGfx, gfx: () => ({ ...gfxWant, now: { ...gfx }, stufe: AU.l }), resetView, focus, cardIcon, focusSite, showMap, focusPlant, focusPlot, focusRival, celebrate, setInsets, zoomBy, rotateBy, panBy, hook, ctx, light, toScreen, pickable, unpick, visitor, diebe,
     bought: (i, n = 1) => { if (W && W.ready) pend.push({ i, n, t: 0, c: W.cnt ? W.cnt[i] : 0 }); },
     info: () => ({ fps: Math.round(fps), calls, tris, dpr, ziel: gfx.fps, hz: Math.round(hz), ruhig, stufe: gfxWant.preset == 'auto' ? AU.l : -1, open: +open.toFixed(2), site: W ? W.loc : -1, dist: Math.round(cur.d) }),
     _: { get W() { return W; }, get ren() { return ren; }, get cam() { return cam; }, get org() { return org; }, get fly() { return fly; }, get gest() { return gest; }, get signs() { return signs; }, get reveals() { return reveals; }, get job() { return job; }, items, cur, vel, ground, siteView, homeView, roomBounds, ins, light: MAPL, RL, autoGfx, get AU() { return AU; }, mapView, visitors, cardGeo, getCard, rackGeo, get crowd() { return crowdG; }, fusHitOn: () => fusLvl(), draw: dt => { now += dt; draw(dt); }, dran, spare }, // nur für Tests

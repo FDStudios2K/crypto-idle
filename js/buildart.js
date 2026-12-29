@@ -315,6 +315,26 @@ window.BuildArt = (() => {
     }
   };
 
+  // ================= DER RIVALE =================
+  // Firmensitz von Raffke (mod-rivale.js): l = Ausbau 1 bis 3, mine = gehört gerade dir, dark = Strom abgedreht. Ohne Schild, man erkennt ihn am roten Tor und am goldenen Sparschwein
+  function rival(l, mine, dark) {
+    const b = make(), w = 10.6, C = mine ? '#3fd6b0' : '#ff4a30', D2 = mine ? '#1f6f66' : '#a83426', LI = dark ? {} : G, glow = (c, off = '#3a3040') => dark ? off : c, wand = mine ? '#efe6d6' : '#6a5a6c', glas = '#2f2638';
+    const fen = (side, u0, y0, f, nx, ny, dx, dy, a, h, s) => dark ? many(nx * ny, i => { const u = u0 + (i % nx - (nx - 1) / 2) * dx, y = y0 + Math.floor(i / nx) * dy; return side == 'z' ? box(a, h, .08, glas, u, y, f) : box(.08, h, a, glas, f, y, u); }) : wins(side, u0, y0, f, nx, ny, dx, dy, a, h, s, '#4a3c58', .55);
+    const pig = (x, y, z, s) => { const q = K.group([lump(1, GOLD, 0, 1.25, 0, [1.25, 1, 1]), cyl(.42, .42, .4, '#ffd860', 1.15, 1.02, 0, { rz: -PI / 2, seg: 10 }), many(4, i => cyl(.2, .22, .6, '#e0a21e', i & 1 ? .55 : -.6, 0, i & 2 ? .45 : -.45, { seg: 7 })), box(.5, .06, .12, DARK, -.1, 2.2, 0), [-.32, .32].map(k => cyl(.02, .24, .4, '#ffd860', .55, 1.95, k * 1.3, { seg: 4 })), [-.16, .16].map(k => ball(.07, '#8a5f1c', 1.52, 1.18, k)), [-.42, .42].map(k => ball(.09, DARK, 1.02, 1.5, k)), torus(.18, .05, '#e0a21e', -1.3, 1.4, 0, { ry: PI / 2 })].flat(9)); q.position.set(x, y, z); q.scale.setScalar(s); q.rotation.y = -PI / 4; return q; };
+    b.add(pad(w, w, '#7d7684', '#4a3f52'));
+    // Halle mit rotem Tor
+    b.add(box(9.4, 3, 5.2, wand, 0, 0, -2.1), box(9.7, .3, 5.5, C, 0, 3, -2.1), box(9.1, .08, 4.9, mine ? '#cfd8c8' : '#57495c', 0, 3.27, -2.1), l < 3 ? box(1.5, .3, 1.1, '#8fc4d8', .9, 3.3, -.9) : null, box(9.42, .5, 5.22, D2, 0, .02, -2.1), box(2.6, 2.3, .12, C, 2.6, 0, .52), many(4, i => box(2.6, .06, .16, D2, 2.6, .4 + i * .5, .54)), box(3, .16, .5, D2, 2.6, 2.4, .7), box(1, 1.9, .1, '#2a2030', -.6, 0, .52), fen('z', -3, 1.2, .52, 3, 1, 1.15, 1, .8, 1.1, 3), fen('x', -2.1, 1.2, 4.72, 4, 1, 1.15, 1, .8, 1.1, 5));
+    b.add(box(9.42, .12, .1, glow(C, D2), 0, 2.72, .53, LI), box(.1, .12, 5.22, glow(C, D2), 4.73, 2.72, -2.1, LI));
+    b.add([-1, 1].map(k => [box(1.3, .9, 1.2, '#cfc6d2', 2.4 + k, 3.3, -3.4), cyl(.45, .45, .06, DARK, 2.4 + k, 4.19, -3.4)])); if (!dark) b.live(many(3, i => K.box(.8, .05, .16, '#e8e2ee', 0, 0, 0, { ry: i * PI / 3 })), [0, 1], (o, i, t) => { o.position.set(1.4 + i * 2, 4.26, -3.4); o.rotation.y = t * 9 + i; });
+    // Turm wächst mit
+    let H = 3.3; if (l > 1) { const n = l > 2 ? 7 : 4, tw = 4.2, X = -2.4, Z = -2.4; H = 3.3 + n * 1.45; b.add(box(tw, n * 1.45, tw, '#3a2f46', X, 3.3, Z), many(n, i => [box(tw + .14, .12, tw + .14, glow(C, D2), X, 3.3 + i * 1.45, Z, LI)]), fen('z', X, 3.72, Z + tw / 2 + .02, 4, n, .95, 1.45, .68, .8, 2), fen('x', Z, 3.72, X + tw / 2 + .02, 4, n, .95, 1.45, .68, .8, 7), box(tw + .5, .35, tw + .5, mine ? '#fff4e0' : GOLD, X, H, Z), [[-1, 1], [1, 1], [1, -1]].map(q => box(.22, n * 1.45, .22, mine ? '#fff4e0' : GOLD, X + q[0] * tw / 2, 3.3, Z + q[1] * tw / 2))); b.add(pig(X, H + .35, Z, l > 2 ? 1.25 : 1)); H += 3.2; }
+    else { b.add(cyl(1.15, 1.3, .5, '#cfc6d2', -3.2, 0, 3.5, { seg: 14 }), pig(-3.2, .5, 3.5, .8)); }
+    if (l > 2) b.add(box(3.4, 2.4, 3.4, wand, 2.7, 3.3, -1.6), box(3.6, .25, 3.6, C, 2.7, 5.7, -1.6), box(3, .06, 3, mine ? '#cfd8c8' : '#57495c', 2.7, 5.93, -1.6), cyl(.05, .07, 2.2, STEEL, 3.6, 5.9, -2.5, { seg: 6 }), cyl(.7, .15, .3, '#cfc6d2', 2, 6.3, -1.2, { rz: -.7, seg: 12 }), cyl(.06, .06, .5, STEEL, 2, 5.9, -1.2, { seg: 6 }), fen('z', 2.7, 4.1, .12, 3, 1, 1, 1, .7, .9, 4), fen('x', -1.6, 4.1, 4.42, 3, 1, 1, 1, .7, .9, 8));
+    // Vorplatz: Absperrkordel, Limousine, Pflanzen
+    b.add([-.2, -1].map(x => [cyl(.05, .05, .8, GOLD, x + .1 - (x < -.5 ? .6 : 0) + .5, .02, 1.7, { seg: 6 })]), box(1.9, .03, 3.6, mine ? '#2f9a86' : '#c23a2c', -.6, .06, 2.4), at(group(box(3.6, .5, 1.4, '#241c30', 0, .3, 0), box(2, .45, 1.2, '#3a2f48', -.2, .8, 0), box(1.9, .3, 1.24, '#8fc4d8', -.2, .86, 0), many(4, i => cyl(.29, .29, .2, '#17121c', i & 1 ? 1.15 : -1.15, .3, i & 2 ? .8 : -.6, { rx: PI / 2, seg: 10 })), box(.06, .16, 1, glow('#fff0b0', '#8a8090'), 1.82, .5, 0, LI)), 2.7, .02, 3.6, -.1), bush(4.7, 1.4, .7, '#4f9a4a'), bush(-4.7, 1.2, .7, '#4f9a4a'), l > 1 ? lamp(-4.6, 4.6).slice(0, dark ? 1 : 2) : null);
+    return b.done(H + .3);
+  }
+
   // ================= BAUPLATZ, GERÜST =================
   function site() {
     const b = make(); b.add(pad(14, 14, '#cf9f68', '#a8774a'), many(7, i => box(1 + rnd(i) * 2, .02, .5 + rnd(i + 3), '#bd8a55', rnd(i + 5) * 10 - 5, .05, rnd(i + 7) * 10 - 5)));
@@ -391,6 +411,7 @@ window.BuildArt = (() => {
     plant: (i, lvl) => W && W.plant(i, lvl) || PL[i](clamp(lvl, 10)),
     building: (id, lvl) => W && W.building(id, lvl) || (BLD[id] || BLD.halle)(clamp(lvl, 5)),
     site: W ? W.site : site, scaffold: W ? W.scaffold : scaffold,
+    rival: (l, mine, dark) => rival(clamp(l, 3), mine, dark),
     deco: id => { const b = make(); (DECO[id] || DECO.d2)(b); return b.done({ d2: 2 }[id]); }
   };
 })();

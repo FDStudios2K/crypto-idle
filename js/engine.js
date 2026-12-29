@@ -424,12 +424,12 @@ const E = (() => {
   const unit = (s, d, i) => CARDS[i].rate * d.card[i] * d.mult * COINS[s.coin].yield * d.price * d.sell; // €/s einer Karte
   const tapVal = (s, d) => (1 + s.genAll * .5 + d.gross * .03) * d.tap;
 
-  // Alle laufenden Einnahmen und Ausgaben in €/s, so wie tick sie bucht: cards + boost − lent + ki + bot − power − rent − debt − hold = net.
-  // Boosts gelten für Karten und KI-Aufträge, nicht für Kosten und Blitzhandel. hold = geschürfte Coins, die ins Wallet statt aufs Konto gehen. blocks und intern (Praktikant) kommen stoßweise, hier ihr Durchschnitt, nicht in net
+  // Alle laufenden Einnahmen und Ausgaben in €/s, so wie tick sie bucht: cards + boost − lent + ki + bot + riv − power − rent − debt − hold = net.
+  // riv = Dividende aus den Anteilen am Rivalen (mod-rivale.js). Boosts gelten für Karten und KI-Aufträge, nicht für Kosten, Dividende und Blitzhandel. hold = geschürfte Coins, die ins Wallet statt aufs Konto gehen. blocks und intern (Praktikant) kommen stoßweise, hier ihr Durchschnitt, nicht in net
   function flow(s, d) {
     const f = boost(s, d), own = d.gross * (1 - d.lent) * f, w = RAR.map((r, i) => i ? r.w * d.luck : r.w), mult = sum(RAR.map((r, i) => r.mult * w[i])) / sum(w);
-    const r = { f, cards: d.gross, boost: d.gross * (f - 1), lent: d.gross * d.lent * f, ki: d.kiE * f, bot: d.botE, power: d.stromCost, rent: d.rent, debt: d.debtE, hold: holds(s) ? own : 0 };
-    r.net = own + r.ki + r.bot - r.power - r.rent - r.debt - r.hold;
+    const r = { f, cards: d.gross, boost: d.gross * (f - 1), lent: d.gross * d.lent * f, ki: d.kiE * f, bot: d.botE, riv: d.rivE || 0, power: d.stromCost, rent: d.rent, debt: d.debtE, hold: holds(s) ? own : 0 };
+    r.net = own + r.ki + r.bot + r.riv - r.power - r.rent - r.debt - r.hold;
     r.blocks = d.used ? d.block / B.block * (s.turbo > .5 ? 1.5 : 1) * Math.max(d.sites * f * B.blockSec, 3) * mult * mineRate(s, s.coin) * d.sell : 0;
     r.intern = d.auto * tapVal(s, d) * (1 + d.crit * (B.critMul - 1)) * (s.fever > 0 ? B.fever : 1); return r;
   }
