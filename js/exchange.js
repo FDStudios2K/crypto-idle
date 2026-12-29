@@ -218,7 +218,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   const play = n => { try { api.sfx?.play(n); } catch { } };
 
   // Kurs eintippen: Komma oder Punkt, Tausenderpunkte erlaubt. Leer = aus (0), Unsinn = NaN
-  const lies = t => { t = t.replace(/[€\s]/g, ''); if (!t) return 0; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t; return /^\d*\.?\d+\.?$|^\d+\.$/.test(t) ? +t : NaN; };
+  const lies = t => { t = t.replace(/[€%\s]/g, ''); if (!t) return 0; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t; return /^\d*\.?\d+\.?$|^\d+\.$/.test(t) ? +t : NaN; };
   const feld = p => !p ? '' : p < 1 ? p.toFixed(p < .1 ? 5 : 4).replace('.', ',') : p.toLocaleString('de-DE', { maximumFractionDigits: 2 });
   const wunsch = (a, t, id = '') => `<div><div class="ex-lab"><span>${t}</span><b data-${id ? 'f' : 'e'}="${id ? id + ':' : ''}${a}T"></b></div><div class="ex-wish"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Kurs" data-w${a}="${id}" aria-label="${t}, Kurs in Euro"><span>€</span><button data-wx="${a}:${id}" aria-label="${t} ausschalten">Aus</button></div></div>`;
   // ---------- Aufbau ----------
@@ -250,7 +250,10 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
    <div><div class="ex-tabs" role="group" aria-label="Orderart"><button data-how="jetzt">Market</button><button data-how="kurs">Limit / Stop</button></div></div>
    <div data-e="distB"><div class="ex-lab"><span>Orderpreis</span><b data-e="distT"></b></div><input type="range" min="-50" max="50" step="1" data-e="dist" aria-label="Abstand zum jetzigen Kurs in Prozent" style="width:100%;margin:0"></div>
   </div></div>
- <div class="ex-form ex-auto" data-e="autoB">${wunsch('sl', 'Stop-Loss bei')}${wunsch('tp', 'Take-Profit bei')}<p class="ex-hint" data-e="autoT"></p></div>
+ <div class="ex-form ex-auto" data-e="autoB">${wunsch('sl', 'Stop-Loss bei')}${wunsch('tp', 'Take-Profit bei')}
+  <div class="ex-form" data-e="trB"><div><div class="ex-lab"><span>Trailing-Stop, Abstand</span><b data-e="trT"></b></div><div class="ex-wish"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Abstand" data-wtr="" aria-label="Trailing-Stop, Abstand zum Höchststand in Prozent"><span>%</span><button data-wx="tr:" aria-label="Trailing-Stop ausschalten">Aus</button></div></div>
+   <div data-e="onB"><div class="ex-lab"><span>Startet erst ab</span><b data-e="onT"></b></div><div class="ex-wish"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="sofort" data-won="" aria-label="Trailing-Stop startet erst ab diesem Kurs in Euro"><span>€</span><button data-wx="on:" aria-label="Trailing-Stop sofort starten">Sofort</button></div></div><p class="ex-hint" data-e="trI"></p></div>
+  <p class="ex-hint" data-e="autoT"></p></div>
  <div class="ex-deal" data-e="deal" style="margin:0"><button class="ex-btn" data-a="buy" data-e="buy"><b data-e="buyH"></b><span data-e="buyT"></span></button><button class="ex-btn ex-sell" data-a="sell" data-e="sell"><b data-e="sellH"></b><span data-e="sellT"></span></button></div>
  <div data-e="limB"><div class="ex-bar" data-e="bar" style="margin-top:0"><i data-e="barI"></i></div><div class="ex-row"><span>Handelslimit</span><span data-e="lim"></span></div><div class="ex-fee" data-e="fee" style="margin-top:4px"></div></div>
 </section>
@@ -336,12 +339,12 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   function setWish(a, id, v) { // v = Kursfaktor
     const s = api.s(); let w = '', d = 1;
     if (id) { const p = s.x.trade.pos.find(p => p.id == id); d = p ? p.dir : 1; api.act(s => { w = p ? Trade.protect(s, +id, a == 'sl' ? v : p.sl, a == 'tp' ? v : p.tp) : 'weg'; }); }
-    else if (side == 'hebel') wants()[a] = v; else api.act(s => { const g = s.x.trade.g[sel]; w = Trade.setGuard(s, sel, { sl: g?.sl, tp: g?.tp, [a]: v }); });
+    else if (side == 'hebel') wants()[a] = v; else api.act(s => { const g = s.x.trade.g[sel]; w = Trade.setGuard(s, sel, { ...g, [a]: v }); });
     if (w) nope(w, d); key = ''; return !w;
   }
   function onWish(e) {
-    const f = e.target, a = f.dataset.wsl != null ? 'sl' : f.dataset.wtp != null ? 'tp' : ''; if (!a) return; const id = f.dataset['w' + a], p = id && api.s().x.trade.pos.find(p => p.id == id), v = lies(f.value);
-    if (!(v >= 0)) { play('error'); api.toast?.('Tippe den Kurs als Zahl ein.', 'info'); } else if (setWish(a, id, v / E.COINS[p ? p.c : sel].base)) play('tabs'); f._v = null; update();
+    const f = e.target, a = f.dataset.wsl != null ? 'sl' : f.dataset.wtp != null ? 'tp' : f.dataset.wtr != null ? 'tr' : f.dataset.won != null ? 'on' : ''; if (!a) return; const id = f.dataset['w' + a], p = id && api.s().x.trade.pos.find(p => p.id == id), v = lies(f.value);
+    if (!(v >= 0)) { play('error'); api.toast?.(`Tippe den ${a == 'tr' ? 'Abstand' : 'Kurs'} als Zahl ein.`, 'info'); } else if (a == 'tr' && v && !(v >= .1 && v <= 50)) { play('error'); api.toast?.('Der Abstand muss zwischen 0,1 und 50 % liegen.', 'info'); } else if (setWish(a, id, v / (a == 'tr' ? 100 : E.COINS[p ? p.c : sel].base))) play('tabs'); f._v = null; update();
   }
   const safe = () => ({ slAt: wants().sl, tpAt: wants().tp }); // freiwillig: ohne Kurs wird nichts automatisch verkauft
   const waits = () => more && how == 'kurs', target = s => s.market[sel].p * (1 + dist / 100); // Limit- oder Stop-Order statt Market-Order
@@ -434,7 +437,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     if (nah) { lo = Math.min(z.lo * .95, lo); hi = Math.max(z.hi * 1.05, hi); } else if (hi / lo < 1.02) { const q = Math.sqrt(1.02 * lo / hi); lo /= q; hi *= q; }
     // Marken: Einstieg, offene Positionen, Orders. Sie weiten die Skala nur, wenn sie in der Nähe liegen
     const en = entry(s, sel), marks = [], kos = [], hot = col('--x-hot'); if (en) marks.push([en, 'Dein Einstieg ' + kurs(en * c.base), ink]); for (const p of s.x.trade.pos) if (p.c == sel) { marks.push([p.en, `${p.dir > 0 ? 'Long' : 'Short'} ${p.lev}×`, p.dir > 0 ? good : bad]); kos.push([Trade.liqAt(p), 'K.O. ' + kurs(Trade.liqAt(p) * c.base), hot]); if (p.sl) marks.push([p.sl, 'Stop-Loss', bad]); if (p.tp) marks.push([p.tp, 'Take-Profit', good]); }
-    { const q = s.x.trade.g[sel]; if (q && s.wallet[sel] > 0) { if (q.sl) marks.push([Trade.stopAt(q), 'Stop-Loss', bad]); if (q.tp) marks.push([Trade.goalAt(q), 'Take-Profit', good]); } }
+    { const q = s.x.trade.g[sel]; if (q && s.wallet[sel] > 0) { if (q.sl) marks.push([Trade.stopAt(q), 'Stop-Loss', bad]); if (q.tp) marks.push([Trade.goalAt(q), 'Take-Profit', good]); if (q.tr) marks.push(q.top ? [Trade.trailAt(q), 'Trailing-Stop', bad] : [q.on, 'Trailing-Stop startet', gold]); } }
     for (const o of s.x.trade.ord) if (o.c == sel) marks.push([o.at, Trade.kind(o) + '-Order', gold]); if (side != 'plan' && waits()) marks.push([target(s), 'Orderpreis', gold]);
     if (side == 'hebel' && !kos.length) { const l = levNow(s); for (const dir of [1, -1]) { const p = ko(dir, l, koStart(s)); kos.push([p, `K.O. ${dir > 0 ? 'Long' : 'Short'} ${kurs(p * c.base)}`, hot]); } } // Vorschau, solange noch nichts offen ist
     if (!nah) marks.length = kos.length = 0; const l0 = lo * .5, h0 = hi * 1.6, r0 = hi - lo; for (const [p] of marks) if (p > l0 && p < h0) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
@@ -513,8 +516,17 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   const press = (a, v) => root.querySelectorAll(`[data-${a}]`).forEach(b => attr(b, 'aria-pressed', b.dataset[a] == String(v)));
   const vis = (n, v) => { v = !!v; if (n._v !== v) n.classList.toggle('ex-hide', !(n._v = v)); };
   const HINT = { spot: 'Günstig kaufen, teuer verkaufen.', hebel: 'Long gewinnt, wenn der Kurs steigt. Short gewinnt, wenn er fällt.', plan: 'Legt jede Minute einen Teil deines Geldes in dieser Währung an.' };
-  const fill = (f, v) => { if (document.activeElement == f) return; const t = feld(v); if (f._v !== t) f.value = f._v = t; }; // nicht beim Tippen überschreiben
+  const fill = (f, v, t = feld(v)) => { if (document.activeElement == f) return; if (f._v !== t) f.value = f._v = t; }; // nicht beim Tippen überschreiben
   const weg = (v, q) => v ? `${Math.abs(v / q - 1) < .1 ? (Math.abs(v / q - 1) * 100).toFixed(1).replace('.', ',') : Math.round(Math.abs(v / q - 1) * 100)} % ${v < q ? 'unter' : 'über'} dem Kurs` : 'aus';
+  const proz = v => (v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  const unruhe = s => { const l = s.x.trade.k[sel].a.slice(-90); let r = 0; for (let i = 0; i < l.length; i += 3) r += l[i] / l[i + 1] - 1; return l.length ? r / (l.length / 3) : 0; }; // mittlere Schwankung einer Kerze von 10 Sekunden
+  function trailing(s, has) { // Trailing-Stop im Bestand
+    const g = s.x.trade.g[sel] || {}, b = E.COINS[sel].base, at = Trade.trailAt(g), F = a => root.querySelector(`[data-w${a}]`), t = F('tr'), o = F('on');
+    fill(t, 0, g.tr ? (g.tr * 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }) : ''); fill(o, (g.on || 0) * b); vis(t.nextElementSibling.nextElementSibling, g.tr); vis(o.nextElementSibling.nextElementSibling, g.on); vis(el.onB, g.tr);
+    set(el.trT, !g.tr ? 'aus' : at ? `verkauft bei ${kurs(at * b)}` : 'wartet'); set(el.onT, !g.on ? 'sofort' : g.top ? 'läuft' : weg(g.on, s.market[sel].p));
+    const u = g.tr ? unruhe(s) : 0; set(el.trI, !g.tr ? 'Zieht nach oben mit, wenn der Kurs steigt. Fällt der Kurs um den Abstand unter seinen Höchststand, wird verkauft.'
+      : [!has ? `Startet nach deinem nächsten Kauf${g.on ? `, sobald der Kurs ${kurs(g.on * b)} erreicht` : ''}.` : at ? `Höchststand ${kurs(g.top * b)}. Steigt der Kurs, zieht der Verkaufspreis nach. Er sinkt nie.` : `Startet, sobald der Kurs ${kurs(g.on * b)} erreicht.`, g.tr < u ? `Sehr eng: ${E.COINS[sel].name} schwankt gerade etwa ${proz(u)} % in 10 Sekunden.` : ''].filter(Boolean).join(' '));
+  }
   function deal(s, d) {
     const w = waits(), lv = side == 'hebel', c = E.COINS[sel], room = E.buyRoom(s, d, sel), has = s.wallet[sel] > 0, val = net(s, d, sel) * pct / 100, win = val - s.paid[sel] * pct / 100, max = Trade.maxLev(s), l = levNow(s), wo = k => `${Trade.kind({ k, up: dist > 0 })} bei ${kurs(target(s) * c.base)}`; // Beschriftung der Knöpfe bei Limit- und Stop-Order
     press('side', side); set(el.hint, side == 'plan' ? HINT.plan : HINT[side]); for (const [n, v] of [['own', !lv], ['levB', lv], ['riskB', lv], ['pctB', side != 'plan'], ['planB', side == 'plan'], ['moreB', side != 'plan'], ['deal', side != 'plan'], ['moreC', more], ['distB', how == 'kurs'], ['autoB', side != 'plan']]) vis(el[n], v);
@@ -523,6 +535,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     if (+el.dist.value != dist) el.dist.value = dist; el.dist.style.setProperty('--v', dist + 50 + '%'); set(el.distT, `${kurs(target(s) * c.base)} (${dist > 0 ? '+' : '−'}${Math.abs(dist)} %)`);
     { const g = lv ? wants() : s.x.trade.g[sel] || {}, q = koStart(s); for (const a of ['sl', 'tp']) { const v = g[a] || 0, f = root.querySelector(`.ex-auto [data-w${a}]`); fill(f, v * c.base); set(el[a + 'T'], weg(v, lv ? q : s.market[sel].p)); vis(f.nextElementSibling.nextElementSibling, v); }
       set(el.autoT, lv ? 'Gilt für deine nächste Position. Leer lassen heißt aus.' : has ? 'Verkauft deinen ganzen Bestand, einmalig. Leer lassen heißt aus.' : 'Gilt ab deinem nächsten Kauf. Leer lassen heißt aus.'); }
+    vis(el.trB, !lv); if (!lv) trailing(s, has);
     if (lv) {
       const e = Trade.room(s, d, sel, l) * pct / 100, no = !w && (e < .01 || s.x.trade.pos.length >= Trade.Z.maxPos); press('lev', l); root.querySelectorAll('[data-lev]').forEach(b => { const x = +b.dataset.lev > max; if (b.disabled !== x) b.disabled = x; });
       { const en = koStart(s); for (const [dir, a, b] of [[1, el.koL, el.koLp], [-1, el.koS, el.koSp]]) { const p = ko(dir, l, en); set(a, kurs(p * c.base)); set(b, `${perc(p / en - 1)} entfernt`); } }
