@@ -1,5 +1,5 @@
 /* KI-Aufträge (kein DOM): erfundene Auftraggeber mieten Rechenleistung. Oberfläche: ui-ki.js.
-   Wie es läuft: Anfragen kommen von allein. Im Gespräch handelt man Preis und Frist aus, danach rechnet der eingestellte Anteil der Karten (share) am Auftrag und fehlt so lange beim Schürfen (d.lent in engine.js). Blöcke, Klicks und goldene Coins laufen normal weiter.
+   Wie es läuft: Anfragen kommen von allein. Im Gespräch handelt man Preis und Frist aus, danach rechnet der eingestellte Anteil der Karten (share) an allen laufenden Aufträgen zugleich (split) und fehlt so lange beim Schürfen (d.lent in engine.js). Blöcke, Klicks und goldene Coins laufen normal weiter.
    Bezahlt wird je geleisteter Arbeit: der größte Teil laufend, der Rest (bon) als Prämie am Ende. Boosts vom Mine-Button beschleunigen den Auftrag genauso wie das Schürfen. Preise sind Vielfache des Schürfertrags beim mittleren Kurs (k = 1: gleich viel), passen also in jede Spielphase.
    Nachfrage ph: normal, hype (KI zahlt deutlich mehr als Schürfen) oder flau. Ein Hype kommt von selbst oder mit dem Ereignis „KI-Boom“, „KI-Blase geplatzt“ beendet ihn.
    Zustand s.x.ki = { k Preisniveau, ph, t (s bis zum Wechsel), nx (s bis zur nächsten Anfrage), id, off:[Anfragen {id,c,j,T,k0,k,max,g Geduld,f Frist,left,used,opts,fin,like,log}], con:[Aufträge {id,c,j, P Ertrag der Farm bei Vertragsschluss, W Arbeit in Sekunden dieser Farm, done, m laufende € je Einheit, k, B Prämie in €, bm Faktor darauf, left Frist, dur, at (Zwischenfall bei diesem Anteil), eur}],
@@ -110,11 +110,25 @@ const KI = (() => {
   // ---------- Hilfen ----------
   const X = s => s.x.ki, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, span = ([a, b], rnd) => a + rnd() * (b - a), pick = (l, rnd) => l[Math.floor(rnd() * l.length)];
   const fresh = () => ({ k: 1, ph: 'normal', t: 900, nx: Z.first, id: 1, off: [], con: [], call: null, share: .5, r: 0, know: {}, st: { n: 0, late: 0, broke: 0, eur: 0, poker: 0, hype: 0 }, msg: [] });
-  const isOpen = s => s.maxLoc >= Z.loc && E.topSite(s) >= Z.loc, level = s => Z.lvl.filter(n => X(s).r >= n).length, slots = s => 1 + (level(s) >= 2) + (level(s) >= 4);
+  const isOpen = s => s.maxLoc >= Z.loc && E.topSite(s) >= Z.loc, level = s => Z.lvl.filter(n => X(s).r >= n).length, extra = s => E.UPS.reduce((a, u) => a + (s.ups[u.id] && u.eff.ki || 0), 0), SLOTS = 3 + E.UPS.reduce((a, u) => a + (u.eff.ki || 0), 0), slots = s => 1 + (level(s) >= 2) + (level(s) >= 4) + extra(s); // Aufträge gleichzeitig: Ruf und Upgrades
   const ruf = (s, v) => { const x = X(s); x.r = Math.max(0, Math.min(999, x.r + v)); }, bonus = c => c.B * c.bm;
-  const active = s => { let a = null; for (const c of X(s).con) if (c.P > 0 && (!a || c.left < a.left)) a = c; return a; }; // gerechnet wird immer an dem Auftrag, dessen Frist zuerst endet
+  const active = s => { let a = null; for (const c of X(s).con) if (c.P > 0 && (!a || c.left < a.left)) a = c; return a; }; // Auftrag, dessen Frist zuerst endet
+  const need = c => (c.W - c.done) * c.P / Math.max(c.left, 1), want = s => X(s).con.reduce((a, c) => a + need(c), 0), power = (s, d, share = X(s).share) => d.sites * share * d.kiV * E.boost(s, d); // nötige Leistung für die Frist, für alle Fristen, und was der Anteil gerade schafft
+  /* Alle Aufträge laufen gleichzeitig: [[Auftrag, Teil der vermieteten Leistung]], zusammen 1. Reicht cap für alle Fristen, bekommt jeder im Verhältnis zu dem, was er noch braucht.
+     Reicht es nicht, wird zuerst bedient, was früher fällig ist: Lieber einer zu spät als alle. Ein Zehntel geht trotzdem gleichmäßig an alle, damit keiner ganz steht */
+  function split(s, cap, con = X(s).con) {
+    const l = con.filter(c => c.P > 0).sort((a, b) => a.left - b.left), n = l.map(need), all = n.reduce((a, b) => a + b, 0); if (!l.length) return [];
+    if (!(all > 0)) return l.map(c => [c, 1 / l.length]); if (!(cap > 0) || cap >= all) return l.map((c, i) => [c, n[i] / all]);
+    let r = cap * .9; return l.map((c, i) => { const v = Math.min(n[i], r); r -= v; return [c, v / cap + .1 / l.length]; });
+  }
+  // Voraussichtliche Dauer je Auftrag in Sekunden bei gleichbleibender Leistung: { Kennung: s }
+  function plan(s, cap) {
+    const r = {}, q = X(s).con.map(c => ({ ...c })); let t = 0; if (!(cap > 0)) return r;
+    for (let l; q.length && (l = split(s, cap, q)).length;) { const dt = Math.min(...l.filter(k => k[1] > 0).map(([c, w]) => (c.W - c.done) * c.P / (cap * w))); t += dt; for (const [c, w] of l) { c.done += cap * w / c.P * dt; c.left -= dt; if (c.done >= c.W * .9999) { r[c.id] = t; q.splice(q.indexOf(c), 1); } } }
+    return r;
+  }
   const total = (s, d, o) => o.T * d.norm * o.k, sum = c => c.eur + (c.W - c.done) * c.P * c.m + bonus(c); // ganze Bezahlung einer Anfrage und eines Auftrags in €
-  const versus = (d, k) => d.gross > 0 ? k * d.norm / d.gross : k; // so viel mal der jetzige Schürfertrag
+  const versus = (d, k) => d.gross > 0 ? k * d.norm * d.kiV / d.gross : k * d.kiV; // so viel mal der jetzige Schürfertrag der gleichen Karten
   const fill = (s, t, rnd) => { const n = s.cards.reduce((a, b) => a + b, 0), i = s.cards.reduce((a, m, j) => m ? j : a, 0); return t.replace('{n}', E.fmt(n)).replace('{k}', E.CARDS[i].name).replace('{o}', E.SITES[E.topSite(s)].name); };
   const say = (o, who, t) => { o.log.push([who, t]); if (o.log.length > 16) o.log.splice(1, o.log.length - 16); };
   const deck = (o, rnd) => { const l = ARGS.filter(a => !o.used.includes(a)), r = []; while (l.length && r.length < 3) r.push(l.splice(Math.floor(rnd() * l.length), 1)[0]); o.opts = r; };
@@ -176,14 +190,14 @@ const KI = (() => {
     if ((x.nx -= dt) <= 0) { x.nx = span(ev == 'kimiete' ? Z.gapFair : x.ph == 'hype' ? Z.gapHype : Z.gap, rnd); if (x.off.length < Z.maxOff && d.used > 0) offer(s, d, emit, rnd); } else if (ev == 'kimiete') x.nx = Math.min(x.nx, Z.gapFair[1]);
     for (const o of [...x.off]) if ((o.left -= dt) <= 0) { drop(s, o.id); emit('ki:gone', { id: o.id, c: o.c }); }
     for (const c of x.con) if (!(c.P > 0)) c.P = Math.max(d.sites, 1e-9); // nach dem Umrechnen alter Beträge neu an der Farm messen
-    const c = active(s); if (c && d.lent > 0) { work(s, c, d.sites / c.P * E.boost(s, d) * d.lent * dt, emit, rnd); if (x.con.includes(c) && c.at > 0 && !x.call && c.done / c.W >= c.at) { c.at = -1; call(s, c, pick(Object.keys(CALLS), rnd), emit); } }
+    if (d.lent > 0) { const cap = power(s, d, d.lent); for (const [c, w] of split(s, cap)) { work(s, c, cap * w / c.P * dt, emit, rnd); if (x.con.includes(c) && c.at > 0 && !x.call && c.done / c.W >= c.at) { c.at = -1; call(s, c, pick(Object.keys(CALLS), rnd), emit); } } }
     for (const q of [...x.con]) if ((q.left -= dt) <= 0) close(s, q, 'late', emit, rnd);
     if (x.call && (x.call.left -= dt) <= 0) choose(s, d, CALLS[x.call.id].opts[0].k, emit, rnd, true);
   }
   // Abwesend rechnen die Karten mit dem Offline-Faktor am Auftrag weiter, die Frist steht still. E.offline hat in der Zeit volles Schürfen gutgeschrieben, das wird hier verrechnet
   function offline(s, d, sec) {
-    const x = X(s); if (sec > 60) x.off = []; if (!isOpen(s)) return; let t = Math.min(sec, d.offH * 3600); const v = d.sites * x.share * Math.min(1, d.off), base = d.sites > 0 ? d.norm / d.sites : 0;
-    for (let i = 0; i < 9 && t > 0 && v > 0; i++) { const c = active(s); if (!c) break; const u = work(s, c, v / c.P * t, (n, r) => { if (n == 'ki:end') x.msg.push({ c: r.c, j: r.j, eur: r.eur, broke: r.broke }); }, Math.random); t -= u * c.P / v; s.eur = Math.max(0, s.eur - u * c.P * base); }
+    const x = X(s); if (sec > 60) x.off = []; if (!isOpen(s)) return; let t = Math.min(sec, d.offH * 3600); const v = d.sites * x.share * d.kiV * Math.min(1, d.off), base = d.sites > 0 ? d.norm / d.sites / d.kiV : 0, fin = (n, r) => { if (n == 'ki:end') x.msg.push({ c: r.c, j: r.j, eur: r.eur, broke: r.broke }); };
+    for (let i = 0; i < 9 && t > 0 && v > 0; i++) { const l = split(s, Infinity); if (!l.length) break; const dt = Math.min(t, ...l.filter(q => q[1] > 0).map(([c, w]) => (c.W - c.done) * c.P / (v * w))); t -= dt; for (const [c, w] of l) { const u = work(s, c, v * w / c.P * dt, fin, Math.random); s.eur = Math.max(0, s.eur - u * c.P * base); } } // bis der nächste fertig ist, dann neu aufteilen
     x.msg = x.msg.slice(-5);
   }
 
@@ -192,15 +206,15 @@ const KI = (() => {
     for (const k in f.st) f.st[k] = num(o.st?.[k], 0, E.MAX); for (const c of LIST) for (const a of ARGS) if ([1, 0, -1].includes(o.know?.[c.id]?.[a])) (f.know[c.id] || (f.know[c.id] = {}))[a] = o.know[c.id][a];
     const args = v => Array.isArray(v) ? [...new Set(v.filter(a => ARG[a]))] : [];
     f.off = arr(o.off).filter(J).slice(0, Z.maxOff).map(q => ({ id: Math.floor(num(q.id, 0, 1e12)), c: q.c, j: q.j, T: num(q.T, 30, 3000, 300), k0: num(q.k0, .2, 5, 1), k: num(q.k, .2, 8, 1), max: num(q.max, .2, 8, 1), g: num(q.g, 0, 9), f: num(q.f, .5, 9, 2), left: num(q.left, 0, 600), stay: num(q.stay, 1, 600, 200), used: args(q.used), opts: args(q.opts).slice(0, 3), fin: num(q.fin, 0, 2), like: num(q.like, 0, 9), zeit: q.zeit ? 1 : 0, log: (Array.isArray(q.log) ? q.log : []).filter(l => Array.isArray(l) && typeof l[1] == 'string').slice(-16).map(l => [l[0] == 'me' ? 'me' : 'you', l[1].slice(0, 300)]) }));
-    f.con = arr(o.con).filter(J).slice(0, 3).map(q => { const W = num(q.W, 1, 1e5, 300); return { id: Math.floor(num(q.id, 0, 1e12)), c: q.c, j: q.j, P: num(q.P, 0, E.MAX), W, done: num(q.done, 0, W), m: num(q.m, 0, 1e4), k: num(q.k, .2, 8, 1), B: num(q.B, 0, E.MAX), bm: num(q.bm, 0, 3, 1), left: num(q.left, 0, 1e5, 600), dur: num(q.dur, 1, 1e5, 600), at: num(q.at, -1, 1, -1), eur: num(q.eur, 0, E.MAX) }; });
+    f.con = arr(o.con).filter(J).slice(0, SLOTS).map(q => { const W = num(q.W, 1, 1e5, 300); return { id: Math.floor(num(q.id, 0, 1e12)), c: q.c, j: q.j, P: num(q.P, 0, E.MAX), W, done: num(q.done, 0, W), m: num(q.m, 0, 1e4), k: num(q.k, .2, 8, 1), B: num(q.B, 0, E.MAX), bm: num(q.bm, 0, 3, 1), left: num(q.left, 0, 1e5, 600), dur: num(q.dur, 1, 1e5, 600), at: num(q.at, -1, 1, -1), eur: num(q.eur, 0, E.MAX) }; });
     if (o.call && CALLS[o.call.id] && f.con.some(c => c.id == o.call.con)) f.call = { id: o.call.id, con: o.call.con, left: num(o.call.left, 0, Z.wait) }; f.msg = arr(o.msg).filter(J).slice(0, 5).map(q => ({ c: q.c, j: q.j, eur: num(q.eur, 0, E.MAX), broke: !!q.broke })); return f;
   }
   [['ki1', 'Rechenknecht', 'Ersten KI-Auftrag abgeliefert', x => x.st.n >= 1], ['ki25', 'Hoflieferant der Maschinen', '25 KI-Aufträge abgeliefert', x => x.st.n >= 25], ['kiP', 'Eiskalt', 'Beim Verhandeln alles auf eine Karte gesetzt und gewonnen', x => x.st.poker >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
   return E.use({
-    id: 'ki', Z, PH, ARG, LIST, BY, CALLS, DEAL, fresh, load, isOpen, level, slots, active, total, sum, bonus, versus, offer, find, drop, pokerP, talk, sign, quit, optsOf, choose, phase, state: X, tick, offline,
+    id: 'ki', Z, PH, ARG, LIST, BY, CALLS, DEAL, fresh, load, isOpen, level, slots, extra, active, need, want, power, split, plan, total, sum, bonus, versus, offer, find, drop, pokerP, talk, sign, quit, optsOf, choose, phase, state: X, tick, offline,
     call: (s, id, emit = () => {}) => { const c = active(s); if (c) call(s, c, id, emit); return !!c; },
     revalue(x, n) { for (const c of x.con || []) { c.P = 0; c.eur = n(c.eur); c.B = n(c.B); } if (x.st) x.st.eur = n(x.st.eur); },
-    derive(s, d) { const c = isOpen(s) && active(s); if (!c) return; d.lent = X(s).share; d.kiE = d.sites * d.lent * c.m; d.net += d.kiE - d.gross * d.lent; }, // kiE = laufende Bezahlung in €/s ohne Boosts
+    derive(s, d) { if (!isOpen(s)) return; const l = split(s, power(s, d)); if (!l.length) return; d.lent = X(s).share; d.kiE = d.sites * d.lent * d.kiV * l.reduce((a, [c, w]) => a + w * c.m, 0); d.net += d.kiE - d.gross * d.lent; }, // kiE = laufende Bezahlung in €/s ohne Boosts
     fork(a) { const f = fresh(); if (a) { f.st = { ...a.st }; f.know = JSON.parse(JSON.stringify(a.know)); f.r = Math.floor(a.r / 2); f.share = a.share; } return f; }, // was bei wem ankommt, weiß man auch nach dem Neustart noch
   });
 })();

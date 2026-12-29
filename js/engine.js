@@ -174,7 +174,9 @@ const E = (() => {
     ['Seitenwand abnehmen', 'Kühler, lauter, staubiger. Alles +10 %.', 300, 0, { all: 1.1 }], [],
     ['Staubsauger', 'Klingt wie ein Triebwerk. Alles +15 %.', 5500, 1, { all: 1.15 }], [], [],
     [], [], ['Werkzeugkoffer', 'Der Zehnerschlüssel ist schon weg. Alles +20 %, dein Team wirkt 10 % stärker.', 48e3, 2, { all: 1.2, team: 1.1 }], [],
-    [], [], ['Ersatzteillager', 'Drei Schubladen voller Lüfter. Alles +15 %.', 150e3, 3, { all: 1.15 }]]);
+    [], [], ['Ersatzteillager', 'Drei Schubladen voller Lüfter. Alles +15 %.', 150e3, 3, { all: 1.15 }],
+    // mehr KI-Aufträge nebeneinander (mod-ki.js): ki = zusätzliche Aufträge, kiV = Tempo der vermieteten Karten
+    ['Zweite Leitung', 'Ein KI-Auftrag mehr gleichzeitig. KI-Aufträge laufen 25 % schneller.', 180e3, 3, { ki: 1, kiV: .25 }], ['KI-Leitstand', 'Noch ein KI-Auftrag mehr gleichzeitig. KI-Aufträge laufen weitere 25 % schneller.', 24e6, 6, { ki: 1, kiV: .25 }]]);
   list('strom', 'e', [
     ['Mehrfachsteckdose', 'Bitte nicht hintereinander. Stromkosten −5 %.', 95, 0, { strom: .95 }], ['Netzteile 80 Plus Gold', 'Weniger Abwärme. Stromkosten −5 %.', 13e3, 1, { strom: .95 }],
     ['Smarter Zähler', 'Lädt, wenn es billig ist. Stromkosten −6 %.', 130e3, 3, { strom: .94 }], ['Netzteile 80 Plus Titan', 'Schwer wie Titan. Stromkosten −12 %.', 20e6, 5, { strom: .88 }],
@@ -363,13 +365,13 @@ const E = (() => {
   const internRate = (l, t) => l ? B.clickA * (1 + l) * (1 + B.clickT * t) : 0; // Klicks je Sekunde
   function derive(s) {
     const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, hand: B.hand, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
-      plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1, lent: 0, kiE: 0 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn. lent, kiE: an KI-Aufträge vermieteter Anteil und dessen Bezahlung (mod-ki.js)
+      plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1, lent: 0, kiE: 0, ki: 0, kiV: 1 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn. lent, kiE: an KI-Aufträge vermieteter Anteil und dessen Bezahlung, ki, kiV: zusätzliche Aufträge und Tempo durch Upgrades (mod-ki.js)
     hook('pre', s, d); d.genM = d.gen;
     // Topf: Alle Prozente aus Upgrades, Team, Laboren, Mengenboni und Erfolgen addieren sich, damit Erträge und Preise in realistischen Größen bleiben. Karten-Upgrades gelten für alle Karten gleich: eine neuere Karte ist immer stärker
     let G = 1, A = 1, gw = 1;
     for (const u of UPS) if (s.ups[u.id]) {
       const e = u.eff; if (e.cards) { G += e.cards - 1; if (e.w) gw *= e.w; continue; }
-      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (k == 'all') A += e.all - 1; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'alarm', 'insider', 'bot'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
+      for (const k in e) if (k == 'fee') d.feeM *= e.fee; else if (k == 'all') A += e.all - 1; else if (['turbo', 'dur', 'hand', 'crit', 'auto', 'feverT', 'off', 'offH', 'alarm', 'insider', 'bot', 'ki', 'kiV'].includes(k)) d[k] += e[k]; else d[k] *= e[k];
     }
     const p = k => s.perks[k] || 0, b = id => sum(s.plots.map(x => x && BUILDS[x.b].id == id ? x.l : 0));
     d.team *= 1 + .12 * b('campus'); const w = i => s.staff[i] * (1 + .5 * s.train[i]) * d.team; // Wirkung eines Berufs in "Stufen"
