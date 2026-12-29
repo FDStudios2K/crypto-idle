@@ -158,7 +158,39 @@ window.Sfx = (() => {
     courier(t) { [0, .16].forEach(a => { bell(88, t + a, .15, { d: .55, wet: .25 }); bell(93, t + a + .035, .09, { d: .4 }); click(t + a, .06, 4200); }); }, // Fahrradklingel
     power(t) { osc('sawtooth', 55, t, .13, 1.2, { to: 110, glide: .9, a: .3, lp: 260, lpTo: 1300 }); osc('sine', 82, t, .3, 1.2, { to: 165, glide: .9, a: .25 }); hiss(t, .08, .8, 400, { to: 4000, a: .6 }); thud(t + .85, .6, 130, .35); [60, 67, 72, 79].forEach((m, i) => bell(m, t + .85 + i * .05, .1, { d: 1.6, wet: .5 })); },
   });
-  const GAP = { thunder: 1.5, knock: .4, charge: .2, drop: .15, box: .2, stamp: .08, reveal: .1, tap: .028, coin: .05, tabs: .04, error: .12, crit: .06, buy: .045, block: .12, fault: .5, alarm: .5 }; // Mindestabstand
+  // Casino (js/ui-casino.js): Walzen, Karten, Jetons, Kugel
+  Object.assign(S, {
+    ca_walze(t) { hiss(t, .07, .5, 500, { to: 1500, a: .12, q: .7 }); for (let i = 0; i < 9; i++) click(t + i * .05, .035, 1300 + i * 60); thud(t, .16, 170, .08); },
+    ca_stopp(t, x) { thud(t, .26 + x * .03, 165, .1); wood(50 + x * 2, t, .16, { d: .1, pan: (x - 2) * .2 }); click(t + .012, .09, 1500); },
+    ca_scatter(t, x) { const n = Math.max(1, x); thud(t, .34, 150, .18); [0, 2, 4].forEach((k, i) => bell(pen(5 + n * 2 + k), t + i * .05, .1 + n * .015, { d: .7 + n * .15, wet: .4 })); },
+    ca_berg(t) { [0, .11].forEach(a => { bell(91, t + a, .1, { d: .35, wet: .3 }); wood(55, t + a, .2, { d: .09 }); }); hiss(t, .1, .05, 3000); },
+    ca_muenze(t, x) { coin(pen(8 + x), t, .12, { pan: (x - 2) * .2 }); thud(t, .14, 190, .07); },
+    ca_spannung(t, x) { S.charge(t, x || 1.2); },
+    ca_linie(t, x) { const r = Math.round(x || 0); run([[0, 2, 4], [0, 2, 4, 5], [0, 2, 4, 5, 7], [0, 2, 4, 5, 7, 9]][r], t, .055, (n, a, i) => { wood(pen(5 + r + n), a, .2, { wet: .12 }); bell(pen(10 + r + n), a, .05 + r * .012, { d: .45 + r * .15 }); }); },
+    ca_frei(t) { S.fever(t); [60, 64, 67, 72].forEach((m, i) => bell(m + 12, t + .62 + i * .06, .09, { d: 1.8, wet: .5 })); },
+    ca_knall(t) { hiss(t, .15, .16, 2400, { to: 400, q: .6 }); thud(t, .32, 140, .14); for (let i = 0; i < 4; i++) bell(pen(12 + R() * 6), t + .02 + i * .03, .035, { d: .25, soft: 1, pan: R() - .5 }); },
+    ca_sammel(t, x) { const m = pen(5 + Math.min(14, x)); coin(m, t, .13, { pan: (R() - .5) * .5 }); wood(m - 12, t, .12); },
+    ca_faktor(t, x) { const n = Math.min(9, Math.round(Math.log2(1 + x) * 2)); bell(pen(6 + n), t, .13, { d: .9, wet: .35 }); bell(pen(9 + n), t + .07, .1, { d: 1, wet: .35 }); osc('triangle', 260, t, .09, .2, { to: 700 + n * 60, glide: .16, lp: 1700 }); },
+    ca_tresor(t, x) { thud(t, .55, 100, .3); hiss(t, .15, .12, 900, { q: 2 }); wood(43, t, .3, { d: .3 }); [79, 84].forEach((m, i) => bell(m + (x || 0) * 2, t + .1 + i * .08, .11, { d: 1.1, wet: .4 })); },
+    ca_gross(t, x) { S.block(t, x); [0, .35, .7].slice(0, x).forEach(a => { hiss(t + .5 + a, .1, .5, 5200, { type: 'highpass', wet: .3 }); run([9, 11, 12, 14], t + .5 + a, .05, (n, b, i) => coin(pen(n), b, .07, { pan: i % 2 ? .4 : -.4 })); }); },
+    ca_platz(t, x) { hiss(t, .1, .07, 2000, { to: 700, pan: (x - 2) * .1 }); osc('sine', hz(pen(4 + Math.min(12, x))), t, .13, .09, { to: hz(pen(9 + Math.min(12, x))), glide: .05 }); },
+    ca_kugel(t, x) { hiss(t, .09, .1, 5000, { q: 3 }); for (let i = 0; i < 3; i++) hiss(t + i * .04, .09, .02, 2600 + R() * 3000, { q: 5 }); bell(pen(8 + Math.min(10, Math.round(Math.log2(1 + x) * 2))), t + .02, .12, { d: .8, wet: .4 }); },
+    ca_karte(t) { hiss(t, .13, .09, 2600, { to: 5200, q: .7, a: .02 }); click(t + .085, .13, 1700); },
+    ca_jeton(t) { [0, .035].forEach((a, i) => { bell(96 - i * 3 + R(), t + a, .045, { d: .09, soft: 1 }); hiss(t + a, .1, .014, 4200, { q: 3 }); }); thud(t, .1, 230, .04); },
+    ca_jetons(t) { for (let i = 0; i < 6; i++) { const a = t + i * .042 + R() * .015; bell(93 + R() * 5, a, .035, { d: .08, soft: 1, pan: R() * .6 - .3 }); hiss(a, .08, .014, 3600 + R() * 1500, { q: 3 }); } },
+    ca_schieb(t) { hiss(t, .08, .35, 900, { to: 1900, a: .06, q: .8 }); S.ca_jetons(t + .12); },
+    ca_neben(t) { S.ca_linie(t, 3); coin(88, t + .4, .12); },
+    ca_verkauft(t) { wood(52, t, .26, { soft: 1, d: .2 }); wood(48, t + .12, .26, { soft: 1, d: .3 }); },
+    ca_gut21(t) { run([5, 7, 9], t, .06, (n, a) => bell(pen(n + 5), a, .08, { d: .7, wet: .3 })); },
+    ca_gewonnen(t, x) { S.ca_linie(t, Math.min(3, 1 + (x || 0))); coin(84, t + .3, .13); },
+    ca_gleich(t) { wood(64, t, .2, { soft: 1 }); wood(64, t + .13, .16, { soft: 1 }); },
+    ca_verloren(t) { [60, 57].forEach((m, i) => wood(m, t + i * .13, .2, { soft: 1, d: .3 })); },
+    ca_kugelstart(t) { click(t, .2, 1500); hiss(t, .06, 1.1, 1100, { to: 1700, a: .1, q: 1.6 }); },
+    ca_kugelroll(t, x) { hiss(t, .03 + x * .03, .13, 900 + x * 800, { q: 2.2, a: .03, pan: Math.sin(t * (3 + x * 6)) * .5 }); },
+    ca_kugelschlag(t, x) { bell(93 + R() * 4, t, .05 + x * .05, { d: .08, soft: 1, pan: R() * .6 - .3 }); wood(72 + R() * 6, t, .07 + x * .12, { d: .06 }); hiss(t, .06 + x * .08, .012, 3600); },
+    ca_kugelfach(t) { wood(60, t, .24, { d: .12 }); thud(t, .2, 180, .08); bell(84, t + .06, .08, { d: .7, wet: .3 }); },
+  });
+  const GAP = { ca_kugelroll: .07, ca_karte: .05, ca_linie: .15, ca_gross: .5, thunder: 1.5, knock: .4, charge: .2, drop: .15, box: .2, stamp: .08, reveal: .1, tap: .028, coin: .05, tabs: .04, error: .12, crit: .06, buy: .045, block: .12, fault: .5, alarm: .5 }; // Mindestabstand
   function play(name, x = 0) {
     if (!on || !S[name]) return; if (!live()) return wake();
     const t = ctx.currentTime + .004; if (t - (lastAt[name] ?? -9) < (GAP[name] ?? .03)) return;
