@@ -14,9 +14,9 @@ const Coups = (() => {
     t: [11, 8, 8], late: 4, fast: .04, profi: [5, .35],            // rein, packen, raus (s); jeder weitere kommt später; je Standort so viel schneller. profi: ab diesem Standort mit dieser Chance eine Profibande, die vorher die Notrufleitung kappt
     hit: .7, hitMax: .96, zug: 6.5,              // Zugriff: Chance, höchstens, Pause danach (s)
     secu: [.045, .12, .45, 15, 7],                // Security: Wirkung je Stufe (höchstens 1), dadurch mehr Chance, kürzere Pause, eigener Zugriff alle ... bis ... s
-    part: .018, bounty: 30,                       // jeder Dieb nimmt diesen Anteil der Karten mit; Finderlohn je gefasstem Dieb (Sekunden Ertrag)
+    part: .012, voll: .1, bounty: 30,             // jeder Dieb nimmt diesen Anteil der Karten mit, zusammen liegt höchstens dieser Anteil im Versteck (danach trägt jeder nur noch eine Karte weg); Finderlohn je gefasstem Dieb (Sekunden Ertrag)
     // Eigene Coups
-    W: [.16, .18, .22, .28, .36], M: .92, ev: [1, 1.18], P: [[.90, .96], [.74, .85]], out: [.95, .82, .6], lamps: 3, // Beute je Raum (Anteil des Einsatzes), Aufschlag für schnell, Chancen je Weg, Fluchtchance je brennender Lampe
+    W: [.16, .18, .22, .28, .36], M: .935, ev: [1, 1.18], P: [[.87, .94], [.70, .82]], out: [.93, .8, .58], lamps: 3, // Beute je Raum (Anteil des Einsatzes), Aufschlag für schnell, Chancen je Weg, Fluchtchance je brennender Lampe
     playHeat: .1, look: 90, lookP: .03, cd: 480, crew: 2, lager: [.16, .18, .2, .22, .24], lagerP: .03, // Verdacht, Beobachten (s, Bonus), Pause, so viele Leute gehen mit, Versteck: Anteil der Karten je Raum und Bonus
     heat: 5, bust: .15,                           // geschnappt: Verdacht dazu und Chance auf Post von der Kripo ohne jeden Verdacht
   };
@@ -74,7 +74,7 @@ const Coups = (() => {
   const open = s => E.topSite(s) >= Z.loc, hit = (s, d) => ganz(Math.min(Z.hitMax, Z.hit + GB.cam.hit * lvl(s, 'cam') + Z.secu[1] * secu(d))), pause = d => Z.zug * (1 - Z.secu[2] * secu(d)), anzahl = loc => Z.n.reduce((a, [l, n]) => loc >= l ? n : a, 2);
   const beste = s => { let r = -1; s.cards.forEach((n, i) => { if (n > 0 && (r < 0 || E.CARDS[i].rate > E.CARDS[r].rate)) r = i; }); return r; };
   function starte(s, d, emit = () => {}, rnd = Math.random, pro) {
-    const x = X(s), i = beste(s); if (x.raid || i < 0) return null; const n = anzahl(d.top), f = 1 - Z.fast * d.top, k = Math.max(1, Math.round(d.used * Z.part)), ruf = lvl(s, 'ruf'); pro = pro ?? (d.top >= Z.profi[0] && rnd() < Z.profi[1]);
+    const x = X(s), i = beste(s); if (x.raid || i < 0) return null; const n = anzahl(d.top), f = 1 - Z.fast * d.top, k = Math.max(1, Math.min(Math.round(d.used * Z.part), Math.floor((d.used * Z.voll - lostN(s)) / n))), ruf = lvl(s, 'ruf'); pro = pro ?? (d.top >= Z.profi[0] && rnd() < Z.profi[1]);
     x.raid = { t: 0, cd: 0, auto: secu(d) ? 6 : -1, pol: ruf && !pro ? GB.ruf.at[ruf - 1] : -1, pro: +pro, n, k: 0, got: 0, th: Array.from({ length: n }, (_, j) => { const T = [Z.t[0] * f + GB.cam.add * lvl(s, 'cam') + j * Z.late, Z.t[1] * f, Z.t[2] * f + GB.tuer.add * lvl(s, 'tuer')]; return { z: 0, t: T[0], T, i, k }; }) };
     x.st.raid++; emit('coups:raid', { n, pro: +pro }); return x.raid;
   }

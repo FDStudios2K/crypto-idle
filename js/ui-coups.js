@@ -12,7 +12,7 @@
 .co-l{display:flex;gap:6px}.co-l i{width:18px;height:18px;border-radius:50%;background:#4a3852}.co-l i.on{background:#ff4b3e;box-shadow:0 0 10px #ff4b3e}
 #raub{position:absolute;left:8px;right:8px;bottom:calc(var(--cover,96px) + 24px);z-index:29;background:#2b1f30f2;border-radius:20px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 2px #ff4b3e,0 8px 24px #0008;pointer-events:auto;font-variant-numeric:tabular-nums;animation:raubauf .2s ease-out both}@keyframes raubauf{from{opacity:0;transform:translateY(14px)}}
 #raub header{display:flex;align-items:center;justify-content:space-between;gap:10px}#raub h3{font-size:18px;color:#ff8d82}#raub header span{font-size:14px;font-weight:600}#raub p{font-size:13px;line-height:1.3;color:var(--mute);min-height:17px}
-#raub .d{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}#raub .d button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 8px;border-radius:14px;background:#46334e;text-align:center;min-height:104px;touch-action:manipulation}#raub .d svg{width:52px;height:52px;border-radius:12px;display:block}
+#raub .d{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}#raub .d button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px 8px;border-radius:14px;background:#46334e;text-align:center;min-height:96px;touch-action:manipulation}#raub .d svg{width:44px;height:44px;border-radius:12px;display:block}
 #raub .d b{font-size:14px;line-height:1.15}#raub .d small{font-size:13px;line-height:1.1;color:var(--mute)}#raub .d u{position:absolute;left:8px;right:8px;bottom:4px;height:4px;border-radius:3px;background:#1d1420;overflow:hidden}#raub .d u::after{content:"";position:absolute;inset:0;background:var(--c,#ffd23f);transform-origin:left;transform:scaleX(var(--v,1))}
 #raub .d .z2{--c:#ff4b3e}#raub .d .z2 b{color:#ff8d82}#raub .d .z3,#raub .d .z4{pointer-events:none}#raub .d .z3{opacity:.5}#raub .d .z4{background:#28503a}#raub .d .z4 b{color:var(--good)}#raub.wart .d button:not(.z3,.z4){opacity:.6}#raub .d .miss{animation:spw .16s 3}
 body.raub #side,body.raub #where{opacity:0;pointer-events:none}body.raub #side *,body.raub #where *{pointer-events:none!important}
@@ -60,9 +60,9 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
     const r = X()?.raid; if (!r) return; if (weit && !A().imRaum()) A().raum(); if (leiste) return; style();
     const e = mk('', `<header><h3></h3><span></span></header><div class="d"></div><p></p>`); e.id = 'raub'; e.setAttribute('role', 'group'); e.setAttribute('aria-label', 'Überfall'); const D = e.querySelector('.d');
     leiste = { e, r, h: e.querySelector('h3'), z: e.querySelector('header span'), p: e.querySelector('p'), b: r.th.map((q, j) => { const b = mk('', `${DIEB[j % 4]}<b></b><small></small><u></u>`, 'button'); b.onpointerdown = ev => { ev.preventDefault(); greif(j); }; b.onclick = ev => { if (!ev.detail) greif(j); }; D.append(b); return b; }) };
-    document.getElementById('ui').append(e); document.body.classList.add('raub'); raubZeig();
+    document.getElementById('ui').append(e); document.body.classList.add('raub'); raubZeig(); A().platz(e.offsetHeight - 10);
   }
-  function raubZu() { if (!leiste) return; leiste.e.remove(); leiste = null; document.body.classList.remove('raub'); }
+  function raubZu() { if (!leiste) return; leiste.e.remove(); leiste = null; document.body.classList.remove('raub'); A().platz(0); }
   function raubZeig() {
     const l = leiste, r = l?.r; if (!l) return; const s = A().s(), d = A().d(), n = C.da(r); tx(l.h, r.pro ? 'Profibande im Haus!' : 'Einbrecher im Haus!'); tx(l.z, `Zugriff klappt zu ${pc(C.hit(s, d))}`); cl(l.e, 'wart', r.cd > 0);
     r.th.forEach((q, j) => { const b = l.b[j], T = q.T[0] + q.T[1] + q.T[2], c = 'z' + q.z + (b._m ? ' miss' : ''); if (b.className != c) b.className = c; tx(b.children[1], ABS[q.z]); tx(b.children[2], q.z < 3 ? `noch ${Math.ceil(C.rest(q))} s` : q.z == 3 ? karten(q.k) : ''); b.children[3].style.setProperty('--v', (C.rest(q) / T).toFixed(3)); b.setAttribute('aria-label', `Dieb ${j + 1}: ${ABS[q.z]}`); });
@@ -73,7 +73,7 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
   }
   function raubTakt() { // läuft, solange ein Überfall läuft
     const r = X()?.raid; if (leiste && leiste.r !== r) { if (!r) raubZeig(); return; } if (!r) return; const k = C.da(r) + '|' + Math.ceil(Math.max(0, ...r.th.map(C.rest)));
-    if (!leiste && A().imRaum()) raubAuf(); raubZeig(); if (k != chipK) { chipK = k; A().chip('raub', leiste ? null : { text: `Einbrecher: ${C.da(r)}`, icon: ALARM, kind: 'bad', onTap: () => raubAuf(true) }); }
+    if (!leiste && A().imRaum()) raubAuf(); else if (leiste && !A().imRaum()) raubZu(); raubZeig(); if (k != chipK) { chipK = k; A().chip('raub', leiste ? null : { text: `Einbrecher: ${C.da(r)}`, icon: ALARM, kind: 'bad', onTap: () => raubAuf(true) }); }
   }
   function raubStart(x) {
     raubZu(); chipK = ''; const r = X()?.raid; if (!r) return; A().World?.diebe?.(r.th, greif, A().d().top); A().sfx('alarm'); clearInterval(timer); timer = setInterval(raubTakt, 200);

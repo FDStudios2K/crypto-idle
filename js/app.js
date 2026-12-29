@@ -110,7 +110,7 @@
   // Spoiler-Regel: beim Namen genannt wird nur, was bezogen ist, und genau der nächste Standort. In der Sandbox zeigt "Alles zeigen" alles
   const reveal = () => !!mod.Dev()?.reveal, known = i => reveal() || S.sites[i]?.own > 0 || E.siteOpen(S, i), atSite = i => known(i) ? `Ab Standort ${E.SITES[i].name}` : 'Kommt nach ein paar Umzügen';
   const act = fn => { const r = fn(S, D); D = E.derive(S); ui(true); return r; };
-  const api = { s: () => S, d: () => D, act, toast: (t, k) => note(t, k), sfx: Object.assign((n, x) => sfx(n, x), { play: (n, x) => sfx(n, x) }), speed: x => { if (x != null && isFinite(x)) speed = Math.max(0, +x); return speed; }, setState: s => setState(s), emit: (n, x) => emit(n, x), fmt: E.fmt, free, reveal, known, dialog: o => apiDialog(o), banner: o => banner(o), chip: (id, o) => modChip(id, o), raum: () => { curSite = D.top; viewMode = 'site'; worldSet(); W('focusSite', curSite); if (!wide()) setSheet('closed'); ui(true); }, imRaum: () => !dlg && viewMode == 'site' && curSite == D.top && (wide() || sheet == 'closed'), open: (t, id, focus) => openTab(ALIAS[t] || t || tab, id, false, focus), textures: on => { const a = art(); if (!a) return false; if (on != null && !!a.preview != on) { a.preview = !!on; applyGfx(); ui(true); } return !!a.preview; }, refresh: () => { D = E.derive(S); worldSet(); ui(true); }, get World() { return mod.World(); } };
+  const api = { s: () => S, d: () => D, act, toast: (t, k) => note(t, k), sfx: Object.assign((n, x) => sfx(n, x), { play: (n, x) => sfx(n, x) }), speed: x => { if (x != null && isFinite(x)) speed = Math.max(0, +x); return speed; }, setState: s => setState(s), emit: (n, x) => emit(n, x), fmt: E.fmt, free, reveal, known, dialog: o => apiDialog(o), banner: o => banner(o), chip: (id, o) => modChip(id, o), raum: () => { curSite = D.top; viewMode = 'site'; worldSet(); W('focusSite', curSite); if (!wide()) setSheet('closed'); ui(true); }, platz: px => { platz = px; setSheet(sheet); }, imRaum: () => !dlg && viewMode == 'site' && curSite == D.top && (wide() || sheet == 'closed'), open: (t, id, focus) => openTab(ALIAS[t] || t || tab, id, false, focus), textures: on => { const a = art(); if (!a) return false; if (on != null && !!a.preview != on) { a.preview = !!on; applyGfx(); ui(true); } return !!a.preview; }, refresh: () => { D = E.derive(S); worldSet(); ui(true); }, get World() { return mod.World(); } };
   window.App = { api, open: (t, s) => openTab(ALIAS[t] || t, s) };
   // Oberflächenmodule (js/ui-*.js): Unterreiter, Ereignisse, Punkte. Ein Fehler in einem Modul darf das Spiel nie anhalten
   const ALIAS = { upgrades: 'ups', gebaeude: 'bau' }, MODS = (window.MODUI || []).filter(m => m && m.id).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -196,7 +196,7 @@
 
   // ================= Banner (immer nur eins) und Statuschips der Module =================
   const banEl = h('div', { id: 'ban' }), bq = []; let ban = null; UI.append(banEl);
-  function banner(o) { if (!o || !o.title && !o.text || bq.some(q => q.title == o.title && q.text == o.text)) return; if (o.sofort) { const alt = ban && ban.o; bq.unshift(o, ...(alt ? [alt] : [])); if (alt) return hideBan(true); } else bq.push(o); if (bq.length > 4) bq.shift(); nextBan(); }
+  function banner(o) { if (!o || !o.title && !o.text || bq.some(q => q.title == o.title && q.text == o.text)) return; if (o.sofort) { const alt = ban && ban.o; bq.unshift(o, ...(alt ? [alt] : [])); if (alt) return hideBan(true); } else { bq.push(o); if (bq.length > 4) bq.shift(); } nextBan(); }
   const urgent = o => o.wichtig || /^(evt-ban|bad)/.test(o.kind || ''); // darf auch über dem großen Handel erscheinen, alles andere wartet
   function nextBan() {
     if (ban || dlg) return; const at0 = gross() ? bq.findIndex(urgent) : 0, o = at0 < 0 ? null : bq.splice(at0, 1)[0]; if (!o) return; const off = () => { if (ban?.o == o) hideBan(true); };
@@ -305,8 +305,9 @@
     const was = sheet; sheet = m; y = stops()[m]; const g0 = document.body.classList.contains('gross'); cl(document.body, 'wide', wide()); cl(document.body, 'open', m != 'closed' || wide()); cl(document.body, 'full', m == 'full' && !wide()); cl(document.body, 'gross', gross()); root.style.setProperty('--gy', y + 'px'); if (gross() != g0) { if (g0) nextBan(); else { notes.replaceChildren(); if (ban && !urgent(ban.o)) hideBan(); if (S.fault > 0) faultBan(); } } sizeSheet(); if (m == 'closed' && was != m) sfx('tabs');
     if (was != m) measure(); y = stops()[m]; sizeSheet(); if (was == 'closed' && m != 'closed') V[sub]?.show?.();
     for (const k in tabB) cl(tabB[k], 'on', k == tab && (m != 'closed' || wide())); const cover = wide() || m == 'closed' ? dockH : H - y; root.style.setProperty('--cover', cover - (m == 'closed' && !wide() ? 36 : 0) + 'px');
-    if (m != 'full') W('setInsets', { top: Math.round(moneyB) + 6, bottom: Math.round(cover), left: 0, right: sideW() });
+    if (m != 'full') W('setInsets', { top: Math.round(moneyB) + 6, bottom: Math.round(cover + (wide() ? 0 : platz)), left: 0, right: sideW() });
   }
+  let platz = 0; // so viel Platz braucht ein Modul unten über der Welt (Leiste beim Überfall), der Raum rückt dafür nach oben
   function measure() {
     const h1 = UI.clientHeight || innerHeight, dh = dock.offsetHeight, b = money.getBoundingClientRect().bottom, th = top.offsetHeight; if (h1 == H && dh == dockH && Math.abs(b - moneyB) < 1 && th == topH) return;
     const big = Math.abs(h1 - H) > 1 || dh != dockH || b != moneyB; H = h1; dockH = dh; topH = th; moneyB = b; root.style.setProperty('--dock', dh + 'px'); root.style.setProperty('--top', th + 'px'); if (big && !drag) setSheet(sheet); chips.fades(); subs.fades();
