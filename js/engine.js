@@ -146,8 +146,9 @@ const E = (() => {
     { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Ertrag +1,4 %, Stromkosten −2 %', cost: 850e3, add: .014, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
     { id: 'security', img: 7, name: 'Security', eff: 'Ertrag +1,5 %, offline +4 %, weniger Störungen', cost: 1.7e6, add: .015, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
     { id: 'managerin', img: 8, name: 'Managerin', eff: 'Ertrag +2,5 %, kauft auf Wunsch Karten selbst ein', cost: 2.7e6, add: .025, loc: 8, text: 'Hat für alles eine Tabelle.' },
+    { id: 'ki', img: 6, name: 'KI-Makler', eff: 'Ertrag +0,8 %, verhandelt und erledigt KI-Aufträge allein, je Stufe geschickter', cost: 240e3, add: .008, loc: 4, text: 'Handelt mit Maschinen über Maschinen.' }, // neue Berufe immer hinten anfügen, die Nummer steckt in Spielständen und Figuren. Anzeige nach loc sortiert
   ];
-  const OLD_STAFF = [3000, 22e3, 200e3, 1e6, 5.5e6, 30e6, 140e6, 460e6]; // Preise bis Version 53, fürs Erstatten beim Laden
+  const OLD_STAFF = [3000, 22e3, 200e3, 1e6, 5.5e6, 30e6, 140e6, 460e6, 240e3]; // Preise bis Version 53, fürs Erstatten beim Laden
   const STAFF_MAX = 10, TRAIN_MAX = 3, TRAIN_AT = [3, 6, 10]; // nötige Stufe für die Schulung
 
   // ---------- Einmalige Upgrades ----------

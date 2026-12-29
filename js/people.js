@@ -23,8 +23,8 @@ const People = (() => {
   const MASK = { rechts: BONES.map((_, i) => i >= 18 && i <= 25 || i == HEAD) };
 
   // ================= Wer sieht wie aus =================
-  // Rolle 0 = eigene Figur (drei Stufen je Standort), 1..8 = E.STAFF: Praktikant, Technikerin, Testerin, Kältetechniker, Traderin, Elektriker, Security, Managerin; 9 = Paketbote
-  const WHO = ['ich', 'aushilfe', 'technik', 'test', 'kaelte', 'trade', 'strom', 'wache', 'chefin', 'bote'], FEM = [0, 0, 1, 1, 0, 1, 0, 0, 1, 0], WALKERS = ['geh1', 'geh2', 'geh3', 'geh4', 'geh5', 'geh6'], nameOf = (role, loc) => role ? WHO[role] : 'ich' + (loc >= 10 ? 3 : loc >= 6 ? 2 : 1);
+  // Rolle 0 = eigene Figur (drei Stufen je Standort), 1..9 = E.STAFF: Praktikant, Technikerin, Testerin, Kältetechniker, Traderin, Elektriker, Security, Managerin, KI-Makler; 10 = Paketbote
+  const WHO = ['ich', 'aushilfe', 'technik', 'test', 'kaelte', 'trade', 'strom', 'wache', 'chefin', 'makler', 'bote'], FEM = [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0], WALKERS = ['geh1', 'geh2', 'geh3', 'geh4', 'geh5', 'geh6'], nameOf = (role, loc) => role ? WHO[role] : 'ich' + (loc >= 10 ? 3 : loc >= 6 ? 2 : 1);
   const LIGHT = new T.Color(1.3, 1.27, 1.24); // etwas heller als die Umgebung, damit sie sich vom Raum abheben
   const models = {};
   function model(k) { // Rohdaten -> Geometrie, Material, Ruhelage

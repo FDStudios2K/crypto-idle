@@ -3,6 +3,7 @@
    Bezahlt wird je geleisteter Arbeit: der größte Teil laufend, der Rest (bon) als Prämie am Ende. Boosts vom Mine-Button beschleunigen den Auftrag genauso wie das Schürfen. Preise sind Vielfache des Schürfertrags beim mittleren Kurs (k = 1: gleich viel), passen also in jede Spielphase.
    Nachfrage ph: normal, hype (KI zahlt deutlich mehr als Schürfen) oder flau. Ein Hype kommt von selbst oder mit dem Ereignis „KI-Boom“, „KI-Blase geplatzt“ beendet ihn.
    Zustand s.x.ki = { k Preisniveau, ph, t (s bis zum Wechsel), nx (s bis zur nächsten Anfrage), id, off:[Anfragen {id,c,j,T,k0,k,max,g Geduld,f Frist,left,used,opts,fin,like,log}], con:[Aufträge {id,c,j, P Ertrag der Farm bei Vertragsschluss, W Arbeit in Sekunden dieser Farm, done, m laufende € je Einheit, k, B Prämie in €, bm Faktor darauf, left Frist, dur, at (Zwischenfall bei diesem Anteil), eur}],
+   auto: 1 = der KI-Makler (E.STAFF 'ki') kümmert sich um alles, wenn er eingestellt ist (makler), auto 0 = aus,
    call: Zwischenfall {id,con,left} | null, share, r Ruf, know:{Auftraggeber:{Argument: 1 | 0 | -1}}, st, msg:[was während der Abwesenheit fertig wurde] }. */
 const KI = (() => {
   // ---------- Zahlen ----------
@@ -19,6 +20,7 @@ const KI = (() => {
     good: .5, mid: .22, bad: .05, zeit: 1.35,     // Argument kommt an / geht so: so viel des Abstands zur Schmerzgrenze. Schlecht: Preis sinkt. Mehr Zeit: Faktor
     poker: [.15, .05, .11, .03], pokerWin: 1.08,   // Alles oder nichts: Grundchance, je Geduld, je gutem Argument, je Rufstufe. Gewinn: Schmerzgrenze mal so viel
     lvl: [2, 6, 12, 20, 32], lvlPay: .02,         // Rufpunkte für Stufe 1 bis 5, Aufschlag je Stufe
+    mak: { look: [5, 9], call: 5, set: 8, hit: [.4, .055, .95], min: 1.03, full: 1.08, luft: .85, auf: [120, .3, .9] }, // KI-Makler: Sekunden bis zur nächsten Anfrage, bis zur Antwort bei Zwischenfällen und zwischen zwei Blicken auf die Leistung; Chance auf ein kluges Argument (Grundwert, je Stufe, höchstens); nimmt ab so viel mal Schürfertrag an, gibt ab so viel die ganze Farm; Reserve bei den Fristen; auf = Aufschub, einmal je Auftrag: ab so viel Restzeit, so viel der Frist dazu, Prämie mal so viel
     call: .55, wait: 60,                          // Chance auf einen Zwischenfall je Auftrag, Bedenkzeit
   };
   const PH = { normal: 'Normale Nachfrage', hype: 'KI-Hype', flau: 'Flaute' };
@@ -109,7 +111,7 @@ const KI = (() => {
 
   // ---------- Hilfen ----------
   const X = s => s.x.ki, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, span = ([a, b], rnd) => a + rnd() * (b - a), pick = (l, rnd) => l[Math.floor(rnd() * l.length)];
-  const fresh = () => ({ k: 1, ph: 'normal', t: 900, nx: Z.first, id: 1, off: [], con: [], call: null, share: .5, r: 0, know: {}, st: { n: 0, late: 0, broke: 0, eur: 0, poker: 0, hype: 0 }, msg: [] });
+  const fresh = () => ({ k: 1, ph: 'normal', t: 900, nx: Z.first, id: 1, off: [], con: [], call: null, share: .5, r: 0, know: {}, st: { n: 0, late: 0, broke: 0, eur: 0, poker: 0, hype: 0, mak: 0 }, msg: [], auto: 1 });
   const isOpen = s => s.maxLoc >= Z.loc && E.topSite(s) >= Z.loc, level = s => Z.lvl.filter(n => X(s).r >= n).length, extra = s => E.UPS.reduce((a, u) => a + (s.ups[u.id] && u.eff.ki || 0), 0), SLOTS = 3 + E.UPS.reduce((a, u) => a + (u.eff.ki || 0), 0), slots = s => 1 + (level(s) >= 2) + (level(s) >= 4) + extra(s); // Aufträge gleichzeitig: Ruf und Upgrades
   const ruf = (s, v) => { const x = X(s); x.r = Math.max(0, Math.min(999, x.r + v)); }, bonus = c => c.B * c.bm;
   const active = s => { let a = null; for (const c of X(s).con) if (c.P > 0 && (!a || c.left < a.left)) a = c; return a; }; // Auftrag, dessen Frist zuerst endet
@@ -180,6 +182,29 @@ const KI = (() => {
     const res = { id: q.id, c: c.c, msg: r.msg, ok, risk: o.p != null, got, auto: !!auto }; emit('ki:done', res); return res;
   }
 
+  // ---------- KI-Makler ----------
+  // Er verhandelt mit denselben Regeln wie man selbst (talk), pokert aber nie. Nur zur Laufzeit (nicht im Spielstand) merkt er sich in rt: az, ap Pausen, ab ruhiger Schnitt des Boosts, hand die Anfrage, die man gerade selbst im Gespräch hat
+  const RT = new WeakMap(), rt = s => { let r = RT.get(X(s)); if (!r) RT.set(X(s), r = { az: Z.mak.look[0], ap: 0, ab: 1, hand: null }); return r; }, hand = (s, id, nur) => { const r = rt(s); if (nur == null || r.hand == nur) r.hand = id; };
+  const TM = E.STAFF.findIndex(p => p.id == 'ki'), agent = s => s.staff[TM] > 0, auto = s => agent(s) && !!X(s).auto, SHARES = [.25, .5, .75, 1];
+  const ruhig = (s, d, share) => d.sites * share * d.kiV * Math.min(rt(s).ab, E.boost(s, d)) * Z.mak.luft; // Leistung, auf die man sich auch ohne Klicken verlassen kann
+  const lohnt = (d, o) => versus(d, o.k) * (1 - Z.bon * BY[o.c].risk) >= Z.mak.min, passt = (s, d, f) => want(s) + d.sites / f <= ruhig(s, d, 1); // passt: alle Fristen halten auch mit diesem Auftrag noch
+  function handeln(s, d, o, rnd) {
+    const c = BY[o.c], p = Math.min(Z.mak.hit[2], Z.mak.hit[0] + Z.mak.hit[1] * d.staffPow[TM]); if (!o.zeit && !passt(s, d, o.f)) talk(s, d, o.id, 'zeit', rnd);
+    for (let i = 0; i < 9 && !o.fin && o.opts.length; i++) { const l = rnd() < p ? o.opts.find(a => c.like.includes(a)) || o.g > 1 && o.opts.find(a => !c.hate.includes(a)) : pick(o.opts, rnd); if (!l) break; talk(s, d, o.id, l, rnd); } o.mak = 1;
+  }
+  function makler(s, d, dt, emit, rnd) {
+    const x = X(s), r = rt(s); r.ab += (E.boost(s, d) - r.ab) * Math.min(1, dt / 120); if (!auto(s) || !(d.sites > 0)) return;
+    if (x.call && x.call.left <= Z.wait - Z.mak.call) choose(s, d, CALLS[x.call.id].opts[0].k, emit, rnd, true);
+    if ((r.az -= dt) <= 0) { // eine Anfrage nach der anderen, die lohnendste zuerst
+      r.az = span(Z.mak.look, rnd); const l = x.con.length < slots(s) ? x.off.filter(o => o.id != r.hand && passt(s, d, o.zeit ? o.f : o.f * Z.zeit) && (o.mak || o.fin ? lohnt(d, o) : versus(d, o.max) >= Z.mak.min)) : [], o = l.sort((a, b) => b.k - a.k)[0];
+      if (o) { if (!o.mak && !o.fin) handeln(s, d, o, rnd); if (lohnt(d, o) && passt(s, d, o.f) && sign(s, d, o.id, emit, rnd)) x.st.mak++; }
+    }
+    if ((r.ap -= dt) <= 0 || want(s) > ruhig(s, d, x.share)) { // Leistung: alles, solange die KI mehr zahlt als das Schürfen, sonst nur so viel, wie die Fristen brauchen
+      r.ap = Z.mak.set; const l = x.con.filter(c => c.P > 0); if (l.length) x.share = l.some(c => versus(d, c.k) >= Z.mak.full) ? 1 : SHARES.find(v => ruhig(s, d, v) >= want(s)) || 1;
+      if (l.some(c => c.left < Z.mak.auf[0] && !c.auf)) { const p = plan(s, power(s, d)); for (const c of l) if (c.left < Z.mak.auf[0] && !c.auf && !(p[c.id] < c.left * .95)) { const t = c.dur * Z.mak.auf[1]; c.auf = 1; c.left += t; c.dur += t; c.B *= Z.mak.auf[2]; emit('ki:auf', { c: c.c, j: c.j }); } } // es wird nicht reichen: Aufschub aushandeln
+    }
+  }
+
   // ---------- Ablauf ----------
   function phase(s, ph, t, emit) { const x = X(s), neu = x.ph != ph; x.ph = ph; x.t = t; if (neu) { if (ph == 'hype') x.nx = Math.min(x.nx, 6); emit('ki:phase', { ph }); } }
   function tick(s, d, dt, emit, rnd) {
@@ -190,6 +215,7 @@ const KI = (() => {
     if ((x.nx -= dt) <= 0) { x.nx = span(ev == 'kimiete' ? Z.gapFair : x.ph == 'hype' ? Z.gapHype : Z.gap, rnd); if (x.off.length < Z.maxOff && d.used > 0) offer(s, d, emit, rnd); } else if (ev == 'kimiete') x.nx = Math.min(x.nx, Z.gapFair[1]);
     for (const o of [...x.off]) if ((o.left -= dt) <= 0) { drop(s, o.id); emit('ki:gone', { id: o.id, c: o.c }); }
     for (const c of x.con) if (!(c.P > 0)) c.P = Math.max(d.sites, 1e-9); // nach dem Umrechnen alter Beträge neu an der Farm messen
+    makler(s, d, dt, emit, rnd);
     if (d.lent > 0) { const cap = power(s, d, d.lent); for (const [c, w] of split(s, cap)) { work(s, c, cap * w / c.P * dt, emit, rnd); if (x.con.includes(c) && c.at > 0 && !x.call && c.done / c.W >= c.at) { c.at = -1; call(s, c, pick(Object.keys(CALLS), rnd), emit); } } }
     for (const q of [...x.con]) if ((q.left -= dt) <= 0) close(s, q, 'late', emit, rnd);
     if (x.call && (x.call.left -= dt) <= 0) choose(s, d, CALLS[x.call.id].opts[0].k, emit, rnd, true);
@@ -202,20 +228,20 @@ const KI = (() => {
   }
 
   function load(o) {
-    const f = fresh(), arr = v => Array.isArray(v) ? v.filter(q => q && typeof q == 'object') : [], J = q => BY[q.c] && BY[q.c].jobs[q.j]; f.k = num(o.k, .5, 2.6, 1); f.ph = Z.k[o.ph] ? o.ph : 'normal'; f.t = num(o.t, 0, 3600, 900); f.nx = num(o.nx, 0, 600, Z.first); f.id = Math.floor(num(o.id, 1, 1e12, 1)); f.share = [.25, .5, .75, 1].includes(o.share) ? o.share : .5; f.r = num(o.r, 0, 999);
+    const f = fresh(), arr = v => Array.isArray(v) ? v.filter(q => q && typeof q == 'object') : [], J = q => BY[q.c] && BY[q.c].jobs[q.j]; f.k = num(o.k, .5, 2.6, 1); f.ph = Z.k[o.ph] ? o.ph : 'normal'; f.t = num(o.t, 0, 3600, 900); f.nx = num(o.nx, 0, 600, Z.first); f.id = Math.floor(num(o.id, 1, 1e12, 1)); f.share = [.25, .5, .75, 1].includes(o.share) ? o.share : .5; f.r = num(o.r, 0, 999); f.auto = o.auto === 0 ? 0 : 1;
     for (const k in f.st) f.st[k] = num(o.st?.[k], 0, E.MAX); for (const c of LIST) for (const a of ARGS) if ([1, 0, -1].includes(o.know?.[c.id]?.[a])) (f.know[c.id] || (f.know[c.id] = {}))[a] = o.know[c.id][a];
     const args = v => Array.isArray(v) ? [...new Set(v.filter(a => ARG[a]))] : [];
-    f.off = arr(o.off).filter(J).slice(0, Z.maxOff).map(q => ({ id: Math.floor(num(q.id, 0, 1e12)), c: q.c, j: q.j, T: num(q.T, 30, 3000, 300), k0: num(q.k0, .2, 5, 1), k: num(q.k, .2, 8, 1), max: num(q.max, .2, 8, 1), g: num(q.g, 0, 9), f: num(q.f, .5, 9, 2), left: num(q.left, 0, 600), stay: num(q.stay, 1, 600, 200), used: args(q.used), opts: args(q.opts).slice(0, 3), fin: num(q.fin, 0, 2), like: num(q.like, 0, 9), zeit: q.zeit ? 1 : 0, log: (Array.isArray(q.log) ? q.log : []).filter(l => Array.isArray(l) && typeof l[1] == 'string').slice(-16).map(l => [l[0] == 'me' ? 'me' : 'you', l[1].slice(0, 300)]) }));
-    f.con = arr(o.con).filter(J).slice(0, SLOTS).map(q => { const W = num(q.W, 1, 1e5, 300); return { id: Math.floor(num(q.id, 0, 1e12)), c: q.c, j: q.j, P: num(q.P, 0, E.MAX), W, done: num(q.done, 0, W), m: num(q.m, 0, 1e4), k: num(q.k, .2, 8, 1), B: num(q.B, 0, E.MAX), bm: num(q.bm, 0, 3, 1), left: num(q.left, 0, 1e5, 600), dur: num(q.dur, 1, 1e5, 600), at: num(q.at, -1, 1, -1), eur: num(q.eur, 0, E.MAX) }; });
+    f.off = arr(o.off).filter(J).slice(0, Z.maxOff).map(q => ({ id: Math.floor(num(q.id, 0, 1e12)), c: q.c, j: q.j, T: num(q.T, 30, 3000, 300), k0: num(q.k0, .2, 5, 1), k: num(q.k, .2, 8, 1), max: num(q.max, .2, 8, 1), g: num(q.g, 0, 9), f: num(q.f, .5, 9, 2), left: num(q.left, 0, 600), stay: num(q.stay, 1, 600, 200), used: args(q.used), opts: args(q.opts).slice(0, 3), fin: num(q.fin, 0, 2), like: num(q.like, 0, 9), zeit: q.zeit ? 1 : 0, ...(q.mak && { mak: 1 }), log: (Array.isArray(q.log) ? q.log : []).filter(l => Array.isArray(l) && typeof l[1] == 'string').slice(-16).map(l => [l[0] == 'me' ? 'me' : 'you', l[1].slice(0, 300)]) }));
+    f.con = arr(o.con).filter(J).slice(0, SLOTS).map(q => { const W = num(q.W, 1, 1e5, 300); return { id: Math.floor(num(q.id, 0, 1e12)), c: q.c, j: q.j, P: num(q.P, 0, E.MAX), W, done: num(q.done, 0, W), m: num(q.m, 0, 1e4), k: num(q.k, .2, 8, 1), B: num(q.B, 0, E.MAX), bm: num(q.bm, 0, 3, 1), left: num(q.left, 0, 1e5, 600), dur: num(q.dur, 1, 1e5, 600), at: num(q.at, -1, 1, -1), eur: num(q.eur, 0, E.MAX), ...(q.auf && { auf: 1 }) }; });
     if (o.call && CALLS[o.call.id] && f.con.some(c => c.id == o.call.con)) f.call = { id: o.call.id, con: o.call.con, left: num(o.call.left, 0, Z.wait) }; f.msg = arr(o.msg).filter(J).slice(0, 5).map(q => ({ c: q.c, j: q.j, eur: num(q.eur, 0, E.MAX), broke: !!q.broke })); return f;
   }
   [['ki1', 'Rechenknecht', 'Ersten KI-Auftrag abgeliefert', x => x.st.n >= 1], ['ki25', 'Hoflieferant der Maschinen', '25 KI-Aufträge abgeliefert', x => x.st.n >= 25], ['kiP', 'Eiskalt', 'Beim Verhandeln alles auf eine Karte gesetzt und gewonnen', x => x.st.poker >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
   return E.use({
-    id: 'ki', Z, PH, ARG, LIST, BY, CALLS, DEAL, fresh, load, isOpen, level, slots, extra, active, need, want, power, split, plan, total, sum, bonus, versus, offer, find, drop, pokerP, talk, sign, quit, optsOf, choose, phase, state: X, tick, offline,
+    id: 'ki', Z, PH, ARG, LIST, BY, CALLS, DEAL, fresh, load, isOpen, level, slots, extra, active, need, want, power, split, plan, total, sum, bonus, versus, agent, auto, TM, hand, offer, find, drop, pokerP, talk, sign, quit, optsOf, choose, phase, state: X, tick, offline,
     call: (s, id, emit = () => {}) => { const c = active(s); if (c) call(s, c, id, emit); return !!c; },
     revalue(x, n) { for (const c of x.con || []) { c.P = 0; c.eur = n(c.eur); c.B = n(c.B); } if (x.st) x.st.eur = n(x.st.eur); },
     derive(s, d) { if (!isOpen(s)) return; const l = split(s, power(s, d)); if (!l.length) return; d.lent = X(s).share; d.kiE = d.sites * d.lent * d.kiV * l.reduce((a, [c, w]) => a + w * c.m, 0); d.net += d.kiE - d.gross * d.lent; }, // kiE = laufende Bezahlung in €/s ohne Boosts
-    fork(a) { const f = fresh(); if (a) { f.st = { ...a.st }; f.know = JSON.parse(JSON.stringify(a.know)); f.r = Math.floor(a.r / 2); f.share = a.share; } return f; }, // was bei wem ankommt, weiß man auch nach dem Neustart noch
+    fork(a) { const f = fresh(); if (a) { f.st = { ...a.st }; f.know = JSON.parse(JSON.stringify(a.know)); f.r = Math.floor(a.r / 2); f.share = a.share; f.auto = a.auto; } return f; }, // was bei wem ankommt, weiß man auch nach dem Neustart noch
   });
 })();
 if (typeof globalThis != 'undefined') globalThis.KI = KI;

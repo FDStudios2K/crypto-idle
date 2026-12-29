@@ -5,10 +5,10 @@ const Arbeit = (() => {
   const T = THREE, PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a);
   // role = Figur (siehe WHO in js/people.js), w = Breite, t = Tiefe, v = Platz davor, sitz = Arbeit im Sitzen, fw = Breite des freien Platzes davor
   const ART = {
-    trade: { role: 5, w: 2.5, t: .95, v: 1.3, sitz: 1, breit: .75, maus: .25 }, test: { role: 3, w: 1.9, t: .8, v: 1.3, sitz: 1, breit: .4, maus: .2 }, chefin: { role: 8, w: 1.6, t: .8, v: 1.3, sitz: 1, breit: .2, maus: .4 }, wache: { role: 7, w: 1.7, t: .8, v: 1.3, sitz: 1, breit: .55, maus: -.2 },
+    trade: { role: 5, w: 2.5, t: .95, v: 1.3, sitz: 1, breit: .75, maus: .25 }, test: { role: 3, w: 1.9, t: .8, v: 1.3, sitz: 1, breit: .4, maus: .2 }, chefin: { role: 8, w: 1.6, t: .8, v: 1.3, sitz: 1, breit: .2, maus: .4 }, wache: { role: 7, w: 1.7, t: .8, v: 1.3, sitz: 1, breit: .55, maus: -.2 }, makler: { role: 9, w: 1.7, t: .8, v: 1.3, sitz: 1, breit: .4, maus: .3 },
     bank: { role: 2, w: 1.7, t: .75, v: .9 }, kuehl: { role: 4, w: 1.15, t: .6, v: .9 }, strom: { role: 6, w: 1.1, t: .4, v: .9 }, ich: { role: 0, w: 1.5, t: .75, v: 1.3, sitz: 1, breit: .3, maus: .3 }
   };
-  const FOLGE = ['trade', 'test', 'bank', 'kuehl', 'chefin', 'wache', 'strom', 'ich'];
+  const FOLGE = ['trade', 'test', 'bank', 'kuehl', 'chefin', 'makler', 'wache', 'strom', 'ich'];
 
   // ----- Bildschirminhalte: ein gemeinsames Bild mit 16 Feldern, das nur ab und zu neu gezeichnet wird -----
   const FW = 160, FH = 100; let cv = null, tex = null, mat = null, uhr = 0, dran = 0; const kurs = {};
@@ -61,6 +61,9 @@ const Arbeit = (() => {
     } else if (art == 'wache') { // vier Kamerabilder und ein Funkgerät
       tisch(A.w, A.t, '#4c5561', H, '#2f353e'); schirm(.54, .33, -.32, 1.02, .58, -.16, 8, 0); schirm(.54, .33, .32, 1.02, .58, .16, 9, 0); schirm(.54, .33, -.32, 1.39, .58, -.16, 10, 0); schirm(.54, .33, .32, 1.39, .58, .16, 11, 0); add(box(.06, .82, .06, '#30343d', 0, H, .7), box(1.0, .05, .04, '#30343d', 0, .98, .69), box(1.0, .05, .04, '#30343d', 0, 1.36, .69)); tast();
       add(box(.1, .05, .1, '#23262d', .6, H, .3), box(.05, .17, .035, '#16181e', .6, H + .04, .3), cyl(.005, .005, .12, '#16181e', .615, H + .2, .3), box(.34, .44, .05, '#5d6874', -.72, H, .7), box(.03, .06, .01, '#ffd23f', -.8, H + .26, .67), box(.03, .06, .01, '#e8edf2', -.7, H + .26, .67), box(.03, .06, .01, '#e8edf2', -.62, H + .14, .67)); papier(-.62, .28);
+    } else if (art == 'makler') { // Anfragen, Auslastung der Karten, Telefon mit Hörer
+      tisch(A.w, A.t, '#d9cbb8', H, '#4a3f63'); schirm(.56, .34, -.3, 1.06, .56, -.14, 12); schirm(.56, .34, .31, 1.06, .56, .14, 15); tast(); papier(-.68, .24); papier(-.6, .5, H, -.1);
+      add(box(.19, .05, .17, '#2a2440', .66, H, .28), box(.09, .004, .06, '#7fe8ff', .69, H + .05, .32, { mat: 'glow' }), box(.055, .04, .19, '#6d5a98', .6, H + .052, .28), cyl(.045, .04, .09, '#6d5a98', .4, H, .24));
     } else if (art == 'ich') {
       tisch(A.w, A.t, '#c58f5a', H, '#3a3f48'); schirm(.62, .37, -.05, 1.08, .52, 0, 15); schirm(.42, .3, .5, 1.04, .46, .42, 13); tast(); pc(-.58, .42); papier(-.55, .24);
     } else if (art == 'bank') { // Werkbank: Matte, Lochwand mit Werkzeug, Schraubstock, Schubladen
@@ -82,7 +85,7 @@ const Arbeit = (() => {
       const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); G.setIndex(ix); const m = new T.Mesh(G, schirme()); stat.add(m); o.bild = m;
     }
     if (A.sitz) { // Drehstuhl, rollt mit der Person
-      const c = art == 'chefin' ? '#5a3a2a' : art == 'trade' ? '#8f2f3a' : art == 'wache' ? '#30363f' : '#3f6f9f', s = new T.Group(); for (let k = 0; k < 5; k++) { const a = k * PI * .4; s.add(box(.03, .03, .27, '#23262d', Math.sin(a) * .135, .06, Math.cos(a) * .135, { ry: a }), ball(.028, '#15171c', Math.sin(a) * .27, .002, Math.cos(a) * .27)); }
+      const c = art == 'chefin' ? '#5a3a2a' : art == 'trade' ? '#8f2f3a' : art == 'wache' ? '#30363f' : art == 'makler' ? '#5d4c86' : '#3f6f9f', s = new T.Group(); for (let k = 0; k < 5; k++) { const a = k * PI * .4; s.add(box(.03, .03, .27, '#23262d', Math.sin(a) * .135, .06, Math.cos(a) * .135, { ry: a }), ball(.028, '#15171c', Math.sin(a) * .27, .002, Math.cos(a) * .27)); }
       s.add(cyl(.025, .025, .32, '#8d96a3', 0, .08, 0), box(.46, .075, .45, c, 0, .385, 0), box(.05, .3, .03, '#23262d', 0, .42, -.27), box(.43, .5, .06, c, 0, .56, -.265, { rx: -.1 })); for (const x of [-1, 1]) s.add(box(.03, .2, .03, '#23262d', x * .25, .42, -.06), box(.05, .025, .24, '#23262d', x * .25, .62, -.02)); o.stuhl = U ? Ultra.arbeitsstuhl(art) : K.bake(s); stat.add(o.stuhl);
       const t = K.bake(K.group(cyl(.04, .033, .09, '#f7f4ee', 0, 0, 0), cyl(.035, .035, .004, '#4a2c1c', 0, .087, 0), torus(.024, .006, '#f7f4ee', .045, .045, 0))); t.position.set(-.5, H, .16); t.visible = false; stat.add(t); o.tasse = t;
     }

@@ -1025,7 +1025,8 @@ const World = (() => {
     f => [[8, () => sitzen(f, platz('trade'), rnd(40, 70), 1)], [1.2, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(8, 13), hand: 'phone' }]; }], [.6, () => kaffee(f)]],
     f => { const p = platz('strom'); return [[5, () => p && !W.keys.has(p.spot.key) && [{ s: p.spot, a: 'gauge', d: rnd(5, 8) }, { a: 'screw', d: rnd(6, 10) }, { a: 'gauge', d: rnd(3, 5) }]], [3, () => amR(f, 'gauge', rnd(5, 8))], [1, () => amR(f, 'plan', rnd(6, 9), 'plan')], [.6, () => kaffee(f)]]; },
     f => [[4, () => sitzen(f, platz('wache'), rnd(25, 45))], [5, () => { const s = runde(f); return s && [{ s, a: 'umsehen' }, ...(Math.random() < .4 ? [{ a: 'radio', d: rnd(5, 8) }] : [])]; }], [.4, () => kaffee(f)]],
-    f => [[5, () => sitzen(f, platz('chefin'), rnd(28, 45), 1)], [2.5, () => { const x = bei(f, q => q.type, 'rede', rnd(5, 8), 'clip'); return x && [x, { a: 'clip', d: rnd(4, 7), bei: x.bei }]; }], [2, () => amR(f, 'clip', rnd(5, 8), 'clip')], [.8, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(7, 11), hand: 'phone' }]; }], [.5, () => kaffee(f)]]
+    f => [[5, () => sitzen(f, platz('chefin'), rnd(28, 45), 1)], [2.5, () => { const x = bei(f, q => q.type, 'rede', rnd(5, 8), 'clip'); return x && [x, { a: 'clip', d: rnd(4, 7), bei: x.bei }]; }], [2, () => amR(f, 'clip', rnd(5, 8), 'clip')], [.8, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(7, 11), hand: 'phone' }]; }], [.5, () => kaffee(f)]],
+    f => [[7, () => sitzen(f, platz('makler'), rnd(35, 60), 1)], [2.5, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(9, 15), hand: 'phone' }]; }], [1.5, () => amR(f, 'tablet', rnd(5, 8), 'tablet')], [1.2, () => kaffee(f)]] // KI-Makler: verhandelt am Telefon, schaut nach, wie weit die Karten sind
   ];
   function neuerPlan(f) { const L = (JOB[f.type] || JOB[0])(f).map(x => [Math.random() ** (1 / x[0]), x[1]]).sort((a, b) => b[0] - a[0]); for (const [, k] of L) { const p = k(); if (p && p.length) return p; } const s = runde(f); return s ? [{ s, a: 'umsehen' }] : [{ a: 'idle', d: 4 }]; }
   function crew(few) { // sichtbare Besetzung
@@ -1200,7 +1201,7 @@ const World = (() => {
     g.castShadow = true; g.rotation.y = Math.atan2(L.dx, L.dz); g.scale.setScalar(.01); mapG.add(g); visitors.push(v); return { leave() { v.bye = true; } };
   }
   function bote(v) {
-    const L = v.L, q = -(L.dx + L.dz), at = (a, n) => [L.x + L.dx * a + L.nx * n, L.z + L.dz * a + L.nz * n], p = at(q * .6, 1.05), Q = PEOPLE().make({ role: 9, seed: 1, lod: farFig() ? 1 : 0, still }), f = v.f = { type: 9, seed: 1, P: Q, x: p[0], z: p[1], v: 0, w: 0, ry: Math.atan2(L.nx, L.nz), path: [at(q * 2.2, 1.1), at(q * 2.55, .1)], haul: 1, act: 'walk', t: 0, pop: .05 };
+    const L = v.L, q = -(L.dx + L.dz), at = (a, n) => [L.x + L.dx * a + L.nx * n, L.z + L.dz * a + L.nz * n], p = at(q * .6, 1.05), Q = PEOPLE().make({ role: 10, seed: 1, lod: farFig() ? 1 : 0, still }), f = v.f = { type: 10, seed: 1, P: Q, x: p[0], z: p[1], v: 0, w: 0, ry: Math.atan2(L.nx, L.nz), path: [at(q * 2.2, 1.1), at(q * 2.55, .1)], haul: 1, act: 'walk', t: 0, pop: .05 };
     v.home = [at(q * 2.2, 1.1), p]; v.put = at(q * 3.25, .1); mapG.add(Q.group);
   }
   function endVisit(v) { mapG.remove(v.van); if (v.f) v.f.P.dispose(); if (v.box) mapG.remove(v.box); for (const s of [v.bub, v.arr]) { scene.remove(s); s.material.dispose(); } visitors.splice(visitors.indexOf(v), 1); }
