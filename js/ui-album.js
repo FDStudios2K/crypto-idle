@@ -50,6 +50,7 @@ window.AlbumArt = (() => {
   const A = E.ALBUM, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tag == 'button') e.type = 'button'; for (const k of kids.flat()) if (k != null) e.append(k); return e; }, on = (e, f) => (e.addEventListener('click', f), e), tx = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
   const CSS = `
+.al-all{position:sticky;top:-4px;z-index:5;margin:-4px -12px 0;padding:6px 12px 10px;background:var(--panel)}.al-all .btn{width:100%}
 .al-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:4px 12px 0;touch-action:pan-x;overscroll-behavior:contain}.al-tabs::-webkit-scrollbar{display:none}
 .al-tabs button{position:relative;flex:none;min-height:46px;padding:0 13px 4px;border-radius:14px 14px 0 0;background:#8d6f86;color:#2b1f30;font-size:14px;font-weight:600;white-space:nowrap}.al-tabs button.on{background:#f6ead3}.al-tabs button.full::before{content:"★ ";color:#7a4a00}
 .al-tabs button.neu::after{content:"";position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 2px var(--panel)}
@@ -57,7 +58,7 @@ window.AlbumArt = (() => {
 .al-page h3{font-size:22px}.al-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.al-head b{font:400 19px var(--num)}
 .al-bar{position:relative;height:12px;border-radius:9px;background:#dcc8a4;margin:9px 0 7px}.al-bar i{display:block;height:100%;border-radius:9px;background:#d9662f;transition:width .3s}.al-bar s{position:absolute;top:-2px;width:3px;height:16px;border-radius:2px;background:#8e7349}
 .al-bonus{font-size:14px;font-weight:600;color:#7a3d16}.al-bonus.on{color:#24692a}.al-sub{font-size:13px;color:#654d5e}
-.al-info{position:sticky;top:0;z-index:4;background:#3b2747;color:var(--ink);border-radius:14px;padding:9px 12px;margin:10px 0 12px;min-height:58px;font-size:14px;display:flex;gap:10px;align-items:center}.al-info>span{flex:1;min-width:0}.al-info b{display:block;font:400 17px/1.15 var(--num);color:var(--gold)}.al-info .btn{flex:none;margin:0 0 3px;padding:8px 11px;font-size:14px}
+.al-info{position:sticky;top:60px;z-index:4;background:#3b2747;color:var(--ink);border-radius:14px;padding:9px 12px;margin:10px 0 12px;min-height:58px;font-size:14px;display:flex;gap:10px;align-items:center}.al-info>span{flex:1;min-width:0}.al-info b{display:block;font:400 17px/1.15 var(--num);color:var(--gold)}
 .al-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.al-grid.w3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .al-s{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;font-size:13px;line-height:1.15;color:#3b2747;font-weight:500}.al-s>span{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;letter-spacing:-.015em;max-width:100%;text-align:center}
 .al-s .slot{position:relative;width:100%;aspect-ratio:1;border-radius:14px;display:grid;place-items:center}.al-grid.w3 .slot{aspect-ratio:3/2}
@@ -99,11 +100,15 @@ window.AlbumArt = (() => {
   const shown = s => A.pages().filter((p, i) => !i || V.api.reveal && V.api.reveal() || p.items.some(it => s.x.album.st[it.id])); // leere Seiten gibt es noch nicht
   function sparkle(el) { if (still() || !el.animate) return; const r = el.getBoundingClientRect(); for (let i = 0; i < 8; i++) { const e = h('span', 'al-bit', '★'), a = i / 8 * 6.28, x = r.left + r.width / 2 - 8, y = r.top + r.height / 2 - 10; document.body.append(e); e.animate([{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 1 }, { transform: `translate(${x + Math.cos(a) * 62}px,${y + Math.sin(a) * 62}px) scale(1.1) rotate(90deg)`, opacity: 0 }], { duration: 620, easing: 'ease-out' }).onfinish = () => e.remove(); } }
   function stick(items, one) {
-    const { api } = V, rew = []; let full = null; api.act((s, d) => { for (const it of items) { const r = A.glue(s, d, it.id); if (r) { rew.push(...r.rewards); full = r.page || full; } } });
+    const { api } = V, full = [], sum = { eur: 0, gen: 0, pts: 0 }; let rew = []; api.act((s, d) => { for (const it of items) { const r = A.glue(s, d, it.id); if (r) { rew.push(...r.rewards); for (const k in sum) sum[k] += r[k]; if (r.page) full.push(r.page); } } });
+    if (!one) rew = [sum.eur && `+${E.fmt(sum.eur)} €`, sum.gen && `+${sum.gen} Genesis`, sum.pts && `+${sum.pts} Forschungspunkte`].filter(Boolean); // viele Seiten auf einmal: Belohnungen zusammengezählt
     items.forEach((it, i) => { const old = [...V.grid.children].find(b => b.it.id == it.id); if (!old) return; const b = draw(it), foc = document.activeElement == old; old.replaceWith(b); if (foc) b.focus({ preventScroll: true }); const k = b.querySelector('.al-k'); if (!still() && k.animate && i < 24) k.animate([{ transform: 'translateY(-46px) rotate(24deg) scale(1.7)', opacity: .2, boxShadow: '0 30px 30px #0006' }, { transform: 'rotate(-7deg) scale(1.16)', opacity: 1, offset: .55 }, { transform: 'rotate(var(--a)) scale(.92)', offset: .76 }, { transform: 'rotate(var(--a)) scale(1)' }], { duration: 430, delay: i * 45, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.3,1)' }); if (one || i % 5 == 0 && i < 24) setTimeout(() => k.isConnected && sparkle(k), 240 + i * 45); });
     api.sfx('merge', .5); if (window.Sfx && Sfx.buzz) Sfx.buzz(18); if (one) say(items[0].name, items[0].text); else say(`${items.length} eingeklebt`, 'Schön gerade geworden. Fast.');
     if (rew.length) { api.sfx('level'); api.toast(rew.join(', '), 'good'); }
-    if (full) { api.sfx('ach'); if (api.World && api.World.party) try { api.World.party(); } catch (e) { } api.emit('album:page', { page: full.id, name: full.name }); api.dialog({ title: `Seite voll: ${full.name}`, text: `Kein Platz mehr frei. Ab jetzt gilt für immer: ${full.bonus[2]}.`, buttons: [{ label: 'Großartig', kind: 'gold' }] }); }
+    if (full.length) {
+      api.sfx('ach'); if (api.World && api.World.party) try { api.World.party(); } catch (e) { } for (const p of full) api.emit('album:page', { page: p.id, name: p.name });
+      api.dialog({ title: full.length > 1 ? `${full.length} Seiten voll` : `Seite voll: ${full[0].name}`, text: full.length > 1 ? 'Ab jetzt gilt für immer:\n' + full.map(p => `${p.name}: ${p.bonus[2]}`).join('\n') : `Kein Platz mehr frei. Ab jetzt gilt für immer: ${full[0].bonus[2]}.`, buttons: [{ label: 'Großartig', kind: 'gold' }] });
+    }
     V.sig = ''; update();
   }
   function build() {
@@ -115,16 +120,16 @@ window.AlbumArt = (() => {
   function mount(el, api) {
     css(); const step = n => { const p = shown(V.api.s()), i = p.findIndex(q => q.id == cur); go(p[(i + n + p.length) % p.length].id, true); };
     V = { el, api, t: h('h3'), n: h('b'), fill: h('i'), bonus: h('p', 'al-bonus'), sub: h('p', 'al-sub'), iT: h('b'), iX: h('span'), grid: h('div', 'al-grid'), tabs: h('div', 'al-tabs'), sig: '' };
-    V.all = on(h('button', 'btn gold hide', 'Alle einkleben'), () => { const s = api.s(), l = V.P.items.filter(it => [1, 3].includes(state(s, it))); if (l.length) stick(l); });
+    V.all = on(h('button', 'btn gold'), () => { const s = api.s(), l = [V.P, ...A.pages().filter(p => p.id != V.P.id)].flatMap(p => p.items).filter(it => [1, 3].includes(state(s, it))); if (l.length) stick(l); }); // alle Seiten auf einmal, die offene zuerst
     const m1 = h('s'), m2 = h('s'); m1.style.left = '33.3%'; m2.style.left = '66.6%';
-    V.pg = h('div', 'al-page', h('div', 'al-head', V.t, V.n), h('div', 'al-bar', V.fill, m1, m2), V.bonus, V.sub, h('div', 'al-info', h('span', '', V.iT, V.iX), V.all), V.grid); V.foot = h('div', 'al-foot', on(h('button', 'btn', 'Zurückblättern'), () => step(-1)), on(h('button', 'btn', 'Weiterblättern'), () => step(1))); el.append(V.tabs, V.pg, V.foot);
+    V.pg = h('div', 'al-page', h('div', 'al-head', V.t, V.n), h('div', 'al-bar', V.fill, m1, m2), V.bonus, V.sub, h('div', 'al-info', h('span', '', V.iT, V.iX)), V.grid); V.foot = h('div', 'al-foot', on(h('button', 'btn', 'Zurückblättern'), () => step(-1)), on(h('button', 'btn', 'Weiterblättern'), () => step(1))); el.append(h('div', 'al-all', V.all), V.tabs, V.pg, V.foot);
     if (!A.page(cur)) cur = 'cards'; const s = api.s(); if (!A.count(s, cur).neu) { const p = A.pages().find(p => A.count(s, p.id).neu); if (p) cur = p.id; } build();
   }
   function update() {
     if (!V) return; const s = V.api.s(), a = s.x.album, sig = Object.keys(a.st).length + '.' + A.news(s) + '.' + A.stars(s) + '.' + a.best.join('') + (V.s === s); if (sig == V.sig) return; if (V.s !== s && V.s || shown(s).length != V.pn) { V.s = s; return build(); } V.s = s; V.sig = Object.keys(a.st).length + '.' + A.news(s) + '.' + A.stars(s) + '.' + a.best.join('') + true;
     const c = A.count(s, V.P.id), done = !!a.done[V.P.id]; tx(V.n, `${c.n}/${c.all}`); V.fill.style.width = c.n / c.all * 100 + '%'; tx(V.bonus, done ? `Für immer: ${V.P.bonus[2]}` : `Volle Seite: ${V.P.bonus[2]}, für immer`); V.bonus.classList.toggle('on', done);
     const st = A.stars(s); tx(V.sub, V.P.id == 'cards' ? `${st} Sterne. Sterne gibt es für ${A.Z.steps.slice(0, -1).join(', ')} und ${A.Z.steps.at(-1)} gekaufte Karten einer Sorte, alle ${A.Z.starStep} Sterne 1 Genesis-Coin.` : done ? 'Alles eingeklebt.' : c.n < Math.ceil(c.all / 3) ? 'Nächstes Zwischenziel: ein Geldsegen' : c.n < Math.ceil(c.all * 2 / 3) ? `Nächstes Zwischenziel: ${A.Z.twoThirds} Genesis-Coin` : `Zum Schluss zusätzlich ${A.Z.full} Genesis-Coins`);
-    V.all.classList.toggle('hide', c.neu < 2); for (const b of V.tabs.children) { b.classList.toggle('neu', A.count(s, b.pid).neu > 0); b.classList.toggle('full', !!a.done[b.pid]); }
+    const neu = A.news(s); tx(V.all, neu ? `Alle einkleben (${neu})` : 'Nichts Neues zum Einkleben'); V.all.disabled = !neu; V.all.classList.toggle('gold', neu > 0); for (const b of V.tabs.children) { b.classList.toggle('neu', A.count(s, b.pid).neu > 0); b.classList.toggle('full', !!a.done[b.pid]); }
     for (const b of [...V.grid.children]) if (state(s, b.it) != b.z || b.z == 3 && b.bs != a.best[b.it.i]) { const n = draw(b.it); n.bs = a.best[b.it.i]; b.replaceWith(n); }
   }
   let last = 0;
