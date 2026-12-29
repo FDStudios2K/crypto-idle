@@ -14,7 +14,7 @@ const Token = (() => {
     trust0: 40, trustRug: 9, trustOld: 3,      // Startvertrauen, minus je Rugpull in diesem Durchgang / früher
     wise: .82,                                 // Werbung und Vertrauen wirken je Rugpull schwächer
     rugFall: .35, wait: 1800, storm: 1200,     // Beute fällt je Rugpull, Gründungspause, Dauer des Shitstorms
-    sell: .9, razzia: 400,                     // Shitstorm: Verkaufspreise; im Schnitt nach so vielen ruhigen Sekunden ist das nächste Weltereignis eine Razzia
+    sell: .9, razzia: 400,                     // Shitstorm: Schürferlös; im Schnitt nach so vielen ruhigen Sekunden ist das nächste Weltereignis eine Razzia
     suit: .45, suitSec: .025, suitMin: .1, suitPay: .5, // Klage: Chance, minus je Security-Stufe, Mindestchance, Rückzahlung
   };
   // cost in Sekunden Ertrag, rp Forschungspunkte, own abgegebener Anteil; Wirkung: t Vertrauen, f Bekanntheit, h Hype

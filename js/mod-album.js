@@ -4,7 +4,7 @@
 (() => {
   // ---------- Zahlen ----------
   const Z = {
-    bonus: { cards: ['all', 1.06, 'Alles ×1,06'], coins: ['sell', 1.05, 'Verkaufspreis ×1,05'], places: ['all', 1.05, 'Alles ×1,05'], team: ['team', 1.08, 'Team wirkt ×1,08'], events: ['gold', 1.1, 'Goldene Coins ×1,1'], curios: ['luck', 1.1, 'Blockglück ×1,1'], ach: ['tap', 1.1, 'Klickwert ×1,1'] },
+    bonus: { cards: ['all', 1.06, 'Alles ×1,06'], coins: ['sell', 1.05, 'Schürferlös ×1,05'], places: ['all', 1.05, 'Alles ×1,05'], team: ['team', 1.08, 'Team wirkt ×1,08'], events: ['gold', 1.1, 'Goldene Coins ×1,1'], curios: ['luck', 1.1, 'Blockglück ×1,1'], ach: ['tap', 1.1, 'Klickwert ×1,1'] },
     third: 180,            // 1. Zwischenziel: Sekunden Ertrag (mindestens thirdMin €)
     thirdMin: 100, points: 5, // und Forschungspunkte, falls es sie gibt
     twoThirds: 1, full: 2, // Genesis-Coins (nur zum Ausgeben, zählen nicht für den Dauerbonus)
@@ -31,7 +31,7 @@
     const ev = evList(); if (cache && evN == ev.length) return cache; evN = ev.length;
     const P = [
       { id: 'cards', name: 'Grafikkarten', items: E.CARDS.map((c, i) => ({ id: 'c' + i, i, art: 'card', name: c.full, text: c.text, hint: c.forks && 'Streng geheim. Kommt nach einigen Neustarts.' || `Ab ${E.SITES[c.loc].name}`, ok: s => s.bought[i] > 0 || s.cards[i] > 0 })) },
-      { id: 'coins', name: 'Währungen', items: E.COINS.flatMap((c, i) => [{ id: 'm' + i, i, art: 'coin', name: `${c.name} geschürft`, text: 'Frisch aus deinem Rechner.', hint: `Schürfe ${c.name}`, ok: () => false }, !c.fix && { id: 'w' + i, i, art: 'coinwin', name: `${c.name} mit Gewinn`, text: 'Billig rein, teuer raus.', hint: `Verkaufe ${c.name} mit Gewinn`, ok: () => false }].filter(Boolean)) },
+      { id: 'coins', name: 'Währungen', items: E.COINS.flatMap((c, i) => c.shit ? [] : [{ id: 'm' + i, i, art: 'coin', name: `${c.name} geschürft`, text: 'Frisch aus deinem Rechner.', hint: `Schürfe ${c.name}`, ok: () => false }, !c.fix && { id: 'w' + i, i, art: 'coinwin', name: `${c.name} mit Gewinn`, text: 'Billig rein, teuer raus.', hint: `Verkaufe ${c.name} mit Gewinn`, ok: () => false }].filter(Boolean)) },
       { id: 'places', name: 'Standorte und Kraftwerke', items: [...E.SITES.map((l, i) => ({ id: 'l' + i, i, art: 'loc', name: l.name, text: l.text, hint: 'Zieh um', ok: s => s.maxLoc >= i })), ...E.PLANTS.map((p, i) => ({ id: 'p' + i, i, art: 'plant', name: p.name, text: p.text, hint: 'Bau dieses Kraftwerk', ok: s => s.plants[i] > 0 }))] },
       { id: 'team', name: 'Team', items: [...E.STAFF.map((m, i) => ({ id: 't' + i, i, art: 'staff', name: m.name, text: m.text, hint: `Stell jemanden ein: ${m.name}`, ok: s => s.staff[i] > 0 })), ...E.STAFF.map((m, i) => ({ id: 'u' + i, i, art: 'pro', name: `${m.name} mit Diplom`, text: 'Hat auf der Schulung sogar mitgeschrieben.', hint: `Schule: ${m.name}`, ok: s => s.train[i] > 0 }))] },
       { id: 'events', name: 'Ereignisse', items: ev.map((e, i) => ({ id: 'e' + (e.id ?? i), i, art: 'event', ev: e, name: e.name || e.title, text: e.text || e.desc || 'Du warst dabei.', hint: 'Passiert irgendwann in der Welt', ok: s => evSeen(s, e.id ?? i, i) })) },
@@ -78,7 +78,7 @@
     pre(s, d) { const a = s.x.album; if (!a) return; for (const k in Z.bonus) if (a.done[k]) d[Z.bonus[k][0]] *= Z.bonus[k][1]; },
     tick(s, d, dt, emit) {
       const a = s.x.album; if (ref !== s) { ref = s; paid = [...s.paid]; wins = s.wins; acc = 1; }
-      if (s.wins > wins) for (let i = 0; i < paid.length; i++) if (s.paid[i] < paid[i] && !a.st['w' + i]) { a.st['w' + i] = 1; queue.push(item('w' + i)); }
+      if (s.wins > wins) for (let i = 0; i < paid.length; i++) if (s.paid[i] < paid[i] && !a.st['w' + i] && item('w' + i)) { a.st['w' + i] = 1; queue.push(item('w' + i)); }
       wins = s.wins; for (let i = 0; i < paid.length; i++) paid[i] = s.paid[i];
       if (d.used && !a.st['m' + s.coin]) { a.st['m' + s.coin] = 1; queue.push(item('m' + s.coin)); }
       if ((acc += dt) < 1) return; acc = 0; const n = [...queue, ...check(s)]; queue = [];

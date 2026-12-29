@@ -10,6 +10,7 @@
     weight: [10, 6, 3, 1.2],                     // Häufigkeit je Seltenheit
     lossCash: .1, lossSec: 120,                  // Verlust höchstens 10 % des Bargelds und höchstens 120 s Ertrag
     jump: .7, drift: [.55, 1.25],                // so viel der Kursbewegung kommt sofort (nicht planbar), Endstand des Rests ist ungewiss
+    kurs: [1.2, 1.4],                            // Kursbewegung: Zahl aus der Liste mal übliche Tagesschwankung der Währung mal das hier (ganzer Markt, eine Währung)
     hold: 0, decay: .07,                      // wie die Kursrechnung in engine.js: Ereignisse bleiben im Kurs, Abklingen des Schubs
     mild: { klima: [.07, .75], elektriker: [.07, .75], security: [.08, .8], technik: [.06, .7] }, // je Stufe, höchstens
     trader: [.006, .1],                          // Traderin: bei Hypes je Stufe mehr Leistung, höchstens
@@ -19,7 +20,7 @@
 
   /* id, name, text, kind (für WorldFx), art (Zeichnung), r Seltenheit 0..3, min Standort, dur [von,bis], tone 1 gut / -1 schlecht / 0 gemischt
      fx: Faktoren für pre (solar/wind = Kraftwerksleistung), mild: Beruf, der schlechte Faktoren und Verluste abschwächt
-     kurs: [Ziel 'all'|'one'|'mine', logarithmische Änderung], money: Sekunden Ertrag (+/-), hype: Traderin hilft
+     kurs: [Ziel 'all'|'one'|'mine', Stärke, siehe Z.kurs], money: Sekunden Ertrag (+/-), hype: Traderin hilft
      opts: [{ t, text, cost (Sekunden Ertrag), p (Chance), win:{fx,kurs,money,msg}, lose:{...} }], die erste Möglichkeit ist immer sicher und gratis */
   const L = [
     // Crypto
@@ -157,7 +158,7 @@
   const money = (s, d, sec, m) => !sec ? 0 : sec > 0 ? E.cash(s, base(d) * sec) : loss(s, d, -sec, m);
   function kurs(s, cur, k, rnd) { // Sprung sofort, Rest als Trend mit ungewissem Ende, danach gehalten bis zum Ereignisende
     if (!k) return; const c = k[0] == 'mine' ? cur.c ?? s.coin : k[0] == 'one' ? cur.c : -1, a = Z.drift;
-    E.COINS.forEach((q, i) => { if (q.fix || c >= 0 && i != c) return; const m = s.market[i], end = k[1] * (a[0] + (a[1] - a[0]) * rnd()); m.p = E.clampP(m.p * Math.exp(k[1] * Z.jump)); m.tr += (end - k[1] * Z.jump) * Z.decay + end * Z.hold; cur.k.push([i, end]); });
+    E.COINS.forEach((q, i) => { if (q.fix || c >= 0 && i != c) return; const m = s.market[i], w = k[1] * q.tag * (c < 0 ? Z.kurs[0] : Z.kurs[1]), end = w * (a[0] + (a[1] - a[0]) * rnd()); m.p = E.clampP(m.p * Math.exp(w * Z.jump)); m.tr += (end - w * Z.jump) * Z.decay + end * Z.hold; cur.k.push([i, end]); });
   }
   const can = (s, e) => E.topSite(s) >= e.min && (!e.need || e.need(s));
   function pick(s, rnd) {
@@ -169,7 +170,7 @@
   const pack = (s, cur, more) => { const e = BY[cur.id]; return { id: cur.id, kind: e.kind, art: e.art || e.kind, name: fill(e.name, cur.c), text: fill(e.text, cur.c), tone: e.tone, c: cur.c, ...more }; };
   function start(s, d, id, emit, rnd) {
     const e = BY[id], x = X(s); if (!e) return false; if (x.cur) stop(s, emit);
-    const open = E.COINS.map((_, i) => i).filter(i => E.tradable(s, i)).slice(-4), dur = Math.round(e.dur[0] + rnd() * (e.dur[1] - e.dur[0]));
+    const open = E.COINS.map((_, i) => i).filter(i => E.tradable(s, i) && !E.COINS[i].shit).slice(-4), dur = Math.round(e.dur[0] + rnd() * (e.dur[1] - e.dur[0]));
     const at = [e.kurs, ...(e.opts || []).flatMap(o => [o.win && o.win.kurs, o.lose && o.lose.kurs])].filter(Boolean).map(k => k[0]);
     const cur = x.cur = { id, kind: e.kind, t: 0, dur: e.opts ? dur + Z.wait : dur, opt: null, win: null, c: at.includes('one') ? open[Math.floor(rnd() * open.length)] : at.includes('mine') ? E.tradable(s, s.coin) ? s.coin : open[open.length - 1] : null, k: [], n: 0, got: 0, first: 0, wall: Date.now() };
     x.last = id; x.plan = null; x.seen[id] = (x.seen[id] || 0) + 1; cur.first = x.seen[id] == 1 ? 1 : 0;
@@ -213,7 +214,7 @@
     tick(s, d, dt, emit, rnd) {
       const x = X(s), cur = x.cur; if (cur) {
         const e = BY[cur.id]; cur.t += dt; cur.wall = Date.now(); cur.n += dt;
-        for (let g = 0; cur.n >= 2 && g < 30; g++) { cur.n -= 2; for (const [i, end] of cur.k) s.market[i].tr += end * Z.hold * Z.decay; if (e.noise) for (const m of s.market) m.tr += (rnd() - .5) * e.noise * 1.8; }
+        for (let g = 0; cur.n >= 2 && g < 30; g++) { cur.n -= 2; for (const [i, end] of cur.k) s.market[i].tr += end * Z.hold * Z.decay; if (e.noise) s.market.forEach((m, i) => { m.tr += (rnd() - .5) * e.noise * .4 * E.COINS[i].tag; }); }
         if (x.choice) { if ((x.choice.left -= dt) <= 0) choose(s, d, 0, emit, rnd, true); } else if (cur.t >= cur.dur) { stop(s, emit); x.next = gap(rnd); }
         return;
       }
@@ -226,7 +227,7 @@
   });
 
   // ---------- Für die Oberfläche ----------
-  const LAB = { all: 'Leistung aller Karten', strom: 'Stromkosten', cool: 'Kühlleistung', rabatt: 'Kartenpreise', rentM: 'Miete', faultM: 'Störungen', heatM: 'Abwärme', luck: 'Chance auf seltene Blöcke', block: 'Blöcke füllen sich', gold: 'Goldene Coins', tap: 'Klickwert', move: 'Gebäudepreise', solar: 'Solarstrom', wind: 'Windstrom', sell: 'Verkaufspreis' };
+  const LAB = { all: 'Leistung aller Karten', strom: 'Stromkosten', cool: 'Kühlleistung', rabatt: 'Kartenpreise', rentM: 'Miete', faultM: 'Störungen', heatM: 'Abwärme', luck: 'Chance auf seltene Blöcke', block: 'Blöcke füllen sich', gold: 'Goldene Coins', tap: 'Klickwert', move: 'Gebäudepreise', solar: 'Solarstrom', wind: 'Windstrom', sell: 'Schürferlös' };
   const pc = f => { const v = Math.round((f - 1) * 100); return (v < 0 ? '−' + -v : '+' + v) + ' %'; };
   const fxRows = f => Object.keys(f).filter(k => LAB[k] && Math.round((f[k] - 1) * 100)).map(k => ({ label: LAB[k], val: pc(f[k]), good: !bad(k, f[k]) }));
   const kRow = (k, c) => k && ({ label: k[0] == 'all' ? 'Alle Kurse' : 'Kurs ' + (c == null ? 'deiner Währung' : C(c)), val: 'ca. ' + pc(Math.exp(k[1] * .9)), good: k[1] > 0 });
