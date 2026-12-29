@@ -25,7 +25,7 @@ const Contacts = (() => {
     pump: { A: [.16, .26, .4, .58, .85], p: [.88, .8, .7, .6], heat: 7, bust: .3, risk: .04 }, // Kurs treiben: Stärke je Stufe, Chance der nächsten Stufe, Verdacht je Stufe, Anzeige beim Platzen, Risiko je Stufe nach dem Start
   };
   /* Personen: loc = ab diesem Standort, mal = Auflage, wenn es auffliegt, perks = feste Vorteile ab Vertrauen lvl (fx = Faktoren wie in derive, guard = Risiko, warn = Vorwarnung vor Ereignissen), deals: id, name, text, info (Wirkung), risk, heat, cd Pause danach,
-     cost: { sec: Ertrag, eur: Anteil des Bargelds (höchstens 3 mal sec), cap: Anteil des Handelslimits } (der höchste zählt), g = Spiel, sizes = wählbare Einsätze { name, sec, heat, lvl }, tip Stufe der Insider-Info, cool Verdacht senken */
+     cost: { sec: Ertrag, eur: Anteil des Bargelds (höchstens 3 mal sec), cap: Anteil des Handelslimits ohne den Faktor B.capX } (der höchste zählt), g = Spiel, sizes = wählbare Einsätze { name, sec, heat, lvl }, tip Stufe der Insider-Info, cool Verdacht senken */
   const LIST = [
     { id: 'import', name: 'Ramona Kistner', job: 'Schmugglerin', loc: 1, mal: 'pruef', text: 'Ihre Kartons haben nie einen Absender.', perks: [
       { lvl: 2, text: 'Der Container: der größte Einsatz' }, { lvl: 4, text: 'Einmal je Fahrt findet sie zwei andere Wege für dich' }], deals: [
@@ -106,7 +106,7 @@ const Contacts = (() => {
   // alle Faktoren, die gerade wirken: Vorteile der Kontakte (immer) und Auflagen (nur, solange man da ist)
   function effects(s) { const r = {}, x = X(s), add = f => { for (const k in f) r[k] = (r[k] || 1) * f[k]; }; if (!x) return r; for (const p of LIST) for (const v of p.perks) if (v.fx && perk(s, p.id, v.lvl)) add(v.fx); if (live(s)) for (const m of x.mal) add(MAL[m.id].fx); return r; }
   const heat = (s, v) => { const x = X(s); x.h = Math.min(100, Math.max(0, x.h + v)); };
-  const price = (s, d, p, k, o = {}) => { if (k.sizes) return Math.max(20, (k.sizes[o.z] || k.sizes[0]).sec * base(d)); const c = k.cost; return Math.max(20, (c.sec || 0) * base(d), Math.min((c.eur || 0) * s.eur, 3 * (c.sec || 0) * base(d)), (c.cap || 0) * d.tradeCap) * (1 - .03 * trust(s, p)); };
+  const price = (s, d, p, k, o = {}) => { if (k.sizes) return Math.max(20, (k.sizes[o.z] || k.sizes[0]).sec * base(d)); const c = k.cost; return Math.max(20, (c.sec || 0) * base(d), Math.min((c.eur || 0) * s.eur, 3 * (c.sec || 0) * base(d)), (c.cap || 0) * d.tradeCap / E.B.capX) * (1 - .03 * trust(s, p)); };
   const shield = (s, d) => (effects(s).guard || 1) * (1 - Math.min(Z.secu[1], Z.secu[0] * (d.staffPow?.[6] || 0)));
   const hot = s => (X(s).h / 100) ** 1.5;
   const risk = (s, d, p, k) => k.risk ? Math.min(.9, (k.risk + Z.heatRisk * hot(s)) * shield(s, d) * (1 - Z.trustRisk * trust(s, p))) : 0; // Risiko, bei diesem Deal erwischt zu werden
