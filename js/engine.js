@@ -5,8 +5,7 @@ const E = (() => {
   // E.use({ id, fresh(), load(roh), pre(s,d), derive(s,d), tick(s,d,dt,emit,rnd), market(s,d,rnd,emit) je Kursschritt (2 s), bought(s,d,i,preis) nach Hauskauf, fork(alterTeil, altS, neuS), offline(s,d,sek) }) ; eigener Zustand liegt in s.x[id]
   const MODS = [], use = m => (MODS.push(m), m), hook = (k, ...a) => { for (const m of MODS) if (m[k]) try { m[k](...a); } catch (e) { if (!m.err) console.error('Modul ' + m.id, e); m.err = 1; } };
   // Anknüpfung für mod-trade.js: in Positionen gebundenes Handelslimit je Währung
-  // upM, buildM: Preisfaktor für Upgrades und eigene Gebäude (mod-contacts.js)
-  const ext = { bound: () => 0, upM: () => 1, buildM: () => 1 };
+  const ext = { bound: () => 0 };
   const freshX = () => Object.fromEntries(MODS.map(m => [m.id, m.fresh ? m.fresh() : {}]));
   // ---------- Zahlen ----------
   const MAX = 999999999999999;              // mehr Geld gibt es nirgends, so bleibt jede Zahl höchstens 15-stellig
@@ -137,16 +136,18 @@ const E = (() => {
   ];
 
   // ---------- Team: Stufe 0 bis 10, Schulung 0 bis 3 (verstärkt die Wirkung um je 50 %) ----------
+  // add = Ertrag je Stufe, für alle in einem gemeinsamen Topf (d.teamX). Preis und add sind so abgestimmt, dass sich jeder nach dem Freischalten etwa gleich schnell bezahlt macht: teurer heißt stärker. Nach Änderungen tools/team-fair.js und tools/sim-lang.js laufen lassen
   const STAFF = [
-    { id: 'praktikant', img: 0, name: 'Praktikant', eff: 'Klickt den Mine-Button von allein, Karten +2 %', cost: 3000, loc: 1, text: 'Schraubt, fegt, holt Kaffee.' },
-    { id: 'technik', img: 1, name: 'Technikerin', eff: 'Behebt Störungen schneller, Karten +3 %', cost: 22e3, loc: 2, text: 'Hört am Lüfter, was fehlt.' },
-    { id: 'tester', img: 2, name: 'Testerin', eff: 'Blöcke füllen sich 8 % schneller', cost: 200e3, loc: 3, text: 'Prüft jede Karte mit dem Tablet.' },
-    { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Kühlleistung +8 %', cost: 1e6, loc: 4, text: 'Trägt auch im August Mütze.' },
-    { id: 'trader', img: 4, name: 'Traderin', eff: 'Verdient mit Blitzhandel nebenbei, Limit +5 %', cost: 5.5e6, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
-    { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Stromkosten −2 %', cost: 30e6, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
-    { id: 'security', img: 7, name: 'Security', eff: 'Offline-Ertrag +4 %, weniger Störungen', cost: 140e6, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
-    { id: 'managerin', img: 8, name: 'Managerin', eff: 'Kauft auf Wunsch Karten selbst ein, alles +3 %', cost: 460e6, loc: 8, text: 'Hat für alles eine Tabelle.' },
+    { id: 'praktikant', img: 0, name: 'Praktikant', eff: 'Klickt den Mine-Button von allein, Ertrag +0,5 %', cost: 3000, add: .005, loc: 1, text: 'Schraubt, fegt, holt Kaffee.' },
+    { id: 'technik', img: 1, name: 'Technikerin', eff: 'Ertrag +0,8 %, behebt Störungen schneller', cost: 10e3, add: .008, loc: 2, text: 'Hört am Lüfter, was fehlt.' },
+    { id: 'tester', img: 2, name: 'Testerin', eff: 'Ertrag +0,5 %, Blöcke füllen sich 2 % schneller', cost: 45e3, add: .005, loc: 3, text: 'Prüft jede Karte mit dem Tablet.' },
+    { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Ertrag +1,1 %, Kühlleistung +8 %', cost: 130e3, add: .011, loc: 4, text: 'Trägt auch im August Mütze.' },
+    { id: 'trader', img: 4, name: 'Traderin', eff: 'Ertrag +1,3 %, Blitzhandel nebenbei, Limit +5 %', cost: 380e3, add: .013, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
+    { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Ertrag +1,4 %, Stromkosten −2 %', cost: 850e3, add: .014, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
+    { id: 'security', img: 7, name: 'Security', eff: 'Ertrag +1,5 %, offline +4 %, weniger Störungen', cost: 1.7e6, add: .015, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
+    { id: 'managerin', img: 8, name: 'Managerin', eff: 'Ertrag +2,5 %, kauft auf Wunsch Karten selbst ein', cost: 2.7e6, add: .025, loc: 8, text: 'Hat für alles eine Tabelle.' },
   ];
+  const OLD_STAFF = [3000, 22e3, 200e3, 1e6, 5.5e6, 30e6, 140e6, 460e6]; // Preise bis Version 53, fürs Erstatten beim Laden
   const STAFF_MAX = 10, TRAIN_MAX = 3, TRAIN_AT = [3, 6, 10]; // nötige Stufe für die Schulung
 
   // ---------- Einmalige Upgrades ----------
@@ -255,7 +256,7 @@ const E = (() => {
     v: 4, eco: 3, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
     cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), pack: PACK, cardB: 1, ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
-    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), autoBuy: false, autoTrade: true,
+    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), teamV: 1, autoBuy: false, autoTrade: true,
     ach: {}, gen: 0, genAll: 0, perks: {}, run: 0, free: 0, life: 0, taps: 0, buys: 0, swaps: 0, blocks: 0, legs: 0, golds: 0, fevers: 0, wins: 0, tradeSum: 0,
     forks: 0, cat: 0, tops: -1, minEff: 1, upsN: 0, maxLoc: 0, autark: 0, block: 0, bull: 0, turbo: 0, hold: 0, own: 0, ownH: 0, combo: 0, fever: 0,
     goldIn: 45, fault: 0, faultIn: 120, fixes: 0, play: 0, t: Date.now(), won: 0, seen: {}, x: freshX(),
@@ -302,6 +303,8 @@ const E = (() => {
   // Bis Version 52 gab es diese Upgrades einzeln: [Preis, in welchem Upgrade die Wirkung jetzt steckt]. Wer das andere schon hat, verliert nichts, sonst kommt der Kaufpreis zurück
   const WEG = { c3_0: [76e3, 'c2_0'], c5_0: [800e3, 'c4_0'], c7_0: [13e6, 'c6_0'], c9_0: [180e6, 'c8_0'], c11_0: [450e6, 'c10_0'], c13_0: [500e6, 'c12_0'], c14_0: [540e6, 'c12_0'], g7: [190e6], g9: [450e6, 'g8'], g10: [370e6, 'g11'], g16: [150e6], g19: [240, 'g18'], g21: [1700, 'g20'], g22: [4100, 'g20'], g23: [8700, 'g25'], g24: [12e3, 'g25'], g26: [22e3, 'g25'], g27: [38e3, 'g29'], g28: [53e3, 'g29'], e4: [96e6, 'e3'], b1: [740], b2: [21e3, 'b0'], b7: [3.6e6, 'b6'], b8: [5.2e6, 'b5'], b9: [21e6, 'b3'], b11: [360e6], b12: [880e6, 'b10'], b14: [67e3, 'b13'], b16: [47e6, 'b15'], x4: [3.9e6], x5: [66e6, 'x3'], o1: [110e3, 'o0'], o4: [710e6, 'o3'] };
   const wegGeld = ups => Object.entries(WEG).reduce((a, [k, [c, neu]]) => a + (ups?.[k] && !(neu && ups[neu]) ? c : 0), 0);
+  // Bis Version 53 waren die meisten Mitarbeiter viel teurer: die Differenz zum heutigen Preis kommt zurück. Beim Neustart behaltene Stufen waren umsonst
+  const teamGeld = s => STAFF.reduce((a, p, i) => { const diff = l => nice(OLD_STAFF[i] * B.staffGrow ** l) - nice(p.cost * B.staffGrow ** l), frei = s.forks ? s.perks.keep || 0 : 0; for (let l = frei; l < s.staff[i]; l++) a += diff(l); for (let t = 0; t < s.train[i]; t++) a += B.trainMul * diff(TRAIN_AT[t]); return a; }, 0);
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
   function load(o) {
     const f = fresh(); if (!o || typeof o != 'object' || o.v !== f.v) return f;
@@ -334,6 +337,7 @@ const E = (() => {
     // Insider-Upgrades gibt es nicht mehr: Kaufpreis zurück, die Oberfläche sagt einmal Bescheid (back)
     for (const [liste, feld] of [[OLD_UPS, 'back'], [OLD_DEKO, 'backD']]) { const v = Object.entries(liste).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts[feld] = v; } }
     { const v = wegGeld(o.ups); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backU = v; } }
+    if (!alt && !(o.teamV >= 1)) { const v = Math.max(0, teamGeld(r)); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backT = v; } } r.teamV = 1;
     if (alt) rebalance(r, r.cardB); r.eco = 3; return r;
   }
 
@@ -376,14 +380,14 @@ const E = (() => {
     const p = k => s.perks[k] || 0, b = id => sum(s.plots.map(x => x && BUILDS[x.b].id == id ? x.l : 0));
     d.team *= 1 + .12 * b('campus'); const w = i => s.staff[i] * (1 + .5 * s.train[i]) * d.team; // Wirkung eines Berufs in "Stufen"
     d.staffPow = STAFF.map((_, i) => w(i));
-    d.auto += internRate(s.staff[0], s.train[0]); A += .02 * w(0) + .03 * w(1) + .03 * w(7) + .15 * b('labor'); d.fix = 1 + .4 * w(1); d.block *= 1 + .08 * w(2);
+    d.auto += internRate(s.staff[0], s.train[0]); A += .15 * b('labor'); d.fix = 1 + .4 * w(1); d.block *= 1 + .02 * w(2); d.teamX = 1 + sum(STAFF.map((p, i) => p.add * w(i))); // teamX: Ertrag durch das Team, ein gemeinsamer Topf, damit jede Stufe bei allen gleich zählt
     d.cool *= (1 + .08 * w(3)) * (1 + .15 * p('cool')) * (1 + .2 * b('turm')); d.cap *= (1 + .05 * w(4)) * (1 + .1 * b('boerse')); d.sell *= 1 + .04 * b('boerse');
     d.strom *= .98 ** w(5) * .95 ** b('umspann'); d.off = Math.min(2.2, d.off + .04 * w(6)); d.faultSlow = 1 + .1 * w(6); d.bot += s.staff[4];
     d.turbo += .2 * p('finger'); d.luck *= 1 + .25 * p('luck'); d.offH += 4 * p('night'); d.rabatt *= 1 - .05 * p('rabatt'); d.move = (d.move || 1) * (1 - .08 * p('move'));
     d.cardN = sum(s.bought); for (const [n, f] of MILE) if (d.cardN >= n) G += f; d.cardG = G; CARDS.forEach((_, i) => { d.card[i] *= s.cardB; d.cw[i] *= gw; });
     d.achN = Object.keys(s.ach).length; d.top = topSite(s); d.owned = s.sites[d.top].own == 2 ? 1 : 0; d.halls = b('halle');
     d.diffAt = B.diffBase * (1 + s.genAll) ** B.diffGen * 1.6 ** p('diff'); d.diff = Math.max(1, (s.run - s.free) / d.diffAt) ** B.diffExp;
-    d.pool = A + G - 1 + .02 * d.achN; d.mult = d.all * d.pool * SITES[d.top].mult * (1 + B.own * d.owned) * (1 + B.genBonus * s.genAll) * 1.15 ** p('hash') / d.diff;
+    d.pool = A + G - 1 + .02 * d.achN; d.mult = d.all * d.pool * d.teamX * SITES[d.top].mult * (1 + B.own * d.owned) * (1 + B.genBonus * s.genAll) * 1.15 ** p('hash') / d.diff;
     d.slots = SITES[d.top].slots + HALLE * d.halls; d.used = sum(s.cards);
     d.watt = 0; d.raw = 0;
     s.cards.forEach((n, i) => { if (n) { d.watt += n * CARDS[i].watt * d.cw[i]; d.raw += n * CARDS[i].rate * d.card[i]; } }); d.raw *= d.mult;
@@ -464,7 +468,7 @@ const E = (() => {
   // ---------- Käufe: alle Funktionen geben true/false zurück; free = Sandbox ----------
   const pay = (s, c, free) => free || s.eur >= c && (s.eur -= c, true);
   const open = (s, u) => !s.ups[u.id] && (u.req.loc == null || s.sites[u.req.loc].own > 0) && (u.req.card == null || s.bought[u.req.card] >= u.req.n);
-  const upCost = (s, u) => u.cost * ext.upM(s);
+  const upCost = (s, u) => u.cost;
   function buyUp(s, u, free) { if (s.ups[u.id] || !free && !open(s, u) || !pay(s, upCost(s, u), free)) return false; s.ups[u.id] = 1; s.upsN++; return true; }
   const siteCost = (s, d, i) => SITES[i].cost * d.move, siteBuyCost = (s, d, i) => (SITES[i].cost || 400) * B.buy * d.move, saleValue = s => s.sites[topSite(s)].own == 2 ? s.home * B.back : 0; // so viel bringt das aktuelle Gebäude beim Umzug
   const siteOpen = (s, i) => !s.sites[i].own && s.sites[i - 1]?.own > 0;                     // der Reihe nach
@@ -476,7 +480,7 @@ const E = (() => {
   const plantOpen = (s, i) => s.sites[PLANTS[i].loc].own > 0 && (!PLANTS[i].forks || s.forks >= PLANTS[i].forks), plantCost = (s, i) => PLANTS[i].inf ? PLANTS[i].cost : nice(PLANTS[i].cost * B.plantGrow ** s.plants[i]);
   function buyPlant(s, i, free) { if (!free && !plantOpen(s, i) || s.plants[i] >= plantMax(i) || !pay(s, plantCost(s, i), free)) return false; s.plants[i]++; return true; }
   const buildOpen = s => s.sites[BUILD_LOC].own > 0;
-  const buildCost = (s, b, plot) => nice(BUILDS[b].cost * B.buildGrow ** (s.plots[plot] ? s.plots[plot].l : 0) * B.plotGrow ** s.plots.filter((x, i) => x && i != plot).length * ext.buildM(s));
+  const buildCost = (s, b, plot) => nice(BUILDS[b].cost * B.buildGrow ** (s.plots[plot] ? s.plots[plot].l : 0) * B.plotGrow ** s.plots.filter((x, i) => x && i != plot).length);
   function build(s, plot, b, free) { if (!free && !buildOpen(s) || s.plots[plot] || !pay(s, buildCost(s, b, plot), free)) return false; s.plots[plot] = { b, l: 1 }; return true; }
   function upgradeBuild(s, plot, free) { const x = s.plots[plot]; if (!x || x.l >= BUILD_MAX || !pay(s, buildCost(s, x.b, plot), free)) return false; x.l++; return true; }
   function razeBuild(s, plot) { if (!s.plots[plot]) return false; s.plots[plot] = null; const d = derive(s); let over = d.used - d.slots; if (over > 0) for (const [a, m] of byPow(s)) { if (over <= 0) break; const x = Math.min(over, m); s.cards[a] -= x; over -= x; } return true; }
