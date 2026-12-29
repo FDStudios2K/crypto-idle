@@ -136,11 +136,11 @@ const Paket3D = (() => {
   }
 
   // ---------- Bühne ----------
-  let ren = null, cv = null, ab = 0, tot = false, B = null;
+  let ren = null, cv = null, ab = 0, B = null;
   function renderer() {
-    clearTimeout(ab); if (ren) return ren; if (tot) return null;
-    try { cv = document.createElement('canvas'); cv.className = 'lt-3d'; cv.setAttribute('aria-hidden', 'true'); ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); ren.autoClear = false; ren.setClearColor(0x1d1420, 1); const c = cv; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c == cv) { ren = cv = null; G = null; if (B) B.aus = true; c.remove(); } }); }
-    catch (e) { ren = null; tot = true; } return ren;
+    clearTimeout(ab); if (ren) return ren;
+    try { cv = document.createElement('canvas'); cv.className = 'lt-3d'; cv.setAttribute('aria-hidden', 'true'); try { ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { ren = new T.WebGLRenderer({ canvas: cv }); } ren.autoClear = false; ren.setClearColor(0x1d1420, 1); const c = cv; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c == cv) { ren = cv = null; G = null; if (B) B.aus = true; c.remove(); } }); }
+    catch (e) { ren = cv = null; } return ren; // klappt es nicht, versucht es das nächste Paket erneut
   }
   const drop = () => { if (!ren) return; const r = ren; ren = null; cv = null; if (G) { Object.values(G).forEach(g => g.dispose()); G = null; } r.dispose(); r.forceContextLoss(); };
 
@@ -195,7 +195,7 @@ const Paket3D = (() => {
       stop() { me.aus = true; cancelAnimationFrame(raf); removeEventListener('resize', size); if (B == me) B = null; alle.forEach(P => P.frei()); bm.dispose(); pm.dispose(); pg.dispose(); full.dispose(); if (cv) cv.remove(); clearTimeout(ab); ab = setTimeout(() => { if (!B) drop(); }, 45000); },
     });
     B = me; host.prepend(cv); size(); step(.001);
-    try { draw(); } catch (e) { me.stop(); tot = true; return null; } raf = requestAnimationFrame(t => { last = t; loop(t); }); return me;
+    try { draw(); } catch (e) { me.stop(); drop(); return null; } raf = requestAnimationFrame(t => { last = t; loop(t); }); return me;
   }
   return { start, LOOK };
 })();

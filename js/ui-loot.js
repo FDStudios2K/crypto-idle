@@ -1,7 +1,8 @@
-/* Pakete: Kaufansicht, Paketbote und die große Auspack-Schau. Regeln in mod-loot.js */
+/* Pakete: Kaufansicht, Paketbote und die große Auspack-Schau. Regeln in mod-loot.js
+   Die Schau läuft immer, auch wenn Windows oder iOS Animationen abschaltet: Sie ist der Inhalt, und man startet sie selbst (Wunsch von Frank). Ausnahme dafür auch in style.css */
 (() => {
   if (typeof E == 'undefined' || !E.LOOT) return;
-  const L = E.LOOT, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, COL = ['#d9c7b0', '#6fb6ff', '#c58bff', '#ffd23f'], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const L = E.LOOT, COL = ['#d9c7b0', '#6fb6ff', '#c58bff', '#ffd23f'], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tag == 'button') e.type = 'button'; for (const k of kids.flat()) if (k != null) e.append(k); return e; };
   const on = (e, f) => (e.addEventListener('click', f), e), tx = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } }, img = (src, cls) => { const i = h('img', cls); i.src = src; i.alt = ''; i.draggable = false; i.onerror = () => { i.style.visibility = 'hidden'; }; return i; };
   const svg = (d, c = '') => { const s = h('span', c); s.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return s; };
@@ -44,8 +45,7 @@
 #lt .off{opacity:0!important;pointer-events:none}
 .lt-bit{position:absolute;left:50%;top:42%;pointer-events:none;border-radius:3px}
 @keyframes lt-sheen{0%{transform:translateX(-70%)}45%,100%{transform:translateX(70%)}}@keyframes lt-ruck{0%,86%,100%{transform:none}88%{transform:rotate(-7deg)}91%{transform:rotate(7deg) translateY(-3px)}94%{transform:rotate(-5deg)}97%{transform:rotate(3deg)}}@keyframes lt-turn{to{transform:rotate(360deg)}}@keyframes lt-idle{0%,64%,100%{transform:none}70%{transform:rotate(-4deg)}78%{transform:rotate(4deg) translateY(-6px)}86%{transform:rotate(-3deg)}93%{transform:rotate(2deg)}}@keyframes lt-breathe{to{opacity:.85}}
-@media(max-height:700px){.lt-c{height:164px}#lt .lt-cards{gap:9px;top:calc(var(--st) + 62px);bottom:calc(var(--sb) + 142px)}.lt-f .p{height:66px}.lt-f em{top:54px}}
-@media(prefers-reduced-motion:reduce){.lt-own.has img,.lt-c .lt-f::after{animation:none!important}.lt-c>i,#lt .lt-crack path{transition:none}}`;
+@media(max-height:700px){.lt-c{height:164px}#lt .lt-cards{gap:9px;top:calc(var(--st) + 62px);bottom:calc(var(--sb) + 142px)}.lt-f .p{height:66px}.lt-f em{top:54px}}`;
   const css = () => { if (!document.getElementById('lt-css')) { const s = h('style'); s.id = 'lt-css'; s.textContent = CSS; document.head.append(s); } };
   const eur = n => E.fmt(n < 100 ? Math.round(n) : n) + ' €', dur = s => Math.round(s) + ' s';
 
@@ -71,18 +71,18 @@
   let ov = null;
   function show(api, t, all) { // t = Stufe des Pakets, all = alle auf einmal
     if (ov) return; css(); const s = api.s(), l = s.x.loot, idx = all ? 0 : l.box.findIndex(b => b.t == t); if (idx < 0 || !l.box.length) return; if (all) t = Math.max(...l.box.map(b => b.t));
-    const quiet = still(), l0 = l.box.map(b => b.t); let res; // der Inhalt ist sofort gutgeschrieben, die Schau kommt danach
+    const l0 = l.box.map(b => b.t); let res; // der Inhalt ist sofort gutgeschrieben, die Schau kommt danach
     api.act((s, d) => { res = all ? L.openAll(s, d) : [L.open(s, d, idx)]; }); if (!res || !res[0]) return; api.emit('loot:open', { t, n: res.length, best: Math.max(...res.map(r => r.best)) });
     const items = all && res.length > 1 ? merge(res) : res[0].items, best = Math.max(...items.map(x => x.r)), value = res.reduce((a, r) => a + r.value, 0), T = L.TIERS[t];
     const typen = all ? [...l0].sort((a, b) => b - a) : [t]; let B3 = null, hits = 0, burst = false, done = false, hold = 0; const timers = new Set(), later = (f, ms) => { const k = setTimeout(() => { timers.delete(k); f(); }, ms); timers.add(k); };
     const el = h('div'), rays = h('div', 'lt-rays'), glow = h('div', 'lt-glow'), flash = h('div', 'lt-flash'), bx = h('button', 'lt-box idle', img(`img/box-${t}.webp`)), cards = h('div', 'lt-cards'), pips = h('div', 'lt-pips', h('span', '', 'Tippen oder halten zum Auspacken'), [0, 1, 2].map(() => h('i'))), foot = h('div', 'lt-foot off'), skip = on(h('button', 'btn', 'Überspringen'), e => { e.stopPropagation(); if (!cards.cs) rip(true); finish(); }), title = h('h2', '', all && res.length > 1 ? `${res.length} Pakete` : T.name);
     const cr = h('span'); cr.innerHTML = '<svg class="lt-crack" viewBox="0 0 250 250"><path d="M125 28l-14 34 24 20-18 30"/><path d="M34 104l36 12 12 28 38 2M150 96l30 22-8 30 30 18"/><path d="M117 112l22 26-26 30 16 44M82 144l-22 34M139 138l44 48"/></svg>'; bx.append(cr); bx.setAttribute('aria-label', T.name + ' auspacken');
     el.id = 'lt'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T.name); el.style.setProperty('--c', COL[0]); el.append(rays, glow, h('div', 'lt-top', title, skip), cards, bx, pips, flash, foot); document.body.append(el); void el.offsetWidth; el.classList.add('on'); ov = el; bx.focus({ preventScroll: true });
-    const W = api.World, ruhe = p => { try { W && W.pause && W.pause(p); } catch (e) { } }; if (!quiet && window.Paket3D) try { B3 = Paket3D.start(el, { tiers: typen, low: wenig(W), land: () => { api.sfx('drop'); buzz(18); }, klopf: () => api.sfx('knock') }); } catch (e) { B3 = null; }
+    const W = api.World, ruhe = p => { try { W && W.pause && W.pause(p); } catch (e) { } }; if (window.Paket3D) try { B3 = Paket3D.start(el, { tiers: typen, low: wenig(W), land: () => { api.sfx('drop'); buzz(18); }, klopf: () => api.sfx('knock') }); } catch (e) { B3 = null; }
     if (B3) { el.classList.add('d3'); bx.classList.remove('idle'); bx.replaceChildren(); later(() => ruhe(true), 220); } // die Karte ist verdeckt und muss nicht mitzeichnen
-    const anim = (e, k, o) => !quiet && e.animate ? e.animate(k, o) : null;
+    const anim = (e, k, o) => e.animate ? e.animate(k, o) : null;
     if (!B3) anim(bx, [{ transform: 'translateY(-70vh) rotate(-14deg)' }, { transform: 'translateY(0) scale(1.12,.86)', offset: .62 }, { transform: 'translateY(-26px) scale(.96,1.05)', offset: .8 }, { transform: 'none' }], { duration: 560, easing: 'ease-in' }); api.sfx('move');
-    function bits(n, cols, far) { if (quiet || B3) return; for (let i = 0; i < n; i++) { const b = h('span', 'lt-bit'), a = Math.random() * 7, r = far * (.4 + Math.random() * .7), z = 6 + Math.random() * 11; b.style.cssText = `width:${z}px;height:${z * (.5 + Math.random() * .6)}px;background:${cols[i % cols.length]}`; el.insertBefore(b, foot); b.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - 40}px) rotate(${r * 2}deg)`, opacity: 1, offset: .55 }, { transform: `translate(${Math.cos(a) * r * 1.25}px,${Math.sin(a) * r + 190}px) rotate(${r * 4}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.15,.7,.5,1)' }).onfinish = () => b.remove(); } }
+    function bits(n, cols, far) { if (B3) return; for (let i = 0; i < n; i++) { const b = h('span', 'lt-bit'), a = Math.random() * 7, r = far * (.4 + Math.random() * .7), z = 6 + Math.random() * 11; b.style.cssText = `width:${z}px;height:${z * (.5 + Math.random() * .6)}px;background:${cols[i % cols.length]}`; el.insertBefore(b, foot); b.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - 40}px) rotate(${r * 2}deg)`, opacity: 1, offset: .55 }, { transform: `translate(${Math.cos(a) * r * 1.25}px,${Math.sin(a) * r + 190}px) rotate(${r * 4}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.15,.7,.5,1)' }).onfinish = () => b.remove(); } }
     const TC = [['#c78f5c', '#e3b184', '#8a5a34'], ['#2f8fe0', '#55f0ff', '#8b95ad'], ['#8f4be0', '#c77bff', '#d79a3a'], ['#ffc93a', '#ffe79a', '#d98a14']][t];
     function hit() {
       if (burst) return; bx.classList.remove('idle'); hits++; pips.children[hits] && pips.children[hits].classList.add('on'); cr.querySelectorAll('path')[hits - 1] && cr.querySelectorAll('path')[hits - 1].classList.add('on');
@@ -91,7 +91,7 @@
         const d = [.5, .75, 1.05, 1.5][best]; burst = true; clearInterval(hold); pips.classList.add('off'); later(() => { B3.charge(best, d); api.sfx('charge', d); }, 260); later(rip, 260 + d * 1000); return;
       }
       if (hits > 1) el.style.setProperty('--c', COL[Math.min(best, hits - 1)]); glow.style.opacity = .15 + hits * .16; api.sfx(hits == 1 ? 'fix' : 'crit', hits / 3); const k = 5 + hits * 5;
-      if (hits >= 3) return later(rip, quiet ? 0 : 170), burst = true;
+      if (hits >= 3) return later(rip, 170), burst = true;
       anim(bx, [{ transform: 'scale(1)' }, { transform: `scale(${1 - hits * .05}) rotate(${-k}deg)` }, { transform: `scale(${1.05 + hits * .05}) rotate(${k}deg)` }, { transform: `rotate(${-k / 2}deg)` }, { transform: 'none' }], { duration: 300 }); bits(5 + hits * 4, TC, 150);
     }
     function rip(fast) {
@@ -105,9 +105,9 @@
           c.animate([{ transform: `translate(${dx}px,${dy}px) scale(.08) rotate(${w}deg)`, opacity: 0, easing: 'cubic-bezier(.15,.7,.4,1)' }, { transform: `translate(${dx * .8}px,${dy * .45}px) scale(.6) rotate(${w * .8}deg)`, opacity: 1, offset: .22, easing: 'cubic-bezier(.2,.6,.4,1)' }, { transform: `translate(${dx * .18}px,-46px) scale(1.16) rotate(${-w * .5}deg)`, opacity: 1, offset: .62, easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: 'translateY(5px) scale(.97,.95)', offset: .86 }, { transform: 'none', opacity: 1 }], { duration: 640, delay: start + i * gap, fill: 'backwards' }); });
         let t = start + Math.min(cs.length, 12) * gap + 560; later(() => cards.classList.add('fest'), t); cs.forEach((c, i) => { const r = items[i].r; later(() => flip(c), t); t += viele ? 110 : r > 1 ? 1150 : 330; }); return;
       }
-      const mx = innerWidth / 2, my = innerHeight * .42; if (!fast && !quiet) cs.forEach((c, i) => { if (i > 11) return; const r = c.getBoundingClientRect(), dx = mx - r.left - r.width / 2, dy = my - r.top - r.height / 2, f = i - (Math.min(cs.length, 12) - 1) / 2; // erst als Fächer, dann auf ihre Plätze
+      const mx = innerWidth / 2, my = innerHeight * .42; if (!fast) cs.forEach((c, i) => { if (i > 11) return; const r = c.getBoundingClientRect(), dx = mx - r.left - r.width / 2, dy = my - r.top - r.height / 2, f = i - (Math.min(cs.length, 12) - 1) / 2; // erst als Fächer, dann auf ihre Plätze
         c.animate([{ transform: `translate(${dx}px,${dy}px) scale(.2)`, opacity: 0 }, { transform: `translate(${dx + f * 34}px,${dy + Math.abs(f) * 9}px) rotate(${f * 10}deg)`, opacity: 1, offset: .42 }, { transform: `translate(${dx + f * 34}px,${dy + Math.abs(f) * 9}px) rotate(${f * 10}deg)`, opacity: 1, offset: .62 }, { transform: 'none', opacity: 1 }], { duration: 820, easing: 'cubic-bezier(.2,.8,.3,1)' }); });
-      cards.classList.add('fest'); if (fast) return; const start = quiet ? 100 : 950, gap = cs.length > 6 ? 120 : 330; cs.forEach((c, i) => later(() => flip(c), start + i * gap + (items[i].r > 1 && !quiet ? 260 : 0)));
+      cards.classList.add('fest'); if (fast) return; const start = 950, gap = cs.length > 6 ? 120 : 330; cs.forEach((c, i) => later(() => flip(c), start + i * gap + (items[i].r > 1 ? 260 : 0)));
     }
     function flip(c, mute) {
       if (c.classList.contains('on')) return; const x = items[cards.cs.indexOf(c)];
@@ -119,7 +119,7 @@
     function finish() {
       if (done || !cards.cs) return; done = true; cards.classList.add('fest'); for (const k of timers) clearTimeout(k); timers.clear(); if (B3) { B3.leave(); later(() => ruhe(true), 220); } cards.cs.forEach(c => { if (!c.classList.contains('on')) flip(c, true); }); skip.classList.add('off');
       const left = api.s().x.loot.box, next = left.length && Math.max(...left.map(b => b.t)), b1 = on(h('button', 'btn gold', 'Einsammeln'), close); const row = h('div', '', b1); if (left.length) row.prepend(on(h('button', 'btn', `Nächstes (${left.length})`), () => { close(true); show(api, next); }));
-      const rar = h('span', '', L.RAR[best]); rar.style.color = COL[best]; const wert = h('b', 'goldt', 'Wert ' + eur(value)); foot.replaceChildren(h('p', '', wert, 'Bester Fund: ', rar), row); if (!quiet) { const t0 = performance.now(), lauf = () => { const k = Math.min(1, (performance.now() - t0) / 550); wert.textContent = 'Wert ' + eur(value * (1 - (1 - k) ** 3)); if (k < 1 && ov == el) requestAnimationFrame(lauf); }; lauf(); } foot.classList.remove('off'); b1.focus({ preventScroll: true });
+      const rar = h('span', '', L.RAR[best]); rar.style.color = COL[best]; const wert = h('b', 'goldt', 'Wert ' + eur(value)); foot.replaceChildren(h('p', '', wert, 'Bester Fund: ', rar), row); { const t0 = performance.now(), lauf = () => { const k = Math.min(1, (performance.now() - t0) / 550); wert.textContent = 'Wert ' + eur(value * (1 - (1 - k) ** 3)); if (k < 1 && ov == el) requestAnimationFrame(lauf); }; lauf(); } foot.classList.remove('off'); b1.focus({ preventScroll: true });
     }
     function close(now) { for (const k of timers) clearTimeout(k); clearInterval(hold); document.removeEventListener('keydown', key); ov = null; if (!document.hidden) ruhe(false); const weg = () => { if (B3) B3.stop(); el.remove(); }; if (now === true) weg(); else { api.sfx('coin'); el.classList.remove('on'); setTimeout(weg, 200); } }
     const key = e => { if (e.key == 'Escape') done ? close() : skip.click(); }; document.addEventListener('keydown', key);
@@ -158,7 +158,7 @@
     const all = on(h('button', 'btn gold', 'Alle öffnen'), () => show(api, 0, true)), inf = on(h('button', 'btn', svg(I.info), 'Chancen'), () => { api.sfx('tabs'); info(api); }), hd = h('p', 'small mute'), pity = h('p', 'small mute');
     let more; const rows = L.TIERS.map((T, t) => {
       const f = h('i', 'f'), b = h('b'), sm = h('small'), btn = h('button', 'btn buy', f, b, sm), tag = h('p', 'sub'); btn.setAttribute('aria-label', T.name + ' kaufen');
-      on(btn, () => { const ok = api.act((s, d) => L.buy(s, d, t, api.free && api.free())); if (!ok) { api.sfx('error'); if (L.room(api.s()) < 1) api.toast('Dein Lager ist voll', 'bad'); return; } api.sfx('buy'); if (!still() && own[t].animate) own[t].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 260 }); update(); });
+      on(btn, () => { const ok = api.act((s, d) => L.buy(s, d, t, api.free && api.free())); if (!ok) { api.sfx('error'); if (L.room(api.s()) < 1) api.toast('Dein Lager ist voll', 'bad'); return; } api.sfx('buy'); if (own[t].animate) own[t].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 260 }); update(); });
       const e = h('div', 'item lt-item', img(`img/box-${t}.webp`, 'pic'), h('div', '', h('h3', '', T.name), h('p', 'sub', T.text), tag), btn); tag.textContent = `${T.slots} Fächer, ${pct(L.chance(t, 2))} episch`; tag.style.cssText = 'font-weight:600;color:var(--epic)'; return { e, f, b, sm, btn };
     });
     el.append(g, h('div', 'card', hd, h('div', 'lt-row', own), pity), h('div', 'tools', all, inf), h('div', 'list', rows.map(r => r.e), more = secret('Größere Pakete liefert der Bote später'))); hd.style.marginBottom = '8px'; pity.style.marginTop = '8px'; el.querySelector('.tools').style.cssText = 'position:static;margin:10px 0 4px'; all.style.flex = inf.style.flex = '1';
