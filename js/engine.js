@@ -193,7 +193,7 @@ const E = (() => {
     ['Kursalarm', 'Meldet sich, wenn ein Kurs sehr hoch oder sehr niedrig steht.', 6400, 1, { alarm: 1 }], ['Depot-Konto', 'Handelslimit ×1,25.', 28e3, 2, { cap: 1.25 }],
     [], ['Rabattbroker', 'Handelsgebühr nur noch ein Viertel.', 2.5e6, 4, { fee: .25 }],
     [], [], // den Blitzhandel gibt es bei der Traderin
-    ['Hebelkonto', 'Handelslimit ×1,5.', 260e6, 7, { cap: 1.5 }], ['Eigene Handelsbank', 'Handelslimit ×1,5, Verkauf +10 %.', 800e6, 9, { cap: 1.5, sell: 1.1 }],
+    ['Profi-Depot', 'Handelslimit ×1,5.', 260e6, 7, { cap: 1.5 }], ['Eigene Handelsbank', 'Handelslimit ×1,5, Verkauf +10 %.', 800e6, 9, { cap: 1.5, sell: 1.1 }],
     [], []]); // leere Zeilen: die früheren Insider-Upgrades x2, x8 und x9. Insider-Infos gibt es jetzt bei den Kontakten (mod-contacts.js), wer die Upgrades hatte, bekommt den Preis zurück (load)
   list('offline', 'o', [
     ['Nachtmodus', 'Offline-Ertrag +30 %, rechnet 4 Stunden länger weiter.', 40e3, 1, { off: .3, offH: 4 }], [],
@@ -339,7 +339,7 @@ const E = (() => {
     for (const [liste, feld] of [[OLD_UPS, 'back'], [OLD_DEKO, 'backD']]) { const v = Object.entries(liste).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts[feld] = v; } }
     { const v = wegGeld(o.ups); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backU = v; } }
     if (!alt && !(o.teamV >= 1)) { const v = Math.max(0, teamGeld(r)); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backT = v; } } r.teamV = 1;
-    if (alt) rebalance(r, r.cardB); r.eco = 3; return r;
+    if (alt) rebalance(r, r.cardB); r.eco = 3; for (const m of MODS) m.nach?.(r); return r; // nach: letzte Umstellungen einer Erweiterung am fertigen Stand
   }
 
   // ---------- Kurse ----------
