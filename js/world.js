@@ -1177,12 +1177,8 @@ const World = (() => {
 
   // ================= Besuch: Lieferwagen und Paketbote =================
   const visitors = [], VG = {}, VMAT = K.lit;
-  function vanGeo() {
-    const B = new Builder(), c = '#f0a81e', d = '#6a4326', w = '#fff2d0', g = '#2b3a4c';
-    B.box(1.5, 1.35, 2.3, c, 0, 1.08, -.45); B.box(1.52, .22, 2.32, d, 0, .62, -.45); B.box(1.4, .06, 2.2, w, 0, 1.78, -.45); B.box(1.46, .62, 1.05, c, 0, .72, 1.1); B.box(1.36, .56, .75, c, 0, 1.28, .95); B.box(1.24, .46, .05, g, 0, 1.28, 1.36, { rx: -.28 }); B.box(1.4, .4, .5, g, 0, 1.3, .98); B.box(1.48, .2, .1, d, 0, .5, 1.64);
-    for (const s of [-1, 1]) { B.ball(.1, '#fff8c8', s * .52, .8, 1.61, { s: [1, 1, .5], seg: 10 }); B.box(.16, .1, .05, '#e0413a', s * .6, .8, -1.61); B.box(.02, .62, .74, w, s * .765, 1.22, -.5); B.box(.03, .4, .5, '#c98f52', s * .775, 1.2, -.5); B.box(.04, .4, .09, '#ff4d6d', s * .778, 1.2, -.5); B.box(.04, .09, .5, '#ff4d6d', s * .778, 1.33, -.5); B.box(.1, .16, .08, d, s * .8, 1.15, 1.3); for (const z of [-1.05, 1.05]) { B.cyl(.31, .31, .2, '#1d1a20', s * .66, .31, z, { rz: PI / 2, seg: 16 }); B.cyl(.15, .15, .22, '#cfd6de', s * .66, .31, z, { rz: PI / 2, seg: 10 }); } }
-    B.box(1.1, .95, .04, w, 0, 1.12, -1.61); B.box(.03, .95, .05, d, 0, 1.12, -1.62); return B.geo();
-  }
+  // Lieferwagen wie die Autos der Stadt (js/mapart.js), mit Farbe und Beklebung des Paketdiensts. Abgefahrene Wagen warten hier auf den nächsten Besuch
+  const HOF = [], van = () => { const m = HOF.pop() || MapArt._fleet([{ type: 'bote' }]); m.userData.fleet.uB[0].set(0, 0, 0, 0); return m; };
   const boxGeo = () => { const B = new Builder(); B.box(.62, .46, .5, '#d8a566', 0, .23, 0); B.box(.1, .468, .508, '#ff4d6d', 0, .234, 0); B.box(.628, .468, .1, '#ff4d6d', 0, .234, 0); for (const s of [-1, 1]) B.add(new T.TorusGeometry(.09, .028, 6, 12), '#ff4d6d', s * .09, .52, 0, { ry: .3 * s, rz: s * .5 }); return B.geo(); };
   function markTex(k) {
     if (VG[k]) return VG[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); g.lineJoin = 'round';
@@ -1197,14 +1193,14 @@ const World = (() => {
     for (const S of [{ x: X + w * .12, z: Z + d / 2 + 2.7 + (OVER[i] || 0), nx: 0, nz: -1, b: 3 }, { x: X + w / 2 + 2.7, z: Z + d * .15, nx: -1, nz: 0, b: 0 }]) for (const s of [1, -1]) { const dx = S.nz ? s : 0, dz = S.nx ? s : 0, len = e => { let l = 0; while (l < 20 && !hitAt(S.x + dx * e * (l + 2), S.z + dz * e * (l + 2))) l += 1; return l; }, a = len(-1), b = len(1), q = Math.min(a, 14) + Math.min(b, 14) + S.b + (s > 0 ? .5 : 0); if (q > bs) { bs = q; best = { x: S.x, z: S.z, nx: S.nx, nz: S.nz, dx, dz, a: Math.max(3, a), b: Math.max(3, b) }; } } return best;
   }
   function visitor(o = {}) {
-    if (!ready || !SITES[o.site]) return { leave() { } }; const L = lane(o.site), g = new T.Mesh(VG.van || (VG.van = vanGeo()), VMAT), v = { ...o, L, van: g, t: 0, k: 'in', x: L.x, z: L.z, mark: true, mx: -99, my: -99, a: 0, b: 0, bub: sprite('paket'), arr: sprite('pfeil') };
-    g.castShadow = true; g.rotation.y = Math.atan2(L.dx, L.dz); g.scale.setScalar(.01); mapG.add(g); visitors.push(v); return { leave() { v.bye = true; } };
+    if (!ready || !SITES[o.site]) return { leave() { } }; const L = lane(o.site), g = van(), v = { ...o, L, van: g, t: 0, k: 'in', x: L.x, z: L.z, mark: true, mx: -99, my: -99, a: 0, b: 0, bub: sprite('paket'), arr: sprite('pfeil') };
+    g.rotation.y = Math.atan2(L.dx, L.dz); g.scale.setScalar(.01); mapG.add(g); visitors.push(v); return { leave() { v.bye = true; } };
   }
   function bote(v) {
     const L = v.L, q = -(L.dx + L.dz), at = (a, n) => [L.x + L.dx * a + L.nx * n, L.z + L.dz * a + L.nz * n], p = at(q * .6, 1.05), Q = PEOPLE().make({ role: 10, seed: 1, lod: farFig() ? 1 : 0, still }), f = v.f = { type: 10, seed: 1, P: Q, x: p[0], z: p[1], v: 0, w: 0, ry: Math.atan2(L.nx, L.nz), path: [at(q * 2.2, 1.1), at(q * 2.55, .1)], haul: 1, act: 'walk', t: 0, pop: .05 };
     v.home = [at(q * 2.2, 1.1), p]; v.put = at(q * 3.25, .1); mapG.add(Q.group);
   }
-  function endVisit(v) { mapG.remove(v.van); if (v.f) v.f.P.dispose(); if (v.box) mapG.remove(v.box); for (const s of [v.bub, v.arr]) { scene.remove(s); s.material.dispose(); } visitors.splice(visitors.indexOf(v), 1); }
+  function endVisit(v) { mapG.remove(v.van); HOF.push(v.van); if (v.f) v.f.P.dispose(); if (v.box) mapG.remove(v.box); for (const s of [v.bub, v.arr]) { scene.remove(s); s.material.dispose(); } visitors.splice(visitors.indexOf(v), 1); }
   function visitTick(dt) {
     for (const v of [...visitors]) {
       const L = v.L, f = v.f; v.t += dt; let off = 0, sc = 1;
@@ -1218,7 +1214,7 @@ const World = (() => {
         turn(f, cur.yaw, dt); f.v = 0; if (f.act == 'wave' ? f.t > 2.6 : f.t > 3.2) { f.act = f.act == 'wave' ? 'inspect' : 'wave'; f.t = 0; }
         if (v.bye) { v.k = 'back'; f.act = 'walk'; f.path = [...v.home]; for (let i = 0; i < 10; i++) part(v.put[0] - org.x, .4, v.put[1] - org.z, { k: STAR, c: i % 2 ? '#ffd23f' : '#fff', s: .35, l: rnd(.4, .8), vx: rnd(-1.5, 1.5), vy: rnd(.5, 2.5), vz: rnd(-1.5, 1.5), g: 3 }); if (v.box) { mapG.remove(v.box); v.box = null; } v.mark = false; }
       } else if (v.k == 'out') { v.mark = false; off = L.b * Math.min(1, v.t / 2.2) ** 2; sc = 1 - smooth((v.t - 1.9) / .3); if (v.t > 2.2) { endVisit(v); continue; } }
-      v.van.position.set(L.x + L.dx * off, v.k == 'in' || v.k == 'out' ? Math.abs(Math.sin(now * 14)) * .02 : 0, L.z + L.dz * off); v.van.scale.setScalar(Math.max(.01, sc)); if (f && v.f) { f.t += dt; f.P.setLod(farFig()); show(f, dt, org.x, org.z); }
+      v.van.position.set(L.x + L.dx * off, .07, L.z + L.dz * off); { const F = v.van.userData.fleet, d = v.off === undefined ? 0 : off - v.off; v.off = off; F.uB[0].x = (F.uB[0].x + d / .33) % (2 * PI); F.uB[0].z = v.k == 'in' ? .03 * smooth((v.t - 1.2) / .5) * smooth((2.4 - v.t) / .5) : 0; F.uBr.value[0] = v.k == 'out' || v.k == 'in' && v.t < 1 ? 0 : v.k == 'in' ? .8 : .25; } v.van.scale.setScalar(Math.max(.01, sc)); if (f && v.f) { f.t += dt; f.P.setLod(farFig()); show(f, dt, org.x, org.z); }
       if (v.box) { v.bt += dt; const e = Math.min(1, v.bt * 3), h = still ? 0 : Math.max(0, Math.sin(now * 2.2)) ** 6 * .12; v.box.scale.set(e * (1 - h * .5), e * (1 + h), e * (1 - h * .5)); v.x = v.put[0]; v.z = v.put[1]; } else { v.x = v.van.position.x; v.z = v.van.position.z; }
       // Marke über dem Paket; liegt es außerhalb, wandert sie mit Pfeil an den freien Bildrand
       v.a += ((v.mark ? 1 : 0) - v.a) * damp(9, dt); v.b = Math.max(0, v.b - dt * 3); const up = Math.min(2.3, 1.1 + cur.d * .01), p = px2(v.x, v.box ? up : 2.2, v.z), m = 30, tx = p.x, ty = p.y - 26, x = clamp(tx, ins.l + m, cw - ins.r - m), y = clamp(ty, ins.t + m + 8, ch - ins.b - m - 8), far = Math.hypot(tx - x, ty - y), away = far > 6; v.mx = x; v.my = y; v.away = away;
