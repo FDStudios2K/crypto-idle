@@ -107,12 +107,12 @@ const E = (() => {
     { id: 'ETH', name: 'Ethereum', sym: 'Ξ', color: '#7d8cf0', base: 3100, tag: 0.034, lev: 100, mm: 0.005, vol: 0.45, up: 2, yield: 1.7, loc: 8, born: '2015-07-30', p0: 0.0004 },
     { id: 'BTC', name: 'Bitcoin', sym: '₿', color: '#ff9f1c', base: 92000, tag: 0.026, lev: 125, mm: 0.004, vol: 0.32, up: 2.4, yield: 2, loc: 10, born: '2009-01-03', p0: 1e-07 },
     { id: 'EURC', name: 'Euro Coin', sym: '€', color: '#2fa58e', base: 1, tag: 0, lev: 1, mm: 0, vol: 0, up: 0, yield: 1, loc: 0, fix: 1 },
-    // Shitcoins (shit): nur zum Handeln, nicht zum Schürfen. Namen und Ursprung frei erfunden. Sie werden oft gepumpt und verlieren danach fast alles, sie kehren in 8 statt 45 Tagen zum üblichen Kurs zurück
-    { id: 'MONDHUND', name: 'Mondhund', sym: '☾', color: '#e7b85a', base: .00042, tag: .105, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 0, born: '2021-05-04', p0: .02, shit: 1 },
-    { id: 'DOENER', name: 'Dönercoin', sym: 'D', color: '#d9703a', base: .068, tag: .095, lev: 20, mm: .025, vol: 2, up: 0, yield: 0, loc: 1, born: '2022-03-18', p0: .05, shit: 1 },
-    { id: 'GURKE', name: 'Gurkencoin', sym: 'G', color: '#6fbf4a', base: .0031, tag: .11, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 2, born: '2023-07-29', p0: .1, shit: 1 },
-    { id: 'KATZE', name: 'Kellerkatze', sym: 'K', color: '#b98be0', base: .000019, tag: .12, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 4, born: '2024-02-22', p0: .08, shit: 1 },
-    { id: 'RAKETE', name: 'Safe Rakete', sym: 'S', color: '#ef5d6c', base: .27, tag: .13, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 6, born: '2024-11-11', p0: .1, shit: 1 },
+    // Shitcoins (shit): nur zum Handeln, nicht zum Schürfen. Echte Namen und Starttage (Wunsch vom 29.12.2026), Kurse etwa vom 29.12.2026, ihr Verlauf ist erfunden. Sie werden oft gepumpt und verlieren danach fast alles, sie kehren in 8 statt 45 Tagen zum üblichen Kurs zurück
+    { id: 'SHIB', name: 'Shiba Inu', sym: 'S', color: '#f0603a', base: .0000029, tag: .105, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 0, born: '2020-08-01', p0: .0002, shit: 1 },
+    { id: 'BONK', name: 'Bonk', sym: 'B', color: '#f3b23c', base: .0000017, tag: .095, lev: 20, mm: .025, vol: 2, up: 0, yield: 0, loc: 1, born: '2022-12-25', p0: .05, shit: 1 },
+    { id: 'PEPE', name: 'Pepe', sym: 'P', color: '#6fbf4a', base: .0000033, tag: .11, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 2, born: '2023-04-17', p0: .01, shit: 1 },
+    { id: 'WIF', name: 'dogwifhat', sym: 'W', color: '#c9a07a', base: .1, tag: .12, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 4, born: '2023-11-20', p0: .05, shit: 1 },
+    { id: 'FARTCOIN', name: 'Fartcoin', sym: 'F', color: '#a9b45c', base: .062, tag: .13, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 6, born: '2024-10-18', p0: .3, shit: 1 },
   ];
   const NEWS = [ // dir +1/-1, {c} = Name der Währung
     [1, 'Bäckereikette nimmt jetzt {c}'], [1, 'Promi postet nur ein Wort: {c}'], [1, 'Großbank kauft heimlich {c}'], [1, '{c} halbiert die Belohnung'], [1, 'Rentnerclub investiert Kegelkasse in {c}'],
@@ -268,7 +268,7 @@ const E = (() => {
     v: 4, eco: 3, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
     cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), pack: PACK, cardB: 1, ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
-    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), teamV: 1, autoBuy: false, autoTrade: true,
+    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), teamV: 1, shitV: 1, autoBuy: false, autoTrade: true,
     ach: {}, gen: 0, genAll: 0, perks: {}, run: 0, free: 0, life: 0, taps: 0, buys: 0, swaps: 0, blocks: 0, legs: 0, golds: 0, fevers: 0, wins: 0, tradeSum: 0,
     forks: 0, cat: 0, tops: -1, minEff: 1, upsN: 0, maxLoc: 0, autark: 0, block: 0, bull: 0, turbo: 0, hold: 0, own: 0, ownH: 0, combo: 0, fever: 0,
     goldIn: 45, fault: 0, faultIn: 120, fixes: 0, play: 0, t: Date.now(), won: 0, seen: {}, x: freshX(),
@@ -337,7 +337,7 @@ const E = (() => {
     const lim = (x, lo, hi, ganz = true) => { x = Number(x); return isFinite(x) ? Math.min(hi, Math.max(lo, ganz ? Math.floor(x) : x)) : lo; }, BIG = MAX, sign = Math.sign(+r.tradeSum) || 1, ts = lim(Math.abs(r.tradeSum), 0, BIG, false) * sign;
     for (const k in f) if (typeof f[k] == 'number' && k != 'tops') r[k] = lim(r[k], 0, BIG, false); r.v = f.v; r.tradeSum = ts; r.free = Math.min(r.run, o.free === undefined && !r.forks ? Math.max(0, ts) : r.free); r.tops = lim(r.tops, -1, CARDS.length - 1);
     r.coin = lim(r.coin, 0, COINS.length - 1); if (COINS[r.coin].shit) r.coin = 0; r.turbo = Math.min(1, r.turbo); r.own = Math.min(1, r.own); r.ownH = Math.min(10, r.ownH); r.block = Math.min(20, r.block); r.combo = Math.min(99, r.combo); for (const k of ['fever', 'bull', 'hold', 'fault']) r[k] = Math.min(600, r[k]); for (const k of ['goldIn', 'faultIn', 'newsIn']) r[k] = Math.min(300, r[k]);
-    r.wallet = r.wallet.map(x => lim(x, 0, BIG, false)); r.paid = r.paid.map(x => lim(x, 0, BIG, false));
+    r.wallet = r.wallet.map(x => lim(x, 0, 1e24, false)); /* Shitcoins kosten Bruchteile eines Cents, die Stückzahl darf über MAX liegen */ r.paid = r.paid.map(x => lim(x, 0, BIG, false));
     r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5) })); { // Stände aus der Zeit, als man mehrere Gebäude nutzen konnte: frühere werden verkauft, alle Karten ziehen um und bleiben erhalten
       const t = topSite(r), paid = o.x?.immo?.paid, was = i => lim(paid?.[i], 0, BIG, false) || (SITES[i].cost || 400) * B.buy; r.homes = Math.max(r.homes, r.sites.filter(x => x.own == 2).length); if (r.sites[t].own == 2) r.home = r.home || was(t); else r.home = 0;
       r.sites.forEach((x, i) => { if (i < t) { if (x.own == 2) r.eur = Math.min(BIG, r.eur + was(i) * B.back); x.own = Math.min(1, x.own); x.cool = 0; } }); }
@@ -350,6 +350,7 @@ const E = (() => {
     for (const [liste, feld] of [[OLD_UPS, 'back'], [OLD_DEKO, 'backD']]) { const v = Object.entries(liste).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts[feld] = v; } }
     { const v = wegGeld(o.ups); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backU = v; } }
     if (!alt && !(o.teamV >= 1)) { const v = Math.max(0, teamGeld(r)); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backT = v; } } r.teamV = 1;
+    if (!(o.shitV >= 1)) for (const [k, b] of [.00042, .068, .0031, .000019, .27].entries()) { const i = 9 + k, q = b / COINS[i].base; r.wallet[i] *= q; for (const a of r.x.trade?.ord || []) if (a.c == i) a.q *= q; } r.shitV = 1; // Version 68 und 69 hatten erfundene Shitcoins mit anderen Kursen: Stückzahl umrechnen, der Wert bleibt gleich
     if (alt) rebalance(r, r.cardB); r.eco = 3; for (const m of MODS) m.nach?.(r); return r; // nach: letzte Umstellungen einer Erweiterung am fertigen Stand
   }
 
@@ -441,7 +442,7 @@ const E = (() => {
     const x = v * d.sell; s.wallet[i] += x / price(s, i); s.paid[i] += x; s.run = Math.min(MAX, s.run + x); s.life = Math.min(MAX, s.life + x); return v; // auch gehortete Coins zählen sofort als verdient (Schwierigkeit). Der Verkaufsbonus gilt nur für Geschürftes und steckt hier in der Menge
   }
   const price = (s, i) => COINS[i].base * s.market[i].p;              // Kurs in €
-  const kurs = p => p.toLocaleString('de-DE', p < .001 ? { minimumFractionDigits: 8, maximumFractionDigits: 8 } : p < .1 ? { minimumFractionDigits: 6, maximumFractionDigits: 6 } : p < 1 ? { minimumFractionDigits: 5, maximumFractionDigits: 5 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; // mit so vielen Stellen wie an echten Börsen
+  const kurs = p => p.toLocaleString('de-DE', p < .0001 ? { minimumFractionDigits: 10, maximumFractionDigits: 10 } : p < .001 ? { minimumFractionDigits: 8, maximumFractionDigits: 8 } : p < .1 ? { minimumFractionDigits: 6, maximumFractionDigits: 6 } : p < 1 ? { minimumFractionDigits: 5, maximumFractionDigits: 5 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; // mit so vielen Stellen wie an echten Börsen
   const holdVal = (s, i) => s.wallet[i] * price(s, i);
   const coinOpen = (s, i) => s.maxLoc >= COINS[i].loc;
   const minable = (s, i) => coinOpen(s, i) && !COINS[i].shit, setCoin = (s, i) => minable(s, i) && (s.coin = i, true);

@@ -174,7 +174,8 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   const eur = v => E.fmt(Math.abs(v) < .005 ? 0 : v) + ' €';
   const plus = v => (v >= .005 ? '+' : '') + eur(v);
   const kurs = E.kurs;
-  const amount = n => n > 0 && n < .1 ? n.toFixed(Math.min(9, 2 - Math.floor(Math.log10(n)))).replace('.', ',') : E.fmt(n);
+  const kurz = n => n >= 1e9 ? `${E.fmt(+(n / 1e9).toFixed(1))} Mrd.` : n >= 1e6 ? `${E.fmt(+(n / 1e6).toFixed(1))} Mio.` : amount(n); // Menge im schmalen Orderbuch
+  const amount = n => n > 0 && n < .1 ? n.toFixed(Math.min(9, 2 - Math.floor(Math.log10(n)))).replace('.', ',') : n >= 1e15 ? E.fmt(n / 1e12) + ' Bio.' : E.fmt(n);
   const perc = (x, k = 1) => { const r = Math.abs(x) * 100, n = .5 / 10 ** (r < 10 ? k : 0); return (x < 0 && r >= n ? '−' : r >= n ? '+' : '') + r.toFixed(r < 10 ? k : 0).replace('.', ',') + ' %'; };
   const net = (s, d, i, e = E.holdVal(s, i)) => e * (1 - Trade.slip(d, i, e)) * (1 - d.fee); // was ein Verkauf für e Euro jetzt brächte
   const gross = v => v >= 1e9 ? `${E.fmt(+(v / 1e9).toFixed(2))} Mrd. €` : v >= 1e6 ? `${E.fmt(+(v / 1e6).toFixed(1))} Mio. €` : eur(v), uhrz = ms => { const m = Math.max(0, Math.floor(ms / 6e4)); return m >= 1440 ? `${Math.floor(m / 1440)} T ${Math.floor(m % 1440 / 60)} Std.` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, 0)} Std.`; };
@@ -540,7 +541,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   }
   const press = (a, v) => root.querySelectorAll(`[data-${a}]`).forEach(b => attr(b, 'aria-pressed', b.dataset[a] == String(v)));
   const vis = (n, v) => { v = !!v; if (n._v !== v) n.classList.toggle('ex-hide', !(n._v = v)); };
-  const HINT = { spot: 'Du kaufst echte Coins und verkaufst sie später wieder.', ls: 'Long gewinnt, wenn der Kurs steigt. Short gewinnt, wenn er fällt. Der Hebel vervielfacht beides.', plan: 'Kauft regelmäßig für einen festen Betrag, auch wenn das Spiel zu ist.' }, SIV = { h: 'jede Stunde', d: 'jeden Tag', w: 'jede Woche' };
+  const HINT = { spot: 'Du kaufst die Coins selbst und verkaufst sie später wieder.', ls: 'Long gewinnt, wenn der Kurs steigt. Short gewinnt, wenn er fällt. Der Hebel vervielfacht beides.', plan: 'Kauft regelmäßig für einen festen Betrag, auch wenn das Spiel zu ist.' }, SIV = { h: 'jede Stunde', d: 'jeden Tag', w: 'jede Woche' };
   const fill = (f, v, t = feld(v)) => { if (document.activeElement == f) return; if (f._v !== t) f.value = f._v = t; }; // nicht beim Tippen überschreiben
   const weg = (v, q) => v ? `${Math.abs(v / q - 1) < .1 ? (Math.abs(v / q - 1) * 100).toFixed(2).replace('.', ',') : Math.round(Math.abs(v / q - 1) * 100)} % ${v < q ? 'unter' : 'über'} dem Kurs` : 'aus';
   const proz = v => (v * 100).toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -582,7 +583,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   }
   function buch(s, d) { // Orderbuch: rot Verkaufsorders, grün Kauforders, der Balken zeigt die Menge bis zu diesem Preis
     const b = E.COINS[sel].base, B = Trade.book(s, d, sel, 6), k = [sel, s.x.trade.n, buchAuf].join(); if (k == buchKey) return; buchKey = k; set(el.spread, `${kurs(B.spread * s.market[sel].p * b)} (${(B.spread * 100).toFixed(3).replace('.', ',')} %)`); attr(el.buchF, 'aria-expanded', buchAuf); vis(el.buch, buchAuf); if (!buchAuf) return;
-    const M = Math.max(B.ask[5][2], B.bid[5][2]), seite = (l, cls, name) => `<div class="${cls}"><div class="ex-h2"><span>${name}</span><span>Menge</span></div>${l.map(([p, e, sum]) => `<div><i style="transform:scaleX(${(sum / M).toFixed(3)})"></i><span class="${cls == 'ex-ask' ? 'ex-down' : 'ex-up'}">${kurs(p * b).slice(0, -2)}</span><span>${amount(e / (p * b))}</span></div>`).join('')}</div>`; el.buch.innerHTML = seite(B.bid, 'ex-bid', 'Kauf (€)') + seite(B.ask, 'ex-ask', 'Verkauf (€)');
+    const M = Math.max(B.ask[5][2], B.bid[5][2]), seite = (l, cls, name) => `<div class="${cls}"><div class="ex-h2"><span>${name}</span><span>Menge</span></div>${l.map(([p, e, sum]) => `<div><i style="transform:scaleX(${(sum / M).toFixed(3)})"></i><span class="${cls == 'ex-ask' ? 'ex-down' : 'ex-up'}">${kurs(p * b).slice(0, -2)}</span><span>${kurz(e / (p * b))}</span></div>`).join('')}</div>`; el.buch.innerHTML = seite(B.bid, 'ex-bid', 'Kauf (€)') + seite(B.ask, 'ex-ask', 'Verkauf (€)');
   }
   const KIND = { buy: 'Kaufen', sell: 'Verkaufen', long: 'Long', short: 'Short' }, WHY = { hand: '', sl: 'Stop-Loss', tp: 'Take-Profit', trail: 'Trailing-Stop', liq: 'Liquidation' };
   function positions(s, d) { // offene Positionen und Orders aller Währungen
