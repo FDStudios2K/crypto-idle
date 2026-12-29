@@ -169,7 +169,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
   const amount = n => n > 0 && n < .1 ? n.toFixed(Math.min(9, 2 - Math.floor(Math.log10(n)))).replace('.', ',') : E.fmt(n);
   const perc = (x, k = 1) => { const r = Math.abs(x) * 100; return (x < 0 && r >= .05 ? '−' : r >= .05 ? '+' : '') + r.toFixed(r < 10 ? k : 0).replace('.', ',') + ' %'; };
   const net = (s, d, i) => E.holdVal(s, i) * (1 - d.fee) * d.sell;    // was ein Verkauf jetzt brächte
-  const change = m => m.h.length ? m.p / m.h[0] - 1 : 0;
+  const change = (s, i, dur = 86400) => { const w = dur / STEP, von = s.x.trade.n - w, t = Object.keys(Trade.LEN).find(t => w / Trade.LEN[t] <= 800) || 'f'; return s.market[i].p / Trade.reihe(s, i, t, 1, von, von + 1)[0].o - 1; }; // Veränderung in dur Sekunden, ohne Angabe in 24 Stunden
   // Linie: Der Knopf wählt den gezeigten Zeitraum. [Name, Dauer in Sekunden, Reihe (Trade.reihe), wie viele zusammengefasst, Vorlesetext]
   const IV = [['1m', 60, 's', 1, '1 Minute'], ['5m', 300, 's', 1, '5 Minuten'], ['15m', 900, 'a', 2, '15 Minuten'], ['1h', 3600, 'b', 1, '1 Stunde'], ['4h', 14400, 'b', 3, '4 Stunden'], ['1T', 86400, 'c', 1, '1 Tag'], ['1W', 604800, 'd', 1, '1 Woche'], ['1M', 2592e3, 'e', 1, '1 Monat'], ['1J', 31536e3, 'f', 1, '1 Jahr'], ['AT', 0, '', 0, 'Gesamter Verlauf']], ALL = 9;
   // Kerzen: wie an der Börse wählt der Knopf die Dauer einer Kerze, zu sehen sind immer KN Stück. [Name, Dauer, Reihe für Hoch und Tief, Text]. Der Kurs ändert sich alle 2 s, darum ist 10 s die kürzeste
@@ -228,7 +228,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     root = document.createElement('div'); root.className = 'ex-root';
     root.innerHTML = `
 <div class="ex-sum"><div class="ex-konto"><span class="ex-k">Konto</span><span class="ex-num" data-e="konto"></span></div><div><span class="ex-k">Investiert</span><span class="ex-num" data-e="depot"></span></div><div><span class="ex-k">Handelsgewinn</span><span class="ex-num" data-e="trade"></span></div></div>
-<div class="ex-coins" data-e="list" role="group" aria-label="Währung wählen"></div>
+<div class="ex-coins" data-e="list" role="group" aria-label="Währung wählen, mit Veränderung in 24 Stunden" title="Veränderung in 24 Stunden"></div>
 <section class="ex-panel" data-e="card">
  <div class="ex-head"><span class="ex-coin" data-e="sym" aria-hidden="true"></span><div class="ex-t"><b data-e="name"></b><span class="ex-s ex-mood" data-e="mood"></span><span class="ex-s ex-mute" data-e="vola"></span></div><div class="ex-p"><span class="ex-num" data-e="price"></span><span class="ex-s" data-e="chg"></span></div></div>
  <div class="ex-chart" data-e="chart" role="img"><canvas data-e="cv"></canvas><span class="ex-dot" data-e="dot"></span><div class="ex-scrub" data-e="scrub"><span class="ex-line" data-e="line"></span><span class="ex-pin" data-e="pin"></span><div class="ex-bub" data-e="bub"><b data-e="bubP"></b><span data-e="bubT"></span><span data-e="bubO"></span><span data-e="bubH"></span></div></div></div>
@@ -564,7 +564,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     let depot = 0; const cs = kerzen() ? IV[5] : IV[iv]; // bei Kerzen steht oben wie an der Börse die Änderung in 24 Stunden
     items.forEach((it, i) => {
       const open = E.tradable(s, i), v = E.holdVal(s, i); depot += v; if (it.open !== open) { it.open = open; it.b.classList.toggle('ex-hide', !open); } if (!open) return;
-      attr(it.b, 'aria-current', i == sel); const q = change(s.market[i]); set(it.c, perc(q)); tone(it.c, Math.abs(q) < .0005 ? 0 : q); it.b.classList.toggle('ex-has', s.wallet[i] > 0 || s.x.trade.pos.some(p => p.c == i));
+      attr(it.b, 'aria-current', i == sel); const q = change(s, i); set(it.c, perc(q)); tone(it.c, Math.abs(q) < .0005 ? 0 : q); it.b.classList.toggle('ex-has', s.wallet[i] > 0 || s.x.trade.pos.some(p => p.c == i));
     });
     for (const p of s.x.trade.pos) depot += Trade.net(s, d, p);
     set(el.konto, eur(s.eur)); set(el.depot, eur(depot)); set(el.trade, plus(s.tradeSum)); tone(el.trade, Math.abs(s.tradeSum) < .005 ? 0 : s.tradeSum); news(s, d);
@@ -572,7 +572,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}
     const c = E.COINS[sel], m = s.market[sel], has = s.wallet[sel] > 0, win = net(s, d, sel) - s.paid[sel];
     const k = [stamp(m), entry(s, sel).toPrecision(3), sel, iv, art, JSON.stringify(s.x.trade.g[sel] || 0), s.x.trade.n, s.x.trade.ord.length, side, ivK, waits() ? dist : '', levNow(s), s.x.trade.pos.map(p => p.id + ':' + p.sl.toPrecision(4) + ':' + p.tp.toPrecision(4))].join();
     if (key != k) {
-      const q = alles() ? 0 : m.p / Trade.reihe(s, sel, cs[2], cs[3], s.x.trade.n - cs[1] / STEP, s.x.trade.n - cs[1] / STEP + 1)[0].o - 1;
+      const q = alles() ? 0 : change(s, sel, cs[1]);
       set(el.price, kurs(E.price(s, sel))); set(el.chg, `${perc(q)} in ${!kerzen() && iv > 5 ? ['7 Tagen', '30 Tagen', '1 Jahr'][iv - 6] : ago(cs[1])}`); if (alles()) set(el.chg, `seit ${datum(Date.parse(c.born))}`); tone(el.chg, Math.abs(q) < .0005 ? 0 : q);
       const f = fenster(s, true), zs = schnitt(s, f.l, f.r), r = m.p / zs.avg - 1, zo = m.p < zs.lo ? -1 : m.p > zs.hi ? 1 : 0, md = E.mood(s, sel), t = m.p >= m.ath * .995 && m.ath > 1.05 ? 'Allzeithoch' : zo ? `${zo < 0 ? 'Günstig' : 'Teuer'}, ${Math.abs(r * 100).toFixed(0)} % ${r < 0 ? 'unter' : 'über'} Schnitt` : md.name; set(el.mood, t); set(el.vola, E.volName(sel)); tone(el.mood, zo ? -zo : md.id == 'ruhig' ? 0 : md.dir);
       press('iv', iv); press('ivk', ivK); press('art', art);
