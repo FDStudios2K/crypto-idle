@@ -1,7 +1,7 @@
 /* Kontakte und Finanzaufsicht (kein DOM): erfundene Personen, die man besticht oder unter Vertrag nimmt. Immer mit Risiko: Wer Pech hat, wird abgezockt oder erwischt. Oberfläche: ui-contacts.js.
    Jeder Deal und auffälliges Handeln (hoher Hebel, All-in, viele schnelle Geschäfte, Rugpull) steigern den Verdacht h (0 bis 100). Er erhöht das Risiko aller Deals und ruft die Finanzaufsicht. Wer sauber spielt, hat 0 und bekommt höchstens Post vom Netzbetreiber, weil der große Stromanschluss nicht angemeldet ist.
    Zustand s.x.contacts = { h, p:{Person: {t Vertrauenspunkte, cd Pause, off abgetaucht (s)}}, act:[laufende Gefälligkeiten {p,k,left,dur}], con:[Verträge {p,age}], due:[geplante Folgen {in,id,p,k,F}], mal:[Auflagen {id,left}],
-   case: offener Fall {id,p,k,F,left} | null, calm (s bis zur nächsten Prüfung), loan, rate, debt, tid/tn/rugs (zuletzt gesehene Geschäfte), churn, post:{site, in} (Post zum Stromanschluss, einmal je Standort), st, wall, back, backD, backU (erstattete Insider-Upgrades, Deko, entfernte Upgrades, €) }.
+   case: offener Fall {id,p,k,F,left} | null, calm (s bis zur nächsten Prüfung), loan, rate, debt, tid/tn/rugs (zuletzt gesehene Geschäfte), churn, post:{site, in} (Post zum Stromanschluss, einmal je Standort), st, wall, back, backD, backU, backT (erstattete Insider-Upgrades, Deko, entfernte Upgrades, billigere Mitarbeiter, €) }.
    Beträge hängen an d.norm (Ertrag je Sekunde beim mittleren Kurs), am Handelslimit oder am Bargeld, damit sie in jede Spielphase passen. Abwesend steht alles still, nur der Verdacht sinkt. */
 const Contacts = (() => {
   // ---------- Zahlen ----------
@@ -108,7 +108,7 @@ const Contacts = (() => {
 
   // ---------- Hilfen ----------
   const X = s => s.x.contacts, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, base = d => Math.max(d.norm, .5);
-  const fresh = () => ({ h: 0, p: {}, act: [], con: [], due: [], mal: [], case: null, calm: 0, loan: 0, rate: 0, debt: 0, tid: 0, tn: 0, rugs: -1, churn: 0, post: { site: -1, in: -1 }, st: { n: 0, scam: 0, bust: 0, fine: 0 }, wall: 0, back: 0, backD: 0, backU: 0 });
+  const fresh = () => ({ h: 0, p: {}, act: [], con: [], due: [], mal: [], case: null, calm: 0, loan: 0, rate: 0, debt: 0, tid: 0, tn: 0, rugs: -1, churn: 0, post: { site: -1, in: -1 }, st: { n: 0, scam: 0, bust: 0, fine: 0 }, wall: 0, back: 0, backD: 0, backU: 0, backT: 0 });
   const person = (s, id) => X(s).p[id] || (X(s).p[id] = { t: 0, cd: 0, off: 0 }), level = t => Z.lvl.filter(n => t >= n).length, trust = (s, id) => level(X(s).p[id]?.t || 0);
   const live = s => { const x = X(s); return !!x && Date.now() - x.wall < Z.wall; }, isOpen = (s, id) => s.maxLoc >= BY[id].loc, signed = (s, id) => X(s).con.some(c => c.p == id), running = (s, id) => X(s).act.find(a => a.p == id);
   // alle Faktoren, die gerade wirken (Gefälligkeiten, Verträge, Auflagen)
@@ -197,7 +197,7 @@ const Contacts = (() => {
 
   function load(o) {
     const f = fresh(), P = v => BY[v] ? v : null, arr = v => Array.isArray(v) ? v.filter(q => q && typeof q == 'object') : [], big = v => num(v, 0, E.MAX);
-    f.h = num(o.h, 0, 100); f.calm = num(o.calm, 0, 600); f.churn = num(o.churn, 0, 99); f.loan = big(o.loan); f.rate = big(o.rate); f.debt = big(o.debt); f.back = big(o.back); f.backD = big(o.backD); f.backU = big(o.backU); f.tid = Math.floor(num(o.tid, 0, 1e12)); f.tn = Math.floor(num(o.tn, 0, 1e12)); f.rugs = Math.floor(num(o.rugs, -1, 1e9, -1)); f.post = { site: Math.floor(num(o.post?.site, -1, 99, -1)), in: num(o.post?.in, -1, 1200, -1) }; f.wall = num(o.wall, 0, Date.now());
+    f.h = num(o.h, 0, 100); f.calm = num(o.calm, 0, 600); f.churn = num(o.churn, 0, 99); f.loan = big(o.loan); f.rate = big(o.rate); f.debt = big(o.debt); f.back = big(o.back); f.backD = big(o.backD); f.backU = big(o.backU); f.backT = big(o.backT); f.tid = Math.floor(num(o.tid, 0, 1e12)); f.tn = Math.floor(num(o.tn, 0, 1e12)); f.rugs = Math.floor(num(o.rugs, -1, 1e9, -1)); f.post = { site: Math.floor(num(o.post?.site, -1, 99, -1)), in: num(o.post?.in, -1, 1200, -1) }; f.wall = num(o.wall, 0, Date.now());
     if (f.loan && !f.rate) f.rate = f.loan / Z.loanT; for (const k in f.st) f.st[k] = num(o.st?.[k], 0, E.MAX);
     for (const p of LIST) { const q = o.p?.[p.id]; if (q) f.p[p.id] = { t: Math.floor(num(q.t, 0, 1e6)), cd: num(q.cd, 0, 3600), off: num(q.off, 0, 3600) }; }
     f.act = arr(o.act).filter(a => deal(a.p, a.k)?.dur).slice(0, LIST.length).map(a => ({ p: a.p, k: a.k, left: num(a.left, 0, deal(a.p, a.k).dur), dur: deal(a.p, a.k).dur })); f.con = arr(o.con).filter((c, i, l) => P(c.p) && l.findIndex(q => q.p == c.p) == i).slice(0, Z.maxCon).map(c => ({ p: c.p, age: num(c.age, 0, 1e9) }));
