@@ -36,19 +36,21 @@ html,body{margin:0;height:100%;background:#1d1420;overflow:hidden}
 <link rel="stylesheet" href="pc.css">
 </head>
 <body>
-<div id="load"><b>Crypto Miner</b><i></i><span id="loadtext">Lüfter laufen warm</span><small>© FDStudios, Version 49 vom 28.12.2026</small></div>
+<div id="load"><b>Crypto Miner</b><i></i><span id="loadtext">Lüfter laufen warm</span><small>© FDStudios, Version 50 vom 29.12.2026</small></div>
 <div id="kopf" aria-hidden="true"></div>
 <script>
-// Update beim Start: app.js wartet auf UPDATE. Gibt es eine neue Fassung, lädt sie hinter dem Ladebild und die Seite startet damit neu. Ohne Netz oder bei langsamem Netz geht es sofort mit der gespeicherten Fassung los
+// Update beim Start: app.js wartet auf UPDATE. Gibt es eine neue Fassung, lädt sie hinter dem Ladebild und die Seite startet damit neu. Ohne Netz geht es sofort, bei sehr langsamem Netz nach 8 Sekunden mit der gespeicherten Fassung los. Kommt die neue erst danach, startet die Seite neu, solange noch niemand gespielt hat
 window.UPDATE = new Promise(los => {
   let oben = false; try { oben = self === top; } catch (e) { } const sw = navigator.serviceWorker;
   if (!oben || !sw || !/^https?:$/.test(location.protocol)) return los();
   const melde = () => sw.register('sw.js', { updateViaCache: 'none' });
   if (!sw.controller) { addEventListener('load', () => melde().catch(() => { })); return los(); } // allererster Besuch
-  let wartet = true, neu = false, weg = 0; const weiter = () => { wartet = false; los(); }, uhr = setTimeout(weiter, navigator.onLine === false ? 0 : 2500);
-  sw.addEventListener('controllerchange', () => { if (wartet) location.reload(); });
+  let wartet = true, neu = false, weg = 0; const weiter = () => { wartet = false; los(); }, uhr = setTimeout(weiter, navigator.onLine === false ? 0 : 8000);
+  let gespielt = false; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { gespielt = true; }, { capture: true, once: true });
+  sw.addEventListener('controllerchange', () => { if (wartet || !gespielt) location.reload(); }); // der Spielstand wird beim Verlassen gesichert (pagehide)
+  const text = t => { const e = document.getElementById('loadtext'); if (e) e.textContent = t; }; setTimeout(() => { if (wartet && !neu) text('Suche nach Updates'); }, 1200);
   melde().then(r => {
-    const da = () => { const w = r.installing || r.waiting || (r.active != sw.controller && r.active); if (!w || !wartet || neu) return; neu = true; clearTimeout(uhr); const t = document.getElementById('loadtext'); if (t) t.textContent = 'Update wird geladen'; setTimeout(weiter, 25000); w.addEventListener('statechange', () => { if (w.state == 'redundant') weiter(); }); };
+    const da = () => { const w = r.installing || r.waiting || (r.active != sw.controller && r.active); if (!w || !wartet || neu) return; neu = true; clearTimeout(uhr); text('Update wird geladen'); setTimeout(weiter, 60000); w.addEventListener('statechange', () => { if (w.state == 'redundant') weiter(); }); };
     r.addEventListener('updatefound', da); da();
     // Zurück aus dem Hintergrund: ebenfalls nachsehen, aber nur neu laden, solange noch niemand tippt
     document.addEventListener('visibilitychange', () => { if (document.hidden) { weg = Date.now(); return; } if (wartet || !weg || Date.now() - weg < 6e5) return; wartet = true; const halt = () => { wartet = false; }; addEventListener('pointerdown', halt, { capture: true, once: true }); setTimeout(halt, 25000); r.update().catch(() => { }); });

@@ -20,19 +20,29 @@ if neu:
     seite = KENNUNG.sub(lambda m: f"Version {int(m[1]) + 1} vom {datetime.date.today():%d.%m.%Y}", seite)
     (W / 'index.html').write_text(seite, encoding='utf8')
 kern = ['./'] + [p for p in alle if not any(p.startswith(s + '/') for s in SPAETER)]
-hashes = {p: h.hexdigest()[:12] if p == './' else hashlib.sha256((W / p).read_bytes()).hexdigest()[:12] for p in kern}
-js = f"""const V = '{KUERZEL}-{h.hexdigest()[:12]}', F = {json.dumps(hashes, ensure_ascii=False)}, LISTE = '__liste';
-// Unveränderte Dateien kommen aus dem alten Zwischenspeicher, geladen wird nur, was neu ist. ?h= geht an Zwischenspeichern im Netz vorbei
+pruef = lambda p: hashlib.sha256((W / p).read_bytes()).hexdigest()[:12]
+sofort, spaeter = {p: pruef(p) for p in kern if p != './'}, {p: pruef(p) for p in alle if p not in kern}
+js = f"""const V = '{KUERZEL}-{h.hexdigest()[:12]}', F = {json.dumps(sofort, ensure_ascii=False)}, S = {json.dumps(spaeter, ensure_ascii=False)};
+// F = Dateien, die sofort gespeichert werden, S = erst beim ersten Gebrauch, jeweils mit Prüfsumme des Inhalts.
+// Gespeichert wird nur, was zur Prüfsumme passt: GitHub liefert nach einem Update bis zu 10 Minuten lang einzelne alte Dateien (?... an der Adresse hilft nicht).
+// Auch Dateien aus älteren Zwischenspeichern werden nachgerechnet, falsch gespeicherte heilen so von selbst. Spielstände liegen im localStorage, hier rührt sie nichts an
+const passt = async (r, h) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12) === h;
+const hole = async (p, h, mal) => {{ for (let i = 0; ; i++) {{ const r = await fetch(p, {{ cache: 'reload' }}); if (r.ok && await passt(r, h)) return r; if (i >= mal) throw Error('noch alt: ' + p); await new Promise(f => setTimeout(f, 1500 * (i + 1))); }} }};
 addEventListener('install', e => {{ skipWaiting(); e.waitUntil((async () => {{
-  const neu = await caches.open(V), alt = []; for (const n of await caches.keys()) if (n.startsWith('{KUERZEL}-') && n !== V) {{ const c = await caches.open(n), l = await c.match(LISTE); if (l) alt.push([c, await l.json()]); }}
-  await Promise.all(Object.entries(F).map(async ([p, h]) => {{
-    for (const [c, l] of alt) if (l[p] === h) {{ const r = await c.match(p); if (r) return neu.put(p, r); }}
-    const r = await fetch(p + '?h=' + h, {{ cache: 'reload' }}); if (!r.ok) throw Error(p); return neu.put(p, r);
-  }})); await neu.put(LISTE, new Response(JSON.stringify(F)));
+  const neu = await caches.open(V), alt = [neu]; for (const n of await caches.keys()) if (n.startsWith('{KUERZEL}-') && n !== V) alt.push(await caches.open(n));
+  const da = async (p, h) => {{ for (const c of alt) {{ const r = await c.match(p); if (r && await passt(r, h)) return r; }} }};
+  const erg = await Promise.allSettled(Object.entries(F).map(async ([p, h]) => {{ const r = await da(p, h) || await hole(p, h, 3); if (p === 'index.html') await neu.put('./', r.clone()); await neu.put(p, r); }}));
+  const aus = erg.find(x => x.status === 'rejected'); if (aus) throw aus.reason; // die alte Fassung läuft vollständig weiter, der nächste Start versucht es erneut und behält, was schon da ist
+  await Promise.all(Object.entries(S).map(async ([p, h]) => {{ const r = await da(p, h); if (r) await neu.put(p, r); }}));
 }})()); }});
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('{KUERZEL}-') && n !== V).map(n => caches.delete(n)))).then(() => clients.claim())));
-addEventListener('fetch', e => {{ if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(V).then(c => c.match(e.request, {{ ignoreSearch: true }}).then(r => r || fetch(e.request).then(n => {{ if (n.ok && n.type === 'basic') c.put(e.request, n.clone()); return n; }})))); }});
+addEventListener('fetch', e => {{ const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const p = decodeURIComponent(u.href.split(/[?#]/)[0].slice(registration.scope.length));
+  e.respondWith((async () => {{
+    const c = await caches.open(V), r = await c.match(e.request, {{ ignoreSearch: true }}); if (r) return r;
+    if (!S[p]) return fetch(e.request);
+    const n = await fetch(e.request, {{ cache: 'reload' }}); if (n.ok && await passt(n, S[p])) await c.put(p, n.clone()); return n; // noch alt: benutzen, aber nicht behalten
+  }})()); }});
 """
 (W / 'sw.js').write_text(js, encoding='utf8')
 print(len(kern), 'Dateien sofort,', len(alle) - len(kern) + 1, 'später, Version', h.hexdigest()[:12], '/', KENNUNG.search(seite)[0])
