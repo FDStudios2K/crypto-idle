@@ -177,5 +177,5 @@
     onEvent(name, data, api) { if (name == 'loot:courier') courier(api); else if (name == 'loot:gone') { gone(api); api.toast('Der Paketbote ist weitergefahren', 'info'); } },
     dev: [{ label: 'Paketbote rufen', run(api) { api.act(s => L.call(s)); api.emit('loot:courier', { t: api.s().x.loot.ht }); } }, ...L.TIERS.map((T, t) => ({ label: `5 × ${T.name}`, run: api => give(api, t, 5) })), { label: 'Je ein Paket öffnen', run(api) { L.TIERS.forEach((_, t) => give(api, t, 1)); show(api, 3); } }],
   });
-  window.LootUI = { show };
+  window.LootUI = { show, tier };
 })();
