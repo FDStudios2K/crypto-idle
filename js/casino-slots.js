@@ -110,7 +110,7 @@ const CasinoSlots = (() => {
     async function drehStart() { sfx('walze'); for (const w of walzen) { (async () => { await S.wait(w.c * .045); w.fest = 0; w.plan = []; await S.tw(.13, k => { w.o = -.22 * Math.sin(k * PI / 2); walzenStell(w); }, 'lin'); w.an = true; w.v = 6; S.tw(.22, k => { w.v = mix(6, 24, k); }, 'in'); })(); } await S.wait(.45); }
     async function drehStop(w, col, m) { // die drei Symbole von unten nach oben einreihen und ausrollen lassen
       await S.wait(0.01); w.plan = [[col[2], m[2]], [col[1], m[1]], [col[0], m[0]], [(s => s == 1 || s == 2 ? 9 : s)(zufall(gew)), 0]]; w.an = false; if (w.o < 0) w.o = 0; let weg = 0; const D = 4 - w.o; w.fest = 0; w.plan.zahl = 1; const v0 = 24;
-      await S.tw(D / v0 * 1.35, k => { const s = D * k; vor(w, s - weg); weg = s; w.v = v0 * (1 - k * .6); walzenStell(w); }, 'lin'); w.o = 0; w.fest = 1; w.v = 0; sfx('stopp', w.c); S.beben(.05); const wuchs = S.tw(.34, k => { w.o = .2 * Math.sin(k * PI) * (1 - k * .55) * (k < 1 ? 1 : 0); walzenStell(w); }, 'lin'); landung(w.c); await wuchs; w.o = 0; walzenStell(w);
+      await S.tw(D / v0 * 1.35, k => { const s = D * k; vor(w, s - weg); weg = s; w.v = v0 * (1 - k * .6); walzenStell(w); }, 'lin'); while (w.plan.length) { w.o = 1; vor(w, 0); } /* fehlt durch Rundung das letzte Symbol, nachholen */ w.o = 0; w.fest = 1; w.v = 0; sfx('stopp', w.c); S.beben(.05); const wuchs = S.tw(.34, k => { w.o = .2 * Math.sin(k * PI) * (1 - k * .55) * (k < 1 ? 1 : 0); walzenStell(w); }, 'lin'); landung(w.c); await wuchs; w.o = 0; walzenStell(w);
     }
     let sca = 0; const SCN = 2;
     function landung(c) { // Besonderes meldet sich beim Einrasten
@@ -157,7 +157,7 @@ const CasinoSlots = (() => {
       const z = []; for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) if (sy(c, k).s == 1) z.push([c, k]); await einstieg(z, `${r.frei.n} Freispiele`, 'Der Bergmann sammelt alle Münzen ein'); frei = r.frei; gew = C.G.fw; let ges = vor, tot = frei.n; hud.berg(0, 1);
       for (let i = 0; i < frei.d.length; i++) {
         const q = frei.d[i]; hud.frei(i + 1, tot); aufraeumen(.1); await goldDreh(q.f, q.m); if (q.l.length) { await linien(q.l, ges); ges += q.l.reduce((a, l) => a + l.w, 0); }
-        if (q.k) { band.visible = false; const M1 = [], B1 = []; for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) { const y = sy(c, k); if (y.s == 2) M1.push(y); if (y.s == 3) B1.push(y); if (y.s != 2 && y.s != 3) grau(y, 1); else grau(y, 0); }
+        if (q.k) { band.visible = false; rahmenAus(); const M1 = [], B1 = []; for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) { const y = sy(c, k); if (y.s == 2) M1.push(y); if (y.s == 3) B1.push(y); if (y.s != 2 && y.s != 3) grau(y, 1); else grau(y, 0); }
           for (const b of B1) { b.los = 1; schein(b, 1.1); S.tw(.4, k => { b.puls = k * 1.3; b.z = k * .4; }); if (M1.length) { let v = 0; const lab = new T.Mesh(flach, TXM()); lab.renderOrder = 95; innen.add(lab); const zeig = t => { const x = text(t, { f: '#fffbe6', g: '#ffd23f', r: '#5a2a04' }), h = Math.min(.55, 1.5 / x.asp); lab.material.uniforms.uMap.value = x; lab.scale.set(h * x.asp, h, 1); lab.position.set(b.x, b.y - .28, 1); }; await S.wait(.2);
               for (const m of M1) { sfx('sammel', M1.indexOf(m)); S.tw(.3, k => { m.puls = Math.sin(k * PI); }, 'lin'); m.ry = 0; drehung(m, .4); await flug(text(m.l, { f: '#fffbe6', g: '#ffe28a', r: '#5a2a04' }), m, b, turbo ? .22 : .34, .44); v += m.v; zeig(String(+v.toFixed(1)).replace('.', ',') + '×'); const [x, y] = ort(b); S.funk(x, y, 7, '#ffd23f', 260); b.puls = 1.9; S.tw(.15, k => { b.puls = 1.9 - .6 * k; }); }
               if (q.x > 1) { await S.wait(.15); sfx('faktor', q.x); v *= q.x; zeig(`${String(+v.toFixed(1)).replace('.', ',')}×`); const [x, y] = ort(b); S.ring(x, y, '#ffd23f', 240); S.beben(.4); hud.fakt(q.x); await S.wait(.45); } ges += v; hud.win(ges, .4); await flug(lab.material.uniforms.uMap.value, b, lochA(), .35, .5); innen.remove(lab); lab.material.dispose(); }
@@ -226,7 +226,7 @@ const CasinoSlots = (() => {
     gehaeuse(); function setzeAlle() { for (const w of walzen) if (w.l.length) walzenStell(w); netz.forEach(c => c.forEach((q, r) => { if (q) q.y = yv(r); })); for (const q of alle) q.U.uKl.value = 1.5 * CH; }
     if (gold) fuelle([[9, 2, 0], [8, 7, 3], [11, 1, 4], [6, 2, 5], [10, 0, 7]], [[0, 5, 0], [0, 0, 0], [0, 0, 0], [0, 10, 0], [0, 0, 0]]); else [[1, 8, 5], [6, 0, 3], [9, 2, 10], [7, 4, 6], [11, 1, 8]].forEach((c, i) => c.forEach((s, r) => lege(i, r, s, s == 10 ? 5 : s == 11 ? 100 : 0)));
     S.W && S.layout(S.W, S.H); S.los();
-    return { S, zeig, get laeuft() { return laeuft; }, neig(x, y) { S.mx = x; S.my = y; }, schnell() { if (laeuft) S.tempo = 3; }, ruhe() { aufraeumen(); }, stop() { akt++; S.stop(); } };
+    return { S, zeig, bild: () => [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(r => [sy(c, r).s, sy(c, r).v])), get laeuft() { return laeuft; }, neig(x, y) { S.mx = x; S.my = y; }, schnell() { if (laeuft) S.tempo = 3; }, ruhe() { aufraeumen(); }, stop() { akt++; S.stop(); } };
   }
   return { start, FARB };
 })();

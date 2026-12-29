@@ -2,7 +2,7 @@
    Jedes Ergebnis steht schon beim Einsatz fest und wird hier ausgerechnet, die Bühne zeigt es nur. Offene Gewinne warten in x.off und kommen auch an, wenn das Spiel mittendrin zugeht.
    Kein Spiel zahlt im Mittel mehr aus, als man einsetzt (Prüfung: tools/casino/pruefung-regeln.js), sonst wäre das Casino ein Geldhahn. Die angezeigten Auszahlungsquoten in RTP stammen aus dieser Prüfung.
    Einsätze hängen an d.norm (Ertrag je Sekunde beim mittleren Kurs) und passen so in jede Spielphase.
-   Zustand s.x.casino = { p: Treuepunkte (Einsatz in Sekunden Ertrag), l: höchste gefeierte Stufe, gr: Gratisdrehs, off: {g, v Gewinn, e Einsatz} | null, bj: laufende Blackjack-Runde | null, zahl: letzte Roulettezahlen, plus: Gewinn und Verlust in diesem Durchlauf, hoch: höchster Stand davon, st: Statistik, bet: letzte Einsatzstufe je Spiel } */
+   Zustand s.x.casino = { p: Treuepunkte (Einsatz in Sekunden Ertrag), l: höchste gefeierte Stufe, gr: Gratisdrehs, off: {g, v Gewinn, e Einsatz} | null, bj: laufende Blackjack-Runde | null, zahl: letzte Roulettezahlen, plus: Gewinn und Verlust in diesem Durchlauf, hoch: höchster Stand davon, st: Statistik, bet: letzter Einsatz je Spiel } */
 const Casino = (() => {
   const Z = {
     loc: 2,                                              // ab diesem Standort
@@ -26,8 +26,8 @@ const Casino = (() => {
     for (let e = Math.floor(Math.log10(lo)); e < 16 && r.length < 24; e++) for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= lo * .99 && v <= hi * 1.01) r.push(+v.toPrecision(3)); }
     return r.length ? r : [+lo.toPrecision(1)];
   }
-  const bet = (s, d, g) => { const l = bets(s, d, g), i = X(s).bet[g]; return l[Math.min(l.length - 1, i >= 0 ? i : Math.floor(l.length * .45))]; };
-  const setBet = (s, d, g, n) => { const l = bets(s, d, g), i = l.indexOf(bet(s, d, g)); X(s).bet[g] = Math.min(l.length - 1, Math.max(0, i + n)); };
+  const bet = (s, d, g) => { const l = bets(s, d, g), w = X(s).bet[g]; return w > 0 ? l.filter(v => v <= w * 1.001).pop() ?? l[0] : l[Math.floor(l.length * .45)]; }; // gemerkt wird der Betrag, damit sich der Einsatz nie von allein ändert
+  const setBet = (s, d, g, n) => { const l = bets(s, d, g), i = l.indexOf(bet(s, d, g)); X(s).bet[g] = l[Math.min(l.length - 1, Math.max(0, i + n))]; };
 
   // ---------- Geld ----------
   function setze(s, d, e) { const x = X(s); s.eur -= e; x.p = Math.min(1e12, x.p + e / base(d)); x.st.n++; x.st.set = Math.min(E.MAX, x.st.set + e); }
@@ -174,18 +174,19 @@ const Casino = (() => {
   const fresh = () => ({ p: 0, l: 0, gr: 0, off: null, bj: null, zahl: [], plus: 0, hoch: 0, bet: {}, neu: 0, st: { n: 0, set: 0, win: 0, top: 0, best: 0, mal: 0, frei: 0, tresor: 0, grand: 0, bj: 0, plein: 0 } });
   function load(o) {
     const f = fresh(), big = v => num(v, 0, E.MAX); f.p = num(o.p, 0, 1e12); f.l = Math.floor(num(o.l, 0, VIP.length - 1)); f.gr = Math.floor(num(o.gr, 0, 500)); f.neu = num(o.neu, 0, 1); f.plus = num(o.plus, -E.MAX, E.MAX); f.hoch = num(o.hoch, 0, E.MAX); for (const k in f.st) f.st[k] = big(o.st?.[k]);
-    for (const k in Z.sec) if (o.bet?.[k] >= 0) f.bet[k] = Math.floor(num(o.bet[k], 0, 30)); if (Array.isArray(o.zahl)) f.zahl = o.zahl.filter(n => n >= 0 && n < 37).slice(0, 20); if (o.off && o.off.v >= 0) f.off = { g: String(o.off.g), v: big(o.off.v), e: big(o.off.e) };
+    for (const k in Z.sec) if (o.bet?.[k] > 0) f.bet[k] = big(o.bet[k]); if (Array.isArray(o.zahl)) f.zahl = o.zahl.filter(n => n >= 0 && n < 37).slice(0, 20); if (o.off && o.off.v >= 0) f.off = { g: String(o.off.g), v: big(o.off.v), e: big(o.off.e) };
     const y = o.bj, K = a => Array.isArray(a) && a.length && a.every(k => Number.isInteger(k) && k >= 0 && k < 312); if (y && (y.ph == 'spiel' || y.ph == 'vers') && K(y.d) && K(y.u) && Array.isArray(y.h) && y.h.length && y.h.every(h => K(h.c)) && y.h[y.a]) f.bj = y; return f;
   }
   const isOpen = s => s.maxLoc >= Z.loc;
   // Neue Treuestufe: Geschenk abholen. Rückgabe Stufe oder 0
   function aufstieg(s) { const x = X(s), l = stufe(s); if (l <= x.l) return 0; while (x.l < l) x.gr += Z.gratis[++x.l]; return l; }
 
-  [['cas1', 'Glückspilz', 'Eine Slotrunde mit mindestens dem 100-Fachen gewonnen', x => x.st.mal >= 100], ['cas2', 'Black Jack', '10-mal Blackjack mit den ersten zwei Karten', x => x.st.bj >= 10], ['cas3', 'Alles auf eine Zahl', 'Beim Roulette eine einzelne Zahl getroffen', x => x.st.plein >= 1], ['cas4', 'Stammgast', 'Treuestufe Gold im Casino', x => level(x.p) >= 3]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
+  // Nur zwei Erfolge, jeder bringt für immer 2 % Ertrag und verschiebt so das Spieltempo
+  [['cas1', 'Glückspilz', 'Eine Slotrunde mit mindestens dem 100-Fachen gewonnen', x => x.st.mal >= 100], ['cas3', 'Alles auf eine Zahl', 'Beim Roulette eine einzelne Zahl getroffen', x => x.st.plein >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
     id: 'casino', Z, VIP, RTP, G, B, SLOT, KAUF, PP, TP, PPN, TPN, RAD, ROT, fresh, load, isOpen, bets, bet, setBet, base, level, stufe, kasse, spin, gold, bull, deal, versichern, kann, zug, zahl, isBJ, farbe, rang, punkte, rot, paar, drei, dreh, feld, quote, grenze, aufstieg, state: X,
-    revalue(x, n) { for (const k of ['plus', 'hoch']) x[k] = n(x[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.bj = null; },
+    revalue(x, n) { for (const k of ['plus', 'hoch']) x[k] = n(x[k]); for (const k in x.bet) x.bet[k] = n(x.bet[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.bj = null; },
     fork(a) { const f = fresh(); if (a) { Object.assign(f, { p: a.p, l: a.l, gr: a.gr, st: { ...a.st }, zahl: a.zahl.slice(), neu: a.neu }); } return f; }, // Treuestufe bleibt, das Geld nicht
   });
 })();
