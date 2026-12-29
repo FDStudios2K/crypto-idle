@@ -116,6 +116,7 @@
   // Statuschip: offener Fall oder hoher Verdacht. Dazu einmal die Nachricht über erstattete Insider-Upgrades
   function chips() {
     const a = A(), x = X(); if (!a?.chip || !x) return; const c = x.case; if (!c && dlg) shut(); const t = c ? `Entscheiden ${mm(c.left)}` : x.h >= C.Z.watch ? `Verdacht ${Math.round(x.h)} %` : ''; if (t != chipK) { chipK = t; a.chip('contacts', t ? { text: t, icon: c ? ASK : EYE, kind: c ? 'boost' : 'warn', onTap: () => X().case ? ask() : a.open('team', 'contacts') } : null); }
+    if (x.backU > 0) { const v = x.backU; x.backU = 0; a.dialog({ title: 'Upgrades aufgeräumt', text: `Viele kleine Upgrades sind weg oder stecken jetzt in einem größeren. Für alles, was dir dadurch fehlt, bekommst du ${eur(v)} zurück.`, buttons: [{ label: 'Alles klar', kind: 'gold' }] }); }
     if (x.backD > 0) { const v = x.backD; x.backD = 0; a.dialog({ title: 'Deko erstattet', text: `Gaming-Stuhl, Kaffeemaschine und Büro-Katze mit Kratzbaum gibt es nicht mehr. Du bekommst ${eur(v)} zurück.`, buttons: [{ label: 'Alles klar', kind: 'gold' }] }); }
     if (x.back > 0) { const v = x.back; x.back = 0; a.dialog({ title: 'Insider-Upgrades erstattet', text: `Automatische Insider-Tipps gibt es nicht mehr. Du bekommst ${eur(v)} zurück.\n\nInsider-Infos verkaufen dir jetzt deine Kontakte, zum Beispiel Timo Schlagzeil. Sie stimmen immer, aber du kannst dabei erwischt werden.`, buttons: [{ label: 'Später' }, { label: 'Zu den Kontakten', kind: 'gold', run: () => { setTimeout(() => a.open('team', 'contacts'), 250); } }] }); }
   }
