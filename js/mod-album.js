@@ -50,14 +50,14 @@
     if (E.RESEARCH && typeof E.RESEARCH.give == 'function') { E.RESEARCH.give(s, n); return true; }
     const r = s.x.research; if (!r) return false; for (const k of ['pts', 'points', 'p', 'rp', 'fp']) if (typeof r[k] == 'number') { r[k] += n; return true; } return false;
   }
-  // Klebt einen Eintrag (oder neue Sterne einer Karte) ein. Rückgabe: { rewards: [Text], page: Seite falls gerade voll } oder null
+  // Klebt einen Eintrag (oder neue Sterne einer Karte) ein. Rückgabe: { rewards: [Text], page: Seite falls gerade voll, eur, gen, pts: dieselben Belohnungen als Zahlen } oder null
   function glue(s, d, id) {
-    const a = s.x.album, it = item(id); if (!it || !a.st[id]) return null; const star = it.art == 'card' ? a.best[it.i] : 0, r = { rewards: [], page: null }, s0 = stars(s);
-    if (a.st[id] == 2 && !(star > (a.star[it.i] || 0) && it.art == 'card')) return null; a.st[id] = 2; if (it.art == 'card') { a.star[it.i] = star; const g = Math.floor(stars(s) / Z.starStep) - (a.ms.star || 0); if (g > 0) { a.ms.star = (a.ms.star || 0) + g; s.gen += g; r.rewards.push(`${stars(s)} Sterne: +${g} Genesis`); } r.stars = stars(s) - s0; }
+    const a = s.x.album, it = item(id); if (!it || !a.st[id]) return null; const star = it.art == 'card' ? a.best[it.i] : 0, r = { rewards: [], page: null, eur: 0, gen: 0, pts: 0 }, s0 = stars(s);
+    if (a.st[id] == 2 && !(star > (a.star[it.i] || 0) && it.art == 'card')) return null; a.st[id] = 2; if (it.art == 'card') { a.star[it.i] = star; const g = Math.floor(stars(s) / Z.starStep) - (a.ms.star || 0); if (g > 0) { a.ms.star = (a.ms.star || 0) + g; s.gen += r.gen = g; r.rewards.push(`${stars(s)} Sterne: +${g} Genesis`); } r.stars = stars(s) - s0; }
     const p = page(it.page), { n, all } = count(s, p.id), hit = (k, need) => n >= need && !a.ms[p.id + k] && (a.ms[p.id + k] = 1);
-    if (hit(1, Math.ceil(all / 3))) { const v = Math.max(Z.thirdMin, d.gross * Z.third); E.cash(s, v); r.rewards.push(`+${E.fmt(v)} €` + (research(s, Z.points) ? ` und ${Z.points} Forschungspunkte` : '')); }
-    if (hit(2, Math.ceil(all * 2 / 3))) { s.gen += Z.twoThirds; r.rewards.push(`+${Z.twoThirds} Genesis`); }
-    if (n >= all && !a.done[p.id]) { a.done[p.id] = 1; if (hit(3, all)) { s.gen += Z.full; r.rewards.push(`+${Z.full} Genesis`); } r.page = p; }
+    if (hit(1, Math.ceil(all / 3))) { const v = Math.max(Z.thirdMin, d.gross * Z.third); E.cash(s, r.eur = v); r.rewards.push(`+${E.fmt(v)} €` + (research(s, Z.points) && (r.pts = Z.points) ? ` und ${Z.points} Forschungspunkte` : '')); }
+    if (hit(2, Math.ceil(all * 2 / 3))) { s.gen += Z.twoThirds; r.gen += Z.twoThirds; r.rewards.push(`+${Z.twoThirds} Genesis`); }
+    if (n >= all && !a.done[p.id]) { a.done[p.id] = 1; if (hit(3, all)) { s.gen += Z.full; r.gen += Z.full; r.rewards.push(`+${Z.full} Genesis`); } r.page = p; }
     return r;
   }
   const give = (s, id) => { const a = s.x.album; if (a.st[id]) return false; a.st[id] = 1; return true; };
