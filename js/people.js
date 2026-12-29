@@ -23,23 +23,30 @@ const People = (() => {
   const MASK = { rechts: BONES.map((_, i) => i >= 18 && i <= 25 || i == HEAD) };
 
   // ================= Wer sieht wie aus =================
-  // Rolle 0 = eigene Figur (drei Stufen je Standort), 1..9 = E.STAFF: Praktikant, Technikerin, Testerin, Kältetechniker, Traderin, Elektriker, Security, Managerin, KI-Makler; 10 = Paketbote
-  const WHO = ['ich', 'aushilfe', 'technik', 'test', 'kaelte', 'trade', 'strom', 'wache', 'chefin', 'makler', 'bote'], FEM = [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0], WALKERS = ['geh1', 'geh2', 'geh3', 'geh4', 'geh5', 'geh6'], nameOf = (role, loc) => role ? WHO[role] : 'ich' + (loc >= 10 ? 3 : loc >= 6 ? 2 : 1);
+  // Rolle 0 = eigene Figur (drei Stufen je Standort), 1..9 = E.STAFF: Praktikant, Technikerin, Testerin, Kältetechniker, Traderin, Elektriker, Security, Managerin, KI-Makler; 10 = Paketbote, 11 = Dieb (Modell der Aushilfe, ganz in Schwarz mit Sturmhaube)
+  const WHO = ['ich', 'aushilfe', 'technik', 'test', 'kaelte', 'trade', 'strom', 'wache', 'chefin', 'makler', 'bote', 'dieb'], FEM = [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0], LEIH = { dieb: 'aushilfe' }, src = k => LEIH[k] || k, WALKERS = ['geh1', 'geh2', 'geh3', 'geh4', 'geh5', 'geh6'], nameOf = (role, loc) => role ? WHO[role] : 'ich' + (loc >= 10 ? 3 : loc >= 6 ? 2 : 1);
   const LIGHT = new T.Color(1.3, 1.27, 1.24); // etwas heller als die Umgebung, damit sie sich vom Raum abheben
   const models = {};
   function model(k) { // Rohdaten -> Geometrie, Material, Ruhelage
-    if (models[k]) return models[k]; const { m, b } = FIG.D[k], n = m.v; let o = 0; const cut = (A, l) => { const a = new A(b, o, l); o += l * A.BYTES_PER_ELEMENT; return a; }, p = cut(Int16Array, n * 3), uv = cut(Uint16Array, n * 2), i0 = cut(Uint16Array, m.i[0]), i1 = cut(Uint16Array, m.i[1]), no = cut(Int8Array, n * 3), ji = cut(Uint8Array, n * 4), wt = cut(Uint8Array, n * 4);
+    if (models[k]) return models[k]; const { m, b } = FIG.D[src(k)], n = m.v; let o = 0; const cut = (A, l) => { const a = new A(b, o, l); o += l * A.BYTES_PER_ELEMENT; return a; }, p = cut(Int16Array, n * 3), uv = cut(Uint16Array, n * 2), i0 = cut(Uint16Array, m.i[0]), i1 = cut(Uint16Array, m.i[1]), no = cut(Int8Array, n * 3), ji = cut(Uint8Array, n * 4), wt = cut(Uint8Array, n * 4);
     const P = Float32Array.from(p, v => v / 32767 * m.s), N = Float32Array.from(no, v => v / 127), at = { position: new T.BufferAttribute(P, 3), normal: new T.BufferAttribute(N, 3), uv: new T.BufferAttribute(uv, 2, true), skinIndex: new T.BufferAttribute(new Uint16Array(ji), 4), skinWeight: new T.BufferAttribute(wt, 4, true) };
     const geo = ix => { const g = new T.BufferGeometry(); for (const a in at) g.setAttribute(a, at[a]); g.setIndex(new T.BufferAttribute(ix, 1)); return g; };
-    const map = new T.TextureLoader().load(`img/fig/${k}.webp`, () => { M.ready = true; }); map.flipY = false; map.anisotropy = 4;
+    const map = new T.TextureLoader().load(`img/fig/${src(k)}.webp`, () => { M.ready = true; }); map.flipY = false; map.anisotropy = 4;
     const M = models[k] = { t: m.t.map(a => V().set(...a)), W: [], P: [], inv: [], geo: [geo(i0), i1.length ? geo(i1) : null], mat: new T.MeshLambertMaterial({ map, color: LIGHT, alphaTest: .42 }), hip: m.t[0][1], ready: false }; if (!M.geo[1]) M.geo[1] = M.geo[0];
     for (let j = 0; j < NB; j++) { const q = QN().set(...(j ? m.q[j] : m.pq)), a = PAR[j]; if (a < 0) { M.W[j] = q; M.P[j] = M.t[j].clone(); } else { M.W[j] = M.W[a].clone().multiply(q); M.P[j] = M.t[j].clone().applyQuaternion(M.W[a]).add(M.P[a]); } M.inv[j] = new T.Matrix4().compose(M.P[j], M.W[j], ONE).invert(); }
-    M.la = LEG.map(j => [M.t[j + 1].length(), M.t[j + 2].length()]); M.toe = LEG.map(j => M.P[j + 3].y); M.k = M.hip / .9; return M;
+    M.la = LEG.map(j => [M.t[j + 1].length(), M.t[j + 2].length()]); M.toe = LEG.map(j => M.P[j + 3].y); M.k = M.hip / .9; if (k == 'dieb') M.mat = maske(M); return M;
   }
+
+  // Sturmhaube: alles dunkel, nur ein Schlitz um die Augen behält die echten Farben
+  function maske(M) {
+    const m = M.mat, h = M.P[HEAD]; m.onBeforeCompile = s => { s.uniforms.uK = { value: h }; s.vertexShader = 'varying vec3 vR;uniform vec3 uK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vR=position-uK;');
+      s.fragmentShader = 'varying vec3 vR;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float g=dot(diffuseColor.rgb,vec3(.3,.59,.11)); float e=smoothstep(.026,.019,abs(vR.y-AUGE_Y))*step(.03,vR.z)*smoothstep(.066,.056,abs(vR.x)); diffuseColor.rgb=mix(vec3(.75,.8,1.)*(.018+g*.13),diffuseColor.rgb,e); }'.replace('AUGE_Y', AUGE.toFixed(4))); }; m.customProgramCacheKey = () => 'dieb'; return m;
+  }
+  const AUGE = .085;
 
   // ================= Bewegungen =================
   // c = Aufnahme (m_/f_ davor), r = Tempo, tool = Gegenstand, two = beidhändig, m = nur diese Knochen
-  const ACT = { idle: {}, screw: { c: 'arbeit', tool: 'wrench' }, repair: { c: 'arbeit', r: 1.45, tool: 'wrench' }, insert: { two: 'card', tool: 'card' }, dust: { tool: 'can' }, tablet: { two: 'tablet', tool: 'tablet' }, gauge: { c: 'text', tool: 'gauge' }, plan: { two: 'plan', tool: 'plan' }, clip: { c: 'notiz', tool: 'clip' }, phone: { c: 'tel', tool: 'phone' }, radio: { c: 'funk', tool: 'radio' }, type: { c: 'tisch' }, drink: { c: 'trink', tool: 'cup' }, inspect: { c: 'denk' }, sleep: { c: 'gaehn' }, sweep: { tool: 'broom' }, carry: { two: 'box', tool: 'box' }, wave: { c: 'wink' }, cheer: { c: 'jubel' }, clap: { c: 'klatsch' }, stretch: { c: 'streck' }, scratch: { c: 'kratz' },
+  const ACT = { idle: {}, screw: { c: 'arbeit', tool: 'wrench' }, repair: { c: 'arbeit', r: 1.45, tool: 'wrench' }, insert: { two: 'card', tool: 'card' }, dust: { tool: 'can' }, tablet: { two: 'tablet', tool: 'tablet' }, gauge: { c: 'text', tool: 'gauge' }, plan: { two: 'plan', tool: 'plan' }, clip: { c: 'notiz', tool: 'clip' }, phone: { c: 'tel', tool: 'phone' }, radio: { c: 'funk', tool: 'radio' }, type: { c: 'tisch' }, drink: { c: 'trink', tool: 'cup' }, inspect: { c: 'denk' }, sleep: { c: 'gaehn' }, sweep: { tool: 'broom' }, carry: { two: 'box', tool: 'box' }, wave: { c: 'wink' }, cheer: { c: 'jubel' }, clap: { c: 'klatsch' }, stretch: { c: 'streck' }, ergeben: { c: 'jubel', r: .8 }, scratch: { c: 'kratz' },
     // base = Grundhaltung statt Stehen, halt = am Ende der Aufnahme stehen bleiben
     setzen: { c: 'setz', halt: 1 }, sitzen: { base: 'sitz' }, sitzschau: { base: 'sitz', c: 'sitzum' }, sitztel: { base: 'sitz', c: 'tel', tool: 'phone', m: 1 }, aufstehen: { c: 'auf', base: 'sitz', halt: 1 },
     hocken: { c: 'hock', halt: 1 }, hockschraub: { base: 'hockt', tool: 'wrench' }, hochkommen: { c: 'hoch', base: 'hockt', halt: 1 },
@@ -108,11 +115,11 @@ const People = (() => {
     const R = { Q: BONES.map(QN), W: BONES.map(QN), P: BONES.map(V), hip: V(), old: [QN(), QN(), QN()], pole: V(), CQ: QN() }, F = [0, 1].map(i => ({ i, on: false, x: 0, z: 0, yaw: 0, dx: 0, dz: 0, dy: 0, sw: null, a: V(), q: QN(), toe: V(), lx: 0, lz: 0 })); let M = null, mesh = null, prop = null, prop2 = null; const H = [0, 1].map(() => ({ p: V(), q: QN() })), fing = [0, 0];
     const api = { group, get mesh() { return mesh; }, rig: R, state: S, feet: F, scale: SC, update, setLod(l) { l = l ? 1 : 0; if (l != lod) { lod = l; if (mesh) mesh.geometry = M.geo[l]; } }, dispose() { S.off = true; group.parent && group.parent.remove(group); if (mesh) mesh.skeleton.dispose(); } };
     const init = () => {
-      if (S.off || mesh || !FIG.D[name] || !FIG.D.bewegung) return; M = model(name); const bs = BONES.map(() => new T.Bone()), sk = new T.Skeleton(bs, M.inv); mesh = new T.SkinnedMesh(M.geo[lod ? 1 : 0], M.mat); mesh.bindMode = 'detached'; mesh.bind(sk, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.scale.setScalar(SC); mesh.visible = false; group.add(mesh);
+      if (S.off || mesh || !FIG.D[src(name)] || !FIG.D.bewegung) return; M = model(name); const bs = BONES.map(() => new T.Bone()), sk = new T.Skeleton(bs, M.inv); mesh = new T.SkinnedMesh(M.geo[lod ? 1 : 0], M.mat); mesh.bindMode = 'detached'; mesh.bind(sk, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.scale.setScalar(SC); mesh.visible = false; group.add(mesh);
       sk.update = () => { if (sk.boneTexture) sk.boneTexture.needsUpdate = true; }; // die Matrizen schreibt update() selbst
       prop = new T.Mesh(toolOf('cup'), toolMat); prop2 = new T.Mesh(toolOf('pen'), toolMat); for (const p of [prop, prop2]) { p.castShadow = true; p.visible = false; p.matrixAutoUpdate = false; p.frustumCulled = false; mesh.add(p); }
     };
-    FIG.need('bewegung', init); FIG.need(name, init);
+    FIG.need('bewegung', init); FIG.need(src(name), init);
 
     const hand = (i, x, y, z, f, n) => { // Ziel für Hand i im Brustraum; f = Finger, n = Handfläche
       const h = H[i]; h.p.set(x, y * M.k, z); v1.set(...f).normalize(); v2.set(...n); v2.addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v1, v2); h.q.setFromRotationMatrix(m1.makeBasis(v1, v2, v3)); };

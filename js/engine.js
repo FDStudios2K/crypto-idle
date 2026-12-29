@@ -154,7 +154,7 @@ const E = (() => {
     { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Ertrag +1,1 %, Kühlleistung +8 %', cost: 130e3, add: .011, loc: 4, text: 'Trägt auch im August Mütze.' },
     { id: 'trader', img: 4, name: 'Traderin', eff: 'Ertrag +1,3 %, Blitzhandel nebenbei, Limit +5 %', cost: 380e3, add: .013, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
     { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Ertrag +1,4 %, Stromkosten −2 %', cost: 850e3, add: .014, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
-    { id: 'security', img: 7, name: 'Security', eff: 'Ertrag +1,5 %, offline +4 %, weniger Störungen', cost: 1.7e6, add: .015, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
+    { id: 'security', img: 7, name: 'Security', eff: 'Ertrag +1,5 %, fängt Diebe, weniger Störungen, offline +4 %', cost: 1.7e6, add: .015, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
     { id: 'managerin', img: 8, name: 'Managerin', eff: 'Ertrag +2,5 %, kauft auf Wunsch Karten selbst ein', cost: 2.7e6, add: .025, loc: 8, text: 'Hat für alles eine Tabelle.' },
     { id: 'ki', img: 6, name: 'KI-Makler', eff: 'Ertrag +0,8 %, verhandelt und erledigt KI-Aufträge allein, je Stufe geschickter', cost: 240e3, add: .008, loc: 4, text: 'Handelt mit Maschinen über Maschinen.' }, // neue Berufe immer hinten anfügen, die Nummer steckt in Spielständen und Figuren. Anzeige nach loc sortiert
   ];
@@ -465,12 +465,13 @@ const E = (() => {
   // ---------- Karten ----------
   const cardOpen = (s, i) => { const c = CARDS[i]; return s.sites[c.loc].own > 0 && (!c.forks || s.forks >= c.forks) && (!c.build || s.plots.some(x => x && BUILDS[x.b].id == c.build)); };
   const cardVisible = (s, i) => { const c = CARDS[i]; return cardOpen(s, i) || !c.forks || s.forks > 0; }; // der Prototyp bleibt anfangs geheim
-  const cardCost = (s, d, i, n = 1) => CARDS[i].cost * d.rabatt * B.grow ** s.bought[i] * (B.grow ** n - 1) / (B.grow - 1);
+  const stufe = (s, i) => Math.max(0, s.bought[i] - (s.x?.coups?.lost?.[i] || 0)); // gestohlene Karten zählen für den Preis nicht, sonst würde jeder Ersatz für immer teurer
+  const cardCost = (s, d, i, n = 1) => CARDS[i].cost * d.rabatt * B.grow ** stufe(s, i) * (B.grow ** n - 1) / (B.grow - 1);
   const cardMax = CARDS.map(c => Math.floor(Math.log(B.top / c.cost) / Math.log(B.grow)) + 1); // danach ist die Karte ausverkauft
   const byPow = s => s.cards.map((n, a) => [a, n]).filter(x => x[1]).sort((x, y) => CARDS[x[0]].rate - CARDS[y[0]].rate); // [Karte, Anzahl], schwächste zuerst
   const weaker = (s, i) => byPow(s).filter(([a]) => CARDS[a].rate < CARDS[i].rate);
-  const room = (s, d, i) => Math.max(0, Math.min(cardMax[i] - s.bought[i], Math.max(0, d.slots - d.used) + sum(weaker(s, i).map(x => x[1])))); // freie + ersetzbare Plätze
-  function maxBuy(s, d, i, free) { const r = room(s, d, i); if (free) return r; let n = Math.max(0, Math.min(r, Math.floor(Math.log(s.eur * (B.grow - 1) / (CARDS[i].cost * d.rabatt * B.grow ** s.bought[i]) + 1) / Math.log(B.grow) + 1e-9))); while (n < r && netCost(s, d, i, n + 1) <= s.eur) n++; return n; }
+  const room = (s, d, i) => Math.max(0, Math.min(cardMax[i] - stufe(s, i), Math.max(0, d.slots - d.used) + sum(weaker(s, i).map(x => x[1])))); // freie + ersetzbare Plätze
+  function maxBuy(s, d, i, free) { const r = room(s, d, i); if (free) return r; let n = Math.max(0, Math.min(r, Math.floor(Math.log(s.eur * (B.grow - 1) / (CARDS[i].cost * d.rabatt * B.grow ** stufe(s, i)) + 1) / Math.log(B.grow) + 1e-9))); while (n < r && netCost(s, d, i, n + 1) <= s.eur) n++; return n; }
   // Preis abzüglich dessen, was die ersetzten alten Karten bringen
   const netCost = (s, d, i, n = 1) => cardCost(s, d, i, n) - swapPlan(s, d, i, n).e;
   // Was beim Kauf von n Karten weicht: freie Plätze zuerst, dann die schwächsten Karten. Rückgabe { out: [[Karte, Anzahl]], n: Anzahl, e: Erlös in € }
