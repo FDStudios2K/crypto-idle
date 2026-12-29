@@ -35,7 +35,7 @@ const E = (() => {
     clickA: .25, clickT: 3 / 11, // Praktikant: Klicks je Sekunde = clickA * (1 + Stufe), je Schulung + clickT: Stufe 1 = 0,5, Stufe 3 = 1, Stufe 10 mit 3 Schulungen = 5
     hand: .5, handAdd: .05, handHold: 2, handDur: 8, // Eigenklick-Boost: Aufschlag bei voller Leiste, je eigenem Klick, Haltezeit, Abklingzeit
     fever: 2, feverT: 10, combo: 2.5, crit: .05, critMul: 10,
-    block: 14, blockSec: 3, tradeCap: 1800, capMin: 1000, fee: .02, off: .6, offH: 8,
+    block: 14, blockSec: 3, tradeCap: 1800, capMin: 1000, capX: 5, fee: .02, off: .6, offH: 8,
     trendMax: 4, trendT: 17,  // Kurse: Grundtrend steigt je Durchgang auf höchstens das trendMax-fache, anfangs ln(trendMax)/trendT = 8 % je Spielstunde
     // Kurse sind ein echter Zufallsweg: aus dem Verlauf lässt sich nichts ablesen. sig = Schritt je 2 s (mal vol), all = Anteil des Gesamtmarkts, back = so viele Schritte dauert die Rückkehr zum Grundtrend,
     // hk/hs = Trägheit und Stärke der wechselnden Unruhe, jump = Chance auf einen plötzlichen Sprung je Schritt
@@ -400,7 +400,7 @@ const E = (() => {
     d.gen = sum(PLANTS.map((q, i) => q.watt * s.plants[i] * (q.inf ? 1 : d.plantW[i]))); d.grid = Math.max(0, d.watt - d.gen); d.autark = d.watt > 0 ? Math.min(1, d.gen / d.watt) : 0;
     d.rent = d.owned ? 0 : SITES[d.top].rent || SITES[d.top].cost * B.rent; d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
     [d.stromCost, d.rent] = running(d, d.grid, d.rent0 = d.rent); d.cost = d.stromCost + d.rent; d.botE = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
-    d.fee = B.fee * d.feeM; d.tradeCap = Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((_, i) => tradable(s, i)).length) ** B.spread) * d.cap; // höchstens so viele € je Währung investiert
+    d.fee = B.fee * d.feeM; d.tradeCap = B.capX * Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((_, i) => tradable(s, i)).length) ** B.spread) * d.cap; // höchstens so viele € je Währung investiert. capX = Grundlimit mal 5 (Wunsch vom 29.12.2026), Upgrades (d.cap) kommen danach wie immer dazu
     hook('derive', s, d); return d;
   }
   const running = (d, grid, rent) => { const x = d.sites * B.strom[d.top] * d.strom * (d.watt ? grid / d.watt : 0), k = Math.min(1, d.gross * B.costMax / (x + rent || 1)); return [x * k, rent * k]; }; // Strom und Miete in €/s, gedeckelt
