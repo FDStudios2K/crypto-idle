@@ -91,7 +91,7 @@ const Token = (() => {
     id: 'token', Z, ACTS, MILES, COLORS, SYMS, fresh, load, cleanName, cleanTic, open, launchCost, capSec, cap, price, feeRate, startTrust, actCost, useRp, suitP, loot, sliceVal, can, launch, act, sellSlice, rug, state: st,
     revalue(x, n) { x.debt = n(x.debt); if (x.suit) x.suit.amt = n(x.suit.amt); if (x.grave) x.grave.loot = n(x.grave.loot); if (x.c) { x.c.g = n(x.c.g); x.c.earn = n(x.c.earn); x.c.hist = (x.c.hist || []).map(v => n(v)); } },
     pre(s, d) { const x = st(s); if (!x) return; if (x.c) d.sell *= 1 + feeRate(x.c); if (x.storm > 0) d.sell *= Z.sell; },
-    derive(s, d) { const x = st(s), r = x?.c ? feeRate(x.c) : 0; d.tokenFee = d.gross * r / (1 + r); },
+    derive(s, d) { const x = st(s), r = x?.c ? feeRate(x.c) : 0; d.tokenFee = d.gross * r / (1 + r); if (x?.debt > 0) d.debtE += Math.min(x.debt, d.gross * .4); },
     tick(s, d, dt, emit, rnd) {
       const x = st(s); x.wait = Math.max(0, x.wait - dt); if (x.storm > 0 && (x.storm = Math.max(0, x.storm - dt)) == 0) emit('token:calm', {});
       const ev = s.x.events; if (x.storm > 0 && ev && !ev.cur && !ev.plan && ev.last != 'razzia' && rnd() < dt / Z.razzia && E.EVENTS?.some(e => e.id == 'razzia')) ev.plan = 'razzia'; // mod-events prüft selbst, ob sie möglich ist

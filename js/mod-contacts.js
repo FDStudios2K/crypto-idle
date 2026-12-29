@@ -226,6 +226,7 @@ const Contacts = (() => {
     id: 'contacts', Z, LIST, BY, MAL, CASES, WAYS, CREW, fresh, load, deal, level, trust, isOpen, perk, effects, price, risk, fine, why, make, drive, reroute, sell, pick, more, launch, aim, meet: person, optsOf, optCost, choose, start, notice, state: X,
     revalue(x, n) { x.debt = n(x.debt); for (const e of [...(x.due || []), x.case]) if (e) e.F = n(e.F); if (x.play) for (const k of ['e', 'v']) if (x.play[k]) x.play[k] = n(x.play[k]); },
     pre(s, d) { const f = effects(s); for (const k in f) if (k == 'warn') d.warn = live(s) ? 1 : 0; else if (k != 'guard') d[k] = (d[k] ?? 1) * f[k]; },
+    derive(s, d) { const x = X(s); if (x?.debt > 0) d.debtE += Math.min(x.debt, d.gross * .4); },
     tick,
     fork(a) { const f = fresh(); if (a) { f.st = { ...a.st }; for (const id in a.p) f.p[id] = { t: Math.floor(a.p[id].t / 2), cd: 0, off: 0 }; } return f; }, // die Kontakte erinnern sich halb
     offline(s, d, sec) { heat(s, -Z.cool * sec / 60); },

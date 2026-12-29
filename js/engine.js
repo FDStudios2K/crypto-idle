@@ -369,7 +369,7 @@ const E = (() => {
   const internRate = (l, t) => l ? B.clickA * (1 + l) * (1 + B.clickT * t) : 0; // Klicks je Sekunde
   function derive(s) {
     const d = { all: 1, block: 1, luck: 1, gold: 1, sell: 1, strom: 1, cap: 1, feeM: 1, cool: 1, team: 1, comboX: 1, rabatt: 1, turbo: B.turbo, dur: B.turboDur, hand: B.hand, crit: B.crit, auto: 0, feverT: B.feverT, off: B.off, offH: B.offH, alarm: 0, insider: 0, bot: 0, card: CARDS.map(() => 1), cw: CARDS.map(() => 1),
-      plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1, lent: 0, kiE: 0, ki: 0, kiV: 1 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn. lent, kiE: an KI-Aufträge vermieteter Anteil und dessen Bezahlung, ki, kiV: zusätzliche Aufträge und Tempo durch Upgrades (mod-ki.js)
+      plantW: PLANTS.map(() => 1), rentM: 1, faultM: 1, heatM: 1, tap: 1, gen: 1, lent: 0, kiE: 0, ki: 0, kiV: 1, debtE: 0 }; // Faktoren für Erweiterungen: Kraftwerksleistung, Miete, Störungshäufigkeit, Abwärme, Klickwert, Genesis-Gewinn. lent, kiE: an KI-Aufträge vermieteter Anteil und dessen Bezahlung, ki, kiV: zusätzliche Aufträge und Tempo durch Upgrades (mod-ki.js), debtE: laufende Raten für Strafen und Schadenersatz in €/s
     hook('pre', s, d); d.genM = d.gen;
     // Topf: Alle Prozente aus Upgrades, Team, Laboren, Mengenboni und Erfolgen addieren sich, damit Erträge und Preise in realistischen Größen bleiben. Karten-Upgrades gelten für alle Karten gleich: eine neuere Karte ist immer stärker
     let G = 1, A = 1, gw = 1;
@@ -409,6 +409,16 @@ const E = (() => {
   const boost = (s, d) => turboMult(s, d) * handMult(s, d) * (s.fever > 0 ? B.fever : 1) * (s.bull > 0 ? 3 : 1);
   const unit = (s, d, i) => CARDS[i].rate * d.card[i] * d.mult * COINS[s.coin].yield * d.price * d.sell; // €/s einer Karte
   const tapVal = (s, d) => (1 + s.genAll * .5 + d.gross * .03) * d.tap;
+
+  // Alle laufenden Einnahmen und Ausgaben in €/s, so wie tick sie bucht: cards + boost − lent + ki + bot − power − rent − debt − hold = net.
+  // Boosts gelten für Karten und KI-Aufträge, nicht für Kosten und Blitzhandel. hold = geschürfte Coins, die ins Wallet statt aufs Konto gehen. blocks und intern (Praktikant) kommen stoßweise, hier ihr Durchschnitt, nicht in net
+  function flow(s, d) {
+    const f = boost(s, d), own = d.gross * (1 - d.lent) * f, w = RAR.map((r, i) => i ? r.w * d.luck : r.w), mult = sum(RAR.map((r, i) => r.mult * w[i])) / sum(w);
+    const r = { f, cards: d.gross, boost: d.gross * (f - 1), lent: d.gross * d.lent * f, ki: d.kiE * f, bot: d.botE, power: d.stromCost, rent: d.rent, debt: d.debtE, hold: holds(s) && s.paid[s.coin] < d.tradeCap * B.holdCap ? own : 0 };
+    r.net = own + r.ki + r.bot - r.power - r.rent - r.debt - r.hold;
+    r.blocks = d.used ? d.block / B.block * (s.turbo > .5 ? 1.5 : 1) * Math.max(d.sites * f * B.blockSec, 3) * mult * mineRate(s, s.coin) * d.sell : 0;
+    r.intern = d.auto * tapVal(s, d) * (1 + d.crit * (B.critMul - 1)) * (s.fever > 0 ? B.fever : 1); return r;
+  }
 
   // ---------- Geld ----------
   const cash = (s, e) => { s.eur = Math.min(MAX, s.eur + e); if (e > 0) { s.run = Math.min(MAX, s.run + e); s.life = Math.min(MAX, s.life + e); } return e; };
@@ -614,7 +624,7 @@ const E = (() => {
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
   return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
-    fresh, load, derive, topSite, turboMult, handMult, internRate, boost, unit, tapVal, cash, mine, price, holdVal, past, history, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
+    fresh, load, derive, topSite, turboMult, handMult, internRate, boost, flow, unit, tapVal, cash, mine, price, holdVal, past, history, coinOpen, setCoin, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
     open, upCost, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, forkNeed, forkOk, forkRun, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
 })();
