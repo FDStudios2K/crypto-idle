@@ -5,8 +5,7 @@ const E = (() => {
   // E.use({ id, fresh(), load(roh), pre(s,d), derive(s,d), tick(s,d,dt,emit,rnd), market(s,d,rnd,emit) je Kursschritt (2 s), bought(s,d,i,preis) nach Hauskauf, fork(alterTeil, altS, neuS), offline(s,d,sek) }) ; eigener Zustand liegt in s.x[id]
   const MODS = [], use = m => (MODS.push(m), m), hook = (k, ...a) => { for (const m of MODS) if (m[k]) try { m[k](...a); } catch (e) { if (!m.err) console.error('Modul ' + m.id, e); m.err = 1; } };
   // Anknüpfung für mod-trade.js: in Positionen gebundenes Handelslimit je Währung
-  // upM, buildM: Preisfaktor für Upgrades und eigene Gebäude (mod-contacts.js)
-  const ext = { bound: () => 0, upM: () => 1, buildM: () => 1 };
+  const ext = { bound: () => 0 };
   const freshX = () => Object.fromEntries(MODS.map(m => [m.id, m.fresh ? m.fresh() : {}]));
   // ---------- Zahlen ----------
   const MAX = 999999999999999;              // mehr Geld gibt es nirgends, so bleibt jede Zahl höchstens 15-stellig
@@ -461,7 +460,7 @@ const E = (() => {
   // ---------- Käufe: alle Funktionen geben true/false zurück; free = Sandbox ----------
   const pay = (s, c, free) => free || s.eur >= c && (s.eur -= c, true);
   const open = (s, u) => !s.ups[u.id] && (u.req.loc == null || s.sites[u.req.loc].own > 0) && (u.req.card == null || s.bought[u.req.card] >= u.req.n);
-  const upCost = (s, u) => u.cost * ext.upM(s);
+  const upCost = (s, u) => u.cost;
   function buyUp(s, u, free) { if (s.ups[u.id] || !free && !open(s, u) || !pay(s, upCost(s, u), free)) return false; s.ups[u.id] = 1; s.upsN++; return true; }
   const siteCost = (s, d, i) => SITES[i].cost * d.move, siteBuyCost = (s, d, i) => (SITES[i].cost || 400) * B.buy * d.move, saleValue = s => s.sites[topSite(s)].own == 2 ? s.home * B.back : 0; // so viel bringt das aktuelle Gebäude beim Umzug
   const siteOpen = (s, i) => !s.sites[i].own && s.sites[i - 1]?.own > 0;                     // der Reihe nach
@@ -473,7 +472,7 @@ const E = (() => {
   const plantOpen = (s, i) => s.sites[PLANTS[i].loc].own > 0 && (!PLANTS[i].forks || s.forks >= PLANTS[i].forks), plantCost = (s, i) => PLANTS[i].inf ? PLANTS[i].cost : nice(PLANTS[i].cost * B.plantGrow ** s.plants[i]);
   function buyPlant(s, i, free) { if (!free && !plantOpen(s, i) || s.plants[i] >= plantMax(i) || !pay(s, plantCost(s, i), free)) return false; s.plants[i]++; return true; }
   const buildOpen = s => s.sites[BUILD_LOC].own > 0;
-  const buildCost = (s, b, plot) => nice(BUILDS[b].cost * B.buildGrow ** (s.plots[plot] ? s.plots[plot].l : 0) * B.plotGrow ** s.plots.filter((x, i) => x && i != plot).length * ext.buildM(s));
+  const buildCost = (s, b, plot) => nice(BUILDS[b].cost * B.buildGrow ** (s.plots[plot] ? s.plots[plot].l : 0) * B.plotGrow ** s.plots.filter((x, i) => x && i != plot).length);
   function build(s, plot, b, free) { if (!free && !buildOpen(s) || s.plots[plot] || !pay(s, buildCost(s, b, plot), free)) return false; s.plots[plot] = { b, l: 1 }; return true; }
   function upgradeBuild(s, plot, free) { const x = s.plots[plot]; if (!x || x.l >= BUILD_MAX || !pay(s, buildCost(s, x.b, plot), free)) return false; x.l++; return true; }
   function razeBuild(s, plot) { if (!s.plots[plot]) return false; s.plots[plot] = null; const d = derive(s); let over = d.used - d.slots; if (over > 0) for (const [a, m] of byPow(s)) { if (over <= 0) break; const x = Math.min(over, m); s.cards[a] -= x; over -= x; } return true; }
