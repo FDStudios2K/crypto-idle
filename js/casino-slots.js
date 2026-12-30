@@ -162,10 +162,10 @@ const CasinoSlots = (() => {
               for (const m of M1) { sfx('sammel', M1.indexOf(m)); S.tw(.3, k => { m.puls = Math.sin(k * PI); }, 'lin'); m.ry = 0; drehung(m, .4); await flug(text(m.l, { f: '#fffbe6', g: '#ffe28a', r: '#5a2a04' }), m, b, turbo ? .22 : .34, .44); v += m.v; zeig(String(+v.toFixed(1)).replace('.', ',') + '×'); const [x, y] = ort(b); S.funk(x, y, 7, '#ffd23f', 260); b.puls = 1.9; S.tw(.15, k => { b.puls = 1.9 - .6 * k; }); }
               if (q.x > 1) { await S.wait(.15); sfx('faktor', q.x); v *= q.x; zeig(`${String(+v.toFixed(1)).replace('.', ',')}×`); const [x, y] = ort(b); S.ring(x, y, '#ffd23f', 240); S.beben(.4); hud.fakt(q.x); await S.wait(.45); } ges += v; hud.win(ges, .4); await flug(lab.material.uniforms.uMap.value, b, lochA(), .35, .5); innen.remove(lab); lab.material.dispose(); }
             const nb = B1.indexOf(b) + 1, st = q.berg - B1.length + nb; hud.berg(st, C.G.mult[Math.min(3, Math.floor(st / 4))]); sfx('berg', 1); S.tw(.25, k => { b.puls = 1.3 * (1 - k); b.z = .4 * (1 - k); if (k >= 1) b.los = 0; }); await S.wait(.2); }
-          if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); S.blitz(.8); S.konf(S.W / 2, S.H * .55, 60, ['#ffd23f', '#fff1b8', '#ff9d2e'], 900); sfx('frei'); await hud.banner(`+${q.plus} Freispiele`, `Münzen zählen jetzt ×${C.G.mult[Math.min(3, Math.floor(q.berg / 4))]}`, 1.5); } }
+          if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); S.blitz(.8); S.konf(S.W / 2, S.H * .55, 60, ['#ffd23f', '#fff1b8', '#ff9d2e'], 900); sfx('gluecksdreh'); await hud.banner(`+${q.plus} Freispiele`, `Münzen zählen jetzt ×${C.G.mult[Math.min(3, Math.floor(q.berg / 4))]}`, 1.5); } }
         await S.wait(turbo ? .12 : .3);
       }
-      hud.frei(null); hud.berg(null); aufraeumen(); frei = null; gew = W; sfx('knall'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
+      hud.frei(null); hud.berg(null); aufraeumen(); frei = null; gew = W; sfx('bilanz'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
     }
 
     // ----- Tresorrunde -----
@@ -210,8 +210,8 @@ const CasinoSlots = (() => {
     }
     async function bullFrei(r, vor) {
       const z = []; for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) if (sy(c, k).s == 0) z.push([c, k]); await einstieg(z, `${r.frei.n} Freispiele`, 'Alle Faktoren bleiben und wachsen weiter'); frei = r.frei; gew = C.B.fw; let ges = vor, tot = frei.n, g0 = 0; hud.fakt(null, 1);
-      for (let i = 0; i < frei.d.length; i++) { const q = frei.d[i]; hud.frei(i + 1, tot); aufraeumen(.1); await bullFall(q.f, q.m); const w = await bullKette(q, ges); if (w && q.x) await kugeln(q, ges, w, g0); g0 = q.ges; hud.fakt(g0 || null, 1); ges += q.w; hud.win(ges, .3); if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); for (const y of netz.flat()) if (y.s == 0) { schein(y, 1.2); drehung(y, .8, 2); } sfx('frei'); S.blitz(.8); await hud.banner(`+${q.plus} Freispiele`, null, 1.3); } await S.wait(turbo ? .1 : .28); }
-      hud.frei(null); hud.fakt(null); aufraeumen(); frei = null; gew = W; sfx('knall'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
+      for (let i = 0; i < frei.d.length; i++) { const q = frei.d[i]; hud.frei(i + 1, tot); aufraeumen(.1); await bullFall(q.f, q.m); const w = await bullKette(q, ges); if (w && q.x) await kugeln(q, ges, w, g0); g0 = q.ges; hud.fakt(g0 || null, 1); ges += q.w; hud.win(ges, .3); if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); for (const y of netz.flat()) if (y.s == 0) { schein(y, 1.2); drehung(y, .8, 2); } sfx('gluecksdreh'); S.blitz(.8); await hud.banner(`+${q.plus} Freispiele`, null, 1.3); } await S.wait(turbo ? .1 : .28); }
+      hud.frei(null); hud.fakt(null); aufraeumen(); frei = null; gew = W; sfx('bilanz'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
     }
 
     // ----- Runde zeigen -----

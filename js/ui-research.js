@@ -113,14 +113,14 @@
   }
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const x = X();
-    if (b.dataset.n) { sel = b.dataset.n; api.sfx('tabs'); update(); return reveal(b); }
+    if (b.dataset.n) { sel = b.dataset.n; api.sfx('fo_wahl'); update(); return reveal(b); }
     if (b.dataset.a == 'buy') {
       const n = R.by[sel]; if (x.got[sel]) return; if (!api.act(() => R.buy(api.s(), sel))) { api.sfx('error'); return api.toast(!R.ready(x, n) ? el.ct.textContent : 'Dafür fehlen noch Forschungspunkte.', 'info'); }
-      api.sfx(n.end ? 'level' : 'buy'); update(); party(n); api.emit('research:done', { id: n.id, name: n.name, end: n.end }); if (n.end) api.banner({ title: n.name + ' erforscht', text: n.info, kind: 'good', icon: IC[n.id] }); return;
+      api.sfx(n.end ? 'fo_ende' : 'fo_kauf'); update(); party(n); api.emit('research:done', { id: n.id, name: n.name, end: n.end }); if (n.end) api.banner({ title: n.name + ' erforscht', text: n.info, kind: 'good', icon: IC[n.id] }); return;
     }
     if (b.dataset.a == 're') {
       if (x.re) return api.toast('Umlernen geht einmal pro Durchgang. Das war es schon.', 'info'); if (!R.count(x)) return api.toast('Du hast noch nichts zu vergessen.', 'info');
-      api.dialog({ title: 'Alles nochmal lernen?', text: `Du bekommst ${api.fmt(x.sp)} Punkte zurück und verteilst sie neu. Das geht nur einmal bis zum Neustart.`, buttons: [{ label: 'Lieber nicht' }, { label: 'Umlernen', kind: 'gold', run() { api.act(() => R.relearn(api.s())); sel = 'e0'; api.sfx('merge'); update(); } }] });
+      api.dialog({ title: 'Alles nochmal lernen?', text: `Du bekommst ${api.fmt(x.sp)} Punkte zurück und verteilst sie neu. Das geht nur einmal bis zum Neustart.`, buttons: [{ label: 'Lieber nicht' }, { label: 'Umlernen', kind: 'gold', run() { api.act(() => R.relearn(api.s())); sel = 'e0'; api.sfx('umlernen'); update(); } }] });
     }
   }
   function reveal(b) { // angetippter Knoten darf nicht unter der Karte verschwinden

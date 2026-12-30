@@ -70,14 +70,14 @@
     const next = C.LIST.find(p => !C.isOpen(s, p.id)); if (next) { const n = mk('item secret slim', `<span class="pic">?</span><div><h3>???</h3><p class="sub"></p></div>`); n.querySelector('p').textContent = api.known(next.loc) ? `Lernst du kennen ab Standort ${E.SITES[next.loc].name}` : 'Lernst du ein paar Umzüge später kennen'; n.querySelector('p').style.whiteSpace = 'normal'; root.append(n); }
     root.append(el.st = mk('ko-st', null, 'p'));
   }
-  const seg = (list, on) => { const e = mk('seg full'); list.forEach(([html, v]) => { const b = mk('', html, 'button'); b.dataset.v = v; b.onclick = () => { on(v); api.sfx('tabs'); update(); }; e.append(b); }); return e; };
+  const seg = (list, on) => { const e = mk('seg full'); list.forEach(([html, v]) => { const b = mk('', html, 'button'); b.dataset.v = v; b.onclick = () => { on(v); api.sfx('ko_wahl'); update(); }; e.append(b); }); return e; };
   function card(p) {
     const e = mk('ko-p'), h = mk('ko-h', `${ART[p.id]}<span><h3>${p.name}</h3><small>${p.job}</small><span class="ko-tr">${'<i></i>'.repeat(5)}<span></span></span></span><i class="ch"></i>`, 'button'), b = mk('ko-b', `<p>${p.text}</p>`), r = { p, e, h, pips: [...h.querySelectorAll('.ko-tr i')], st: h.querySelector('.ko-tr span'), deals: [] }; e.dataset.k = p.id;
-    h.onclick = () => { open = open == p.id ? '' : p.id; api.act(s => C.meet(s, p.id)); api.sfx('tabs'); update(); if (open) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; r.perks = mk('ko-v', p.perks.map(v => `<div><i></i><span></span></div>`).join(''));
+    h.onclick = () => { open = open == p.id ? '' : p.id; api.act(s => C.meet(s, p.id)); api.sfx('ko_person'); update(); if (open) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; r.perks = mk('ko-v', p.perks.map(v => `<div><i></i><span></span></div>`).join(''));
     for (const k of p.deals) {
       const q = mk('ko-d', `<h4>${k.name}</h4><p class="i">${k.info}</p><p class="x">${k.text}</p>`), t = { k, q };
       if (k.sizes) q.append(t.sizes = seg(k.sizes.map((z, i) => [`${z.name}<small></small>`, i]), v => { size = v; }));
-      if (k.g == 'kurs') { const c = mk('ko-c'); E.COINS.forEach((m, i) => { if (!E.tradable(api.s(), i)) return; const x = mk('', `<i class="sym" style="font-style:normal;background:${m.color}">${m.sym}</i>${m.id}`, 'button'); x.dataset.c = i; x.setAttribute('aria-label', m.name); x.onclick = () => { coin = i; api.sfx('tabs'); update(); }; c.append(x); }); q.append(c, t.dirs = seg([['Kurs hoch', 1], ['Kurs runter', -1]], v => { dir = v; })); t.coins = [...c.children]; }
+      if (k.g == 'kurs') { const c = mk('ko-c'); E.COINS.forEach((m, i) => { if (!E.tradable(api.s(), i)) return; const x = mk('', `<i class="sym" style="font-style:normal;background:${m.color}">${m.sym}</i>${m.id}`, 'button'); x.dataset.c = i; x.setAttribute('aria-label', m.name); x.onclick = () => { coin = i; api.sfx('ko_wahl'); update(); }; c.append(x); }); q.append(c, t.dirs = seg([['Kurs hoch', 1], ['Kurs runter', -1]], v => { dir = v; })); t.coins = [...c.children]; }
       if (k.risk) { const g = mk('ko-r', `<div><small>Erwischt</small><b class="bad"></b></div><div><small>Strafe</small><b></b></div>`); [t.pb, t.f] = g.querySelectorAll('b'); q.append(g); } else q.append(mk('', null)); q.lastChild.style.marginBottom = '7px';
       t.b = mk('btn wide', null, 'button'); t.b.onclick = () => go(p, k); q.append(t.b); b.append(q); r.deals.push(t);
     }
@@ -109,7 +109,7 @@
     if (zug) return;
     const s = api.s(), d = api.d(), x = X(); if (x.play?.p == p.id && x.play.g == k.g) return spiel(); const o = wahl(), w = C.why(s, d, p.id, k, o); if (w) { api.sfx('error'); api.toast(w == 'geld' ? 'Dafür fehlt dir gerade Geld.' : reason(w, p, k), 'info'); return update(); }
     if (k.g == 'wuerfel') return wuerfel(p, k); const r = fire((s, d, emit) => C.make(s, d, p.id, k.id, o, emit)); if (!r) return update();
-    api.sfx('coin'); if (k.g) spiel(); else if (!k.tip) api.toast('Deal!', 'good', k.info); update();
+    api.sfx('ko_geld'); if (k.g) spiel(); else if (!k.tip) api.toast('Deal!', 'good', k.info); update();
   }
 
   // ---------- Spiele: ein Fenster, das jeder Zug neu füllt ----------
@@ -130,17 +130,17 @@
     const zeige = () => {
       const last = y.n == C.Z.ride.n - 1; zeig(y.v); unten.replaceChildren(); for (let i = 1; i <= y.n; i++) marke(i, '#7ee07a'); marke(y.n + 1, '#ffd23f');
       y.w.forEach((w, i) => { const [n, text] = C.WAYS[i][w.t], b = mk('evt-opt', `<span class="h"><b>${n}</b><i>${pc(w.p)}</i></span><p>${text}</p><span class="f">${last ? 'Am Ziel' : 'Kommt durch'}: <span class="good">${eur(y.v * w.m * (last ? C.Z.ride.goal : 1))}</span>, sonst <span class="bad">alles weg</span></span>`, 'button'); b.onclick = () => los(i); unten.append(b); });
-      const v = knopf('gold wide', `Verkaufen: ${eur(y.v)}`, () => { if (t.zu) return; const r = fire(s => C.sell(s)); if (!r) return t.close(); ende(r.v > r.e ? 'gut' : '', r.v > r.e ? `+${eur(r.v - r.e)}` : 'Lieber nicht', r.v > r.e ? `Verkauft nach ${y.n} ${y.n == 1 ? 'Station' : 'Stationen'}, bevor es brenzlig wurde.` : 'Ramona behält eine kleine Gebühr.'); A().sfx('sell'); });
-      if (y.re) { const g = mk('sp-2'); g.append(knopf('', 'Andere Wege', () => { if (!t.zu && fire(s => C.reroute(s))) { A().sfx('tabs'); zeige(); } }), v); unten.append(g); } else unten.append(v); unten.append(spaeter(t));
+      const v = knopf('gold wide', `Verkaufen: ${eur(y.v)}`, () => { if (t.zu) return; const r = fire(s => C.sell(s)); if (!r) return t.close(); ende(r.v > r.e ? 'gut' : '', r.v > r.e ? `+${eur(r.v - r.e)}` : 'Lieber nicht', r.v > r.e ? `Verkauft nach ${y.n} ${y.n == 1 ? 'Station' : 'Stationen'}, bevor es brenzlig wurde.` : 'Ramona behält eine kleine Gebühr.'); A().sfx('ko_verkauf'); });
+      if (y.re) { const g = mk('sp-2'); g.append(knopf('', 'Andere Wege', () => { if (!t.zu && fire(s => C.reroute(s))) { A().sfx('ko_weg'); zeige(); } }), v); unten.append(g); } else unten.append(v); unten.append(spaeter(t));
     };
     const ende = (kind, h, text) => { unten.replaceChildren(ergebnis(kind, h, text), fertig(t)); chipK = null; update(); weiter(t, kind || 'gut', h, text); };
     const los = i => {
-      if (t.zu) return; sperre(t, true); const n = y.n; car.setAttribute('class', 'sp-c'); at(px(n + 1) - 12); A().sfx('shake', 1); setTimeout(() => A().sfx('shake', 2), 550);
+      if (t.zu) return; sperre(t, true); const n = y.n; car.setAttribute('class', 'sp-c'); at(px(n + 1) - 12); A().sfx('ko_fahrt', 0); setTimeout(() => A().sfx('ko_fahrt', 1 + n % 2), 550);
       setTimeout(() => {
         const r = X()?.play === y ? fire((s, d) => C.drive(s, d, i)) : null; sperre(t, false); if (!r) return alive(t) && t.close(); car.setAttribute('class', 'sp-c ruhe');
-        if (r.ok && !r.end) { A().sfx('reveal', Math.min(2, n)); if (!alive(t)) return weiter(t); return zeige(); }
-        if (r.ok) { for (let k = 1; k <= 5; k++) marke(k, '#7ee07a'); zeig(r.v); A().sfx('block', 3); return ende('top', `Am Ziel! +${eur(r.v - r.e)}`, `Die ganze Strecke geschafft, dein Einsatz mal ${zahl(r.v / r.e)}.`); }
-        marke(n + 1, '#ff7a7a'); const b = sc.querySelector('.blau'); b.style.display = ''; b.setAttribute('transform', `translate(${px(n + 1) - 19} -14)`); zeig(0); A().sfx('loss'); car.setAttribute('class', 'sp-c ruhe weg'); at(px(n + 1) - 12, ' rotate(4deg)'); ende('weg', `−${eur(e0)}`, r.why);
+        if (r.ok && !r.end) { A().sfx('ko_station', n); if (!alive(t)) return weiter(t); return zeige(); }
+        if (r.ok) { for (let k = 1; k <= 5; k++) marke(k, '#7ee07a'); zeig(r.v); A().sfx('ko_ziel'); return ende('top', `Am Ziel! +${eur(r.v - r.e)}`, `Die ganze Strecke geschafft, dein Einsatz mal ${zahl(r.v / r.e)}.`); }
+        marke(n + 1, '#ff7a7a'); const b = sc.querySelector('.blau'); b.style.display = ''; b.setAttribute('transform', `translate(${px(n + 1) - 19} -14)`); zeig(0); A().sfx('ko_erwischt'); car.setAttribute('class', 'sp-c ruhe weg'); at(px(n + 1) - 12, ' rotate(4deg)'); ende('weg', `−${eur(e0)}`, r.why);
       }, 1300);
     };
     at(px(y.n) - 12); zeige();
@@ -154,9 +154,9 @@
     const auf = (i, nein) => { const w = y.c[i], b = bs[i]; b.innerHTML = brief(w) + `<span>${FUND[w][0]}</span>`; b.getBoundingClientRect(); requestAnimationFrame(() => { b.classList.add('auf', 'w' + w); if (nein) b.classList.add('nein'); }); }; t.box.append(text, g, unten); unten.append(spaeter(t));
     if (y.see >= 0) { bs[y.see].lastChild.textContent = `Gegen das Licht: ${FUND[y.c[y.see]][0]}`; bs[y.see].lastChild.style.color = FUND[y.c[y.see]][1]; }
     const wahl = i => {
-      if (t.zu) return; sperre(t, true); bs[i].classList.add('hin'); A().sfx('charge', .6);
+      if (t.zu) return; sperre(t, true); bs[i].classList.add('hin'); A().sfx('ko_umschlag');
       setTimeout(() => {
-        const r = X()?.play === y ? fire((s, d, emit) => C.pick(s, d, i, emit)) : null; if (!r) { sperre(t, false); return alive(t) && t.close(); } auf(i); A().sfx(r.w ? 'reveal' : 'loss', r.w);
+        const r = X()?.play === y ? fire((s, d, emit) => C.pick(s, d, i, emit)) : null; if (!r) { sperre(t, false); return alive(t) && t.close(); } auf(i); A().sfx('ko_inhalt', r.w);
         setTimeout(() => { bs.forEach((_, k) => { if (k != i) auf(k, true); }); sperre(t, false); bs.forEach(b => { b.onclick = null; }); const T = r.tip, n = T && E.COINS[T.c].name;
           unten.replaceChildren(r.w ? ergebnis(r.w == 3 ? 'top' : 'gut', `${n} ${T.dir > 0 ? 'steigt' : 'fällt'} gleich`, `${['', 'Ein kleiner Tipp.', 'Ein großer Tipp.', 'Hauptgewinn! Das wird gewaltig.'][r.w]} Er stimmt sicher, los geht es in etwa einer Minute.`) : ergebnis('weg', 'Leer', 'Nur ein Döner-Gutschein. Abgelaufen.'), fertig(t, T)); chipK = null; update(); if (!r.w) weiter(t, 'weg', 'Umschlag leer', 'Nur ein Döner-Gutschein. Abgelaufen.'); }, 750);
       }, 650);
@@ -167,10 +167,10 @@
   const PIP = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], wurf = (n, f = '#fff6ea') => `<svg viewBox="0 0 60 60" aria-hidden="true">${R(3, 3, 54, 54, f, 13)}${PIP[n].map(i => O(16 + i % 3 * 14, 16 + (i / 3 | 0) * 14, 5, '#2b1f30')).join('')}</svg>`;
   function wuerfel(p, k) {
     if (tisch || zug) return; const t = fenster('Würfeln um deine Akte'), g = mk('sp-d los', `<div><small>Du</small><span></span><b>?</b></div><div><small>Bodo Aktenberg</small><span></span><b>?</b></div>`), [a, b] = g.children, unten = mk('sp'), cost = eur(C.price(A().s(), A().d(), p.id, k)); t.box.append(g, unten); unten.append(mk('mute', `Einsatz ${cost}. Deine besten zwei Würfel zählen, Gleichstand gehört dir.`, 'p')); sperre(t, true);
-    const roll = () => { const z = () => 1 + Math.floor(E.zufall() * 6); a.children[1].innerHTML = wurf(z()) + wurf(z()) + wurf(z()); b.children[1].innerHTML = wurf(z(), '#ffb9a8') + wurf(z(), '#ffb9a8'); }; roll(); const iv = setInterval(roll, 90); A().sfx('shake', 2); setTimeout(() => A().sfx('shake', 3), 500);
+    const roll = () => { const z = () => 1 + Math.floor(E.zufall() * 6); a.children[1].innerHTML = wurf(z()) + wurf(z()) + wurf(z()); b.children[1].innerHTML = wurf(z(), '#ffb9a8') + wurf(z(), '#ffb9a8'); }; roll(); const iv = setInterval(roll, 90); A().sfx('ko_wuerfel'); setTimeout(() => A().sfx('ko_wurf'), 780);
     setTimeout(() => {
-      clearInterval(iv); sperre(t, false); const r = fire((s, d, emit) => C.make(s, d, p.id, k.id, {}, emit)); if (!r) { A().toast('Dafür fehlt dir gerade Geld.', 'bad'); return alive(t) && t.close(); } const w = r.dice; g.classList.remove('los'); const lo = w.indexOf(Math.min(w[0], w[1], w[2])); a.children[1].innerHTML = [0, 1, 2].map(i => wurf(w[i])).join(''); a.children[1].children[lo].style.opacity = .3; b.children[1].innerHTML = wurf(w[3], '#ffb9a8') + wurf(w[4], '#ffb9a8'); a.lastChild.textContent = w[0] + w[1] + w[2] - w[lo]; b.lastChild.textContent = w[3] + w[4]; (r.ok ? a : b).lastChild.classList.add('an'); A().sfx('stamp');
-      setTimeout(() => A().sfx(r.ok ? 'ach' : 'loss'), 200); unten.replaceChildren(r.ok ? ergebnis('gut', 'Welche Akte?', 'Verdacht auf null. Die nächsten 10 Minuten kommt niemand vorbei.') : ergebnis('weg', 'Bodo gewinnt', C.perk(A().s(), 'polizei', 4) ? `${cost} sind weg, aber er hat nichts gesehen.` : `${cost} sind weg, und er schreibt alles auf: Verdacht +${C.Z.dice.lose}.`), fertig(t)); update(); weiter(t, r.ok ? 'gut' : 'weg', r.ok ? 'Welche Akte?' : 'Bodo gewinnt', r.ok ? 'Verdacht auf null, 10 Minuten keine Prüfung.' : `${cost} sind weg.`);
+      clearInterval(iv); sperre(t, false); const r = fire((s, d, emit) => C.make(s, d, p.id, k.id, {}, emit)); if (!r) { A().toast('Dafür fehlt dir gerade Geld.', 'bad'); return alive(t) && t.close(); } const w = r.dice; g.classList.remove('los'); const lo = w.indexOf(Math.min(w[0], w[1], w[2])); a.children[1].innerHTML = [0, 1, 2].map(i => wurf(w[i])).join(''); a.children[1].children[lo].style.opacity = .3; b.children[1].innerHTML = wurf(w[3], '#ffb9a8') + wurf(w[4], '#ffb9a8'); a.lastChild.textContent = w[0] + w[1] + w[2] - w[lo]; b.lastChild.textContent = w[3] + w[4]; (r.ok ? a : b).lastChild.classList.add('an'); A().sfx('ko_stempel');
+      setTimeout(() => A().sfx(r.ok ? 'ko_sieg' : 'ko_pech'), 200); unten.replaceChildren(r.ok ? ergebnis('gut', 'Welche Akte?', 'Verdacht auf null. Die nächsten 10 Minuten kommt niemand vorbei.') : ergebnis('weg', 'Bodo gewinnt', C.perk(A().s(), 'polizei', 4) ? `${cost} sind weg, aber er hat nichts gesehen.` : `${cost} sind weg, und er schreibt alles auf: Verdacht +${C.Z.dice.lose}.`), fertig(t)); update(); weiter(t, r.ok ? 'gut' : 'weg', r.ok ? 'Welche Akte?' : 'Bodo gewinnt', r.ok ? 'Verdacht auf null, 10 Minuten keine Prüfung.' : `${cost} sind weg.`);
     }, 1300);
   }
 
@@ -183,9 +183,9 @@
       wert.innerHTML = `<div>${m.name}<small>Dabei: ${C.CREW[y.n]}</small></div><div><b class="${weg ? 'bad' : up ? 'good' : 'bad'}">${weg ? '0 %' : pro(ziel(y.n))}</b><small>Stufe ${y.n + 1} von ${N}</small></div>`; };
     const zeige = neu => {
       zeig(false, neu); unten.replaceChildren(); if (y.n < N - 1) { const b = mk('evt-opt', `<span class="h"><b>Noch jemanden einweihen</b><i>${pc(y.q)}</i></span><p>Als Nächstes: ${C.CREW[y.n + 1]}</p><span class="f">Hält dicht: <span class="good">${pro(ziel(y.n + 1))}</span>, plaudert: <span class="bad">${eur(y.e)} weg</span>. Verdacht +${C.Z.pump.heat}</span>`, 'button'); b.onclick = mehr; unten.append(b); }
-      unten.append(knopf('gold wide', `Jetzt starten: ${pro(ziel(y.n))}`, () => { if (t.zu) return; const r = fire((s, d, emit) => C.launch(s, d, emit)); if (!r) return t.close(); A().sfx('launch'); unten.replaceChildren(ergebnis(r.n >= 3 ? 'top' : 'gut', `${m.name} ${up ? 'steigt' : 'fällt'} gleich`, `Etwa ${pro(ziel(r.n))}, los geht es in etwa einer Minute. Steig vorher ein und rechtzeitig wieder aus.`), fertig(t, { c: r.c })); chipK = null; update(); }), spaeter(t));
+      unten.append(knopf('gold wide', `Jetzt starten: ${pro(ziel(y.n))}`, () => { if (t.zu) return; const r = fire((s, d, emit) => C.launch(s, d, emit)); if (!r) return t.close(); A().sfx('ko_rakete'); unten.replaceChildren(ergebnis(r.n >= 3 ? 'top' : 'gut', `${m.name} ${up ? 'steigt' : 'fällt'} gleich`, `Etwa ${pro(ziel(r.n))}, los geht es in etwa einer Minute. Steig vorher ein und rechtzeitig wieder aus.`), fertig(t, { c: r.c })); chipK = null; update(); }), spaeter(t));
     };
-    const mehr = () => { if (t.zu) return; sperre(t, true); A().sfx('charge', .9); setTimeout(() => { const r = X()?.play === y ? fire((s, d) => C.more(s, d)) : null; sperre(t, false); if (!r) return alive(t) && t.close(); if (r.ok) { A().sfx('reveal', Math.min(3, y.n - 1)); if (!alive(t)) return weiter(t); return zeige(true); } zeig(true); A().sfx('rug'); unten.replaceChildren(ergebnis('weg', 'Geplatzt', `Jemand hat geplaudert. ${eur(r.e)} sind weg.`), fertig(t)); chipK = null; update(); weiter(t, 'weg', 'Geplatzt', `Jemand hat geplaudert. ${eur(r.e)} sind weg.`); }, 1000); };
+    const mehr = () => { if (t.zu) return; sperre(t, true); A().sfx('ko_pumpe'); setTimeout(() => { const r = X()?.play === y ? fire((s, d) => C.more(s, d)) : null; sperre(t, false); if (!r) return alive(t) && t.close(); if (r.ok) { A().sfx('ko_hoeher', y.n - 1); if (!alive(t)) return weiter(t); return zeige(true); } zeig(true); A().sfx('ko_platzt'); unten.replaceChildren(ergebnis('weg', 'Geplatzt', `Jemand hat geplaudert. ${eur(r.e)} sind weg.`), fertig(t)); chipK = null; update(); weiter(t, 'weg', 'Geplatzt', `Jemand hat geplaudert. ${eur(r.e)} sind weg.`); }, 1000); };
     zeige();
   }
 
@@ -225,8 +225,8 @@
     badge: s => !!s.x.contacts && (!!s.x.contacts.case || C.LIST.some(p => C.isOpen(s, p.id) && !s.x.contacts.p[p.id])),
     onEvent(n, q, a) {
       api = a; run(); if (!n.startsWith('contacts:')) return;
-      if (n == 'contacts:case') { chipK = null; a.sfx('alarm'); chips(); ask(); }
-      else if (n == 'contacts:done') { shut(); chipK = null; chips(); const v = q.got - q.fine; a.sfx(q.ok ? q.risk ? 'ach' : 'news' : 'loss'); a.banner({ title: q.msg, text: [Math.abs(v) >= 1 ? `${v > 0 ? '+' : '−'}${eur(Math.abs(v))}` : '', q.mal, q.auto ? 'Du hast nicht geantwortet, es galt die sichere Wahl' : ''].filter(Boolean).join('. '), kind: q.ok ? 'good' : 'bad', icon: EYE, wichtig: 1, ms: 5000 }); }
+      if (n == 'contacts:case') { chipK = null; a.sfx('ko_polizei'); chips(); ask(); }
+      else if (n == 'contacts:done') { shut(); chipK = null; chips(); const v = q.got - q.fine; a.sfx('ko_urteil', q.ok ? q.risk ? 2 : 1 : 0); a.banner({ title: q.msg, text: [Math.abs(v) >= 1 ? `${v > 0 ? '+' : '−'}${eur(Math.abs(v))}` : '', q.mal, q.auto ? 'Du hast nicht geantwortet, es galt die sichere Wahl' : ''].filter(Boolean).join('. '), kind: q.ok ? 'good' : 'bad', icon: EYE, wichtig: 1, ms: 5000 }); }
       else if (n == 'contacts:back') a.toast(`${C.BY[q.p].name} ist wieder erreichbar`, 'info');
     },
     dev: [{ label: 'Alle Kontakte, volles Vertrauen', run: a => { all(a); a.open('team', 'contacts'); } }, { label: 'Alle Pausen beenden', run: a => a.act(s => { for (const id in s.x.contacts.p) Object.assign(s.x.contacts.p[id], { cd: 0, off: 0 }); s.x.contacts.debt = 0; s.tip = null; }) }, { label: 'Zufälliger Fall', run: a => { const ids = Object.keys(C.CASES), id = ids[E.zufall() * ids.length | 0]; fire((s, d, emit) => { C.meet(s, 'import'); s.x.contacts.case = null; C.start(s, d, { id, p: id == 'bust' ? 'import' : null, F: 0 }, emit); }); } }, { label: 'Verdacht auf 80', run: a => a.act(s => { s.x.contacts.h = 80; }) }, { label: 'Verdacht auf 0', run: a => a.act(s => { s.x.contacts.h = 0; }) }],

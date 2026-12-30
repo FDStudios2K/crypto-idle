@@ -81,7 +81,7 @@
     const W = api.World, ruhe = p => { try { W && W.pause && W.pause(p); } catch (e) { } }; if (window.Paket3D) try { B3 = Paket3D.start(el, { tiers: typen, low: wenig(W), land: () => { api.sfx('drop'); buzz(18); }, klopf: () => api.sfx('knock') }); } catch (e) { B3 = null; }
     if (B3) { el.classList.add('d3'); bx.classList.remove('idle'); bx.replaceChildren(); later(() => ruhe(true), 220); } // die Karte ist verdeckt und muss nicht mitzeichnen
     const anim = (e, k, o) => e.animate ? e.animate(k, o) : null;
-    if (!B3) anim(bx, [{ transform: 'translateY(-70vh) rotate(-14deg)' }, { transform: 'translateY(0) scale(1.12,.86)', offset: .62 }, { transform: 'translateY(-26px) scale(.96,1.05)', offset: .8 }, { transform: 'none' }], { duration: 560, easing: 'ease-in' }); api.sfx('move');
+    if (!B3) anim(bx, [{ transform: 'translateY(-70vh) rotate(-14deg)' }, { transform: 'translateY(0) scale(1.12,.86)', offset: .62 }, { transform: 'translateY(-26px) scale(.96,1.05)', offset: .8 }, { transform: 'none' }], { duration: 560, easing: 'ease-in' }); api.sfx('karton');
     function bits(n, cols, far) { if (B3) return; for (let i = 0; i < n; i++) { const b = h('span', 'lt-bit'), a = Math.random() * 7, r = far * (.4 + Math.random() * .7), z = 6 + Math.random() * 11; b.style.cssText = `width:${z}px;height:${z * (.5 + Math.random() * .6)}px;background:${cols[i % cols.length]}`; el.insertBefore(b, foot); b.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - 40}px) rotate(${r * 2}deg)`, opacity: 1, offset: .55 }, { transform: `translate(${Math.cos(a) * r * 1.25}px,${Math.sin(a) * r + 190}px) rotate(${r * 4}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.15,.7,.5,1)' }).onfinish = () => b.remove(); } }
     const TC = [['#c78f5c', '#e3b184', '#8a5a34'], ['#2f8fe0', '#55f0ff', '#8b95ad'], ['#8f4be0', '#c77bff', '#d79a3a'], ['#ffc93a', '#ffe79a', '#d98a14']][t];
     function hit() {
@@ -90,13 +90,13 @@
         B3.hit(hits); buzz(8 + hits * 8); if (hits > 1) B3.color(Math.min(best, hits - 1)); api.sfx('shake', hits); if (hits < 3) return;
         const d = [.5, .75, 1.05, 1.5][best]; burst = true; clearInterval(hold); pips.classList.add('off'); later(() => { B3.charge(best, d); api.sfx('charge', d); }, 260); later(rip, 260 + d * 1000); return;
       }
-      if (hits > 1) el.style.setProperty('--c', COL[Math.min(best, hits - 1)]); glow.style.opacity = .15 + hits * .16; api.sfx(hits == 1 ? 'fix' : 'crit', hits / 3); const k = 5 + hits * 5;
+      if (hits > 1) el.style.setProperty('--c', COL[Math.min(best, hits - 1)]); glow.style.opacity = .15 + hits * .16; api.sfx('shake', hits); const k = 5 + hits * 5;
       if (hits >= 3) return later(rip, 170), burst = true;
       anim(bx, [{ transform: 'scale(1)' }, { transform: `scale(${1 - hits * .05}) rotate(${-k}deg)` }, { transform: `scale(${1.05 + hits * .05}) rotate(${k}deg)` }, { transform: `rotate(${-k / 2}deg)` }, { transform: 'none' }], { duration: 300 }); bits(5 + hits * 4, TC, 150);
     }
     function rip(fast) {
       burst = true; clearInterval(hold); el.style.setProperty('--c', COL[best]); rays.style.opacity = [.12, .3, .5, .75][best]; glow.style.opacity = [.25, .4, .55, .75][best]; pips.classList.add('off'); bx.style.pointerEvents = 'none';
-      if (B3) { B3.burst(best); bx.remove(); api.sfx('burst', best); } else api.sfx('block', best); if (best > 1 && !B3) api.sfx('gold'); buzz(20 + best * 25); if (!fast) bits(26 + best * 14, best > 1 ? [...TC, COL[best], '#fff'] : TC, 330);
+      if (B3) { B3.burst(best); bx.remove(); api.sfx('burst', best); } else api.sfx('burst', best); buzz(20 + best * 25); if (!fast) bits(26 + best * 14, best > 1 ? [...TC, COL[best], '#fff'] : TC, 330);
       if (!B3) anim(flash, [{ opacity: 0 }, { opacity: .75, offset: .2 }, { opacity: 0 }], { duration: 380 }); const a = B3 ? null : anim(bx, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.35)', opacity: 1, offset: .35 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 300, fill: 'forwards' }); if (a) a.onfinish = () => bx.remove(); else bx.remove();
       const cs = items.map(face); cards.append(...cs); if (cs.length > 6) cards.classList.add('many'); cards.cs = cs; cs.forEach(c => on(c, () => flip(c)));
       if (B3) { // Karten springen einzeln aus dem offenen Paket auf ihre Plätze
@@ -111,9 +111,9 @@
     }
     function flip(c, mute) {
       if (c.classList.contains('on')) return; const x = items[cards.cs.indexOf(c)];
-      if (B3 && !mute && x.r > 1 && !c.lad) { c.lad = 1; c.classList.add('lad'); api.sfx('charge', .5); anim(c, Array.from({ length: 13 }, (_, i) => ({ transform: i % 12 ? `rotate(${(i % 2 ? 1 : -1) * (1 + i * .4)}deg) scale(${1 + i * .012})` : 'none' })), { duration: 560 }); return void later(() => flip(c), 560); } // etwas Gutes zittert erst
+      if (B3 && !mute && x.r > 1 && !c.lad) { c.lad = 1; c.classList.add('lad'); api.sfx('aufdeck', .5); anim(c, Array.from({ length: 13 }, (_, i) => ({ transform: i % 12 ? `rotate(${(i % 2 ? 1 : -1) * (1 + i * .4)}deg) scale(${1 + i * .012})` : 'none' })), { duration: 560 }); return void later(() => flip(c), 560); } // etwas Gutes zittert erst
       if (c.lad == 1 && !mute) { c.lad = 2; } c.classList.remove('lad'); c.classList.add('on'); if (B3 && !mute) { const r = c.getBoundingClientRect(); later(() => B3.spark(r.left + r.width / 2, r.top + r.height / 2, x.r), 130); if (x.r > 1) buzz(20 + x.r * 12); } c.setAttribute('aria-label', c.label);
-      if (!mute) { if (B3 && x.r > 1) api.sfx('reveal', x.r); else api.sfx(x.r > 1 ? 'block' : x.r ? 'merge' : 'coin', x.r > 1 ? x.r : .3); if (x.r > 1) anim(c, [{ transform: 'scale(1)' }, { transform: 'scale(1.22) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 460 }); }
+      if (!mute) { api.sfx('reveal', x.r); if (x.r > 1) anim(c, [{ transform: 'scale(1)' }, { transform: 'scale(1.22) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 460 }); }
       if (cards.cs.every(q => q.classList.contains('on'))) mute ? finish() : later(finish, 420);
     }
     function finish() {
@@ -121,7 +121,7 @@
       const left = api.s().x.loot.box, next = left.length && Math.max(...left.map(b => b.t)), b1 = on(h('button', 'btn gold', 'Einsammeln'), close); const row = h('div', '', b1); if (left.length) row.prepend(on(h('button', 'btn', `Nächstes (${left.length})`), () => { close(true); show(api, next); }));
       const rar = h('span', '', L.RAR[best]); rar.style.color = COL[best]; const wert = h('b', 'goldt', 'Wert ' + eur(value)); foot.replaceChildren(h('p', '', wert, 'Bester Fund: ', rar), row); { const t0 = performance.now(), lauf = () => { const k = Math.min(1, (performance.now() - t0) / 550); wert.textContent = 'Wert ' + eur(value * (1 - (1 - k) ** 3)); if (k < 1 && ov == el) requestAnimationFrame(lauf); }; lauf(); } foot.classList.remove('off'); b1.focus({ preventScroll: true });
     }
-    function close(now) { for (const k of timers) clearTimeout(k); clearInterval(hold); document.removeEventListener('keydown', key); ov = null; if (!document.hidden) ruhe(false); const weg = () => { if (B3) B3.stop(); el.remove(); }; if (now === true) weg(); else { api.sfx('coin'); el.classList.remove('on'); setTimeout(weg, 200); } }
+    function close(now) { for (const k of timers) clearTimeout(k); clearInterval(hold); document.removeEventListener('keydown', key); ov = null; if (!document.hidden) ruhe(false); const weg = () => { if (B3) B3.stop(); el.remove(); }; if (now === true) weg(); else { api.sfx('kiste_zu'); el.classList.remove('on'); setTimeout(weg, 200); } }
     const key = e => { if (e.key == 'Escape') done ? close() : skip.click(); }; document.addEventListener('keydown', key);
     bx.addEventListener('pointerdown', e => { e.preventDefault(); hit(); clearInterval(hold); hold = setInterval(hit, 240); }); bx.addEventListener('contextmenu', e => e.preventDefault()); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) bx.addEventListener(n, () => clearInterval(hold)); bx.addEventListener('keydown', e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); hit(); } });
   }
@@ -129,13 +129,13 @@
   // ---------- Paketbote ----------
   let guest = null, gt = 0;
   function accept(api) {
-    let r; api.act((s, d) => { r = L.take(s, d); }); gone(api); if (!r) return; api.sfx('gold');
+    let r; api.act((s, d) => { r = L.take(s, d); }); gone(api); if (!r) return; api.sfx('gast');
     if (r.e) return api.toast(`Lager voll. Der Bote gibt dir ${eur(r.e)}.`, 'info'); show(api, r.t);
   }
   function gone(api) { clearInterval(gt); gt = 0; if (guest) { try { guest.leave && guest.leave(); } catch (e) { } guest = null; } if (api.chip) api.chip('loot', null); }
   function courier(api) {
     gone(api); const go = () => accept(api), W = api.World; let ok = false; if (W && typeof W.visitor == 'function') try { guest = W.visitor({ kind: 'courier', site: api.d().top, onTap: go }) || null; ok = !!guest; } catch (e) { }
-    const gross = document.body.classList.contains('gross'); api.sfx('hire'); if ((!ok || gross) && api.banner) api.banner({ wichtig: 1, title: 'Der Paketbote ist da', text: 'Antippen, bevor er weiterfährt. Kostet nichts.', kind: 'good', icon: I.box, ms: 8000, onTap: go }); else if (ok) api.toast('Paketbote vor der Tür', 'good');
+    const gross = document.body.classList.contains('gross'); api.sfx('bote'); if ((!ok || gross) && api.banner) api.banner({ wichtig: 1, title: 'Der Paketbote ist da', text: 'Antippen, bevor er weiterfährt. Kostet nichts.', kind: 'good', icon: I.box, ms: 8000, onTap: go }); else if (ok) api.toast('Paketbote vor der Tür', 'good');
     const chip = () => { const n = api.s().x.loot.here; if (!(n > 0)) return gone(api); if (api.chip) api.chip('loot', { text: `Paketbote ${Math.ceil(n)} s`, icon: I.box, kind: 'boost', onTap: go }); }; chip(); gt = setInterval(chip, 500);
   }
 
@@ -155,10 +155,10 @@
   function mount(el, api) {
     css(); const g = on(h('button', 'lt-guest hide', img('img/courier.webp'), h('span', '', h('b', '', 'Der Paketbote ist da'), h('span', '', 'Gratispaket annehmen'))), () => accept(api));
     const own = L.TIERS.map((T, t) => { const b = h('b'), e = on(h('button', 'lt-own', img(`img/box-${t}.webp`), h('span', '', ['Karton', 'Technik', 'Händler', 'Tresor'][t]), b), () => { if (api.s().x.loot.box.some(x => x.t == t)) show(api, t); else { api.sfx('error'); api.toast('Davon liegt gerade nichts im Lager', 'info'); } }); e.n = b; return e; });
-    const all = on(h('button', 'btn gold', 'Alle öffnen'), () => show(api, 0, true)), inf = on(h('button', 'btn', svg(I.info), 'Chancen'), () => { api.sfx('tabs'); info(api); }), hd = h('p', 'small mute'), pity = h('p', 'small mute');
+    const all = on(h('button', 'btn gold', 'Alle öffnen'), () => show(api, 0, true)), inf = on(h('button', 'btn', svg(I.info), 'Chancen'), () => { api.sfx('h_buch'); info(api); }), hd = h('p', 'small mute'), pity = h('p', 'small mute');
     let more; const rows = L.TIERS.map((T, t) => {
       const f = h('i', 'f'), b = h('b'), sm = h('small'), btn = h('button', 'btn buy', f, b, sm), tag = h('p', 'sub'); btn.setAttribute('aria-label', T.name + ' kaufen');
-      on(btn, () => { const ok = api.act((s, d) => L.buy(s, d, t, api.free && api.free())); if (!ok) { api.sfx('error'); if (L.room(api.s()) < 1) api.toast('Dein Lager ist voll', 'bad'); return; } api.sfx('buy'); if (own[t].animate) own[t].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 260 }); update(); });
+      on(btn, () => { const ok = api.act((s, d) => L.buy(s, d, t, api.free && api.free())); if (!ok) { api.sfx('error'); if (L.room(api.s()) < 1) api.toast('Dein Lager ist voll', 'bad'); return; } api.sfx('kiste_kauf'); if (own[t].animate) own[t].animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-3deg)' }, { transform: 'scale(1)' }], { duration: 260 }); update(); });
       const e = h('div', 'item lt-item', img(`img/box-${t}.webp`, 'pic'), h('div', '', h('h3', '', T.name), h('p', 'sub', T.text), tag), btn); tag.textContent = `${T.slots} Fächer, ${pct(L.chance(t, 2))} episch`; tag.style.cssText = 'font-weight:600;color:var(--epic)'; return { e, f, b, sm, btn };
     });
     el.append(g, h('div', 'card', hd, h('div', 'lt-row', own), pity), h('div', 'tools', all, inf), h('div', 'list', rows.map(r => r.e), more = secret('Größere Pakete liefert der Bote später'))); hd.style.marginBottom = '8px'; pity.style.marginTop = '8px'; el.querySelector('.tools').style.cssText = 'position:static;margin:10px 0 4px'; all.style.flex = inf.style.flex = '1';
