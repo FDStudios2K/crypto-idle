@@ -1,7 +1,7 @@
 /* PC-Version: gilt nur, wenn index.html die Klasse "pc" setzt (Maus und mindestens 1200 x 560 Bildpunkte, siehe PCQ).
    Entworfen für Vollbild in 1920 x 1080. Von rechts: feste Leiste mit den Bereichen, daneben das Menü (zuklappbar), links die Welt.
    Handys und Tablets bekommen von dieser Datei nichts mit: jede Regel beginnt mit html.pc, nur die Zusatzknöpfe und Lautstärkeregler werden sonst versteckt. */
-#tabs .pcr,#tabs kbd,.vol{display:none}
+#tabs .pcr,#tabs kbd,#tabs .lg,.vol{display:none}
 
 /* Lautstärkeregler in den Einstellungen: überall, wo es eine Maus gibt, auch im schmalen Fenster */
 @media(hover:hover) and (pointer:fine){
@@ -16,9 +16,9 @@
   .vol input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 2px 0 #0006}
 }
 
-html.pc{--rail:108px;--feld:clamp(430px,28vw,680px);--side:calc(var(--rail) + var(--feld))}
+html.pc{--rail:clamp(186px,10.4vw,200px);--feld:clamp(430px,26.5vw,680px);--side:calc(var(--rail) + var(--feld))}
 html.pc body{font-size:16px}
-html.pc body.breit{--feld:clamp(690px,55vw,1500px);--side:calc(var(--rail) + var(--feld))}
+html.pc body.breit{--feld:clamp(690px,52vw,1500px);--side:calc(var(--rail) + var(--feld))}
 html.pc body.zu{--side:var(--rail)}
 html.pc *{scrollbar-width:thin;scrollbar-color:#6a5673 transparent}
 html.pc button{cursor:pointer}
@@ -68,35 +68,45 @@ html.pc .note.b1,html.pc .note.b2,html.pc .note.big{font-size:23px}
 html.pc .note.b3{font-size:30px}
 html.pc #tip{font-size:16px;padding:10px 16px;max-width:300px}
 
-/* Leiste ganz rechts: bleibt immer an derselben Stelle. Oben das Tagesgeschäft, unter dem Strich die großen Themen, ganz unten Einstellungen und Hilfe.
-   --zh ist die Höhe eines Punkts: alle zwölf bis dreizehn passen von 560 bis 1080 Bildpunkten ohne Scrollen */
-html.pc #tabs{--zh:clamp(34px,calc((100vh - 84px)/13),84px);top:0;bottom:0;right:0;width:var(--rail);height:auto;flex-direction:column;gap:0;padding:8px;background:#17101a;z-index:31}
+/* Leiste ganz rechts: bleibt immer an derselben Stelle. Vier Gruppen mit Überschrift (GRUPPEN in js/app.js), ganz unten Einstellungen, Hilfe und Vollbild.
+   --zh ist die Höhe eines Punkts: alle fünfzehn passen von 560 bis 1080 Bildpunkten ohne Scrollen */
+html.pc #tabs{--zh:clamp(28px,calc((100vh - 216px)/15),50px);top:0;bottom:0;right:0;width:var(--rail);height:auto;flex-direction:column;gap:0;padding:8px;background:#17101a;z-index:31}
 html.pc #tabs .tg,html.pc #tabs .pcr{flex:none;display:flex;flex-direction:column;gap:2px}
-html.pc #tabs .gap{display:block;width:48px;height:2px;margin:7px auto;border-radius:1px;background:var(--line)}
-html.pc #tabs button{flex:none;width:100%;height:var(--zh);gap:6px;font-size:14px;line-height:1.1;letter-spacing:0;border-radius:16px}
-html.pc #tabs button .ic{width:28px;height:28px}
+html.pc #tabs .tg:empty,html.pc #tabs .gap{display:none}
+html.pc #tabs .lg{display:block;padding:12px 12px 4px;font:600 13px/16px var(--txt);color:#9a86a4}
+html.pc #tabs .lg:first-child{padding-top:4px}
+html.pc #tabs .lg.hide{display:none}
+html.pc #tabs button{flex:none;width:100%;height:var(--zh);flex-direction:row;justify-content:flex-start;gap:11px;padding:0 10px 0 12px;font-size:15px;line-height:1.1;letter-spacing:0;border-radius:13px}
+html.pc #tabs button>span{flex:1;min-width:0;text-align:left}
+html.pc #tabs button .ic{flex:none;width:24px;height:24px}
 html.pc #tabs button:hover{color:var(--ink);background:#ffffff0d}
 html.pc #tabs button.on{color:var(--gold);background:#3a2a40}
 html.pc body.zu #tabs button.on{background:none;color:var(--mute)}
 html.pc #tabs button:focus-visible{outline-offset:-3px}
-html.pc #tabs kbd{display:block;position:absolute;left:9px;top:7px;font:600 12px/1 var(--txt);color:#9a86a4}
-html.pc #tabs .dot{left:calc(50% + 11px);top:calc(50% - 31px);width:12px;height:12px}
-html.pc #tabs .gr{width:46px;height:46px;margin-left:-23px;top:calc(50% - 35px)}
+html.pc #tabs kbd{display:block;flex:none;font:600 12px/1 var(--txt);color:#9a86a4}
+html.pc #tabs .dot{left:29px;top:calc(50% - 16px);width:11px;height:11px}
+html.pc #tabs .gr{width:36px;height:36px;left:6px;margin:0;top:calc(50% - 18px)}
 html.pc #tabs .pcr{margin-top:auto}
-html.pc #tabs .pcr button{font-size:13px}
-html.pc #tabs .pcr .ic{width:24px;height:24px}
+html.pc #tabs .pcf{display:flex;gap:2px;margin-top:2px}
+html.pc #tabs .pcf button{flex:1 1 0;width:0;height:46px;flex-direction:column;justify-content:center;gap:3px;padding:0;font-size:12px}
+html.pc #tabs .pcf button>span{flex:none}
+html.pc #tabs .pcf .ic{width:20px;height:20px}
+@media(max-width:1500px){html.pc #tabs button{font-size:14px;gap:10px}}
 @media(max-height:900px){
-  html.pc #tabs button{gap:3px;font-size:13px;border-radius:12px}
-  html.pc #tabs button .ic,html.pc #tabs .pcr .ic{width:21px;height:21px}
-  html.pc #tabs kbd{top:5px}
-  html.pc #tabs .dot{top:calc(50% - 22px);width:10px;height:10px}
-  html.pc #tabs .gr{width:34px;height:34px;margin-left:-17px;top:calc(50% - 26px);stroke-width:3}
+  html.pc #tabs .lg{padding:7px 12px 2px;font-size:12px;line-height:14px}
+  html.pc #tabs button{border-radius:10px}
+  html.pc #tabs button .ic{width:20px;height:20px}
+  html.pc #tabs .dot{left:26px;top:calc(50% - 13px);width:10px;height:10px}
+  html.pc #tabs .gr{width:30px;height:30px;left:7px;top:calc(50% - 15px);stroke-width:3}
 }
-@media(max-height:660px){
-  html.pc #tabs .gap{margin:4px auto}
-  html.pc #tabs button,html.pc #tabs .pcr button{gap:1px;font-size:12px}
-  html.pc #tabs button .ic,html.pc #tabs .pcr .ic{width:17px;height:17px}
+@media(max-height:660px){ /* ganz flach: Striche statt Überschriften */
+  html.pc #tabs{--zh:clamp(24px,calc((100vh - 118px)/15),40px)}
+  html.pc #tabs .lg,html.pc #tabs .lg:first-child{height:1px;padding:0;margin:4px 12px;background:var(--line);font-size:0}
+  html.pc #tabs .lg:first-child{display:none}
+  html.pc #tabs button .ic{width:18px;height:18px}
   html.pc #tabs .gr{display:none}
+  html.pc #tabs .pcf button{height:30px}
+  html.pc #tabs .pcf button>span{display:none}
 }
 
 /* Menü */

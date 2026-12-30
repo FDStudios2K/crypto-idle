@@ -113,7 +113,7 @@
   const api = { s: () => S, d: () => D, act, toast: (t, k) => note(t, k), sfx: Object.assign((n, x) => sfx(n, x), { play: (n, x) => sfx(n, x) }), speed: x => { if (x != null && isFinite(x)) speed = Math.max(0, +x); return speed; }, setState: s => setState(s), emit: (n, x) => emit(n, x), fmt: E.fmt, free, reveal, known, dialog: o => apiDialog(o), banner: o => banner(o), chip: (id, o) => modChip(id, o), raum: () => { curSite = D.top; viewMode = 'site'; worldSet(); W('focusSite', curSite); if (!wide()) setSheet('closed'); ui(true); }, platz: px => { platz = px; setSheet(sheet); }, imRaum: () => !dlg && viewMode == 'site' && curSite == D.top && (wide() || sheet == 'closed'), open: (t, id, focus) => openTab(ALIAS[t] || t || tab, id, false, focus), textures: on => { const a = art(); if (!a) return false; if (on != null && !!a.preview != on) { a.preview = !!on; applyGfx(); ui(true); } return !!a.preview; }, refresh: () => { D = E.derive(S); worldSet(); ui(true); }, get World() { return mod.World(); } };
   window.App = { api, open: (t, s) => openTab(ALIAS[t] || t, s) };
   // Oberflächenmodule (js/ui-*.js): Unterreiter, Ereignisse, Punkte. Ein Fehler in einem Modul darf das Spiel nie anhalten
-  const ALIAS = { upgrades: 'ups', gebaeude: 'bau' }, MODS = (window.MODUI || []).filter(m => m && m.id).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const ALIAS = { upgrades: 'ups', karten: 'ups', gebaeude: 'bau' }, MODS = (window.MODUI || []).filter(m => m && m.id).sort((a, b) => (a.order || 0) - (b.order || 0));
   const mcall = (m, k, ...a) => { if (typeof m[k] == 'function') try { return m[k](...a); } catch (e) { const w = m.id + '.' + k; if (!warned[w]) { warned[w] = 1; console.error('Modul ' + w, e); } } };
   const mlock = m => mcall(m, 'locked', S) || false, tell = (n, x) => { for (const m of MODS) mcall(m, 'onEvent', n, x, api); };
 
@@ -143,17 +143,21 @@
   // Mine-Button: äußerer Ring = Multiplikator, innerer Ring = Combo, dazu zwei kleine Zahlen
   const R1 = 2 * Math.PI * 45.5, R2 = 2 * Math.PI * 40, mB = h('b'), cB = h('em.hide'), mine = h('button', { id: 'mine', 'aria-label': 'Minen', html: `<svg class="ring" viewBox="0 0 96 96"><circle class="r0" cx="48" cy="48" r="45.5"/><circle class="r0" cx="48" cy="48" r="40"/><circle class="r1" cx="48" cy="48" r="45.5" stroke-dasharray="${R1}" stroke-dashoffset="${R1}"/><circle class="r2" cx="48" cy="48" r="40" stroke-dasharray="${R2}" stroke-dashoffset="${R2}"/></svg><span class="face">${ic('pick')}</span>` }), ring = mine.querySelector('.r1'), ring2 = mine.querySelector('.r2'), face = mine.querySelector('.face'); face.append(mB); mine.append(cB);
   const arc = (e, len, v) => { const o = (len * (1 - clamp(v, 0, 1))).toFixed(1); if (e._o !== o) { e._o = o; e.style.strokeDashoffset = o; e.style.opacity = v > .01 ? 1 : 0; } };
-  const TABS = [['karten', 'Karten', 'card'], ['ups', 'Upgrades', 'up'], ['bau', 'Gebäude', 'house'], ['team', 'Team', 'team'], ['boerse', 'Börse', 'chart'], ['mehr', 'Mehr', 'more'],
-    // nur in der Leiste am PC (PCS), dort ersetzen sie „Mehr“
-    ['ki', 'KI-Aufträge', 'chip'], ['lab', 'Forschung', 'labor'], ['neu', 'Neustart', 'gem'], ['fort', 'Fortschritt', 'cup'], ['dev', 'Sandbox', 'sliders'], ['set', 'Einstellungen', 'gear']], tabB = {},
-    RAIL = ['karten', 'ups', 'bau', 'team', 'boerse', 'ki', 'lab', 'neu', 'fort'], FUSS = ['dev', 'set'], taste = id => id == 'set' ? '0' : String((RAIL.includes(id) ? RAIL : TABS.map(q => q[0])).indexOf(id) + 1);
-  const RG = 2 * Math.PI * 17, tabL = TABS.map(([id, t, i]) => { const dot = h('i.dot'), b = tabB[id] = h('button', { html: ic(i), on: () => { if (pc() && tab == id && !zu) return fold(true); if (sheet == 'closed' || tab != id || wide()) openTab(id, null, true); else setSheet('closed'); } }, h('span', {}, t), dot, id == 'dev' ? null : h('kbd', { 'aria-hidden': 'true' }, taste(id))); b.dot = dot; return b; });
+  for (const m of MODS) if (m.icon) P['mod-' + m.id] = m.icon;
+  const TABS = [['ups', 'Upgrades', 'card'], ['bau', 'Gebäude', 'house'], ['team', 'Team', 'team'], ['boerse', 'Börse', 'chart'], ['stadt', 'Stadt', 'boerse'], ['mehr', 'Mehr', 'more'],
+    // nur in der Leiste am PC (PCS), dort ersetzen sie „Stadt“ und „Mehr“
+    ['lab', 'Forschung', 'labor'], ['ki', 'KI-Aufträge', 'chip'], ['kontakte', 'Kontakte', 'mod-contacts'], ['coups', 'Coups', 'mod-coups'], ['rivale', 'Rivale', 'mod-rivale'], ['casino', 'Casino', 'mod-casino'], ['tag', 'Tagesaufträge', 'mod-daily'], ['neu', 'Neustart', 'gem'], ['fort', 'Fortschritt', 'cup'], ['dev', 'Sandbox', 'sliders'], ['set', 'Einstellungen', 'gear']], tabB = {},
+    // Leiste am PC: vier Gruppen mit Überschrift, FUSS steht ganz unten. TASTE ist die Taste zum Bereich
+    GRUPPEN = [['Firma', ['ups', 'bau', 'team', 'lab']], ['Geld', ['boerse', 'ki']], ['Stadt', ['kontakte', 'coups', 'rivale', 'casino']], ['Ziele', ['tag', 'neu', 'fort']]].map(([n, l]) => [h('i.lg', {}, n), l]), FUSS = ['dev', 'set'],
+    TASTE = { ups: '1', bau: '2', team: '3', lab: '4', boerse: '5', ki: '6', kontakte: '7', coups: '8', rivale: '9', casino: 'C', tag: 'T', neu: 'N', fort: 'P', set: '0' };
+  const RG = 2 * Math.PI * 17, tabL = TABS.map(([id, t, i]) => { const dot = h('i.dot'), b = tabB[id] = h('button', { html: ic(i), on: () => { if (pc() && tab == id && !zu) return fold(true); if (sheet == 'closed' || tab != id || wide()) openTab(id, null, true); else setSheet('closed'); } }, h('span', {}, t), dot, TASTE[id] ? h('kbd', { 'aria-hidden': 'true' }, TASTE[id]) : null); b.dot = dot; return b; });
   tabB.bau.insertAdjacentHTML('afterbegin', `<svg class="gr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17"/><circle class="g1" cx="19" cy="19" r="17" stroke-dasharray="${RG}" stroke-dashoffset="${RG}"/></svg>`); const goalRing = tabB.bau.querySelector('.g1');
   const tabs = h('nav', { id: 'tabs', 'aria-label': 'Bereiche' }, h('div.tg', {}, tabL.slice(0, 3)), h('i.gap'), h('div.tg', {}, tabL.slice(3, -FUSS.length))), tg = [tabs.firstChild, tabs.lastChild], fsT = h('span', {}, 'Vollbild'), fsB = h('button', { title: 'Vollbild ein und aus (F)', html: ic('full'), on: () => fullscreen() }, fsT), dock = h('div', { id: 'dock' }, tabs, mine);
-  tabs.append(h('div.pcr', {}, FUSS.map(id => tabB[id]), h('button', { title: 'Tasten und Maus (H)', html: ic('info'), on: () => helpDlg() }, h('span', {}, 'Tasten')), fsB)); // nur am PC zu sehen (pc.css)
+  tabs.append(h('div.pcr', {}, FUSS.map(id => tabB[id]), h('div.pcf', {}, h('button', { title: 'Tasten und Maus (H)', html: ic('info'), on: () => helpDlg() }, h('span', {}, 'Tasten')), fsB))); // nur am PC zu sehen (pc.css)
   // Sichtbare Symbole gleichmäßig links und rechts vom Mine-Button verteilen, auch solange Bereiche noch fehlen
   function spread() {
-    if (pc()) { tg.forEach((g, i) => { g.append(...(i ? RAIL.slice(5) : RAIL.slice(0, 5)).map(id => tabB[id])); cl(g, 'few', false); }); show(tabs.querySelector('.gap'), RAIL.slice(5).some(id => !tabB[id]._chide)); return; }
+    if (pc()) { for (const [k, l] of GRUPPEN) { tg[0].append(k, ...l.map(id => tabB[id])); show(k, l.some(id => !tabB[id]._chide)); } cl(tg[0], 'few', false); show(tabs.querySelector('.gap'), false); return; }
+    for (const [k] of GRUPPEN) k.remove();
     show(tabs.querySelector('.gap'), true); const v = tabL.filter(b => !b._chide), n = Math.ceil(v.length / 2), l = [v.slice(0, n), v.slice(n)]; tg.forEach((g, i) => { l[i].forEach((b, k) => { if (g.children[k] != b) g.insertBefore(b, g.children[k] || null); }); st(g, '--n', String(Math.max(1, l[i].length))); cl(g, 'few', v.length < 5); }); }
   const shT = h('h2'), shI = h('span.info'), subs = fades(h('div', { id: 'subs' })), grip = h('div', { id: 'grip' }, shT, subs, shI, h('button.round', { 'aria-label': 'Schließen', html: ic('x'), on: () => pc() ? fold(true) : setSheet('closed') })), views = h('div', { id: 'views' }), sheetEl = h('section', { id: 'sheet', 'aria-label': 'Menü' }, grip, views);
   const notes = h('div', { id: 'notes', 'aria-live': 'polite' }), fx = h('div', { id: 'fx', 'aria-hidden': 'true' }), dlgEl = h('div', { id: 'dlg' });
@@ -258,14 +262,15 @@
   // Zwei Einteilungen derselben Ansichten: Handy und schmales Fenster mit „Mehr“, am PC steht alles einzeln in der Leiste.
   // SUBS ist immer die gerade gültige; openTab findet den Bereich einer Ansicht selbst (home), Aufrufe wie openTab('mehr', 'set') gelten also überall
   const HANDY = {
-    karten: [['shop', 'Karten']], ups: [['ups', 'Upgrades']], bau: [['loc', 'Standorte'], ['plant', 'Kraftwerke'], ['plot', 'Bauplätze']], team: [['team', 'Team']], boerse: [['handel', 'Handel'], ['coin', 'Währung']],
+    ups: [['shop', 'Karten'], ['ups', 'Upgrades']], bau: [['loc', 'Standorte'], ['plant', 'Kraftwerke'], ['plot', 'Bauplätze']], team: [['team', 'Mitarbeiter']], boerse: [['handel', 'Handel'], ['coin', 'Währung']], stadt: [],
     mehr: [['boni', 'Neustart'], ['ach', 'Erfolge'], ['stat', 'Statistik'], ['set', 'Einstellungen'], ['gfx', 'Grafik'], ['dev', 'Sandbox']],
   }, PCS = {
-    karten: [['shop', 'Kaufen']], ups: [['ups', 'Upgrades']], bau: HANDY.bau.slice(), team: [['team', 'Mitarbeiter']], boerse: HANDY.boerse.slice(),
-    ki: [], lab: [], neu: [['boni', 'Neustart']], fort: [['ach', 'Erfolge'], ['stat', 'Statistik']], dev: [['dev', 'Sandbox']], set: [['set', 'Allgemein'], ['gfx', 'Grafik']],
-  }, PCM = { ki: 'ki', research: 'lab' };
-  for (const m of MODS) { // Module einsortieren: hinter die eigenen Ansichten, in Mehr und Fortschritt vor Statistik
-    const t = ALIAS[m.tab] || (HANDY[m.tab] ? m.tab : 'mehr'), q = [m.key = 'mod-' + m.id, m.title || m.id], add = l => { const i = l.findIndex(x => x[0] == 'stat'); l.splice(i < 0 ? l.length : i, 0, q); }; add(HANDY[t]); add(PCS[PCM[m.id] || (t == 'mehr' ? 'fort' : t)]);
+    ups: HANDY.ups.slice(), bau: HANDY.bau.slice(), team: HANDY.team.slice(), lab: [], boerse: HANDY.boerse.slice(), ki: [], kontakte: [], coups: [], rivale: [], casino: [],
+    tag: [], neu: [['boni', 'Neustart']], fort: [['ach', 'Erfolge'], ['stat', 'Statistik']], dev: [['dev', 'Sandbox']], set: [['set', 'Allgemein'], ['gfx', 'Grafik']],
+  }, ORT = { // Modul: [Bereich am Handy, Bereich am PC]. Was hier fehlt, landet nach seinem „tab“
+    research: ['ups', 'lab'], ki: ['team', 'ki'], contacts: ['stadt', 'kontakte'], coups: ['stadt', 'coups'], rivale: ['stadt', 'rivale'], casino: ['stadt', 'casino'], loot: ['stadt', 'casino'], daily: ['mehr', 'tag'] };
+  for (const m of MODS) { // Module einsortieren: hinter die eigenen Ansichten, in Mehr und Fortschritt vor Statistik, Tagesaufträge ganz nach vorn
+    const t = ALIAS[m.tab] || (HANDY[m.tab] ? m.tab : 'mehr'), [th, tp] = ORT[m.id] || [t, t == 'mehr' ? 'fort' : t], q = [m.key = 'mod-' + m.id, m.title || m.id], add = l => { const i = l.findIndex(x => x[0] == 'stat'); l.splice(m.id == 'daily' ? 0 : i < 0 ? l.length : i, 0, q); }; add(HANDY[th]); add(PCS[tp]);
   }
   let SUBS = pc() ? PCS : HANDY;
   const home = s => Object.keys(SUBS).find(t => SUBS[t].some(q => q[0] == s)), subId = s => !s ? null : home('mod-' + s) ? 'mod-' + s : home(s) ? s : null, leaf = s => s == 'gfx' && !pc() ? 'set' : s; // Grafik ist am Handy eine Unterseite der Einstellungen
@@ -274,12 +279,15 @@
   const AVAIL = { handel: market, coin: () => true, team: () => S.forks || E.STAFF.some((_, i) => S.staff[i] || E.staffOpen(S, i)), plant: () => E.PLANTS.some((_, i) => S.plants[i] || E.plantOpen(S, i)), plot: () => E.buildOpen(S), boni: () => S.forks || S.genAll || S.maxLoc >= 2, ach: () => Object.keys(S.ach).length, stat: () => S.buys > 0 };
   const avail = id => { if (id == 'dev') return devOn; if (reveal()) return true; const m = MODS.find(q => q.key == id); return !!(m ? !mlock(m) : !AVAIL[id] || AVAIL[id]()); }, subsOf = t => (SUBS[t] || []).filter(q => avail(q[0]));
   const NEW = { handel: ['Börse', 'chart'], team: ['Team', 'team'], plant: ['Kraftwerke', 'bolt'], plot: ['Bauplätze', 'crane'], boni: ['Neustart', 'gem'] }; for (const m of MODS) if (!m.quiet) NEW[m.key] = [m.title, m.icon];
+  // Pakete gibt es lange vor dem Casino und vor den Leuten in der Stadt: bis dahin heißt der Bereich „Pakete“
+  const nenn = t => t == 'casino' && !avail('mod-casino') || t == 'stadt' && subsOf(t).every(q => q[0] == 'mod-loot') ? ['Pakete', 'mod-loot'] : TABS.find(q => q[0] == t).slice(1);
+  const taufen = () => { for (const t of ['casino', 'stadt']) { const [n, i] = nenn(t), b = tabB[t]; if (b._n == n) continue; b._n = n; tx(b.querySelector('span'), n); b.querySelector('.ic').outerHTML = ic(i); } };
   let visKey = ''; function sight() {
-    const f = S.seen.f, now = Object.values(SUBS).flat().map(q => q[0]).filter(avail), k = now.join(); if (k != visKey) { visKey = k; for (const t in tabB) show(tabB[t], subsOf(t).length); spread(); if (sheet != 'closed' || wide()) drawSubs(); requestAnimationFrame(measure); }
+    const f = S.seen.f, now = Object.values(SUBS).flat().map(q => q[0]).filter(avail), k = now.join(); if (k != visKey) { visKey = k; for (const t in tabB) show(tabB[t], subsOf(t).length); taufen(); spread(); if (sheet != 'closed' || wide()) drawSubs(); requestAnimationFrame(measure); }
     if (reveal()) return; if (!f) { S.seen.f = Object.fromEntries(now.map(n => [n, 1])); return; } const neu = now.filter(n => !f[n]); if (!neu.length) return; for (const n of neu) f[n] = 1; const l = neu.filter(n => NEW[n]); if (!l.length) return;
     const t = home(l[0]); sfx('level'); buzz([20, 40, 30]); W('party'); banner({ title: 'Neu: ' + l.map(n => NEW[n][0]).join(', '), text: 'Antippen und ansehen', kind: 'gold', icon: NEW[l[0]][1], ms: 6000, onTap: () => openTab(t, l[0]) }); const b = tabB[t]; b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh');
   }
-  const V = {}, last = {}, scroll = {}; let tab = 'karten', sub = 'shop', sheet = 'closed', y = 0, gross0 = false; // gross0: der Handel hat das Menü von selbst groß gemacht
+  const V = {}, last = {}, scroll = {}; let tab = 'ups', sub = 'shop', sheet = 'closed', y = 0, gross0 = false; // gross0: der Handel hat das Menü von selbst groß gemacht
   const subB = {}; for (const [id, n] of Object.values(HANDY).flat()) subB[id] = h('button', { on: () => openTab(tab, id, true) }, n);
   function einteilen() { // Handy oder PC: beim Start und wenn das Fenster die Größe wechselt
     SUBS = pc() ? PCS : HANDY; visKey = ''; for (const [id, n] of Object.values(SUBS).flat()) tx(subB[id], n); if (pc()) top.insertBefore(goalEl, chips); else if (V.loc) V.loc.el.prepend(goalEl); else goalEl.remove();
@@ -287,7 +295,7 @@
   }
   const fold = v => { zu = v; cl(document.body, 'zu', v); setSheet('half'); sfx('tabs'); ui(true); }; // PC: Menü auf- und zuklappen
   function openTab(t, s, user, focus) {
-    if (user && t == tab && !s && sheet != 'closed' && !wide()) return; s = subId(s); t = s ? home(s) : SUBS[t] ? t : t == 'mehr' ? 'fort' : tab; const from = sub, ok = subsOf(t).map(q => q[0]); s = [s, last[t], ...ok].find(q => q && ok.includes(q)); if (!s) return note('Das kommt später');
+    if (user && t == tab && !s && sheet != 'closed' && !wide()) return; t = ALIAS[t] || t; s = subId(s); t = s ? home(s) : SUBS[t] ? t : t == 'mehr' ? 'fort' : tab; const from = sub, ok = subsOf(t).map(q => q[0]); s = [s, last[t], ...ok].find(q => q && ok.includes(q)); if (!s) return note('Das kommt später');
     if (V[from]) { if (!V[from].el.classList.contains('hide')) scroll[from] = V[from].el.scrollTop; if (from != s) { V[from].el.classList.add('hide'); V[from].hide?.(); } }
     tab = t; sub = s; zu = false; cl(document.body, 'zu', false); cl(document.body, 'breit', s == 'handel'); last[t] = leaf(s); if (!V[s]) { const el = h('div.view'); views.append(el); V[s] = { el, ...(VIEWS[s] || modView)(el, s) }; } const v = V[s]; v.el.classList.remove('hide'); v.show && v.show();
     drawSubs();
@@ -296,7 +304,7 @@
     const f = focus && v.el.querySelector(`[data-k="${focus}"]`); if (f) { f.click0?.(); v.el.scrollTop = f.offsetTop - 58; scroll[s] = v.el.scrollTop; f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
   }
   const reiter = t => subsOf(t).filter(q => leaf(q[0]) == q[0]);
-  function drawSubs() { const l = reiter(tab), many = l.length > 1, t = pc() || !many; subs.replaceChildren(...(many ? l.map(q => subB[q[0]]) : [])); show(subs, many); cl(grip, 'many', many); show(shT, t); show(shI, t); for (const k in subB) cl(subB[k], 'on', k == leaf(sub)); tx(shT, TABS.find(q => q[0] == tab)[1]); subs.fades(); }
+  function drawSubs() { const l = reiter(tab), many = l.length > 1, t = pc() || !many; subs.replaceChildren(...(many ? l.map(q => subB[q[0]]) : [])); show(subs, many); cl(grip, 'many', many); show(shT, t); show(shI, t); for (const k in subB) cl(subB[k], 'on', k == leaf(sub)); tx(shT, nenn(tab)[0]); subs.fades(); }
   let H = innerHeight, dockH = 94, topH = 60, moneyB = 56;
   const gross = () => sheet == 'full' && sub == 'handel' && !wide(); // Handel deckt auch die Kopfleiste zu
   const stops = () => ({ full: sub == 'handel' ? Math.max(6, moneyB - 44) : moneyB + 8, half: Math.max(moneyB + 8, H - dockH - Math.max(364, Math.round(H * .49))), closed: H + 30 });
@@ -517,14 +525,14 @@
   function importDlg() { const ta = h('textarea', { 'aria-label': 'Spielstand einfügen', placeholder: 'Text hier einfügen' }), er = h('p.small.bad'); dialog({ title: 'Spielstand laden', body: h('div', {}, h('p.small.mute', { style: 'margin-bottom:10px' }, 'Dein jetziger Fortschritt wird dabei ersetzt.'), ta, er), acts: [['Abbrechen', ''], ['Laden', 'gold', () => { if (ta.value.trim() && SV('import', ta.value.trim())) { note('Spielstand geladen', 'good'); return; } tx(er, mod.Save()?.why || 'Das ist kein gültiger Spielstand.'); sfx('error'); return false; }]] }); }
   // Was an der Börse passiert ist, für Meldungen und die Übersicht nach einer Pause: [Text, Zusatz, gut?] oder null
   function handelText(x) {
-    const c = E.COINS[x.c].name, pm = v => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v))}`; if (x.why == 'fund') return null; if (x.why == 'plan') return x.ok ? [`Sparplan: ${c} gekauft`, 'Für ' + eur(x.e), true] : [`Sparplan: ${c} nicht gekauft`, 'Zu wenig Geld auf dem Konto', false];
+    const c = E.COINS[x.c].name, pm = v => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v))}`; if (x.why == 'fund') return null;
     if (x.why == 'order') return x.ok ? [`${x.typ}-Order ausgeführt: ${c}`, x.win == null ? 'Für ' + eur(x.e) : pm(x.win), true] : [`${x.typ}-Order nicht ausgeführt: ${c}`, 'Positionslimit erreicht oder kein Bestand mehr, das Geld ist zurück', false];
     return [{ sl: 'Stop-Loss ausgelöst: ', trail: 'Trailing-Stop ausgelöst: ', tp: 'Take-Profit ausgelöst: ', liq: 'Liquidiert: ' }[x.why] + c + (x.spot ? '' : ` ${x.dir > 0 ? 'Long' : 'Short'} ${x.lev}×`) + (x.gap > .003 ? `, Kurslücke ${nf(Math.round(x.gap * 1000) / 10)} %` : ''), x.why == 'liq' ? `Die ganze Margin ist weg: ${pm(x.win)}` : pm(x.win), x.win >= 0];
   }
   function offlineDlg(o) {
     if (!o || o.sec < 60) return; const n = h('p.huge'), t0 = performance.now(), e = Math.max(0, o.e || 0); shown = Math.max(0, S.eur - e); let live = true;
     const run = () => { if (!live) return; const k = still ? 1 : clamp((performance.now() - t0 - 250) / 1500, 0, 1), v = e * (1 - (1 - k) ** 3); tx(n, '+' + eur(v < 100 ? Math.floor(v * 10) / 10 : v)); fit(n, 42, Math.min(innerWidth - 60, 390)); if (k < 1) requestAnimationFrame(run); else if (e) { sfx('coin'); anim(n, [{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 260 }); } };
-    const T = o.trades || [], tl = T.filter(x => x.why != 'plan' || !x.ok).map(handelText).filter(Boolean), pl = T.filter(x => x.why == 'plan' && x.ok), fu = T.filter(x => x.why == 'fund').reduce((a, x) => a + x.e, 0); if (pl.length) tl.push([`Sparplan: ${pl.length} ${pl.length == 1 ? 'Kauf' : 'Käufe'}`, 'Für ' + eur(pl.reduce((a, x) => a + x.e, 0)), true]); if (Math.abs(fu) >= .01) tl.push(['Finanzierung der Futures', `${fu > 0 ? '+' : '−'}${eur(Math.abs(fu))}`, fu > 0]);
+    const T = o.trades || [], tl = T.map(handelText).filter(Boolean), fu = T.filter(x => x.why == 'fund').reduce((a, x) => a + x.e, 0); if (Math.abs(fu) >= .01) tl.push(['Finanzierung der Futures', `${fu > 0 ? '+' : '−'}${eur(Math.abs(fu))}`, fu > 0]);
     const boerse = tl.length ? h('div', { style: 'margin-top:14px;padding-top:10px;border-top:1px solid #ffffff1f;display:flex;flex-direction:column;gap:7px' }, h('b', {}, 'Inzwischen an der Börse'), ...tl.slice(-6).map(([a, b, ok]) => h('p.small', {}, a, h('br'), h(ok ? 'span.good' : 'span.bad', {}, b))), tl.length > 6 ? h('p.small.mute', {}, `und ${tl.length - 6} weitere`) : '') : '';
     holdShown = true; dialog({ keep: 1, offline: 1, title: 'Schön, dass du da bist', body: h('div', {}, h('p', {}, `Du warst ${dur(o.sec)} weg. Deine Karten haben weitergeschürft:`), n, h('p.small.mute', { style: 'text-align:center' }, o.capped ? `Nach ${dur(o.t)} war der Speicher voll. Offline-Upgrades verlängern das.` : e ? `Offline-Ertrag gerade ${pct(D.off)}` : 'Strom und Miete haben diesmal alles aufgebraucht.'), boerse), acts: [[e ? 'Einsammeln' : 'Weiter', 'gold']], upd() { }, done() { live = false; holdShown = false; if (e) { sfx('gold'); buzz(30); W('party'); pulse(); const [x, y] = [innerWidth / 2, innerHeight / 2]; for (let i = 0; i < 6; i++) setTimeout(() => fly(x + (Math.random() - .5) * 200, y + (Math.random() - .5) * 80, '+' + eur(e / 6), ''), i * 70); } } }); run();
   }
@@ -532,19 +540,20 @@
   // ================= Nächstes Ziel und Einstieg =================
   // Eine kleine Sprechblase zeigt auf das Element, um das es gerade geht, und verschwindet danach
   const inView = (v, q) => sub == v && !zu && (sheet != 'closed' || wide()) && V[v]?.el.querySelector(q);
+  const inTab = s => tab == home(s) && sub != s && !zu && (sheet != 'closed' || wide()) ? subB[s] : tabB[home(s)]; // Menü schon offen: auf den Reiter zeigen, sonst auf den Bereich
   const TUT = [
     { ok: () => S.eur >= E.netCost(S, D, 0) || S.buys > 0, at: () => sheet == 'closed' || wide() ? mine : null, t: () => S.taps < 3 ? pc() ? 'Klick auf den goldenen Knopf oder drück die Leertaste' : 'Tippe auf den goldenen Knopf' : `Noch ${F(Math.max(1, Math.ceil(E.cardCost(S, D, 0) - S.eur - .01)))} € bis zur ersten Karte` },
-    { ok: () => S.buys > 0, at: () => inView('shop', '[data-k=card0] .buy') || tabB.karten, t: () => 'Kauf hier deine erste Karte', hint: 'karten' },
+    { ok: () => S.buys > 0, at: () => inView('shop', '[data-k=card0] .buy') || inTab('shop'), t: () => 'Kauf hier deine erste Karte', hint: 1 },
     { ok: () => S.seen.zoom, at: () => bMap, t: () => 'Schau mal von oben', side: 1 },
-    { ok: () => S.upsN > 0, at: () => { const u = E.UPS.filter(u => E.open(S, u)).sort((a, b) => a.cost - b.cost)[0]; return !u || S.eur < E.upCost(S, u) ? null : inView('ups', `[data-k="${u.id}"] .buy`) || tabB.ups; }, t: () => 'Zeit für dein erstes Upgrade', hint: 'ups' },
+    { ok: () => S.upsN > 0, at: () => { const u = E.UPS.filter(u => E.open(S, u)).sort((a, b) => a.cost - b.cost)[0]; return !u || S.eur < E.upCost(S, u) ? null : inView('ups', `[data-k="${u.id}"] .buy`) || inTab('ups'); }, t: () => 'Zeit für dein erstes Upgrade', hint: 1 },
   ];
   function bubble(u) {
-    const e = u && !dlg && !ban && sheet != 'full' && u.at(), r = e && e.getBoundingClientRect(), on = r && r.width > 0 && r.top > moneyB && r.bottom <= H + 2; show(tip, on); if (!on) return; tx(tip, u.t()); const left = u.side || pc() && tabs.contains(e); cl(tip, 'l', left);
-    const w = tip.offsetWidth, th = tip.offsetHeight, m = r.left + r.width / 2, x = left ? r.left - w - 12 : clamp(m - w / 2, 8, innerWidth - w - 8), y = left ? r.top + r.height / 2 - th / 2 : r.top - th - 10; st(tip, 'left', Math.round(x) + 'px'); st(tip, 'top', Math.round(y) + 'px'); st(tip, '--ax', Math.round(clamp(m - x, 14, w - 14)) + 'px');
+    const e = u && !dlg && !ban && sheet != 'full' && u.at(), r = e && e.getBoundingClientRect(), inS = !!e && subs.contains(e), left = !!e && (u.side || pc() && (inS || tabs.contains(e))), on = r && r.width > 0 && (r.top > moneyB || left) && r.bottom <= H + 2; show(tip, on); if (!on) return; tx(tip, u.t()); cl(tip, 'l', left);
+    const w = tip.offsetWidth, th = tip.offsetHeight, m = r.left + r.width / 2, x = left ? (inS ? sheetEl.getBoundingClientRect().left : r.left) - w - 12 : clamp(m - w / 2, 8, innerWidth - w - 8), y = left ? r.top + r.height / 2 - th / 2 : r.top - th - 10; st(tip, 'left', Math.round(x) + 'px'); st(tip, 'top', Math.round(y) + 'px'); st(tip, '--ax', Math.round(clamp(m - x, 14, w - 14)) + 'px');
   }
   function goal() {
     let t = S.seen.tut || 0; if (S.forks || S.maxLoc > 0) t = 4; while (t < 4 && TUT[t].ok()) { t++; if (S.play > 3) sfx('ach'); if (t == 4) note('Du hast den Dreh raus', 'good', 'Ab jetzt: Geld sparen und umziehen'); } if (S.seen.tut !== t) S.seen.tut = t; const u = TUT[t];
-    bubble(u); for (const k in tabB) cl(tabB[k], 'hint', u?.hint == k && u.at() == tabB[k]);
+    bubble(u); const zeig = u?.hint && u.at(); for (const b of [...Object.values(tabB), subB.shop, subB.ups]) cl(b, 'hint', b == zeig);
     const i = E.SITES.findIndex((_, i) => E.siteOpen(S, i)), g = genG(); let icon = 'pin', name, p = 0, val, fn;
     if (i > 0) { const c = E.siteCost(S, D, i); name = E.SITES[i].name; p = S.eur / c; const w = eta(c); fn = () => openTab('bau', 'loc', false, 'loc' + i); val = p >= 1 ? 'Umziehen' : Math.floor(p * 100) + ' %'; if (p < 1 && w) name += ` in ${w}`;
       if (avail('boni') && E.forkOk(S) && (c - S.eur) / Math.max(1e-9, netNow) > 5400) { icon = 'gem'; name = 'Neustart lohnt sich'; p = 1; val = '+' + F(g); fn = () => openTab('mehr', 'boni'); } }
@@ -557,7 +566,7 @@
     const plot = E.buildOpen(S) && S.plots.some((x, i) => x ? x.l < E.BUILD_MAX && E.buildCost(S, x.b, i) <= m : E.BUILDS.some((_, b) => E.buildCost(S, b, i) <= m)), boni = E.PERKS.some(p => S.gen >= E.perkCost(S, p) && (S.perks[p.id] || 0) < p.max) || E.forkOk(S);
     const d = { shop: E.CARDS.some((_, i) => E.cardOpen(S, i) && !sold(i) && E.room(S, D, i) > 0 && E.netCost(S, D, i) <= m), ups: up, loc, plant, plot, boni, team: E.STAFF.some((_, i) => E.staffOpen(S, i) && S.staff[i] < E.STAFF_MAX && E.staffCost(S, i) <= m || E.trainOpen(S, i) && E.trainCost(S, i) <= m) };
     for (const m of MODS) d[m.key] = avail(m.key) && !!mcall(m, 'badge', S, D);
-    for (const k in d) cl(subB[k], 'has', d[k] && k != 'shop' && k != 'ups' && k != 'team' || pc() && d[k]); for (const t in SUBS) cl(tabB[t].dot, 'on', SUBS[t].some(q => d[q[0]]));
+    for (const k in d) cl(subB[k], 'has', d[k]); for (const t in SUBS) cl(tabB[t].dot, 'on', SUBS[t].some(q => d[q[0]]));
   }
 
   // ================= Ereignisse aus der Engine =================
@@ -570,7 +579,7 @@
     else if (n == 'alarm') { if (!avail('handel')) return; sfx('alarm'); note(`Kursalarm: ${E.COINS[x.c].name} ${x.dir > 0 ? 'steigt' : 'fällt'} stark`, x.dir > 0 ? 'good' : 'bad', `${x.r ? `${x.r > 0 ? '+' : '−'}${nf(Math.round(Math.abs(x.r) * 1000) / 10)} % gegen das 10-Minuten-Mittel, ` : ''}Kurs ${E.kurs(E.price(S, x.c))}`); }
     else if (n == 'bot') { X('log', x); const c = E.COINS[x.c].name; if (x.sell != null && sub != 'handel') note(`Bot: ${c} geschlossen`, x.win >= 0 ? 'good' : 'bad', `${x.win >= 0 ? '+' : ''}${eur(x.win)}`); }
     else if (n == 'auto') { autoV += x.v; if (!holdT.size) { sfx('auto'); mine.classList.add('auto'); clearTimeout(autoT); autoT = setTimeout(() => mine.classList.remove('auto'), 90); } }
-    else if (n == 'trade') { const q = handelText(x); if (q) { sfx(x.why == 'order' || x.why == 'plan' ? x.ok ? 'buy' : 'error' : x.win >= 0 ? 'sell' : 'loss'); note(q[0], q[2] ? 'good' : 'bad', q[1], x.why == 'liq' ? 6000 : x.why == 'plan' ? 2000 : 4000, true); if (x.why == 'liq') buzz([60, 50, 60]); } }
+    else if (n == 'trade') { const q = handelText(x); if (q) { sfx(x.why == 'order' ? x.ok ? 'buy' : 'error' : x.win >= 0 ? 'sell' : 'loss'); note(q[0], q[2] ? 'good' : 'bad', q[1], x.why == 'liq' ? 6000 : 4000, true); if (x.why == 'liq') buzz([60, 50, 60]); } }
     tell(n, x);
   }
   function faultBan() { banner({ title: 'Störung', text: 'Antippen zum Beheben', kind: 'bad', icon: 'wrench', ms: 15000, fix: 1, onTap: () => fixFault() }); }
@@ -629,7 +638,7 @@
     if (k == 'escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!zu) fold(true); else if (fsNow()) fullscreen(); return true; }
     if (k == 'f') { if (!e.repeat) fullscreen(); return true; } if (dlg) return true;
     if (HOLD[k]) { e.preventDefault(); if (!held.size) requestAnimationFrame(glide); held.add(HOLD[k]); return true; } if (e.repeat) return false;
-    if (/^[0-9]$/.test(k)) { const t = k == '0' ? 'set' : RAIL[k - 1], l = reiter(t); if (l.length) { if (t == tab && !zu) openTab(t, l[(l.findIndex(q => q[0] == last[t]) + 1) % l.length][0], true); else openTab(t); } return true; }
+    const t = Object.keys(TASTE).find(q => TASTE[q].toLowerCase() == k); if (t) { const l = reiter(t); if (l.length) { if (t == tab && !zu) openTab(t, l[(l.findIndex(q => q[0] == last[t]) + 1) % l.length][0], true); else openTab(t); } return true; }
     if (k == 'h' || k == '?') { helpDlg(); return true; } if (k == 'x') { amount = { 1: 10, 10: 0, 0: 1 }[amount] ?? 1; store.set('amt', amount); sfx('tabs'); ui(true); return true; }
     return false;
   }
@@ -637,7 +646,7 @@
   sheetEl.addEventListener('wheel', e => { const r = pc() && !e.shiftKey && !e.ctrlKey && e.target.closest('#subs,.hscroll,.ex-coins'); if (!r || r.scrollWidth <= r.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); r.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false }); // waagerechte Reihen mit dem Mausrad
   addEventListener('change', e => { if (pc() && e.target.type == 'range') e.target.blur(); }); addEventListener('click', e => { if (pc() && e.detail) e.target.closest?.('button')?.blur(); }); // sonst nähmen Regler und Knöpfe die Tasten weg
   function helpDlg() {
-    const L = [[['Leertaste'], 'Minen, auch gedrückt halten'], [['1', 'bis', '9'], 'Bereich öffnen, noch einmal: nächster Reiter'], [['0'], 'Einstellungen'], [['W', 'A', 'S', 'D'], 'Karte schieben, auch Pfeiltasten oder ziehen'], [['+', '−'], 'Zoomen, auch mit dem Mausrad'], [['Q', 'E'], 'Drehen, auch mit der rechten Maustaste ziehen'], [['M'], 'Karte oder zurück ins Gebäude'], [['X'], 'Kaufmenge ×1, ×10, Max'], [['F'], 'Vollbild ein und aus'], [['Esc'], 'Fenster schließen, Menü zuklappen'], [['H'], 'Diese Übersicht']];
+    const L = [[['Leertaste'], 'Minen, auch gedrückt halten'], [['1', 'bis', '9'], 'Bereich öffnen, noch einmal: nächster Reiter'], [['C', 'T', 'N', 'P'], 'Casino, Tagesaufträge, Neustart, Fortschritt'], [['0'], 'Einstellungen'], [['W', 'A', 'S', 'D'], 'Karte schieben, auch Pfeiltasten oder ziehen'], [['+', '−'], 'Zoomen, auch mit dem Mausrad'], [['Q', 'E'], 'Drehen, auch mit der rechten Maustaste ziehen'], [['M'], 'Karte oder zurück ins Gebäude'], [['X'], 'Kaufmenge ×1, ×10, Max'], [['F'], 'Vollbild ein und aus'], [['Esc'], 'Fenster schließen, Menü zuklappen'], [['H'], 'Diese Übersicht']];
     dialog({ title: 'Tasten und Maus', big: 1, body: h('div.tasten', {}, L.flatMap(([k, t]) => [h('b', {}, k.map(x => x == 'bis' ? x : h('kbd', {}, x))), h('span', {}, t)])) });
   }
   addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (pc() && pcKey(e)) return; if (e.key == 'Escape') { if (dlg) { if (!dlg.lock) closeDlg(); } else if (!wide()) setSheet('closed'); return; } if (dlg) return; if (e.code == 'Space') { e.preventDefault(); if (!e.repeat) mineDown('key', ...mid()); } else if (/^[1-6]$/.test(e.key)) { const t = TABS[e.key - 1][0]; if (subsOf(t).length) openTab(t); } else if (e.key == 'm' || e.key == 'M') viewMode == 'map' ? goSite(E.inUse(S, curSite) ? curSite : D.top) : goMap(); });

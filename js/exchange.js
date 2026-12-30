@@ -1,4 +1,4 @@
-/* Börse: Oberfläche für Kurse, Charts, Orderbuch, Handel (Spot, Futures, Sparplan), Nachrichten und Handels-Automatik. Positionen, Orders und Kerzen rechnet Trade (mod-trade.js).
+/* Börse: Oberfläche für Kurse, Charts, Orderbuch, Handel (Spot, Futures), Nachrichten und Handels-Automatik. Positionen, Orders und Kerzen rechnet Trade (mod-trade.js).
    Regeln und Zahlen kommen aus E (engine.js).
    Exchange.mount(el, api), .update() ca. 5x/s, .unmount(), .log(ereignis) für 'bot'-Ereignisse der Engine, .select(i) Währung öffnen. */
 window.Exchange = (() => {
@@ -56,7 +56,7 @@ window.Exchange = (() => {
 .ex-bar.ex-full i{background:var(--x-hot)}
 .ex-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:13px;color:var(--x-mute)}
 .ex-pct{display:flex;gap:6px;align-items:center;margin-top:12px}
-.ex-root .ex-pct button{flex:none;width:54px;height:44px;border-radius:12px;background:var(--x-panel2);text-align:center;font-family:var(--x-num);font-size:16px}
+.ex-root .ex-pct button{flex:1 1 0;min-width:0;height:44px;border-radius:12px;background:var(--x-panel2);text-align:center;font-family:var(--x-num);font-size:16px}
 .ex-root .ex-pct button[aria-pressed=true]{background:var(--x-ink);color:#1d1420}
 .ex-pct output{flex:none;width:52px;white-space:nowrap;text-align:right;font-size:16px}
 .ex-root input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0 0 0 4px;background:none;font-size:16px;touch-action:pan-y}
@@ -141,7 +141,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
 .ex-root .ex-btn.ex-long{background:var(--x-good);color:#0f2a10;box-shadow:0 4px 0 #3d8a3e}.ex-root .ex-btn.ex-short{background:var(--x-bad);color:#360d0d;box-shadow:0 4px 0 #a03f3f}.ex-root .ex-btn[aria-disabled=true]{background:var(--x-panel2);color:var(--x-mute);box-shadow:0 4px 0 #1a111d}
 .ex-hint{font-size:13.5px;color:var(--x-mute);margin:0;text-align:center}
 .ex-root .ex-fold{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;color:var(--x-mute);font-size:14px;font-weight:500}.ex-fold svg{width:18px;height:18px;transition:transform .15s}.ex-fold[aria-expanded=true] svg{transform:rotate(180deg)}
-.ex-fold b{color:var(--x-ink);font-weight:600}
+.ex-fold b{color:var(--x-ink);font-weight:600}.ex-root .ex-mehr{padding:0 12px;border-radius:12px;box-shadow:inset 0 0 0 1.5px #4a3853;color:var(--x-ink);font-size:15px;gap:10px;text-align:left}.ex-mehr>span{min-width:0}.ex-mehr svg{flex:none}.ex-mehr b{display:block;font-size:13px;line-height:1.3;color:var(--x-gold);padding-bottom:6px;white-space:pre-line}.ex-mehr b:empty{display:none}.ex-mehr:not([aria-expanded=true]):has(b:not(:empty))>span{padding-top:6px}
 .ex-poss{display:flex;flex-direction:column;gap:8px}
 .ex-pos1{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;background:var(--x-panel);border-radius:14px;padding:8px 8px 8px 10px}
 .ex-pos1 .ex-coin{width:32px;height:32px;font-size:17px}.ex-pos1>div b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ex-pos1>div span{display:block;font-size:13px;color:var(--x-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -159,7 +159,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
 .ex-kv{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:4px 12px;font-size:13.5px;color:var(--x-mute)}.ex-kv>:nth-child(even){text-align:right;color:var(--x-ink);font-weight:500;font-variant-numeric:tabular-nums}
 .ex-warn{padding:9px 12px;border-radius:12px;background:#4b3a1f;font-size:13.5px;color:var(--x-ink)}
 .ex-book{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:12.5px;font-variant-numeric:tabular-nums}.ex-book>div>div{position:relative;display:flex;justify-content:space-between;gap:6px;padding:3px 6px;overflow:hidden}.ex-book i{position:absolute;top:1px;bottom:1px;right:0;width:100%;transform-origin:100% 50%;opacity:.16;background:var(--x-good)}.ex-book .ex-ask i{background:var(--x-bad);transform-origin:0 50%}.ex-book span{position:relative;white-space:nowrap}.ex-book .ex-h2{color:var(--x-mute)}
-.ex-root .ex-act{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.ex-root .ex-pos1 .ex-act button{min-width:0;padding:0 4px;font-size:13.5px}
+.ex-root .ex-act{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.ex-root .ex-pos1 .ex-act button{min-width:0;padding:0 4px;font-size:13.5px}
 .ex-tag.ex-x{background:#4a3853;color:var(--x-ink)}.ex-kl b.ex-n{color:var(--x-ink);font:500 13.5px/1.35 Rubik,system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){.ex-root *,.ex-dot::after{animation-duration:.01s!important;transition:none!important}.ex-cheer{animation:none!important}.ex-cheer i,.ex-dot::after{display:none}}
 `;
@@ -167,8 +167,8 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   const I = { up: '<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>', down: '<path d="M3 7l6 6 4-4 8 9M15 18h6v-6"/>', news: '<path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7.5 9h6M7.5 13h6"/>', pick: '<path d="M4 20L14 10M7 5c5-2 10 1 12 7M7 5l3 1M19 12l-1-3"/>' };
   const coinHtml = (c, x = '') => `<span class="ex-coin ${x}" style="--c:${c.color}" aria-hidden="true">${c.sym}</span>`;
 
-  let root, api, el = {}, items = [], sel = -1, pct = 50, side = 'spot', how = 'market', px = {}, amt = 0, lev = 1, sparE = {}, sparIv = 'd', buchAuf = false, buchKey = '', want = { c: -1, sl: 0, tp: 0, tr: 0, on: 0 }, edit = 0, art = 'linie', iv = 2, ivK = 2, ro, key = '', keys = [], pts = [], scrubX = null, bis = null, zug = null, zeigT = 0, rz = 0, rs = 0, box = { w: 0, h: 0 }, raf = 0, cheerT = 0, newsKey = '', posKey = '', logDirty = true, logT = 0;
-  const logs = []; try { if (localStorage.getItem('cryptominer.chart') == 'kerzen') art = 'kerzen'; buchAuf = localStorage.getItem('cryptominer.buch') == '1'; lev = +localStorage.getItem('cryptominer.hebel') || 1; } catch { }
+  let root, api, el = {}, items = [], sel = -1, pct = 50, side = 'spot', how = 'market', px = {}, amt = 0, lev = 1, buchAuf = false, mehrAuf = false, buchKey = '', want = { c: -1, sl: 0, tp: 0, tr: 0, on: 0 }, edit = 0, art = 'linie', iv = 2, ivK = 2, ro, key = '', keys = [], pts = [], scrubX = null, bis = null, zug = null, zeigT = 0, rz = 0, rs = 0, box = { w: 0, h: 0 }, raf = 0, cheerT = 0, newsKey = '', posKey = '', logDirty = true, logT = 0;
+  const logs = []; try { if (localStorage.getItem('cryptominer.chart') == 'kerzen') art = 'kerzen'; buchAuf = localStorage.getItem('cryptominer.buch') == '1'; mehrAuf = localStorage.getItem('cryptominer.mehr') == '1'; lev = +localStorage.getItem('cryptominer.hebel') || 1; } catch { }
 
   // ---------- Zahlen ----------
   const eur = v => E.fmt(Math.abs(v) < .005 ? 0 : v) + ' €';
@@ -247,26 +247,28 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
  <div class="ex-tabs ex-sm" role="group" aria-label="Zeitraum" data-e="ivL">${IV.map((v, k) => `<button data-iv="${k}" aria-label="${v[4]}">${v[0]}</button>`).join('')}</div>
  <div class="ex-tabs ex-sm ex-hide" role="group" aria-label="Dauer einer Kerze" data-e="ivB">${IK.map((v, k) => `<button data-ivk="${k}" aria-label="${v[3]}">${v[0]}</button>`).join('')}</div>
  <div class="ex-tabs ex-sm" role="group" aria-label="Darstellung"><button data-art="linie">Linie</button><button data-art="kerzen">Kerzen</button><span class="ex-tip2" data-e="tipp">Ziehen zeigt früher</span><button class="ex-jetzt ex-hide" data-a="jetzt" data-e="jetzt">Zu jetzt</button></div>
- <div class="ex-24"><span>24h-Hoch<b data-e="hi24"></b></span><span>24h-Tief<b data-e="lo24"></b></span><span>24h-Volumen<b data-e="vol24"></b></span></div>
- <button class="ex-fold" data-a="buch" data-e="buchF" style="margin-top:6px"><span>Orderbuch, Spread <b data-e="spread"></b></span>${svg('<path d="M6 9l6 6 6-6"/>')}</button><div class="ex-book" data-e="buch"></div>
+ <button class="ex-fold" data-a="buch" data-e="buchF" style="margin-top:6px"><span>Orderbuch und 24-Stunden-Werte</span>${svg('<path d="M6 9l6 6 6-6"/>')}</button><div data-e="buchB"><div class="ex-24"><span>24h-Hoch<b data-e="hi24"></b></span><span>24h-Tief<b data-e="lo24"></b></span><span>24h-Volumen<b data-e="vol24"></b></span></div><div class="ex-row" style="margin:10px 0 4px"><span>Spread</span><span data-e="spread"></span></div><div class="ex-book" data-e="buch"></div></div>
 </section>
 <section class="ex-panel ex-form" data-e="form">
- <div class="ex-tabs" role="group" aria-label="Handelsart"><button data-side="spot">Spot</button><button data-side="ls">Futures</button><button data-side="plan">Sparplan</button></div>
- <p class="ex-hint" data-e="hint"></p>
+ <div class="ex-tabs" role="group" aria-label="Handelsart"><button data-side="spot">Spot</button><button data-side="ls">Futures</button></div>
+ <p class="ex-hint" data-e="hint">Long: Kurs steigt. Short: Kurs fällt.</p>
  <div class="ex-own" data-e="own" style="margin:0"><span class="ex-mute">Dein Bestand</span><span class="ex-num" data-e="hold"></span><span class="ex-s ex-mute" data-e="amt"></span><span class="ex-s" data-e="gain"></span></div>
  <div data-e="levB"><div class="ex-lab"><span>Hebel <span class="ex-iso">Isoliert</span></span><b class="ex-gross" data-e="levT"></b></div><div class="ex-lev"><button data-lev="-1" aria-label="Kleinerer Hebel">−</button><input type="range" min="0" max="10" step="1" data-e="lev" aria-label="Hebel"><button data-lev="1" aria-label="Größerer Hebel">+</button></div><div class="ex-levz"><span>1×</span><span data-e="levM"></span></div></div>
+ <div data-e="pctB"><div class="ex-lab"><span data-e="pctL"></span><b data-e="out"></b></div><div class="ex-wish" style="margin-bottom:8px"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Betrag" data-amt="" aria-label="Betrag in Euro"><span>€</span></div><div class="ex-pct" style="margin:0"><button data-p="25">25 %</button><button data-p="50">50 %</button><button data-p="75">75 %</button><button data-p="100">Max.</button></div></div>
+ <div class="ex-warn" data-e="amtW"></div>
+ <button class="ex-fold ex-mehr" data-a="mehr" data-e="mehrF"><span>Erweitert<b data-e="mehrT"></b></span>${svg('<path d="M6 9l6 6 6-6"/>')}</button>
+ <div class="ex-form" data-e="mehrB">
  <div class="ex-tabs" role="group" aria-label="Orderart" data-e="howB"><button data-how="market">Market</button><button data-how="limit">Limit</button><button data-how="stop">Stop-Market</button></div>
  <div data-e="distB"><div class="ex-lab"><span data-e="distL"></span><b data-e="distT"></b></div><div class="ex-wish"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Kurs" data-px="" aria-label="Preis der Order in Euro"><span>€</span><button data-a="pxnow">Aktuell</button></div></div>
- <div data-e="pctB"><div class="ex-lab"><span data-e="pctL"></span><b data-e="out"></b></div><div class="ex-wish" style="margin-bottom:8px"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Betrag" data-amt="" aria-label="Betrag in Euro"><span>€</span></div><div class="ex-pct" style="margin:0"><button data-p="25">25 %</button><button data-p="50">50 %</button><button data-p="100">Max.</button><input type="range" min="1" max="100" step="1" data-e="range" aria-label="Anteil in Prozent"></div></div>
- <div class="ex-form" data-e="futB"><div class="ex-kv"><span>Größe</span><span data-e="fN"></span><span>Gebühr</span><span data-e="fF"></span><span>Finanzierungsrate</span><span data-e="fR"></span></div>
-  <div class="ex-ko" style="margin:0"><div><span>Liq.-Preis Long</span><b data-e="koL"></b><small data-e="koLp"></small></div><div><span>Liq.-Preis Short</span><b data-e="koS"></b><small data-e="koSp"></small></div></div><div class="ex-warn" data-e="amtW"></div></div>
  <div class="ex-form ex-auto" data-e="autoB">${wunsch('sl', 'Stop-Loss bei')}${wunsch('tp', 'Take-Profit bei')}
   <div class="ex-form" data-e="trB">${zieher()}<p class="ex-hint" data-e="trI"></p></div>
   <p class="ex-hint" data-e="autoT"></p></div>
+ <div class="ex-form" data-e="futB"><div class="ex-kv"><span>Größe</span><span data-e="fN"></span><span>Gebühr</span><span data-e="fF"></span><span>Finanzierungsrate</span><span data-e="fR"></span></div>
+  <div class="ex-ko" style="margin:0"><div><span>Liq.-Preis Long</span><b data-e="koL"></b><small data-e="koLp"></small></div><div><span>Liq.-Preis Short</span><b data-e="koS"></b><small data-e="koSp"></small></div></div></div>
  <div class="ex-bh ex-auto" data-e="riskB"><div><b>Erhöhtes Positionslimit</b><span class="ex-mute" data-e="riskT"></span></div><button class="ex-sw" role="switch" data-a="risk" data-e="riskS" aria-label="Erhöhtes Positionslimit"><i></i></button></div>
- <div class="ex-form" data-e="planB"><div><div class="ex-lab"><span>Betrag je Kauf</span><b data-e="planG"></b></div><div class="ex-wish"><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Betrag" data-spar="" aria-label="Betrag je Kauf in Euro"><span>€</span></div></div><div class="ex-pick" role="group" aria-label="Intervall"><button data-siv="h">Stündlich</button><button data-siv="d">Täglich</button><button data-siv="w">Wöchentlich</button></div><button class="ex-btn" data-a="plan" data-e="planK"><b data-e="planH"></b><span data-e="planT"></span></button></div>
- <div class="ex-deal" data-e="deal" style="margin:0"><button class="ex-btn" data-a="buy" data-e="buy"><b data-e="buyH"></b><span data-e="buyT"></span></button><button class="ex-btn ex-sell" data-a="sell" data-e="sell"><b data-e="sellH"></b><span data-e="sellT"></span></button></div>
  <div data-e="limB"><div data-e="limX"><div class="ex-bar" data-e="bar" style="margin-top:0"><i data-e="barI"></i></div><div class="ex-row"><span>Positionslimit</span><span data-e="lim"></span></div></div><div class="ex-fee" data-e="fee" style="margin-top:4px"></div></div>
+ </div>
+ <div class="ex-deal" data-e="deal" style="margin:0"><button class="ex-btn" data-a="buy" data-e="buy"><b data-e="buyH"></b><span data-e="buyT"></span></button><button class="ex-btn ex-sell" data-a="sell" data-e="sell"><b data-e="sellH"></b><span data-e="sellT"></span></button></div>
 </section>
 <div class="ex-poss" data-e="poss"></div>
 <button class="ex-news" data-a="news"><span data-e="newsI" style="display:contents"></span><span><b data-e="newsH"></b><span data-e="newsT"></span></span></button>
@@ -285,7 +287,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     });
     keys = []; newsKey = posKey = ''; logDirty = true; layout();
     root.addEventListener('click', onClick);
-    el.range.addEventListener('input', () => setPct(+el.range.value)); root.addEventListener('change', onWish); root.addEventListener('keydown', e => { if (e.key == 'Enter' && e.target.closest('.ex-wish')) e.target.blur(); }); el.lev.addEventListener('input', () => setLev(Trade.levs(sel)[+el.lev.value]));
+    root.addEventListener('change', onWish); root.addEventListener('keydown', e => { if (e.key == 'Enter' && e.target.closest('.ex-wish')) e.target.blur(); }); el.lev.addEventListener('input', () => setLev(Trade.levs(sel)[+el.lev.value]));
     const ch = el.chart;
     ch.addEventListener('pointerdown', griff); ch.addEventListener('pointermove', zieh); ch.addEventListener('pointerup', los); ch.addEventListener('pointercancel', los);
     ch.addEventListener('pointerleave', e => { if (e.pointerType == 'mouse' && !zug) still(); }); ch.addEventListener('contextmenu', e => { if (zug && zug.finger) e.preventDefault(); });
@@ -308,7 +310,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   const levJetzt = () => Trade.levs(sel).reduce((a, l) => l <= lev ? l : a, 1); // eingestellter Hebel, höchstens was die Währung erlaubt
   function setLev(l) { lev = l || 1; try { localStorage.setItem('cryptominer.hebel', lev); } catch { } key = ''; update(); }
   function setPct(v) {
-    pct = v; amt = 0; if (+el.range.value != v) el.range.value = v; el.range.style.setProperty('--v', (v - 1) / .99 + '%');
+    pct = v; amt = 0; 
     root.querySelectorAll('[data-p]').forEach(b => attr(b, 'aria-pressed', +b.dataset.p == v)); if (sel >= 0 && root) deal(api.s(), api.d());
   }
   function showCoin() { const c = E.COINS[sel]; items[sel]?.b.scrollIntoView?.({ block: 'nearest', inline: 'center' }); el.card.style.setProperty('--c', c.color); set(el.sym, c.sym); set(el.name, c.name); key = buchKey = ''; bis = null; amt = 0; how = 'market'; halt(); still(); root.querySelector('.ex-cheer')?.remove(); }
@@ -325,7 +327,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     const b = e.target.closest('button'); if (!b) return; const s = api.s();
     if (b.dataset.i) return select(+b.dataset.i);
     const q = b.dataset; let hit = true;
-    if (q.iv) { umstellen(() => { iv = +q.iv; }); } else if (q.ivk) { umstellen(() => { ivK = +q.ivk; }); } else if (q.side) { side = q.side; amt = 0; } else if (q.how) { how = q.how; key = ''; px[sel] = px[sel] || s.market[sel].p; } else if (q.lev) { const l = Trade.levs(sel), k = l.indexOf(levJetzt()) + +q.lev; if (l[k]) setLev(l[k]); } else if (q.siv) sparIv = q.siv;
+    if (q.iv) { umstellen(() => { iv = +q.iv; }); } else if (q.ivk) { umstellen(() => { ivK = +q.ivk; }); } else if (q.side) { side = q.side; amt = 0; } else if (q.how) { how = q.how; key = ''; px[sel] = px[sel] || s.market[sel].p; } else if (q.lev) { const l = Trade.levs(sel), k = l.indexOf(levJetzt()) + +q.lev; if (l[k]) setLev(l[k]); }
     else if (q.wx) { const [a, id] = q.wx.split(':'); setWish(a, id, 0); } else if (q.art) { umstellen(() => { art = q.art; }); try { localStorage.setItem('cryptominer.chart', art); } catch { } }
     else if (q.edit) edit = edit == +q.edit ? 0 : +q.edit;
     else if (q.pay) { let e = 0; api.act((s, d) => { e = Bot.pay(s, d, s.eur * +q.pay); }); if (e) api.toast?.(`Der Bot handelt jetzt mit ${eur(e)} mehr`, 'good'); else { play('error'); api.toast?.('Mehr Budget nimmt der Bot gerade nicht.', 'info'); return; } } else if (q.close) return closePos(+q.close, +q.f || 1); else if (q.cancel) api.act(s => Trade.cancel(s, +q.cancel)); else hit = false;
@@ -337,7 +339,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
       case 'sell': return side == 'ls' ? position(-1) : waits() ? order('sell') : sell();
       case 'pxnow': px[sel] = s.market[sel].p; key = ''; play('tabs'); break;
       case 'buch': buchAuf = !buchAuf; buchKey = ''; try { localStorage.setItem('cryptominer.buch', buchAuf ? 1 : 0); } catch { } play('tabs'); break;
-      case 'plan': return sparplan();
+      case 'mehr': mehrAuf = !mehrAuf; try { localStorage.setItem('cryptominer.mehr', mehrAuf ? 1 : 0); } catch { } play('tabs'); break;
       case 'jetzt': bis = null; key = ''; halt(); still(); play('tabs'); break;
       case 'risk': api.act(s => { s.x.trade.risk = !s.x.trade.risk; }); play('tabs'); break;
       case 'dig': if (s.coin != sel) { api.act(() => E.setCoin(api.s(), sel)); play('coin'); } break;
@@ -360,7 +362,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   const zahl = (f, was) => { const v = lies(f.value); if (v >= 0) return v; play('error'); api.toast?.(`Tippe den ${was} als Zahl ein.`, 'info'); return NaN; };
   function onWish(e) {
     const f = e.target, q = f.dataset; f._v = null;
-    if (q.px != null) { const v = zahl(f, 'Preis'); if (v > 0) px[sel] = v / E.COINS[sel].base; key = ''; return update(); } if (q.amt != null) { const v = zahl(f, 'Betrag'); if (v >= 0) amt = v; return update(); } if (q.spar != null) { const v = zahl(f, 'Betrag'); if (v >= 0) sparE[sel] = v; return update(); }
+    if (q.px != null) { const v = zahl(f, 'Preis'); if (v > 0) px[sel] = v / E.COINS[sel].base; key = ''; return update(); } if (q.amt != null) { const v = zahl(f, 'Betrag'); if (v >= 0) amt = v; return update(); }
     const a = q.wsl != null ? 'sl' : q.wtp != null ? 'tp' : q.wtr != null ? 'tr' : q.won != null ? 'on' : ''; if (!a) return; const id = q['w' + a], p = id && api.s().x.trade.pos.find(p => p.id == id), v = zahl(f, a == 'tr' ? 'Abstand' : 'Kurs');
     if (a == 'tr' && v && !(v >= .1 && v <= 50)) { play('error'); api.toast?.('Die Callback-Rate muss zwischen 0,1 und 50 % liegen.', 'info'); } else if (v >= 0 && setWish(a, id, v / (a == 'tr' ? 100 : E.COINS[p ? p.c : sel].base))) play('tabs'); update();
   }
@@ -398,11 +400,6 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     else if (r.win > -.005) { play('coin'); api.toast?.(`Verkauft für ${eur(r.e)}`, 'info'); }
     else { play('loss'); api.toast?.(`Verkauft für ${eur(r.e)}, ${eur(-r.win)} Verlust`, 'info'); }
     update();
-  }
-  const sparV = s => sparE[sel] ?? s.x.trade.plan[sel]?.e ?? 0;
-  function sparplan() {
-    const s = api.s(), q = s.x.trade.plan[sel], v = sparV(s), neu = v >= 1 && (!q || q.e != v || q.iv != sparIv); if (!q && !neu) { play('error'); api.toast?.('Tippe erst einen Betrag ab 1 € ein.', 'info'); return; }
-    api.act(s => Trade.setPlan(s, sel, neu ? { e: v, iv: sparIv } : null)); play(neu ? 'buy' : 'tabs'); api.toast?.(neu ? `Sparplan läuft: ${eur(v)} ${SIV[sparIv]}` : 'Sparplan beendet', neu ? 'good' : 'info'); if (!neu) delete sparE[sel]; update();
   }
   function cheer({ e, win, base }) { // Gewinn: Zahl zählt hoch, Münzen fliegen
     cancelAnimationFrame(raf); clearTimeout(cheerT); root.querySelector('.ex-cheer')?.remove();
@@ -464,7 +461,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     // Marken: Einstieg, offene Positionen, Orders. Sie weiten die Skala nur, wenn sie in der Nähe liegen
     const en = entry(s, sel), marks = [], kos = [], hot = col('--x-hot'); if (en) marks.push([en, 'Dein Einstieg ' + kurs(en * c.base), ink]); for (const p of s.x.trade.pos) if (p.c == sel) { marks.push([p.en, `${p.dir > 0 ? 'Long' : 'Short'} ${p.lev}×`, p.dir > 0 ? good : bad]); if (Trade.liqAt(p)) kos.push([Trade.liqAt(p), 'Liquidation ' + kurs(Trade.liqAt(p) * c.base), hot]); if (Trade.trailAt(p)) marks.push([Trade.trailAt(p), 'Trailing-Stop', bad]); else if (p.on) marks.push([p.on, 'Trailing-Stop startet', gold]); if (p.sl) marks.push([p.sl, 'Stop-Loss', bad]); if (p.tp) marks.push([p.tp, 'Take-Profit', good]); }
     { const q = s.x.trade.g[sel]; if (q && s.wallet[sel] > 0) { if (q.sl) marks.push([Trade.stopAt(q), 'Stop-Loss', bad]); if (q.tp) marks.push([Trade.goalAt(q), 'Take-Profit', good]); if (q.tr) { if (q.top) marks.push([Trade.trailAt(q), 'Trailing-Stop', bad]); else if (q.on) marks.push([q.on, 'Trailing-Stop startet', gold]); } } }
-    for (const o of s.x.trade.ord) if (o.c == sel) marks.push([o.at, Trade.kind(o) + '-Order', gold]); if (side != 'plan' && waits()) marks.push([target(s), 'Orderpreis', gold]);
+    for (const o of s.x.trade.ord) if (o.c == sel) marks.push([o.at, Trade.kind(o) + '-Order', gold]); if (waits()) marks.push([target(s), 'Orderpreis', gold]);
     if (side == 'ls' && !kos.length && levJetzt() > 1) { for (const dir of [1, -1]) { const p = ko(dir, koStart(s)); if (p) kos.push([p, `Liq. ${dir > 0 ? 'Long' : 'Short'} ${kurs(p * c.base)}`, hot]); } } // Vorschau, solange noch nichts offen ist
     if (!nah) marks.length = kos.length = 0; const l0 = lo * lo / hi, h0 = hi * hi / lo, r0 = hi - lo; for (const [p] of marks) if (p > l0 && p < h0) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
     for (const [p] of kos) if (Math.max(hi, p) - Math.min(lo, p) < r0 * 2.2) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
@@ -541,7 +538,6 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   }
   const press = (a, v) => root.querySelectorAll(`[data-${a}]`).forEach(b => attr(b, 'aria-pressed', b.dataset[a] == String(v)));
   const vis = (n, v) => { v = !!v; if (n._v !== v) n.classList.toggle('ex-hide', !(n._v = v)); };
-  const HINT = { spot: 'Du kaufst die Coins selbst und verkaufst sie später wieder.', ls: 'Long gewinnt, wenn der Kurs steigt. Short gewinnt, wenn er fällt. Der Hebel vervielfacht beides.', plan: 'Kauft regelmäßig für einen festen Betrag, auch wenn das Spiel zu ist.' }, SIV = { h: 'jede Stunde', d: 'jeden Tag', w: 'jede Woche' };
   const fill = (f, v, t = feld(v)) => { if (document.activeElement == f) return; if (f._v !== t) f.value = f._v = t; }; // nicht beim Tippen überschreiben
   const weg = (v, q) => v ? `${Math.abs(v / q - 1) < .1 ? (Math.abs(v / q - 1) * 100).toFixed(2).replace('.', ',') : Math.round(Math.abs(v / q - 1) * 100)} % ${v < q ? 'unter' : 'über'} dem Kurs` : 'aus';
   const proz = v => (v * 100).toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -557,12 +553,9 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
       : [lv ? `Startet mit der Position${an}.` : !has ? `Startet nach deinem nächsten Kauf${an}.` : at ? `Höchststand ${kurs(g.top * b)}. Steigt der Kurs, zieht der Stop nach. Er sinkt nie.` : `Startet${an.slice(1)}.`, g.tr < u ? `Sehr eng: ${E.COINS[sel].name} schwankt gerade etwa ${proz(u)} % in 10 Sekunden.` : ''].filter(Boolean).join(' '));
   }
   function deal(s, d) {
-    const w = waits(), lv = side == 'ls', plan = side == 'plan', c = E.COINS[sel], P = s.market[sel].p, has = s.wallet[sel] > 0, ziel = `${how == 'stop' ? 'Stop' : 'Limit'} ${kurs(target(s) * c.base)}`;
-    press('side', side); set(el.hint, HINT[side]); for (const [n, v] of [['own', !lv], ['levB', lv], ['futB', lv], ['riskB', lv], ['pctB', !plan], ['planB', plan], ['howB', !plan], ['deal', !plan], ['distB', w && !plan], ['autoB', !plan], ['limX', lv]]) vis(el[n], v);
-    if (plan) {
-      const q = s.x.trade.plan[sel], v = sparV(s), neu = v >= 1 && (!q || q.e != v || q.iv != sparIv); press('siv', sparIv); fill(root.querySelector('[data-spar]'), 0, v ? E.fmt(v) : ''); set(el.planG, q ? `läuft: ${eur(q.e)} ${SIV[q.iv]}` : 'aus');
-      attr(el.planK, 'aria-disabled', !q && !neu); set(el.planH, q ? neu ? 'Sparplan ändern' : 'Sparplan beenden' : 'Sparplan starten'); set(el.planT, q && !neu ? `nächster Kauf in ${uhrz(q.t - Date.now())}` : v >= 1 ? `${eur(v)} ${SIV[sparIv]}` : 'erst Betrag eintippen'); set(el.fee, `Gebühr ${proz(Trade.spotFee(d))} %, Market-Order`); return;
-    }
+    const w = waits(), lv = side == 'ls', c = E.COINS[sel], P = s.market[sel].p, has = s.wallet[sel] > 0, ziel = `${how == 'stop' ? 'Stop' : 'Limit'} ${kurs(target(s) * c.base)}`;
+    press('side', side); vis(el.own, !lv && has); for (const n of ['hint', 'levB', 'futB', 'riskB', 'limX']) vis(el[n], lv); if (!lv) vis(el.amtW, false); vis(el.distB, w); vis(el.mehrB, mehrAuf); attr(el.mehrF, 'aria-expanded', mehrAuf);
+    { const g = lv ? wants() : s.x.trade.g[sel] || {}, k = v => kurs(v * c.base); set(el.mehrT, mehrAuf ? '' : [w && ziel, g.sl && `Stop-Loss ${k(g.sl)}`, g.tp && `Take-Profit ${k(g.tp)}`, g.tr && `Trailing-Stop ${proz(g.tr)} %`, lv && s.x.trade.risk && 'erhöhtes Limit'].filter(Boolean).join('\n')); } // zugeklappt steht hier, was davon gerade gilt
     press('how', how); if (w) { set(el.distL, how == 'stop' ? 'Stop-Preis' : 'Limit-Preis'); fill(root.querySelector('[data-px]'), target(s) * c.base); set(el.distT, weg(target(s), P)); }
     { const g = lv ? wants() : s.x.trade.g[sel] || {}, q = lv ? koStart(s) : P; for (const a of ['sl', 'tp']) { const v = g[a] || 0, f = root.querySelector(`.ex-auto [data-w${a}=""]`); fill(f, v * c.base); set(el[a + 'T'], weg(v, q)); vis(f.nextElementSibling.nextElementSibling, v); }
       set(el.autoT, lv ? 'Gilt für deine nächste Position. Leer lassen heißt aus.' : has ? 'Verkauft deinen ganzen Bestand, einmalig. Leer lassen heißt aus.' : 'Gilt ab deinem nächsten Kauf. Leer lassen heißt aus.'); }
@@ -571,10 +564,10 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
       const L = Trade.levs(sel), l = levJetzt(), m = margin(s, d), n = m * l, no = m < .01 || !w && s.x.trade.pos.length >= Trade.Z.maxPos && !s.x.trade.pos.some(p => p.c == sel && p.lev == l); if (+el.lev.max != L.length - 1) el.lev.max = L.length - 1; if (+el.lev.value != L.indexOf(l)) el.lev.value = L.indexOf(l); el.lev.style.setProperty('--v', L.indexOf(l) / (L.length - 1) * 100 + '%'); set(el.levT, l + '×'); set(el.levM, `höchstens ${c.lev}×`);
       for (const [dir, a, b] of [[1, el.koL, el.koLp], [-1, el.koS, el.koSp]]) { const v = vorschau(s, d, dir, m), p = Trade.liqAt(v); set(a, p ? kurs(p * c.base) : 'keiner'); set(b, p ? `${perc(p / v.en - 1, 2)} entfernt` : 'ohne Hebel sicher'); }
       const rate = Trade.fundRate(s, sel), r = `${rate < 0 ? '−' : ''}${(Math.abs(rate) * 100).toFixed(3).replace('.', ',')} %`; set(el.fN, `${eur(n)}, ${amount(n / E.price(s, sel))} ${c.id}`); set(el.fF, `${eur(n * Trade.feeOf(d, how == 'limit'))} (${proz(Trade.feeOf(d, how == 'limit'))} %)`); set(el.fR, `${r}, in ${uhrz(Trade.fundIn())}`);
-      const K = window.Contacts?.blick?.(s, d, sel, l, n), h = Math.round(s.x.contacts?.h || 0); vis(el.amtW, !!K); if (K) set(el.amtW, `Finanzaufsicht: ${l}× fällt auf, Verdacht +${K.v} %. Chance auf eine Prüfung jetzt ${K.p ? Math.max(1, Math.round(K.p * 100)) : 0} % (dein Verdacht: ${h} %).`);
+      const K = window.Contacts?.blick?.(s, d, sel, l, n), h = Math.round(s.x.contacts?.h || 0); vis(el.amtW, !!K); if (K) set(el.amtW, `Finanzaufsicht: ${l}× bringt Verdacht +${K.v} % (jetzt ${h} %). Chance auf eine Prüfung ${K.p ? Math.max(1, Math.round(K.p * 100)) : 0} %.`);
       { const on = s.x.trade.risk; attr(el.riskS, 'aria-checked', on); set(el.riskT, on && Trade.tipped(s, sel) ? 'Hier läuft gerade ein Insider-Tipp. Damit niemand etwas merkt, gilt solange das normale Limit.' : 'Margin bis zur Hälfte deines Geldes. Macht die Finanzaufsicht misstrauisch.'); }
       set(el.pctL, 'Margin'); set(el.out, eur(m)); attr(el.buy, 'aria-disabled', no); attr(el.sell, 'aria-disabled', no); el.buy.classList.add('ex-long'); el.sell.classList.add('ex-short'); el.sell.classList.remove('ex-win'); el.sell._w = null;
-      set(el.buyH, 'Long'); set(el.sellH, 'Short'); const u = no ? s.eur < 1 ? 'kein Geld' : 'Positionslimit voll' : w ? ziel : null; set(el.buyT, u || 'Kurs steigt'); set(el.sellT, u || 'Kurs fällt'); return;
+      set(el.buyH, 'Long'); set(el.sellH, 'Short'); const u = no ? s.eur < 1 ? 'kein Geld' : 'Positionslimit voll' : w ? ziel : null, z = (e, t) => u || (e._t == 'keiner' ? t : 'Liq. ' + e._t); set(el.buyT, z(el.koL, 'Kurs steigt')); set(el.sellT, z(el.koS, 'Kurs fällt')); return;
     }
     const e = kaufE(s), q = teil(s), v = q * E.COINS[sel].base * (w ? target(s) : P), val = w ? v * (1 - Trade.spotFee(d, how == 'limit')) : net(s, d, sel, v), win = has ? val - s.paid[sel] * q / s.wallet[sel] : 0;
     set(el.pctL, 'Betrag'); set(el.out, amt ? eur(amt) : pct + ' %'); el.buy.classList.remove('ex-long'); el.sell.classList.remove('ex-short'); set(el.buyH, 'Kaufen'); set(el.sellH, 'Verkaufen');
@@ -582,7 +575,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     attr(el.sell, 'aria-disabled', !(q > 0)); const wi = q > 0 && win >= .005; if (el.sell._w !== wi) el.sell.classList.toggle('ex-win', el.sell._w = wi); set(el.sellT, q > 0 ? 'für ' + eur(val) : has ? 'alles in Orders' : 'kein Bestand');
   }
   function buch(s, d) { // Orderbuch: rot Verkaufsorders, grün Kauforders, der Balken zeigt die Menge bis zu diesem Preis
-    const b = E.COINS[sel].base, B = Trade.book(s, d, sel, 6), k = [sel, s.x.trade.n, buchAuf].join(); if (k == buchKey) return; buchKey = k; set(el.spread, `${kurs(B.spread * s.market[sel].p * b)} (${(B.spread * 100).toFixed(3).replace('.', ',')} %)`); attr(el.buchF, 'aria-expanded', buchAuf); vis(el.buch, buchAuf); if (!buchAuf) return;
+    const b = E.COINS[sel].base, B = Trade.book(s, d, sel, 6), k = [sel, s.x.trade.n, buchAuf].join(); if (k == buchKey) return; buchKey = k; set(el.spread, `${kurs(B.spread * s.market[sel].p * b)} (${(B.spread * 100).toFixed(3).replace('.', ',')} %)`); attr(el.buchF, 'aria-expanded', buchAuf); vis(el.buchB, buchAuf); if (!buchAuf) return;
     const M = Math.max(B.ask[5][2], B.bid[5][2]), seite = (l, cls, name) => `<div class="${cls}"><div class="ex-h2"><span>${name}</span><span>Menge</span></div>${l.map(([p, e, sum]) => `<div><i style="transform:scaleX(${(sum / M).toFixed(3)})"></i><span class="${cls == 'ex-ask' ? 'ex-down' : 'ex-up'}">${kurs(p * b).slice(0, -2)}</span><span>${kurz(e / (p * b))}</span></div>`).join('')}</div>`; el.buch.innerHTML = seite(B.bid, 'ex-bid', 'Kauf (€)') + seite(B.ask, 'ex-ask', 'Verkauf (€)');
   }
   const KIND = { buy: 'Kaufen', sell: 'Verkaufen', long: 'Long', short: 'Short' }, WHY = { hand: '', sl: 'Stop-Loss', tp: 'Take-Profit', trail: 'Trailing-Stop', liq: 'Liquidation' };
@@ -592,15 +585,15 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
       posKey = k; vis(el.poss, x.pos.length + x.ord.length);
       const kv = (n, id, t) => `<span>${n}</span><b class="ex-n" data-${id}="${t}"></b>`;
       el.poss.innerHTML = x.pos.map(p => { const c = E.COINS[p.c]; return `<div class="ex-pos1">${coinHtml(c)}<div><b><span class="ex-tag ${p.dir > 0 ? 'ex-l' : 'ex-r'}" style="display:inline-block">${p.dir > 0 ? 'Long' : 'Short'} ${p.lev}×</span></b><span>${c.id} Perpetual, isoliert</span></div><div class="ex-w1" style="grid-column:3/-1"><b data-w="${p.id}"></b><span data-r="${p.id}"></span></div>
-<p class="ex-kl">${kv('Größe', 'z', p.id)}${kv('Margin', 'n', p.id)}${kv('Einstiegspreis', 'en', p.id)}${kv('Marktpreis', 'mp', p.id)}<span>Liquidationspreis</span><b data-o="${p.id}"></b><span></span><span data-k="${p.id}"></span>${kv('Finanzierung', 'fu', p.id)}<span data-s="${p.id}" style="grid-column:1/-1;text-align:left;white-space:pre-line"></span></p>
-<div class="ex-act"><button data-edit="${p.id}" aria-expanded="${p.id == edit}">${p.id == edit ? 'Fertig' : 'TP/SL'}</button><button data-close="${p.id}" data-f=".5">50 % schließen</button><button data-close="${p.id}">Schließen</button></div>${p.id == edit ? `<div class="ex-form ex-edit">${wunsch('sl', 'Stop-Loss bei', p.id)}${wunsch('tp', 'Take-Profit bei', p.id)}${zieher(p.id)}<div><div class="ex-lab"><span>Teilweise schließen</span></div><div class="ex-pick"><button data-close="${p.id}" data-f=".25">25 %</button><button data-close="${p.id}" data-f=".5">50 %</button><button data-close="${p.id}" data-f=".75">75 %</button></div></div></div>` : ''}</div>`; }).join('')
+<p class="ex-kl">${kv('Einstiegspreis', 'en', p.id)}<span>Liquidationspreis</span><b data-o="${p.id}"></b>${p.id == edit ? `<span></span><span data-k="${p.id}"></span>${kv('Marktpreis', 'mp', p.id)}${kv('Größe', 'z', p.id)}${kv('Margin', 'n', p.id)}${kv('Finanzierung', 'fu', p.id)}` : ''}<span data-s="${p.id}" style="grid-column:1/-1;text-align:left;white-space:pre-line"></span></p>
+${p.id == edit ? `<div class="ex-form ex-edit">${wunsch('sl', 'Stop-Loss bei', p.id)}${wunsch('tp', 'Take-Profit bei', p.id)}${zieher(p.id)}<div><div class="ex-lab"><span>Teilweise schließen</span></div><div class="ex-pick"><button data-close="${p.id}" data-f=".25">25 %</button><button data-close="${p.id}" data-f=".5">50 %</button><button data-close="${p.id}" data-f=".75">75 %</button></div></div></div>` : ''}<div class="ex-act"><button data-edit="${p.id}" aria-expanded="${p.id == edit}">${p.id == edit ? 'Weniger' : 'Erweitert'}</button><button data-close="${p.id}">Schließen</button></div></div>`; }).join('')
         + x.ord.map(o => { const c = E.COINS[o.c], lv = o.k == 'long' || o.k == 'short', q = lv ? Trade.liqAt({ c: o.c, dir: o.k == 'long' ? 1 : -1, lev: o.lev, m: 1, en: o.at, f: 0 }) : 0; return `<div class="ex-pos1">${coinHtml(c)}<div><b>${KIND[o.k]} ${c.id}${lv ? ` ${o.lev}×` : ''}</b><span>${Trade.kind(o)} bei ${kurs(o.at * c.base)}</span></div><div class="ex-w1"><span>${o.k == 'sell' ? amount(o.q) + ' ' + c.id : eur(o.e)}</span></div><button data-cancel="${o.id}" aria-label="Order stornieren">Stornieren</button>${q ? `<p class="ex-kl"><span>Liquidationspreis dann <b>${kurs(q * c.base)}</b></span></p>` : ''}</div>`; }).join('');
       vis(el.histX, x.log.length); vis(el.hist, x.log.length); el.hist.innerHTML = x.log.slice(0, 8).map(l => `<div><span>${l.dir > 0 ? 'Long' : 'Short'} ${E.COINS[l.c].id} ${l.lev}× <span class="ex-s ex-mute">${WHY[l.why] || ''}</span></span><span class="${l.win >= 0 ? 'ex-up' : 'ex-down'}">${plus(l.win)}${l.m ? ` (${perc(l.win / l.m, 0)})` : ''}</span></div>`).join('');
       el.poss._n = Object.fromEntries(x.pos.map(p => [p.id, Object.fromEntries(['z', 'n', 'w', 'r', 'k', 's', 'o', 'en', 'mp', 'fu'].map(a => [a, el.poss.querySelector(`[data-${a}="${p.id}"]`)]))]));
     }
     for (const p of x.pos) {
       const n = el.poss._n?.[p.id], b = E.COINS[p.c].base, P = s.market[p.c].p; if (!n) continue; if (p.id == edit) { const T = a => el.poss.querySelector(`[data-f="${p.id}:${a}"]`), F = a => el.poss.querySelector(`[data-w${a}="${p.id}"]`); for (const a of ['sl', 'tp']) { const f = F(a); if (f) { fill(f, p[a] * b); set(T(a + 'T'), weg(p[a], P)); vis(f.nextElementSibling.nextElementSibling, p[a]); } } zugFelder(p, b, P, F, T); }
-      const q = Trade.net(s, d, p) - p.m - p.fee, l = Trade.liqAt(p); set(n.z, eur(Trade.size(p) * P / p.en)); set(n.n, eur(p.m)); set(n.en, kurs(p.en * b)); set(n.mp, kurs(P * b)); set(n.o, l ? kurs(l * b) : 'keiner'); set(n.k, l ? `${perc(l / P - 1, 2)} entfernt` : ''); set(n.fu, Math.abs(p.f) < .005 ? '0 €' : plus(-p.f)); const tl = Trade.trailAt(p);
+      const q = Trade.net(s, d, p) - p.m - p.fee, l = Trade.liqAt(p); set(n.en, kurs(p.en * b)); set(n.o, l ? kurs(l * b) : 'keiner'); if (n.z) { set(n.z, eur(Trade.size(p) * P / p.en)); set(n.n, eur(p.m)); set(n.mp, kurs(P * b)); set(n.k, l ? `${perc(l / P - 1, 2)} entfernt` : ''); set(n.fu, Math.abs(p.f) < .005 ? '0 €' : plus(-p.f)); } const tl = Trade.trailAt(p);
       set(n.s, [p.sl && `Stop-Loss ${kurs(p.sl * b)}`, p.tp && `Take-Profit ${kurs(p.tp * b)}`, p.tr && (tl ? `Trailing-Stop ${kurs(tl * b)}` : `Trailing-Stop ab ${kurs(p.on * b)}`)].filter(Boolean).join('\n') || 'Kein Stop-Loss gesetzt'); set(n.w, plus(q)); tone(n.w, q); set(n.r, `ROE ${perc(q / p.m, Math.abs(q / p.m) < 1 ? 2 : 0)}`); }
   }
   function bot(s, d) { // der Bot handelt getrennt vom eigenen Depot
@@ -633,7 +626,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
       attr(el.chart, 'aria-label', `Kursverlauf ${c.name}, aktuell ${kurs(E.price(s, sel))}, ${t}`); if (alles() ? drawAll(s) : drawChart(s)) key = k; knopf(); drawScrub();
     }
     set(el.hold, has ? eur(E.holdVal(s, sel)) : 'keiner'); set(el.amt, has ? `${amount(s.wallet[sel])} ${c.id}` : ''); set(el.gain, has ? `${plus(win)}${s.paid[sel] > 0 ? ` (${perc(win / s.paid[sel])})` : ''}` : ''); tone(el.gain, Math.abs(win) < .005 ? 0 : win);
-    deal(s, d); positions(s, d); buch(s, d); if (side != 'plan') { const fe = k => proz(side == 'ls' ? Trade.feeOf(d, k) : Trade.spotFee(d, k)); set(el.fee, `Gebühr: Maker ${fe(1)} %, Taker ${fe(0)} %${Trade.gebunden(s) >= .01 ? `. In Orders: ${eur(Trade.gebunden(s))}` : ''}`); }
+    deal(s, d); positions(s, d); buch(s, d); { const fe = k => proz(side == 'ls' ? Trade.feeOf(d, k) : Trade.spotFee(d, k)); set(el.fee, `Gebühr: Maker ${fe(1)} %, Taker ${fe(0)} %${Trade.gebunden(s) >= .01 ? `. In Orders: ${eur(Trade.gebunden(s))}` : ''}`); }
     const cap = Trade.cap(d, sel), b0 = Trade.bound(s, sel), gr = s.x.trade.pos.reduce((a, p) => a + (p.c == sel ? Trade.size(p) : 0), 0), hl = levJetzt(), u = Math.min(1, Math.max(b0 / cap, gr / (cap * Trade.Z.gross))), us = u.toFixed(3); if (el.barI._u !== us) { el.barI._u = us; el.barI.style.transform = `scaleX(${us})`; el.bar.classList.toggle('ex-full', u > .995); }
     set(el.lim, s.x.trade.risk && !Trade.tipped(s, sel) ? `erhöht, Margin gerade ${eur(b0)}` : `bei ${hl}× noch ${eur(Math.max(0, Math.min(cap - b0, (cap * Trade.Z.gross - gr) / hl)))} Margin frei`); vis(el.mine, E.minable(s, sel));
     const dig = s.coin == sel; attr(el.dig, 'aria-pressed', dig); set(el.digT, dig ? 'Wird gerade geschürft' : 'Diese Währung schürfen'); set(el.digY, `Ertrag beim jetzigen Kurs ×${E.mineRate(s, sel).toFixed(2).replace('.', ',')}`);

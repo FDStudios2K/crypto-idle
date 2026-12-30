@@ -1,4 +1,4 @@
-/* Tagesaufträge: Ansicht unter Mehr (am PC unter Fortschritt), Meldungen und Knopf oben, wenn etwas abzuholen ist. Regeln in mod-daily.js */
+/* Tagesaufträge: Ansicht unter Mehr (am PC eigener Bereich), Meldungen und Knopf oben, wenn etwas abzuholen ist. Regeln in mod-daily.js */
 (() => {
   if (typeof E == 'undefined' || !E.DAILY || !E.LOOT) return;
   const A = E.DAILY, T = E.LOOT.TIERS, h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tag == 'button') e.type = 'button'; for (const k of kids.flat()) if (k != null) e.append(k); return e; };
