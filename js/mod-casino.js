@@ -19,7 +19,7 @@ const Casino = (() => {
   const ziehe = (w, rnd) => { let r = rnd() * sum(w), i = 0; while (i < w.length - 1 && (r -= w[i]) >= 0) i++; return i; }; // Nummer nach Gewicht
 
   // ---------- Zufall ----------
-  // Alle Ergebnisse kommen aus dem Sicherheits-Zufall des Geräts (crypto, vom System aus echtem Hardware-Rauschen gespeist), nicht aus Math.random. Jede Zahl hat 53 Bit, wird einmal benutzt und dann gelöscht.
+  // Alle Ergebnisse kommen aus dem Sicherheits-Zufall des Geräts (crypto; das System speist ihn aus Hardware-Rauschen), nicht aus Math.random. Jede Zahl hat 53 Bit, wird einmal benutzt und dann gelöscht.
   // Nichts im Casino darf von früheren Runden, Einsatz oder Kontostand abhängen. Tests geben einen eigenen rnd mit; ohne crypto (nur in Prüfwerkzeugen) gilt Math.random
   const topf = new Uint32Array(512), quelle = globalThis.crypto; let rest = 0;
   const zufall = () => { if (!quelle?.getRandomValues) return Math.random(); if (!rest) { quelle.getRandomValues(topf); rest = topf.length; } const a = topf[--rest], b = topf[--rest]; topf[rest] = topf[rest + 1] = 0; return ((a >>> 5) * 67108864 + (b >>> 6)) / 9007199254740992; };
