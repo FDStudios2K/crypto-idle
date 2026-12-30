@@ -2,20 +2,24 @@
    Jedes Ergebnis steht schon beim Einsatz fest und wird hier ausgerechnet, die Bühne zeigt es nur. Offene Gewinne warten in x.off und kommen auch an, wenn das Spiel mittendrin zugeht.
    Ausgelost wird mit E.zufall (engine.js). Nichts darf von früheren Runden, Einsatz oder Kontostand abhängen.
    Kein Spiel zahlt im Mittel mehr aus, als man einsetzt (Prüfung: tools/casino/pruefung-regeln.js), sonst wäre das Casino ein Geldhahn. Die angezeigten Auszahlungsquoten in RTP stammen aus dieser Prüfung.
-   Einsätze hängen an d.norm (Ertrag je Sekunde beim mittleren Kurs) und passen so in jede Spielphase.
-   Zustand s.x.casino = { p: Treuepunkte (Einsatz in Sekunden Ertrag), l: höchste gefeierte Stufe, gr: Gratisdrehs, off: {g, v Gewinn, e Einsatz} | null, bj: laufende Blackjack-Runde | null, zahl: letzte Roulettezahlen, plus: Gewinn und Verlust in diesem Durchlauf, hoch: höchster Stand davon, st: Statistik, bet: letzter Einsatz je Spiel } */
+   Einsätze wachsen mit: Maß ist base, der Ertrag je Sekunde beim mittleren Kurs oder, sobald das mehr ist, ein fester Teil von allem, was in diesem Durchlauf verdient wurde (s.run).
+   Der Ertrag allein reicht nicht: Er sinkt spät durch die Schwierigkeit, während das Vermögen durch Blöcke und Handel weiterwächst (Kasse dann das Millionenfache von d.norm).
+   Gewinne zählen nicht als verdient (weder Genesis noch base), sonst könnte man vor dem Neustart die ganze Kasse verspielen und im Schnitt trotzdem Genesis-Coins gewinnen.
+   Zustand s.x.casino = { p: Treuepunkte (Einsatz in Sekunden base), l: höchste gefeierte Stufe, gr: Gratisdrehs, off: {g, v Gewinn, e Einsatz} | null, bj: laufende Blackjack-Runde | null, zahl: letzte Roulettezahlen, plus: Gewinn und Verlust in diesem Durchlauf, st: Statistik, bet: letzter Einsatz je Spiel } */
 const Casino = (() => {
   const Z = {
     loc: 2,                                              // ab diesem Standort
-    sec: { gold: [.2, 20], bull: [.2, 20], bj: [.5, 240], ro: [.1, 60] },  // kleinster und größter Einsatz in Sekunden Ertrag (bj: Hauptwette, ro: ein Jeton)
+    sec: { gold: [.2, 100], bull: [.2, 100], bj: [.5, 1200], ro: [.1, 300] },  // kleinster und größter Einsatz in Sekunden base (bj: Hauptwette, ro: ein Jeton)
+    teil: 20000,                                         // base ist mindestens s.run durch diese Zahl: größter Sloteinsatz 0,5 % von allem Verdienten, Blackjack und Roulettetisch 6 %, mit Treuestufe bis zum Doppelten
     neben: .25,                                          // Nebenwetten beim Blackjack: höchstens dieser Anteil des Limits
-    tisch: 240,                                          // Roulette: höchster Einsatz am ganzen Tisch in Sekunden
+    tisch: 1200,                                         // Roulette: höchster Einsatz am ganzen Tisch in Sekunden
     max: 2500,                                           // höchster Gewinn einer Slotrunde, mal Einsatz
+    pkt: 20, pktTisch: 240,                              // so viele Treuepunkte bringt ein Einsatz höchstens (beim Kauf von Freispielen je Dreh gerechnet)
     vip: [0, 300, 1500, 6000, 20000, 60000], lim: [1, 1.2, 1.4, 1.6, 1.8, 2], gratis: [0, 5, 10, 15, 20, 30], gsec: 5, // Treuestufen: Punkte, Faktor auf die Limits, geschenkte Drehs und ihr Einsatz in Sekunden
   };
   const VIP = ['Gast', 'Bronze', 'Silber', 'Gold', 'Platin', 'Diamant'];
   const RTP = { gold: .959, bull: .967, bj: .995, ro: .973, pp: .948, tp: .959 };
-  const base = d => Math.max(d.norm, .5), X = s => s.x.casino, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z;
+  const base = (s, d) => Math.max(d.norm, .5, s.run / Z.teil), X = s => s.x.casino, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z;
   const sum = a => a.reduce((x, y) => x + y, 0), cents = v => Math.round(v * 100) / 100;
   const ziehe = (w, rnd) => { let r = rnd() * sum(w), i = 0; while (i < w.length - 1 && (r -= w[i]) >= 0) i++; return i; }; // Nummer nach Gewicht
 
@@ -23,18 +27,17 @@ const Casino = (() => {
   const level = p => Z.vip.filter(v => p >= v).length - 1, stufe = s => level(X(s).p);
   // Runde Beträge 1, 2, 5, 10 … zwischen kleinstem und größtem Einsatz
   function bets(s, d, g) {
-    const [a, b] = Z.sec[g], lo = Math.max(.1, a * base(d)), hi = Math.max(lo * 5, b * base(d) * Z.lim[stufe(s)]), r = [];
-    for (let e = Math.floor(Math.log10(lo)); e < 16 && r.length < 24; e++) for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= lo * .99 && v <= hi * 1.01) r.push(+v.toPrecision(3)); }
+    const [a, b] = Z.sec[g], B = base(s, d), hi = Math.max(.5, a * B * 5, b * B * Z.lim[stufe(s)]), lo = Math.max(.1, hi / 1e7, Math.min(a * B, X(s).bet[g] || a * B)), r = []; // ein gemerkter kleiner Einsatz bleibt wählbar
+    for (let e = Math.floor(Math.log10(lo)); e < 16; e++) for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= lo * .99 && v <= hi * 1.01) r.push(+v.toPrecision(3)); }
     return r.length ? r : [+lo.toPrecision(1)];
   }
   const bet = (s, d, g) => { const l = bets(s, d, g), w = X(s).bet[g]; return w > 0 ? l.filter(v => v <= w * 1.001).pop() ?? l[0] : l[Math.floor(l.length * .45)]; }; // gemerkt wird der Betrag, damit sich der Einsatz nie von allein ändert
   const setBet = (s, d, g, n) => { const l = bets(s, d, g), i = l.indexOf(bet(s, d, g)); X(s).bet[g] = l[Math.min(l.length - 1, Math.max(0, i + n))]; };
 
   // ---------- Geld ----------
-  function setze(s, d, e) { const x = X(s); s.eur -= e; x.p = Math.min(1e12, x.p + e / base(d)); x.st.n++; x.st.set = Math.min(E.MAX, x.st.set + e); }
-  // Nur was über den bisherigen Höchststand hinausgeht, zählt als verdient. Sonst ließen sich mit Hin- und Herspielen Genesis-Coins erspielen
+  function setze(s, d, e, pkt = Z.pktTisch) { const x = X(s); s.eur -= e; x.p = Math.min(1e12, x.p + Math.min(pkt, e / base(s, d))); x.st.n++; x.st.set = Math.min(E.MAX, x.st.set + e); }
   function zahle(s, v, e, g) {
-    const x = X(s); s.eur = Math.min(E.MAX, s.eur + v); x.plus += v - e; const w = x.plus - x.hoch; if (w > 0) { x.hoch = x.plus; for (const k of ['free', 'run', 'life']) s[k] = Math.min(E.MAX, s[k] + w); }
+    const x = X(s); s.eur = Math.min(E.MAX, s.eur + v); x.plus += v - e;
     x.st.win = Math.min(E.MAX, x.st.win + v); if (e > 0 && v / e > x.st.top) x.st.top = v / e; if (v - e > x.st.best) x.st.best = v - e; return v;
   }
   function kasse(s) { const x = X(s), o = x.off; if (!o) return null; x.off = null; zahle(s, o.v, o.e, o.g); return o; } // offenen Gewinn auszahlen
@@ -120,8 +123,8 @@ const Casino = (() => {
   const SLOT = { gold, bull }, KAUF = { gold: G.kauf, bull: B.kauf };
   // Drehen: kauf = Freispiele kaufen, gratis = geschenkter Dreh. Rückgabe Runde mit e (Einsatz) oder null
   function spin(s, d, g, o = {}, rnd = E.zufall) {
-    const x = X(s); if (!SLOT[g]) return null; kasse(s); const frei = o.gratis && x.gr > 0, e = frei ? +(Z.gsec * base(d)).toPrecision(2) : bet(s, d, g), k = frei ? 0 : e * (o.kauf ? KAUF[g] : 1); if (s.eur < k) return null;
-    if (frei) x.gr--; else setze(s, d, k); const ab = { gross: 30, riesig: 160 }[o.force]; let r = SLOT[g](rnd, o.kauf ? 'frei' : o.force), n = 0; if (ab) while (n++ < 3e5 && (r.w < ab || r.frei || r.halt)) { const q = SLOT[g](rnd); if (q.w > r.w && !q.frei && !q.halt) r = q; } r.e = e; r.k = k; x.off = { g, v: r.w * e, e: k }; const S = x.st; if (r.frei) S.frei++; if (r.halt) S.tresor++; if (r.halt?.grand) S.grand++; if (r.w > S.mal) S.mal = r.w; return r;
+    const x = X(s); if (!SLOT[g]) return null; kasse(s); const frei = o.gratis && x.gr > 0, e = frei ? +(Z.gsec * base(s, d)).toPrecision(2) : bet(s, d, g), k = frei ? 0 : e * (o.kauf ? KAUF[g] : 1); if (s.eur < k) return null;
+    if (frei) x.gr--; else setze(s, d, k, Z.pkt * (o.kauf ? KAUF[g] : 1)); const ab = { gross: 30, riesig: 160 }[o.force]; let r = SLOT[g](rnd, o.kauf ? 'frei' : o.force), n = 0; if (ab) while (n++ < 3e5 && (r.w < ab || r.frei || r.halt)) { const q = SLOT[g](rnd); if (q.w > r.w && !q.frei && !q.halt) r = q; } r.e = e; r.k = k; x.off = { g, v: r.w * e, e: k }; const S = x.st; if (r.frei) S.frei++; if (r.halt) S.tresor++; if (r.halt?.grand) S.grand++; if (r.w > S.mal) S.mal = r.w; return r;
   }
 
   // ================= Blackjack =================
@@ -164,17 +167,17 @@ const Casino = (() => {
   const AUSSEN = { rot: n => ROT.has(n), schwarz: n => n > 0 && !ROT.has(n), gerade: n => n > 0 && n % 2 == 0, ungerade: n => n % 2 == 1, tief: n => n > 0 && n < 19, hoch: n => n > 18, d1: n => n > 0 && n < 13, d2: n => n > 12 && n < 25, d3: n => n > 24, k1: n => n % 3 == 1, k2: n => n % 3 == 2, k3: n => n > 0 && n % 3 == 0 };
   // Feld als Text: 'rot', 'd2' … oder Zahlen 'n17', 'n17,20', 'n16,17,19,20' …. Rückgabe die Zahlen darin
   const felder = {}; const feld = k => felder[k] || (felder[k] = AUSSEN[k] ? Array.from({ length: 37 }, (_, n) => n).filter(AUSSEN[k]) : /^n\d+(,\d+)*$/.test(k) ? k.slice(1).split(',').map(Number).filter(n => n < 37) : []);
-  const quote = k => { const n = feld(k).length; return n ? 36 / n - 1 : 0; }, grenze = (s, d, k) => { const m = Z.tisch * base(d) * Z.lim[stufe(s)]; return AUSSEN[k] ? m : m * Math.min(1, 6 / (quote(k) + 1)); }; // auf einzelne Zahlen darf man weniger setzen, wie an echten Tischen
+  const quote = k => { const n = feld(k).length; return n ? 36 / n - 1 : 0; }, grenze = (s, d, k) => { const m = Z.tisch * base(s, d) * Z.lim[stufe(s)]; return AUSSEN[k] ? m : m * Math.min(1, 6 / (quote(k) + 1)); }; // auf einzelne Zahlen darf man weniger setzen, wie an echten Tischen
   // Drehen mit den Einsätzen w = { Feld: Betrag }. Rückgabe { n Zahl, v Auszahlung, e Einsatz, l: [gewonnene Felder] }
   function dreh(s, d, w, rnd = E.zufall, fest) {
-    const l = Object.entries(w).filter(([k, v]) => v > 0 && feld(k).length), e = sum(l.map(q => q[1])); if (!l.length || s.eur < e || e > Z.tisch * base(d) * Z.lim[stufe(s)] * 1.001) return null; const x = X(s); kasse(s); setze(s, d, e);
+    const l = Object.entries(w).filter(([k, v]) => v > 0 && feld(k).length), e = sum(l.map(q => q[1])); if (!l.length || s.eur < e || e > Z.tisch * base(s, d) * Z.lim[stufe(s)] * 1.001) return null; const x = X(s); kasse(s); setze(s, d, e);
     const n = fest ?? Math.floor(rnd() * 37), g = l.filter(([k]) => feld(k).includes(n)), v = sum(g.map(([k, q]) => q * (quote(k) + 1))); x.off = { g: 'ro', v: cents(v), e }; x.zahl = [n, ...x.zahl].slice(0, 20); if (g.some(([k]) => feld(k).length == 1)) x.st.plein++; return { n, v: cents(v), e, l: g.map(q => q[0]) };
   }
 
   // ---------- Spielstand ----------
-  const fresh = () => ({ p: 0, l: 0, gr: 0, off: null, bj: null, zahl: [], plus: 0, hoch: 0, bet: {}, neu: 0, st: { n: 0, set: 0, win: 0, top: 0, best: 0, mal: 0, frei: 0, tresor: 0, grand: 0, bj: 0, plein: 0 } });
+  const fresh = () => ({ p: 0, l: 0, gr: 0, off: null, bj: null, zahl: [], plus: 0, bet: {}, neu: 0, st: { n: 0, set: 0, win: 0, top: 0, best: 0, mal: 0, frei: 0, tresor: 0, grand: 0, bj: 0, plein: 0 } });
   function load(o) {
-    const f = fresh(), big = v => num(v, 0, E.MAX); f.p = num(o.p, 0, 1e12); f.l = Math.floor(num(o.l, 0, VIP.length - 1)); f.gr = Math.floor(num(o.gr, 0, 500)); f.neu = num(o.neu, 0, 1); f.plus = num(o.plus, -E.MAX, E.MAX); f.hoch = num(o.hoch, 0, E.MAX); for (const k in f.st) f.st[k] = big(o.st?.[k]);
+    const f = fresh(), big = v => num(v, 0, E.MAX); f.p = num(o.p, 0, 1e12); f.l = Math.floor(num(o.l, 0, VIP.length - 1)); f.gr = Math.floor(num(o.gr, 0, 500)); f.neu = num(o.neu, 0, 1); f.plus = num(o.plus, -E.MAX, E.MAX); for (const k in f.st) f.st[k] = big(o.st?.[k]);
     for (const k in Z.sec) if (o.bet?.[k] > 0) f.bet[k] = big(o.bet[k]); if (Array.isArray(o.zahl)) f.zahl = o.zahl.filter(n => n >= 0 && n < 37).slice(0, 20); if (o.off && o.off.v >= 0) f.off = { g: String(o.off.g), v: big(o.off.v), e: big(o.off.e) };
     const y = o.bj, K = a => Array.isArray(a) && a.length && a.every(k => Number.isInteger(k) && k >= 0 && k < 312); if (y && (y.ph == 'spiel' || y.ph == 'vers') && K(y.d) && K(y.u) && Array.isArray(y.h) && y.h.length && y.h.every(h => K(h.c)) && y.h[y.a]) f.bj = y; return f;
   }
@@ -187,7 +190,7 @@ const Casino = (() => {
 
   return E.use({
     id: 'casino', Z, VIP, RTP, G, B, SLOT, KAUF, PP, TP, PPN, TPN, RAD, ROT, fresh, load, isOpen, bets, bet, setBet, base, level, stufe, kasse, spin, gold, bull, deal, versichern, kann, zug, zahl, isBJ, farbe, rang, punkte, rot, paar, drei, dreh, feld, quote, grenze, aufstieg, state: X,
-    revalue(x, n) { for (const k of ['plus', 'hoch']) x[k] = n(x[k]); for (const k in x.bet) x.bet[k] = n(x.bet[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.bj = null; },
+    revalue(x, n) { x.plus = n(x.plus); for (const k in x.bet) x.bet[k] = n(x.bet[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.bj = null; },
     fork(a) { const f = fresh(); if (a) { Object.assign(f, { p: a.p, l: a.l, gr: a.gr, st: { ...a.st }, zahl: a.zahl.slice(), neu: a.neu }); } return f; }, // Treuestufe bleibt, das Geld nicht
   });
 })();
