@@ -1,4 +1,4 @@
-/* Räume 6 bis 10 in der Grafikstufe Ultra. Bausteine: js/ultra/raum.js und raum-a.js (U.B), Racks, Laufwege und Sperrflächen: js/rooms-b.js. Einheit: 1 = 1 Meter. */
+/* Räume 7, 8, 11 und 12 in der Grafikstufe Ultra. Bausteine: js/ultra/raum.js und raum-a.js (U.B), Racks, Laufwege und Sperrflächen: js/rooms-b.js. Einheit: 1 = 1 Meter. */
 (() => {
   const T = THREE, U = Ultra, PI = Math.PI, ph = PI / 2, { modell, viele, flaeche, farbe, leucht, setz, quader, rund, rohr, walze, gruppe, an, schirm, monitor, tastatur, buecher, becher, kurse, konsole, leitung, glas, huelle, licht, druck, wort, laptop, karton, rng, platz, kicker, chrom, stahl, schwarz, weiss, gummi, messing, scheibe, ring, platte, eiche, tisch, kueche, drucker, palette, wand } = U.B;
   const reihe = (n, f) => Array.from({ length: n }, (_, i) => f(i)), sammel = g => (...m) => m.flat(9).forEach(k => k && g.add(k)), kante = farbe('#23262b', .5, .3), gelb = farbe('#d0a52c', .6);
@@ -19,8 +19,8 @@
   let lochbild; const lochboden = () => lochbild || (lochbild = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#b9c0c6'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#23282e'; for (let i = 0; i < 14; i++) for (let k = 0; k < 14; k++) { x.beginPath(); x.arc(24 + i * 16, 24 + k * 16, 5, 0, 7); x.fill(); } x.fillStyle = '#5d646c'; x.fillRect(0, 0, 256, 3); x.fillRect(0, 0, 3, 256); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.encoding = T.sRGBEncoding; return new T.MeshStandardMaterial({ map: t, roughness: .4, metalness: .1 }); })());
   const paneele = (len, h, mat, fuge, breite = 1.2) => gruppe(quader(len, h, .16, mat, 0, 0, -.08, { kachel: 2 }), reihe(Math.floor(len / breite), i => quader(.012, h, .004, fuge, -len / 2 + (i + .5) * breite, 0, .002)));
 
-  // ---------- 6 Loft-Büro ----------
-  U.NEU[6] = {
+  // ---------- 7 Loft-Büro ----------
+  U.NEU[7] = {
     licht: { sky: '#eef0f0', ground: '#a09586', hemi: .66, sun: { color: '#fff1da', int: .66, pos: [6, 11, 7] } },
     bau() {
       const W = 19, D = 15, H = 3.2, g = new T.Group(), add = sammel(g), hinten = an(new T.Group(), 0, 0, -D / 2), links = an(new T.Group(), -W / 2, 0, 0, ph), hin = sammel(hinten), li = sammel(links), bet = flaeche('betonwand', { hell: 1.5, ton: '#f4f1ec', relief: .8 });
@@ -42,7 +42,7 @@
     },
   };
 
-  // ---------- 7 Halle 7 ----------
+  // ---------- 8 Halle 7 ----------
   const hochregal = seed => { const R = rng(seed * 991), blau = farbe('#1f4a80', .45, .2), oran = farbe('#c8601e', .45, .2), g = gruppe([-1.4, 1.4].map(x => [[-.45, .45].map(z => quader(.09, 3.5, .08, blau, x, 0, z)), reihe(5, i => leitung([[x, .15 + i * .66, i % 2 ? .45 : -.45], [x, .81 + i * .66, i % 2 ? -.45 : .45]], .016, stahl))]), [.12, 1.2, 2.28].map(y => [[-.45, .45].map(z => quader(2.72, .11, .05, oran, 0, y, z)), quader(2.72, .02, .85, stahl, 0, y + .09, 0)])); let n = seed;
     [.12, 1.2, 2.28].forEach(y => [-.9, 0, .9].forEach(x => { const k = R(), p = flaeche('sperrholz', { ton: '#d8c6a4' }); g.add(gruppe(reihe(4, i => quader(.82, .02, .15, p, x, y + .19, -.33 + i * .22)), [-.33, 0, .33].map(q => quader(.08, .08, .8, p, x + q, y + .11, 0)))); const P = (w, h, d, a, b) => g.add(karton(w, h, d, x + a, y + .21 + b, 0, 0, n++)); if (k < .12) return; if (k < .3) { g.add(viele('euro-box', [[x - .2, y + .21, 0, 0, .8], [x + .2, y + .21, 0, 0, .8], [x - .2, y + .545, 0, 0, .8]])); return; } if (k < .6) { P(.38, .3, .72, -.2, 0); P(.38, .3, .72, .2, 0); P(.38, .3, .72, -.2, .305); if (R() > .4) P(.38, .3, .72, .2, .305); } else { P(.78, .34, .74, 0, 0); P(.5, .24, .6, -.1, .345); } })); return g; };
   // Förderband: die Pakete darauf bewegt js/rooms-b.js (y = .64, x von -3.95 bis 2.75)
@@ -52,7 +52,7 @@
   const spind = n => gruppe(reihe(n, i => { const x = (i - (n - 1) / 2) * .37, m = farbe(i % 2 ? '#4f6472' : '#5b7180', .4, .25); return [rund(.36, 1.85, .48, .008, m, x, .06, 0), quader(.32, 1.78, .008, m, x, .09, .242), reihe(4, k => quader(.18, .008, .004, kante, x, 1.62 + k * .035, .247)), quader(.018, .1, .02, stahl, x + .12, .98, .25)]; }), quader(n * .37, .06, .42, schwarz));
   const hubwagen = () => { const r = farbe('#a8301f', .4, .2); return gruppe([-1, 1].map(k => rund(.16, .06, 1.15, .015, r, k * .2, .05, .1)), rund(.5, .3, .2, .03, r, 0, .06, -.52), leitung([[0, .3, -.58], [0, 1.15, -.88]], .022, schwarz), ring(.1, .016, schwarz, 0, 1.24, -.91, { rx: -.35 }), [-1, 1].map(k => scheibe(.08, .05, schwarz, k * .06, .08, -.56, { rz: ph })), quader(.02, .001, .02, r)); };
   const tor = (w, h, offen, blech) => gruppe([-1, 1].map(k => quader(.14, h + .1, .2, kante, k * (w / 2 + .07), 0, .06)), rund(w + .4, .42, .4, .03, farbe('#3a3e44', .45, .3), 0, h, .12), reihe(Math.round((1 - offen) * h / .22), i => rund(w, .212, .035, .008, blech, 0, h - .22 * (i + 1), .02)), quader(w, .07, .05, schwarz, 0, h * offen - .07, .02));
-  U.NEU[7] = {
+  U.NEU[8] = {
     licht: { sky: '#eceae6', ground: '#8c867e', hemi: .62, sun: { color: '#ffe9c8', int: .7, pos: [8, 10, 5] } },
     bau() {
       const W = 24, D = 18, H = 5, blech = flaeche('wellblech', { hell: 1.7, ton: '#eef2f3' }), stahlt = farbe('#3b4148', .45, .35);
@@ -76,49 +76,14 @@
     },
   };
 
-  // ---------- 8 Containerfarm im Schnee ----------
   const schnee = () => flaeche('schnee', { hell: 1.05, relief: .8 });
-  const container = (w, ton, txt, o = {}) => { const b = flaeche('blech', { ton, hell: 1 }), m = farbe(ton, .5, .15), rie = Math.round(w / .28); const wel = new T.PlaneGeometry(w - .24, 2.2, rie * 8, 1), p = wel.attributes.position; for (let i = 0; i < p.count; i++) { const u = ((p.getX(i) / .28) % 1 + 1) % 1; p.setZ(i, u < .3 ? 0 : u < .42 ? -(u - .3) / .12 * .045 : u < .85 ? -.045 : -(1 - (u - .85) / .15) * .045); } wel.computeVertexNormals();
-    const g = gruppe(quader(w - .1, 2.36, 2.18, m, 0, .12, 0), setz(new T.Mesh(wel, m), 0, 1.3, 1.17), [0, 2.42].map(y => [quader(w, .14, .1, m, 0, y + .02, 1.14), quader(w, .14, .1, m, 0, y + .02, -1.14), [-1, 1].map(k => quader(.1, .14, 2.3, m, k * (w / 2 - .05), y + .02, 0))]), [-1, 1].map(k => [-1, 1].map(q => [quader(.14, 2.5, .14, m, k * (w / 2 - .05), .05, q * 1.13), quader(.18, .12, .18, stahl, k * (w / 2 - .06), .02, q * 1.12), quader(.18, .12, .18, stahl, k * (w / 2 - .06), 2.48, q * 1.12)])), [-.55, .55].map(k => [quader(.03, 2.1, 1.02, m, w / 2 + .01, .24, k), [-.3, .3].map(q => leitung([[w / 2 + .05, .2, k + q], [w / 2 + .05, 2.45, k + q]], .018, stahl))]), rund(w + .04, .16, 2.34, .07, schnee(), 0, 2.58, 0));
-    if (txt) { const s = druck(w * .5, .62, wort(txt, '#f2f0ea', 0, .85, '800'), { alpha: 1 }); s.position.set(0, 1.35, 1.182); g.add(s); } if (o.tuer) g.add(rund(.8, 1.9, .04, .01, farbe('#3b4148', .5), -w * .3, .2, 1.18), quader(.4, .4, .01, leucht('#ffd48a', 1.2), -w * .3, 1.45, 1.205)); return g; };
-  const trommel = (r, w, kabel) => { const h = flaeche('sperrholz', { ton: '#d8bd92' }), s = z => gruppe(scheibe(r, .05, h, 0, r, z), scheibe(.07, .06, stahl, 0, r, z)); const g = gruppe([-1, 1].map(k => scheibe(r, .05, h, 0, r, k * w / 2, { rx: ph })), scheibe(r * .7, w, farbe(kabel, .55), 0, r, 0, { rx: ph }), reihe(Math.floor(w / .05), i => ring(r * .7, .026, farbe(kabel, .55), 0, r, -w / 2 + .05 + i * .05)), [-1, 1].map(k => scheibe(.07, .06, stahl, 0, r, k * w / 2, { rx: ph })), reihe(3, i => quader(r * 1.7, .1, .02, h, 0, r - .05, w / 2 + .03, { rz: i * PI / 3 }))); return g; };
-  const laterne = (x, z) => gruppe(leitung([[x, 0, z], [x, 1.6, z]], .035, kante), rund(.2, .28, .2, .015, leucht('#ffcf86', 3), x, 1.6, z), [-1, 1].map(a => [-1, 1].map(b => quader(.02, .3, .02, kante, x + a * .1, 1.59, z + b * .1))), quader(.27, .03, .27, kante, x, 1.89, z), rund(.27, .07, .27, .03, schnee(), x, 1.91, z), scheibe(.2, .06, schnee(), x, .02, z));
-  const fass = o => { const h = flaeche('altdielen', { hell: 1.8 }); return gruppe(reihe(20, i => { const a = i * PI / 10; return quader(.27, .78, .045, h, Math.sin(a) * .86, 0, Math.cos(a) * .86, { ry: a, kachel: 1.1, dreh: 1 }); }), [.16, .58].map(y => ring(.89, .014, stahl, 0, y, 0, { rx: ph })), scheibe(.84, .02, farbe('#3f9aa0', .04, .1), 0, .68, 0), rund(.5, .2, .4, .02, h, .3, 0, 1.08)); };
-  U.NEU[8] = {
-    licht: { sky: '#cfe0f4', ground: '#9fb0c0', hemi: .7, sun: { color: '#dfe8ff', int: .6, pos: [7, 11, 6] } },
-    // Nordlicht bleibt, Dampf, Wasser und kleine Tiere aus dem Original entfallen
-    behalte: c => c.isMesh && !c.isInstancedMesh && c.material.blending == T.AdditiveBlending && c.geometry.type == 'PlaneGeometry' && !!c.material.map && !c.frustumCulled,
-    weg: c => c.isInstancedMesh && (/Icosahedron/.test(c.geometry.type) || c.count == 8 && !c.castShadow),
-    bau() {
-      const W = 24, D = 20, g = new T.Group(), add = sammel(g), z = -D / 2, holz = flaeche('altdielen', { hell: 1.9 }), R = rng(5), rot = '#8f2f24', dach = schnee();
-      const boden = new T.PlaneGeometry(W + .3, D + .3, 96, 80), p = boden.attributes.position, u = boden.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); u.setXY(i, x / 3.5, y / 3.5); p.setZ(i, -.004 - Math.max(0, Math.sin(x * .9) * Math.cos(y * 1.1)) * .02); } boden.computeVertexNormals(); add(setz(new T.Mesh(boden, dach), 0, 0, 0, { rx: -ph }), quader(W + .3, 1.2, D + .3, farbe('#c9d6e2', .9), 0, -1.23, 0));
-      add(an(container(5.6, rot, 'LAGER', { tuer: 1 }), -3.4, 0, -8.6), an(container(3.6, '#b98a24', 'STROM'), 2.8, 0, -8.6), an(container(3.4, '#2a5a84', '', {}), -4.6, 2.72, -8.75));
-      // Holzhütte
-      const wa = flaeche('holzwand', { hell: 1.7, ton: '#e0a08c' }), gi = new T.Shape([[-1, 0], [1, 0], [0, .8]].map(q => new T.Vector2(...q))), gg = new T.ExtrudeGeometry(gi, { depth: 1.6, bevelEnabled: false }); add(an(gruppe(quader(2, 1.5, 1.6, wa, 0, 0, 0, { kachel: 1.4 }), setz(new T.Mesh(gg, wa), 0, 1.5, -.8), [-1, 1].map(k => [quader(1.52, .06, 1.95, holz, k * .56, 1.86, 0, { rz: -k * .675, kachel: 1 }), rund(1.5, .14, 1.98, .06, dach, k * .55, 1.93, 0, { rz: -k * .675 })]), quader(.55, 1.1, .04, farbe('#e8e4dc', .5), -.5, 0, .81), quader(.45, 1.02, .05, farbe('#2c4a54', .5), -.5, 0, .815), quader(.7, .6, .04, farbe('#e8e4dc', .5), .4, .55, .81), quader(.58, .48, .01, leucht('#ffcf80', 1.6), .4, .61, .832), quader(.03, .5, .03, weiss, .4, .6, .84), walze(.08, .08, .7, kante, .55, 2, -.3)), -9.9, 0, -8, .25));
-      // Holzdeck, Kabel, Trommeln
-      add([-2.3, 1.7].map(k => reihe(9, i => quader(4.8, .035, .27, holz, .03, 0, k - 1.18 + i * .295, { kachel: 1.3 }))), [[[2.6, .05, -2.7], [3.6, .05, -3.2], [6.8, .05, -3.2]], [[2.6, .05, 1.3], [3.6, .05, .8], [3.9, .05, -5.6], [3.9, .05, -7.4]]].map(q => leitung(q, .035, schwarz)), leitung([[2.6, .05, -2.5], [4.2, .05, -2.2], [7.1, .06, -2.9]], .03, farbe('#c8601e', .5)), an(trommel(.62, .7, '#c8601e'), 7.6, 0, -3.4, .4), an(trommel(.5, .6, '#1d1f23'), 8.8, 0, -2.6, ph));
-      const lieg = trommel(.42, .5, '#c79a34'); lieg.rotation.x = -ph; lieg.position.set(0, .25, .42); add(an(gruppe(lieg), 10.6, 0, 8));
-      // Heiße Quelle mit Felsrand
-      add(scheibe(1.0, .02, farbe('#2f9fa6', .03, .1), -9, .1, 4.6), scheibe(1.12, .02, farbe('#b98a5a', .5), -9, .085, 4.6), viele('fels-2', reihe(11, i => { const a = i * PI * 2 / 11; return [-9 + Math.sin(a) * 1.22, -.1 - (i % 3) * .03, 4.6 + Math.cos(a) * 1.22, i * 1.7, .17 + (i % 3) * .035]; })));
-      add(an(K.bake(gruppe(Moebel.schneemobil())), 7.4, 0, 5.8, -.9), an(fass(), -10, 0, -2.6), platz(-6.6, -2.2, 61, ph, { w: 1.5 }));
-      // Radarkuppel
-      add(an(gruppe(walze(1.1, 1.15, .7, farbe('#dfe4e8', .45), 0, 0, 0, { seg: 48 }), setz(new T.Mesh(new T.SphereGeometry(1.18, 40, 26, 0, 7, 0, 2.05), farbe('#eef1f3', .35)), 0, 1.22, 0), reihe(9, i => { const m = ring(1.185, .006, farbe('#b8c0c6', .5), 0, 1.22, 0); m.rotation.set(0, i * PI / 9, 0); return m; }), quader(.55, .62, .04, kante, 0, .04, 1.12), quader(.3, .16, .01, leucht('#ffcf80', 1.5), 0, .44, 1.145), walze(.03, .03, .1, leucht('#ff4a3a', 2), 0, 2.4, 0)), 9.6, 0, -7.6));
-      add(viele('holzkiste-lang', [[11, 0, -.1, .05], [11, 0, .95, -.05], [11, .46, .4, .1]]), viele('fass-metall', [[11.1, 0, 2.2], [10.6, 0, 2.55, 1]]), modell('generator', 6.6, 0, -7.6, { s: 1.15 }), modell('kanister', 7.35, 0, -7.4, { ry: .5 }), [[-5.6, 6.6], [5, -5.6], [-11.4, 1.2], [10.8, 4.2], [4.2, 8.8]].map(([a, b]) => laterne(a, b)), an(palette(-1.6, 8.6, .15), -1.6, 0, 8.6, .15), viele('holzkiste', [[-1.8, .145, 8.6, .1], [-1.5, .5, 8.6, .3, .8]]));
-      // Felsen mit Schnee am Rand
-      add(viele('fels-1', [[-9.6, -.6, z - 1.6, .3, 1.5], [-5.4, -.5, z - 2.2, 2, 1.7], [.6, -.6, z - 1.8, 1.2, 1.5], [6.6, -.6, z - 2, 3, 1.6], [10.4, -.5, z - 1.2, .6, 1.2]]), viele('fels-2', [[-3.6, 0, 8.2, .4, .42], [-11.6, -.3, -5.4, 1, .9], [-11.7, -.2, 8.6, 2, .7], [11.6, -.2, -4.6, 3, .6], [11.5, -.2, 9.2, 1, .5]]));
-      // Schneemann
-      const kohle = farbe('#17181a', .8); add(an(gruppe([[.36, .3], [.27, .78], [.19, 1.14]].map(([r, y]) => setz(new T.Mesh(new T.SphereGeometry(r, 32, 22), dach), 0, y, 0)), setz(new T.Mesh(new T.ConeGeometry(.03, .2, 14), farbe('#c8601e', .7)), 0, 1.15, .25, { rx: ph }), [-1, 1].map(k => [setz(new T.Mesh(new T.SphereGeometry(.02, 10, 8), kohle), k * .07, 1.2, .17), leitung([[k * .22, .85, 0], [k * .62, 1.08, .05]], .012, farbe('#4a3424', .9))]), walze(.12, .13, .18, kohle, 0, 1.3, 0), scheibe(.2, .02, kohle, 0, 1.31, 0), ring(.2, .045, farbe('#8f2f24', .95), 0, .98, 0, { rx: ph })), 1.6, 0, 8, .5));
-      add(licht('#ffc27a', 1.2, 5, -5.6, 1.7, 6.6), licht('#ffc27a', 1.2, 5, 5, 1.7, -5.6), licht('#ffc27a', 1.2, 5, 10.8, 1.7, 4.2), licht('#ffcf90', 1, 5, -9.4, 1, -6.4));
-      return g;
-    },
-  };
 
-  // ---------- 9 Serverhalle ----------
+  // ---------- 11 Serverhalle ----------
   const schleuse = () => gruppe(walze(.95, .95, .06, kante, 0, 0, 0, { seg: 48 }), walze(.97, .97, .16, farbe('#e3e6e8', .35), 0, 2.28, 0, { seg: 48 }), ring(.96, .012, leucht('#7fd0ff', 2), 0, 2.27, 0, { rx: ph }), setz(new T.Mesh(new T.CylinderGeometry(.9, .9, 2.22, 48, 1, true), farbe('#c4dbe4', .04, .1, { transparent: true, opacity: .22, side: T.DoubleSide, depthWrite: false })), 0, 1.17, 0, { schatten: false }), [-1, 1].map(k => quader(.06, 2.24, .06, stahl, k * .64, .06, .64)), scheibe(.8, .01, gummi, 0, .065, 0));
   const tresen = w => gruppe(rund(w, 1.05, .16, .02, eiche(), 0, 0, .34), platte(w + .1, .4, farbe('#e8e8e6', .3), 0, 1.05, .28, .04), platte(w - .1, .6, farbe('#e8e8e6', .4), 0, .72, -.1), [-1, 1].map(s => rund(.08, 1.05, .8, .01, eiche(), s * (w / 2 - .02), 0, .02)), quader(w - .1, .02, .01, leucht('#ffe0b0', 1.4), 0, .06, .425), an(monitor(.52, .3, konsole), -.4, .72, -.05, PI), an(tastatur(), -.4, .72, -.28), modell('topfpflanze', w / 2 - .3, 1.09, .28, { s: 1.1 }));
   const weltkarte = (c, w, h) => { const R = rng(8); c.fillStyle = '#081018'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(90,150,190,.16)'; c.lineWidth = 1; for (let i = 1; i < 18; i++) { c.beginPath(); c.moveTo(w * i / 18, 0); c.lineTo(w * i / 18, h); c.stroke(); } for (let i = 1; i < 9; i++) { c.beginPath(); c.moveTo(0, h * i / 9); c.lineTo(w, h * i / 9); c.stroke(); } const L = [[.2, .3, .11, .15], [.25, .42, .05, .08], [.31, .66, .055, .17], [.36, .16, .04, .07], [.5, .28, .05, .09], [.53, .55, .065, .19], [.62, .26, .09, .12], [.73, .3, .11, .15], [.7, .46, .035, .09], [.8, .5, .05, .06], [.86, .72, .06, .08]]; const inland = (x, y) => L.some(([a, b, r, s]) => ((x - a) / r) ** 2 + ((y - b) / s) ** 2 < 1 + .35 * Math.sin(x * 60) * Math.cos(y * 47)); c.fillStyle = '#3f8fb4'; const s = w / 170; for (let i = 0; i < 170; i++) for (let k = 0; k < 74; k++) if (inland(i / 170, k / 74)) { c.globalAlpha = .5 + R() * .5; c.beginPath(); c.arc((i + .5) * s, (k + .5) * h / 74, s * .34, 0, 7); c.fill(); } c.globalAlpha = 1; const P = [[.2, .34], [.5, .3], [.75, .33], [.31, .68], [.86, .7], [.53, .6], [.64, .3]]; c.strokeStyle = 'rgba(255,190,90,.75)'; c.lineWidth = s * .5; P.forEach((a, i) => { const b = P[(i * 3 + 1) % P.length]; c.beginPath(); c.moveTo(a[0] * w, a[1] * h); c.quadraticCurveTo((a[0] + b[0]) / 2 * w, (Math.min(a[1], b[1]) - .2) * h, b[0] * w, b[1] * h); c.stroke(); }); c.fillStyle = '#ffd48a'; P.forEach(a => { c.beginPath(); c.arc(a[0] * w, a[1] * h, s * 1.1, 0, 7); c.fill(); }); };
   const lounge = (x, z) => an(gruppe(modell('sofa-alt', 0, 0, -.9, { s: 1.08 }), modell('sessel-lounge', -1.6, 0, .25, { ry: ph, s: .9 }), modell('couchtisch-rund', 0, 0, .35, { s: .75 }), modell('notizblock', .1, .48, .3, { s: .9 }), modell('teppich', 0, .003, .1, { s: 1.25 })), x, 0, z);
-  U.NEU[9] = {
+  U.NEU[11] = {
     licht: { sky: '#eef2f6', ground: '#9aa2aa', hemi: .66, sun: { color: '#ffffff', int: .58, pos: [7, 13, 7] } },
     bau() {
       const W = 26, D = 20, H = 3.6, z = -D / 2, x = -W / 2, g = new T.Group(), add = sammel(g), wa = flaeche('putz', { ton: '#e4e7ea', relief: .3, hell: 1.1 }), dunkel = farbe('#2c343d', .5, .1), f = farbe('#a9b1b8', .6), hinten = an(paneele(W, H, wa, f), 0, 0, z), links = an(paneele(D, H, wa, f), x, 0, 0, ph), hin = sammel(hinten), li = sammel(links);
@@ -141,14 +106,14 @@
   };
   const gelbe = (w, d, x, z) => quader(w, .004, d, gelb, x, .001, z);
 
-  // ---------- 10 Alpenbunker ----------
+  // ---------- 12 Alpenbunker ----------
   const FX = 9.6, FZ = -3.6, ZR = Array.from({ length: 8 }, (_, i) => -7.4 + i * 2), RX = -14.7, RL = 18 * 1.05, RM = RX + 17 * .525;
   // Stahltür zum Stollen: Betonzarge, zwei Riegelstangen, Handrad
   const stollentuer = () => { const b = flaeche('betonwand', { hell: 1.3 }), t = farbe('#66706a', .5, .45), d = farbe('#3a4148', .45, .6), hr = stahl; return gruppe(quader(.34, 3.0, .5, b, -1.0, 0, .02, { kachel: 1.5 }), quader(.34, 3.0, .5, b, 1.0, 0, .02, { kachel: 1.5 }), quader(2.34, .4, .5, b, 0, 2.6, .02, { kachel: 1.5 }), quader(1.7, 2.6, .1, d, 0, 0, .02), rund(1.52, 2.46, .1, .02, t, 0, .06, .1), [.5, 1.35, 2.2].map(y => quader(1.34, .07, .03, d, 0, y, .165)), [-.52, .52].map(q => [walze(.022, .022, 2.2, hr, q, .16, .2), [.5, 1.35, 2.2].map(y => quader(.1, .12, .08, d, q, y - .02, .19))]), ring(.2, .02, chrom, 0, 1.22, .27), scheibe(.045, .1, hr, 0, 1.22, .2, { rx: ph }), reihe(3, i => quader(.38, .025, .025, chrom, 0, 1.208, .27, { rz: i * PI / 3 })), [.35, 1.2, 2.1].map(y => walze(.05, .05, .24, d, -.8, y, .17)), quader(.34, .12, .1, leucht('#ffe0a8', 1.6), 0, 2.74, .3)); };
   const pult = w => gruppe(setz(new T.Mesh(new T.ExtrudeGeometry(new T.Shape([[0, 0], [.75, 0], [.75, .7], [.25, 1], [0, 1]].map(q => new T.Vector2(...q))), { depth: w, bevelEnabled: true, bevelSize: .01, bevelThickness: .01, bevelSegments: 2 }), farbe('#3a4148', .45, .3)), w / 2, 0, -.38, { ry: -ph }), (() => { const p = new T.Group(); p.position.set(0, .85, .125); p.rotation.x = -.93 + ph * 0; reihe(4, i => { const s = schirm(.54, .34, i % 2 ? kurse(90 + i) : konsole, { hell: 1 }); s.position.set((i - 1.5) * .62, 0, .012); p.add(s, rund(.58, .38, .012, .008, schwarz, (i - 1.5) * .62, -.19, .002)); }); return p; })());
   const tank = (r, h) => { const m = farbe('#d3d7da', .3, .5); return gruppe(walze(r, r, h, m, 0, .5, 0, { seg: 48 }), [.5, .5 + h].map((y, i) => { const k = setz(new T.Mesh(new T.SphereGeometry(r, 40, 14, 0, 7, 0, ph), m), 0, y, 0, i ? {} : { rx: PI }); k.scale.y = .4; return k; }), [.75, .5 + h - .25].map(y => ring(r + .01, .02, stahl, 0, y, 0, { rx: ph })), reihe(4, i => leitung([[Math.cos(i * ph + .8) * r * .8, 0, Math.sin(i * ph + .8) * r * .8], [Math.cos(i * ph + .8) * r * .8, .6, Math.sin(i * ph + .8) * r * .8]], .05, stahl)), rund(.34, .26, .02, .01, farbe('#c79a34', .5), 0, 1.2, r + .005)); };
   const lore = () => { const h = flaeche('altdielen', { hell: 1.7 }); return gruppe(quader(.95, .46, .6, h, 0, .26, 0, { kachel: 1 }), [.26, .7].map(y => quader(1.0, .05, .65, kante, 0, y, 0)), [-.42, .42].map(k => quader(.05, .46, .64, kante, k, .26, 0)), [-1, 1].map(k => [-1, 1].map(q => scheibe(.13, .05, stahl, k * .3, .15, q * .3, { rx: ph }))), viele('fels-2', reihe(7, i => [-.3 + (i % 4) * .2, .62, -.12 + (i % 2) * .24, i * 1.3, .1]))); };
-  U.NEU[10] = {
+  U.NEU[12] = {
     licht: { sky: '#eef1f5', ground: '#98a0a8', hemi: .66, sun: { color: '#fff8ee', int: .56, pos: [8, 14, 8] } },
     behalte: c => !c.isMesh && !c.isPoints && Math.abs(c.position.x - FX) < .01 && Math.abs(c.position.z - FZ) < .01, // Fusionsreaktor mit seinen Bewegungen
     bau(def, alt) {
@@ -179,4 +144,5 @@
       return g;
     },
   };
+  Object.assign(U.B, { reihe, sammel, kante, gelb, glaswand, klimaschrank, kistenpalette, boxpalette, kreuz, trasse, doppelboden, lochboden, paneele, schnee }); // für raum-c.js und raum-d.js
 })();

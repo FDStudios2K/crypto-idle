@@ -28,7 +28,7 @@ const E = (() => {
     soft: 300e6, softExp: .5, top: 3e9, // ab diesem Preis steigt alles langsamer, über top kostet nichts
     used: .4,            // eine ersetzte alte Karte bringt diesen Anteil ihres Grundpreises
     rentMax: .15,        // Miete höchstens dieser Anteil des Bruttoertrags (kein Schuldenloch nach dem Umzug)
-    strom: [.3, .36, .42, .5, .55, .6, .65, .65, .7, .7, .7], // Anteil des Bruttoertrags, den Netzstrom kostet, je Standort: Eigenstrom ist ab dem Dachboden der wichtigste Hebel
+    strom: [.3, .36, .42, .5, .55, .6, .62, .65, .65, .68, .7, .7, .7], // Anteil des Bruttoertrags, den Netzstrom kostet, je Standort: Eigenstrom ist ab dem Dachboden der wichtigste Hebel
     rent: 1 / 7000,      // Miete pro Sekunde als Anteil der Kaution
     buy: 3,              // Kaufpreis eines Gebäudes als Vielfaches der Kaution
     own: .1,             // Bonus, solange das aktuelle Gebäude dir gehört
@@ -66,9 +66,11 @@ const E = (() => {
     { name: 'Dachboden-Loft', cost: 85e3, slots: 90, mult: 1.5, watt: 200, text: 'Heiß im Sommer. Und jetzt auch im Winter.' },
     { name: 'Hinterhof-Werkstatt', cost: 420e3, slots: 120, mult: 1.55, watt: 280, text: 'Endlich ein Starkstromanschluss.' },
     { name: 'Älteres Büro', cost: 2.1e6, slots: 180, mult: 1.6, watt: 320, text: 'Teppich von 1987, Faxgerät inklusive.' },
+    { name: 'Hallenbad', cost: 5.5e6, slots: 224, mult: 1.625, watt: 320, text: 'Das Wasser ist raus. Den Dreimeterturm haben wir behalten.' },
     { name: 'Büroetage', cost: 13e6, slots: 240, mult: 1.65, watt: 320, text: 'Mit Obstkorb, Tischkicker und Skyline.' },
     { name: 'Lagerhalle', cost: 80e6, slots: 360, mult: 1.7, watt: 400, text: 'Ab jetzt kommen die Karten auf Paletten.' },
-    { name: 'Container-Farm Island', cost: 330e6, slots: 480, mult: 1.75, watt: 380, text: 'Erdwärme rein, Nordlicht drüber, Coins raus.' },
+    { name: 'U-Bahnhof', cost: 165e6, slots: 416, mult: 1.725, watt: 390, text: 'Hier fährt seit Jahren nichts mehr ab. Nur die Leistung.' },
+    { name: 'Bohrinsel', cost: 330e6, slots: 480, mult: 1.75, watt: 380, text: 'Früher kam hier Öl hoch. Heute kühlt die Nordsee.' },
     { name: 'Serverhalle', cost: 700e6, slots: 960, mult: 1.8, watt: 560, text: 'Doppelboden, Kaltgang, Zutritt nur mit Handscan.' },
     { name: 'Alpenbunker', cost: 980e6, slots: 1920, mult: 2, watt: 800, text: 'Eine riesige Halle tief im Berg. Mehr Platz gibt es nirgends.' },
   ];
@@ -84,14 +86,14 @@ const E = (() => {
     { vram: 8, watt: 200, cost: 680, rate: 1.65, loc: 3, fans: 2 }, // 4
     { vram: 10, watt: 320, cost: 1100, rate: 1.95, loc: 4, fans: 2 }, // 5
     { vram: 24, watt: 355, cost: 1600, rate: 2.25, loc: 5, rgb: 1, fans: 3 }, // 6
-    { vram: 16, watt: 320, cost: 2300, rate: 2.55, loc: 6, rgb: 1, fans: 2 }, // 7
-    { vram: 24, watt: 450, cost: 3500, rate: 2.9, loc: 7, rgb: 1, fans: 3 }, // 8
-    { vram: 16, watt: 360, cost: 5500, rate: 3.3, loc: 8, rgb: 1, fans: 2 }, // 9
-    { vram: 32, watt: 575, cost: 9000, rate: 3.8, loc: 9, fans: 3, rgb: 1 }, // 10
-    { vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 10, fans: 0 }, // 11
-    { vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 10, fans: 0 }, // 12
-    { vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 10, build: 'halle', fans: 2 }, // 13
-    { vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 10, build: 'labor', forks: 3, fans: 0 }, // 14
+    { vram: 16, watt: 320, cost: 2300, rate: 2.55, loc: 7, rgb: 1, fans: 2 }, // 7
+    { vram: 24, watt: 450, cost: 3500, rate: 2.9, loc: 8, rgb: 1, fans: 3 }, // 8
+    { vram: 16, watt: 360, cost: 5500, rate: 3.3, loc: 10, rgb: 1, fans: 2 }, // 9
+    { vram: 32, watt: 575, cost: 9000, rate: 3.8, loc: 11, fans: 3, rgb: 1 }, // 10
+    { vram: 141, watt: 700, cost: 32e3, rate: 5, loc: 12, fans: 0 }, // 11
+    { vram: 192, watt: 1000, cost: 45e3, rate: 6.5, loc: 12, fans: 0 }, // 12
+    { vram: 0, watt: 3500, cost: 80e3, rate: 8.5, loc: 12, build: 'halle', fans: 2 }, // 13
+    { vram: 0, watt: 9000, cost: 250e3, rate: 12, loc: 12, build: 'labor', forks: 3, fans: 0 }, // 14
   ];
   CARDS.forEach((c, i) => { const m = MARKEN.satz.karten[i]; Object.assign(c, m, { marke: [m.brand, m.line].filter(Boolean).join(' '), full: [m.brand, m.line, m.name].filter(Boolean).join(' '), bild: `img/karten/${MARKEN.aktiv}/card-${i}.webp` }); }); // Name, Texte, Farben, Bild und Bauform stehen in js/marken.js
   const MILE = [[25, .25], [75, .25], [150, .25], [300, .25], [600, .25], [1200, .25], [2000, .25], [3500, .25]]; // so viele Karten insgesamt gekauft: zusätzlicher Bonus, siehe Topf in derive
@@ -109,15 +111,15 @@ const E = (() => {
     { id: 'ETC', name: 'Ethereum Classic', sym: 'ξ', color: '#35b56a', base: 24, tag: 0.048, lev: 50, mm: 0.01, vol: 0.95, up: 0.35, yield: 1.25, loc: 3, born: '2016-07-20', p0: 0.04 },
     { id: 'XMR', name: 'Monero', sym: 'ɱ', color: '#ff7a2f', base: 160, tag: 0.04, lev: 50, mm: 0.01, vol: 0.6, up: 0.5, yield: 1.35, loc: 5, born: '2014-04-18', p0: 0.012 },
     { id: 'ZEC', name: 'Zcash', sym: 'Z', color: '#f2c230', base: 45, tag: 0.064, lev: 25, mm: 0.015, vol: 1.15, up: 0.4, yield: 1.5, loc: 6, born: '2016-10-28', p0: 6 },
-    { id: 'ETH', name: 'Ethereum', sym: 'Ξ', color: '#7d8cf0', base: 3100, tag: 0.034, lev: 100, mm: 0.005, vol: 0.45, up: 2, yield: 1.7, loc: 8, born: '2015-07-30', p0: 0.0004 },
-    { id: 'BTC', name: 'Bitcoin', sym: '₿', color: '#ff9f1c', base: 92000, tag: 0.026, lev: 125, mm: 0.004, vol: 0.32, up: 2.4, yield: 2, loc: 10, born: '2009-01-03', p0: 1e-07 },
+    { id: 'ETH', name: 'Ethereum', sym: 'Ξ', color: '#7d8cf0', base: 3100, tag: 0.034, lev: 100, mm: 0.005, vol: 0.45, up: 2, yield: 1.7, loc: 10, born: '2015-07-30', p0: 0.0004 },
+    { id: 'BTC', name: 'Bitcoin', sym: '₿', color: '#ff9f1c', base: 92000, tag: 0.026, lev: 125, mm: 0.004, vol: 0.32, up: 2.4, yield: 2, loc: 12, born: '2009-01-03', p0: 1e-07 },
     { id: 'EURC', name: 'Euro Coin', sym: '€', color: '#2fa58e', base: 1, tag: 0, lev: 1, mm: 0, vol: 0, up: 0, yield: 1, loc: 0, fix: 1 },
     // Shitcoins (shit): nur zum Handeln, nicht zum Schürfen. Echte Namen und Starttage (Wunsch vom 29.12.2026), Kurse etwa vom 29.12.2026, ihr Verlauf ist erfunden. Sie werden oft gepumpt und verlieren danach fast alles, sie kehren in 8 statt 45 Tagen zum üblichen Kurs zurück
     { id: 'SHIB', name: 'Shiba Inu', sym: 'S', color: '#f0603a', base: .0000029, tag: .105, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 0, born: '2020-08-01', p0: .0002, shit: 1 },
     { id: 'BONK', name: 'Bonk', sym: 'B', color: '#f3b23c', base: .0000017, tag: .095, lev: 20, mm: .025, vol: 2, up: 0, yield: 0, loc: 1, born: '2022-12-25', p0: .05, shit: 1 },
     { id: 'PEPE', name: 'Pepe', sym: 'P', color: '#6fbf4a', base: .0000033, tag: .11, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 2, born: '2023-04-17', p0: .01, shit: 1 },
     { id: 'WIF', name: 'dogwifhat', sym: 'W', color: '#c9a07a', base: .1, tag: .12, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 4, born: '2023-11-20', p0: .05, shit: 1 },
-    { id: 'FARTCOIN', name: 'Fartcoin', sym: 'F', color: '#a9b45c', base: .062, tag: .13, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 6, born: '2024-10-18', p0: .3, shit: 1 },
+    { id: 'FARTCOIN', name: 'Fartcoin', sym: 'F', color: '#a9b45c', base: .062, tag: .13, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 7, born: '2024-10-18', p0: .3, shit: 1 },
   ];
   const NEWS = [ // dir +1/-1, {c} = Name der Währung
     [1, 'Bäckereikette nimmt jetzt {c}'], [1, 'Promi postet nur ein Wort: {c}'], [1, 'Großbank kauft heimlich {c}'], [1, '{c} halbiert die Belohnung'], [1, 'Rentnerclub investiert Kegelkasse in {c}'],
@@ -132,15 +134,15 @@ const E = (() => {
   const PLANTS = [
     { id: 'solar', name: 'Solardach', cost: 19e3, watt: 600, loc: 3, text: 'Funktioniert sogar an bewölkten Dienstagen.' },
     { id: 'wind', name: 'Windrad', cost: 110e3, watt: 1000, loc: 5, text: 'Der Nachbar hat Einspruch eingelegt.' },
-    { id: 'gas', name: 'Gaskraftwerk', cost: 240e3, watt: 2e3, loc: 7, text: 'Laut, warm, zuverlässig.' },
-    { id: 'wasser', name: 'Wasserkraft', cost: 1e6, watt: 5e3, loc: 9, text: 'Der Fluss arbeitet jetzt für dich.' },
-    { id: 'atom', name: 'Mini-Atomreaktor', cost: 9.1e6, watt: 2e4, loc: 10, text: 'Klein genug fürs Gewerbegebiet.' },
-    { id: 'fusion', name: 'Fusionskraftwerk', cost: 7e9, watt: 1e15, loc: 10, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
+    { id: 'gas', name: 'Gaskraftwerk', cost: 240e3, watt: 2e3, loc: 8, text: 'Laut, warm, zuverlässig.' },
+    { id: 'wasser', name: 'Wasserkraft', cost: 1e6, watt: 5e3, loc: 11, text: 'Der Fluss arbeitet jetzt für dich.' },
+    { id: 'atom', name: 'Mini-Atomreaktor', cost: 9.1e6, watt: 2e4, loc: 12, text: 'Klein genug fürs Gewerbegebiet.' },
+    { id: 'fusion', name: 'Fusionskraftwerk', cost: 7e9, watt: 1e15, loc: 12, max: 1, inf: true, text: 'Steht mitten im Bunker und liefert unendlich Energie.' },
   ];
   const PLANT_MAX = 10, plantMax = i => PLANTS[i].max || PLANT_MAX; // inf: unendlich Energie, steht im Alpenbunker
 
   // ---------- Eigene Gebäude auf freien Bauplätzen ----------
-  const PLOTS = 8, BUILD_LOC = 6, BUILD_MAX = 5;
+  const PLOTS = 8, BUILD_LOC = 7, BUILD_MAX = 5;
   const BUILDS = [
     { id: 'halle', name: 'Rechenhalle', cost: 30e6, eff: 'Je Stufe 720 Kartenplätze samt Kühlung', text: 'Deine eigene Halle, dein eigener Lärm.' },
     { id: 'turm', name: 'Kühlturm', cost: 24e6, eff: 'Je Stufe 20 % mehr Kühlleistung', text: 'Macht die schönsten Wolken der Stadt.' },
@@ -159,8 +161,8 @@ const E = (() => {
     { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Ertrag +1,1 %, Kühlleistung +8 %', cost: 130e3, add: .011, loc: 4, text: 'Trägt auch im August Mütze.' },
     { id: 'trader', img: 4, name: 'Traderin', eff: 'Ertrag +1,3 %, Blitzhandel nebenbei, Limit +5 %', cost: 380e3, add: .013, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
     { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Ertrag +1,4 %, Stromkosten −2 %', cost: 850e3, add: .014, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
-    { id: 'security', img: 7, name: 'Security', eff: 'Ertrag +1,5 %, fängt Diebe, weniger Störungen, offline +4 %', cost: 1.7e6, add: .015, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
-    { id: 'managerin', img: 8, name: 'Managerin', eff: 'Ertrag +2,5 %, kauft auf Wunsch Karten selbst ein', cost: 2.7e6, add: .025, loc: 8, text: 'Hat für alles eine Tabelle.' },
+    { id: 'security', img: 7, name: 'Security', eff: 'Ertrag +1,5 %, fängt Diebe, weniger Störungen, offline +4 %', cost: 1.7e6, add: .015, loc: 8, text: 'Hat den Hausmeister überprüft. Zweimal.' },
+    { id: 'managerin', img: 8, name: 'Managerin', eff: 'Ertrag +2,5 %, kauft auf Wunsch Karten selbst ein', cost: 2.7e6, add: .025, loc: 9, text: 'Hat für alles eine Tabelle.' },
     { id: 'ki', img: 6, name: 'KI-Makler', eff: 'Ertrag +0,8 %, verhandelt und erledigt KI-Aufträge allein, je Stufe geschickter', cost: 240e3, add: .008, loc: 4, text: 'Handelt mit Maschinen über Maschinen.' }, // neue Berufe immer hinten anfügen, die Nummer steckt in Spielständen und Figuren. Anzeige nach loc sortiert
   ];
   const OLD_STAFF = [3000, 22e3, 200e3, 1e6, 5.5e6, 30e6, 140e6, 460e6, 240e3]; // Preise bis Version 53, fürs Erstatten beim Laden
@@ -181,9 +183,9 @@ const E = (() => {
     ['Mining-Software 2.0', 'Ohne Werbebanner. Alles +10 %.', 400, 0, { all: 1.1 }], ['Mining-Pool beitreten', 'Zusammen findet man mehr. Alles +15 %.', 9900, 1, { all: 1.15 }],
     [...MARKEN.satz.texte.linux, 48e3, 2, { all: 1.15 }], ['Dual-Mining', 'Zwei Rechenwege gleichzeitig. Alles +15 %.', 210e3, 3, { all: 1.15 }],
     ['Geschäftskonto', 'Der Bankberater duzt dich jetzt. Alles +20 %.', 1e6, 4, { all: 1.2 }], ['Eigener Pool', 'Jetzt zahlen die anderen Gebühren. Alles +20 %.', 5e6, 5, { all: 1.2 }],
-    ['Eigene Firmware', 'Drei Entwickler, null Schlaf. Alles +20 %.', 23e6, 6, { all: 1.2 }], [],
-    ['Glasfaser-Backbone', 'Null Latenz zum Rest der Welt. Alles +50 %.', 380e6, 8, { all: 1.5 }], [],
-    [], ['Eigener Satellit', 'Blinkt nachts freundlich. Alles +80 %.', 640e6, 10, { all: 1.8 }],
+    ['Eigene Firmware', 'Drei Entwickler, null Schlaf. Alles +20 %.', 23e6, 7, { all: 1.2 }], [],
+    ['Glasfaser-Backbone', 'Null Latenz zum Rest der Welt. Alles +50 %.', 380e6, 10, { all: 1.5 }], [],
+    [], ['Eigener Satellit', 'Blinkt nachts freundlich. Alles +80 %.', 640e6, 12, { all: 1.8 }],
     [], [], // leere Zeilen halten die Kennungen der übrigen in alten Spielständen gültig
     ['Bessere Nonce', 'Blöcke füllen sich 25 % schneller.', 16e3, 1, { block: 1.25 }], ['Block-Radar', '3-fache Chance auf seltene Blöcke.', 350e3, 3, { luck: 3 }],
     [], ['Goldsucher', 'Goldene Coins kommen 30 % öfter.', 84e3, 2, { gold: 1.3 }],
@@ -193,30 +195,30 @@ const E = (() => {
     [], [], ['Werkzeugkoffer', 'Der Zehnerschlüssel ist schon weg. Alles +20 %, dein Team wirkt 10 % stärker.', 48e3, 2, { all: 1.2, team: 1.1 }], [],
     [], [], ['Ersatzteillager', 'Drei Schubladen voller Lüfter. Alles +15 %.', 150e3, 3, { all: 1.15 }],
     // mehr KI-Aufträge nebeneinander (mod-ki.js): ki = zusätzliche Aufträge, kiV = Tempo der vermieteten Karten
-    ['Zweite Leitung', 'Ein KI-Auftrag mehr gleichzeitig. KI-Aufträge laufen 25 % schneller.', 180e3, 3, { ki: 1, kiV: .25 }], ['KI-Leitstand', 'Noch ein KI-Auftrag mehr gleichzeitig. KI-Aufträge laufen weitere 25 % schneller.', 24e6, 6, { ki: 1, kiV: .25 }]]);
+    ['Zweite Leitung', 'Ein KI-Auftrag mehr gleichzeitig. KI-Aufträge laufen 25 % schneller.', 180e3, 3, { ki: 1, kiV: .25 }], ['KI-Leitstand', 'Noch ein KI-Auftrag mehr gleichzeitig. KI-Aufträge laufen weitere 25 % schneller.', 24e6, 7, { ki: 1, kiV: .25 }]]);
   list('strom', 'e', [
     ['Mehrfachsteckdose', 'Bitte nicht hintereinander. Stromkosten −5 %.', 95, 0, { strom: .95 }], ['Netzteile 80 Plus Gold', 'Weniger Abwärme. Stromkosten −5 %.', 13e3, 1, { strom: .95 }],
     ['Smarter Zähler', 'Lädt, wenn es billig ist. Stromkosten −6 %.', 130e3, 3, { strom: .94 }], ['Netzteile 80 Plus Titan', 'Schwer wie Titan. Stromkosten −12 %.', 20e6, 5, { strom: .88 }],
-    [], ['Supraleiter-Kabel', 'Sehr kalt, sehr teuer. Stromkosten −12 %.', 500e6, 9, { strom: .88 }]]);
+    [], ['Supraleiter-Kabel', 'Sehr kalt, sehr teuer. Stromkosten −12 %.', 500e6, 11, { strom: .88 }]]);
   list('button', 'b', [
     ['Mechanische Tastatur', 'Mine-Button-Maximum +0,75.', 130, 0, { turbo: .75 }], [], [], ['Glückskatze', 'Kritische Klicks +10 %.', 250e3, 3, { crit: .1 }],
     ['Auto-Klicker', 'Drückt zweimal pro Sekunde für dich.', 110e3, 3, { auto: 2 }], ['Combo-Handschuh', 'Combo-Leiste füllt sich 40 % schneller, Fieber hält 5 Sekunden länger.', 300e3, 3, { comboX: 1.4, feverT: 5 }],
     ['Eiserner Daumen', 'Mine-Button-Maximum +0,5, der Multiplikator hält 10 Sekunden länger.', 900e3, 4, { turbo: .5, dur: 10 }], [], [], [],
-    ['Exoskelett-Handschuh', 'Mine-Button-Maximum +1.', 330e6, 8, { turbo: 1 }], [], [],
-    ['Handcreme', 'Eigenklick-Boost +0,5.', 25e3, 1, { hand: .5 }], [], ['Klick-Trainer', 'Eigenklick-Boost +1.', 6e6, 5, { hand: 1 }], [], ['Daumen aus Titan', 'Eigenklick-Boost +1.', 660e6, 9, { hand: 1 }]]);
+    ['Exoskelett-Handschuh', 'Mine-Button-Maximum +1.', 330e6, 10, { turbo: 1 }], [], [],
+    ['Handcreme', 'Eigenklick-Boost +0,5.', 25e3, 1, { hand: .5 }], [], ['Klick-Trainer', 'Eigenklick-Boost +1.', 6e6, 5, { hand: 1 }], [], ['Daumen aus Titan', 'Eigenklick-Boost +1.', 660e6, 11, { hand: 1 }]]);
   list('boerse', 'x', [
     ['Kursalarm', 'Meldet sich, wenn ein Kurs plötzlich stark steigt oder fällt.', 6400, 1, { alarm: 1 }], ['Depot-Konto', 'Positionslimit ×1,25.', 28e3, 2, { cap: 1.25 }],
     [], ['Rabattbroker', 'Handelsgebühr nur noch ein Viertel.', 2.5e6, 4, { fee: .25 }],
     [], [], // den Blitzhandel gibt es bei der Traderin
-    ['Profi-Depot', 'Positionslimit ×1,5.', 260e6, 7, { cap: 1.5 }], ['Eigene Handelsbank', 'Positionslimit ×1,5, Schürferlös +10 %.', 800e6, 9, { cap: 1.5, sell: 1.1 }],
+    ['Profi-Depot', 'Positionslimit ×1,5.', 260e6, 9, { cap: 1.5 }], ['Eigene Handelsbank', 'Positionslimit ×1,5, Schürferlös +10 %.', 800e6, 11, { cap: 1.5, sell: 1.1 }],
     [], []]); // leere Zeilen: die früheren Insider-Upgrades x2, x8 und x9. Insider-Infos gibt es jetzt bei den Kontakten (mod-contacts.js), wer die Upgrades hatte, bekommt den Preis zurück (load)
   list('offline', 'o', [
     ['Nachtmodus', 'Offline-Ertrag +30 %, rechnet 4 Stunden länger weiter.', 40e3, 1, { off: .3, offH: 4 }], [],
-    ['Handy-App', 'Offline-Ertrag +30 %.', 1.2e6, 4, { off: .3 }], ['Notstromaggregat', 'Offline-Ertrag +40 %, rechnet 12 Stunden länger weiter.', 30e6, 6, { off: .4, offH: 12 }], []]);
+    ['Handy-App', 'Offline-Ertrag +30 %.', 1.2e6, 4, { off: .3 }], ['Notstromaggregat', 'Offline-Ertrag +40 %, rechnet 12 Stunden länger weiter.', 30e6, 7, { off: .4, offH: 12 }], []]);
   list('deko', 'd', [ // leere Zeilen halten die Kennungen d1 bis d8 in alten Spielständen gültig
     [], [], // d1, d3 und d4 (Gaming-Stuhl, Kaffeemaschine, Büro-Katze) sind auf Wunsch weg, wer sie hatte, bekommt den Preis zurück (OLD_DEKO). Ihre Boni stecken in Tastatur, Werkzeugkoffer und Block-Radar, damit das Spieltempo gleich bleibt
     ['Zimmerpflanze', 'Kühlleistung +5 %.', 8700, 1, { cool: 1.05 }], [], [], ['Neonschild', 'Alles +10 %.', 870e3, 4, { all: 1.1 }],
-    ['Sportwagen vor der Tür', 'Schürferlös +5 %.', 11e6, 6, { sell: 1.05 }], ['Goldstatue von dir', 'Alles +10 %.', 250e6, 8, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles +20 %.', 410e6, 10, { all: 1.2 }]]);
+    ['Sportwagen vor der Tür', 'Schürferlös +5 %.', 11e6, 7, { sell: 1.05 }], ['Goldstatue von dir', 'Alles +10 %.', 250e6, 10, { all: 1.1 }], ['Hubschrauberlandeplatz', 'Alles +20 %.', 410e6, 12, { all: 1.2 }]]);
 
   { // DICHT Karten kosten zusammen genau so viel und steigen so stark im Preis wie vorher eine
     const g = B.grow; B.grow = g ** (1 / DICHT); for (const c of CARDS) c.cost *= (B.grow - 1) / (g - 1);
@@ -246,8 +248,8 @@ const E = (() => {
   // die letzte Zahl ist nur die Kennung
   [[1e3, 'Taschengeld', 1e3], [1e4, 'BAföG war gestern', 1e5], [1e6, 'Erste Million', 1e6], [1e8, 'Eigene Insel', 1e12], [1e9, 'Milliardär', 1e9], [5e9, 'Zentralbank', 1e15], [2e10, 'Geld ist nur eine Zahl', 1e18]].forEach(([n, t, id]) => ach('eur' + id, t, `Insgesamt ${fmt(n)} € verdient`, s => s.life >= n));
   [[10, 'Kleine Sammlung'], [50, 'Kartenhaus'], [200, 'Großkunde'], [500, 'Lager leergekauft'], [1000, 'Lieferstopp']].forEach(([k, t]) => { const n = k * PACK; ach('buy' + k, t, `${fmt(n)} Karten gekauft`, s => s.buys >= n); });
-  SITES.forEach((l, i) => i && ach('loc' + i, i == 10 ? 'Ganz unten im Berg' : 'Neu: ' + l.name, `${l.name} bezogen`, s => s.maxLoc >= i));
-  [[1, 'Wohneigentum'], [6, 'Immobilienhai'], [11, 'Die Stadt gehört dir']].forEach(([n, t]) => ach('own' + n, t, `${n} Gebäude gekauft`, s => s.homes >= n));
+  SITES.forEach((l, i) => i && ach('loc' + i, i == SITES.length - 1 ? 'Ganz unten im Berg' : 'Neu: ' + l.name, `${l.name} bezogen`, s => s.maxLoc >= i));
+  [[1, 'Wohneigentum'], [6, 'Immobilienhai'], [13, 'Die Stadt gehört dir', 11]].forEach(([n, t, id = n]) => ach('own' + id, t, `${n} Gebäude gekauft`, s => s.homes >= n));
   [[1, 'Alt gegen neu'], [50, 'Wertstoffhof'], [300, 'Fließbandarbeit']].forEach(([k, t]) => { const n = k == 1 ? 1 : k * PACK; ach('merge' + k, t, n == 1 ? 'Eine alte Karte ersetzt' : `${n} alte Karten ersetzt`, s => s.swaps >= n); });
   ach('star5', 'Aus einem Guss', `${fmt(300 * DICHT)} Karten derselben Sorte gekauft`, s => s.bought.some(n => n >= 300 * DICHT));
   [[10, 'Blockfinder'], [100, 'Blockwart'], [1000, 'Blockbuster']].forEach(([n, t]) => ach('blk' + n, t, `${fmt(n)} Blöcke gefunden`, s => s.blocks >= n));
@@ -270,7 +272,7 @@ const E = (() => {
   const athAb = i => COINS[i].fix ? 1 : COINS[i].shit ? 4 : 1.35; // früheres Hoch, damit nicht jeder kleine Anstieg gleich ein Allzeithoch ist
   const newMarket = () => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, q: 0, f: 0, pu: 0, pt: 0, sag: 0, tr: 0, h: [], a: 1, ath: athAb(i) })), newMk = () => ({ t: 0, v: 0 });
   const fresh = () => ({
-    v: 4, eco: 3, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
+    v: 4, eco: 3, orte: 13, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
     cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), pack: PACK, cardB: 1, ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
     staff: STAFF.map(() => 0), train: STAFF.map(() => 0), teamV: 1, shitV: 1, autoBuy: false, autoTrade: true,
@@ -285,7 +287,7 @@ const E = (() => {
     return { ...o, cards, eur, swaps: o.swaps ?? o.merges };
   }
   // Stände bis Version 12 hatten bis zu tausendmal höhere Preise und Erträge, Boni wurden miteinander multipliziert. ALT = damalige Preise, Ortsfaktoren, Leistungen und Mengenboni
-  const ALT = { site: [0, 1900, 25e3, 370e3, 3.9e6, 82e6, 1.5e9, 14e9, 150e9, 350e9, 900e9, 1.7e12], mult: [1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.6, 4.3, 5.2, 10], rate: [.25, .5, .9, 1.45, 2.15, 3.1, 4.6, 7, 11, 16, 22, 60, 130, 270, 550], mile: [[25, 1.25], [75, 1.25], [150, 1.25], [300, 1.18], [600, 1.18], [1000, 1.18], [1600, 1.18], [2400, 1.18]] };
+  const ALT = { site: [0, 1900, 25e3, 370e3, 3.9e6, 82e6, 350e6, 1.5e9, 14e9, 46e9, 150e9, 350e9, 900e9, 1.7e12], mult: [1, 1.2, 1.45, 1.75, 2.1, 2.5, 2.75, 3, 3.6, 3.95, 4.3, 5.2, 10], rate: [.25, .5, .9, 1.45, 2.15, 3.1, 4.6, 7, 11, 16, 22, 60, 130, 270, 550], mile: [[25, 1.25], [75, 1.25], [150, 1.25], [300, 1.18], [600, 1.18], [1000, 1.18], [1600, 1.18], [2400, 1.18]] };
   const neuPreis = i => i < SITES.length ? SITES[i].cost : PLANTS[PLANTS.length - 1].cost, siteScale = i => i ? neuPreis(i) / ALT.site[i] : 1;
   const altOrt = o => { let t = 0; SITES.forEach((_, i) => { if (o.sites?.[i]?.own > 0) t = i; }); return t; };
   // insgesamt verdientes Geld: zwischen den Hauspreisen umgerechnet
@@ -322,6 +324,18 @@ const E = (() => {
   const wegGeld = ups => Object.entries(WEG).reduce((a, [k, [c, neu]]) => a + (ups?.[k] && !(neu && ups[neu]) ? c : 0), 0);
   // Bis Version 53 waren die meisten Mitarbeiter viel teurer: die Differenz zum heutigen Preis kommt zurück. Beim Neustart behaltene Stufen waren umsonst
   const teamGeld = s => STAFF.reduce((a, p, i) => { const diff = l => nice(OLD_STAFF[i] * B.staffGrow ** l) - nice(p.cost * B.staffGrow ** l), frei = s.forks ? s.perks.keep || 0 : 0; for (let l = frei; l < s.staff[i]; l++) a += diff(l); for (let t = 0; t < s.train[i]; t++) a += B.trainMul * diff(TRAIN_AT[t]); return a; }, 0);
+  // Bis Version 78 gab es elf Standorte. Hallenbad (6) und U-Bahnhof (9) sind dazugekommen, die Bohrinsel (10) ersetzt die Container-Farm: alle Nummern ab 6 rücken auf. Wer schon weiter war, hat die beiden neuen übersprungen
+  const NEU_ORT = [0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12];
+  function umnummern(o) {
+    const neu = i => NEU_ORT[i] ?? i, r = { ...o, orte: 13 }, reihe = (a, leer) => { const b = Array.from({ length: 13 }, () => leer()); a.slice(0, 11).forEach((v, i) => { b[neu(i)] = v; }); return b; };
+    if (Array.isArray(o.sites)) { const da = i => o.sites[i]?.own > 0; r.sites = reihe(o.sites, () => ({ own: 0, cool: 0 })); if ([6, 7, 8, 9, 10].some(da)) r.sites[6].own = 1; if ([8, 9, 10].some(da)) r.sites[9].own = 1; }
+    if (typeof o.maxLoc == 'number') r.maxLoc = neu(o.maxLoc);
+    if (o.ach && typeof o.ach == 'object') { r.ach = {}; for (const k in o.ach) { const m = /^loc(\d+)$/.exec(k); r.ach[m ? 'loc' + neu(+m[1]) : k] = o.ach[k]; } if (r.ach.loc7) r.ach.loc6 = r.ach.loc7; if (r.ach.loc10) r.ach.loc9 = r.ach.loc10; }
+    if (o.x && typeof o.x == 'object') { const st = o.x.album?.st, paid = o.x.immo?.paid; r.x = { ...o.x };
+      if (st && typeof st == 'object') { const q = {}; for (const k in st) { const m = /^l(\d+)$/.exec(k); q[m ? 'l' + neu(+m[1]) : k] = st[k]; } if (o.x.album.done?.places) q.l6 = q.l9 = 2; r.x.album = { ...o.x.album, st: q }; }
+      if (Array.isArray(paid)) r.x.immo = { ...o.x.immo, paid: reihe(paid, () => 0) }; }
+    return r;
+  }
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
   function load(o) {
     const f = fresh(); if (!o || typeof o != 'object' || o.v !== f.v) return f;
@@ -330,6 +344,7 @@ const E = (() => {
       const r = { ...a }; for (const k in a) if (b && b[k] !== undefined && b[k] !== null) r[k] = typeof a[k] == 'number' ? (isFinite(b[k]) && b[k] !== '' ? +b[k] : a[k]) : a[k] === null ? b[k] : typeof a[k] == 'object' ? (Object.keys(a[k]).length || Array.isArray(a[k]) ? fill(a[k], b[k]) : { ...b[k] }) : typeof b[k] == typeof a[k] ? b[k] : a[k];
       return r;
     };
+    if (!(o.orte >= 13)) o = umnummern(o);
     if (Array.isArray(o.cards) && o.cards.some(Array.isArray)) o = unstar(o);
     if (!o.pack) o = repack(o); else if (o.pack < PACK) { const k = PACK / o.pack, m = a => Array.isArray(a) ? a.map(x => typeof x == 'number' ? x * k : x) : a; o = { ...o, pack: PACK, cards: m(o.cards), bought: m(o.bought), buys: o.buys * k, swaps: o.swaps > 1 ? o.swaps * k : o.swaps }; } // Stände bis Version 24: halb so viele Plätze
     const alt = !(o.eco >= 2); if (alt) o = revalue(o); else if (o.eco == 2) o = restretch(o);

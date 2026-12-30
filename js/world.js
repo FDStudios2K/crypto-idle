@@ -347,7 +347,7 @@ const World = (() => {
   const ART = () => window.MapArt || {}, BART = () => window.BuildArt || {}, org = { x: 0, z: 0 };
   const NS = E.SITES.length, FUS = E.PLANTS.findIndex(p => p.inf), FUSLOC = FUS < 0 ? -1 : E.PLANTS[FUS].loc; // Fusion steht im Raum, nicht auf der Karte
   const seesSite = i => !!((st.sites || [])[i] || st.reveal || (i ? (st.sites || [])[i - 1] : 1)), seesPlant = i => !!((st.plants || [])[i] || st.reveal || (st.sites || [])[E.PLANTS[i].loc] && !(E.PLANTS[i].forks > (st.forks || 0))), seesPlot = i => !!((st.plots || [])[i] || st.reveal || st.buildOpen); // was der Spieler schon kennen darf
-  const SITES = (ART().SITES || [[0, 0], [22, -8], [-24, 10], [6, -32], [-32, -22], [36, 20], [46, -30], [-60, 30], [-62, -80], [84, -50], [24, -94]]).slice(0, NS);
+  const SITES = (ART().SITES || [[0, 0], [22, -8], [-24, 10], [6, -32], [-32, -22], [36, 20], [85, 23], [46, -30], [-60, 30], [8, -71], [123, 6], [84, -50], [24, -94]]).slice(0, NS);
   const PLANTS = ART().PLANTS || [[-46, -10], [-88, -30], [-84, 34], [0, 70], [70, 84]];
   const PLOTS = ART().PLOTS || [[-28, 52], [-10, 46], [22, 48], [44, 52], [-54, 58], [58, 4], [62, -12], [-60, 2]];
   const RIVAL = [ART().RIVAL || [-52, -25]], seesRival = () => !!(st.rival && st.rival.l || st.reveal); // Firmensitz des Rivalen
@@ -390,7 +390,7 @@ const World = (() => {
   }
   // Startblick im Raum: deutlich näher als der ganze Raum, auf die Racks gerichtet. Der Rest ist durch Wischen erreichbar.
   function homeView(i) {
-    const f = siteView(i), k = 'h' + i; if (fitCache[k]) return fitCache[k]; const rk = ((window.ROOMS || [])[i] || {}).racks || [], n = rk.length || 1, d = Math.max(9, f.d * (cw > ch ? .74 : i >= 9 ? .54 : .6)), o = 1 / Math.tan(pitOf({ d, po: 0 }));
+    const f = siteView(i), k = 'h' + i; if (fitCache[k]) return fitCache[k]; const rk = ((window.ROOMS || [])[i] || {}).racks || [], n = rk.length || 1, d = Math.max(9, f.d * (cw > ch ? .74 : i == 9 || i >= 11 ? .54 : .6)), o = 1 / Math.tan(pitOf({ d, po: 0 }));
     let x = 0, z = 0; for (const q of rk) { x += q.x / n; z += q.z / n; } x += SITES[i][0] - Math.sin(YAW) * o; z += SITES[i][1] - Math.cos(YAW) * o; const b = roomBounds(i, d); return fitCache[k] = { x: clamp(x, b[0], b[1]), z: clamp(z, b[2], b[3]), d, yaw: YAW, po: 0 };
   }
   // Erlaubte Blickmitten im Raum: je näher, desto weiter in die Ecken, immer mit etwas Rand dahinter
@@ -625,8 +625,8 @@ const World = (() => {
   function shellOf(i) { let s = null; const [w, d] = sizeOf(i); try { s = ART().shell && ART().shell(i); if (!s || !s.group) s = null; } catch (e) { console.error('MapArt.shell ' + i, e); } if (!s) { s = fallback(w + .6, 4 + i * .4, d + .6, ['#e08a5a', '#6fae8a', '#e8b04a', '#c96a7a'][i % 4]); const M = new Map(); s.group.traverse(o => { if (o.isMesh) { if (!M.has(o.material)) M.set(o.material, o.material.clone()); o.material = M.get(o.material); } }); s.group.userData.mats = [...M.values()]; } return s; }
   function coverOf(k, i, w, d) { // gewöhnliche Landschaft, solange niemand wissen soll, was hier einmal steht
     let c = null; try { c = ART().cover && ART().cover(k, i); if (!c || !c.group) c = null; } catch (e) { console.error('MapArt.cover', e); } if (c) return c;
-    let sd = i * 97 + k.length * 31 + 5; const q = () => (sd = (sd * 16807 + 7) % 2147483647) / 2147483647, g = new T.Group(), bare = k == 'site' && i == 10; g.add(K.box(w * 2 + 1, .08, d * 2 + 1, bare ? '#a9a49c' : k == 'site' && i == 8 ? '#e6eef2' : '#7cc653', 0, -.06, 0)); // Ersatz, falls die Karte noch keine Abdeckung liefert
-    for (let n = 0; n < w * d / 9; n++) { const x = (q() * 2 - 1) * (w - .8), z = (q() * 2 - 1) * (d - .8), h = .8 + q() * 1.1; if (bare) g.add(K.ball(.8 + q() * 1.6, '#97928b', x, -.5, z, { mat: 'flat' })); else { g.add(K.cyl(.09, .13, h, '#7a5334', x, 0, z, { seg: 5 }), K.ball(.6 + q() * .5, i == 8 ? '#e8f0f2' : ['#4f9a3e', '#5fae48', '#6bb552'][n % 3], x, h * .75, z, { mat: 'flat' })); } } return { group: K.bake(g), h: 3 };
+    let sd = i * 97 + k.length * 31 + 5; const q = () => (sd = (sd * 16807 + 7) % 2147483647) / 2147483647, g = new T.Group(), bare = k == 'site' && i == 12; g.add(K.box(w * 2 + 1, .08, d * 2 + 1, bare ? '#a9a49c' : '#7cc653', 0, -.06, 0)); // Ersatz, falls die Karte noch keine Abdeckung liefert
+    for (let n = 0; n < w * d / 9; n++) { const x = (q() * 2 - 1) * (w - .8), z = (q() * 2 - 1) * (d - .8), h = .8 + q() * 1.1; if (bare) g.add(K.ball(.8 + q() * 1.6, '#97928b', x, -.5, z, { mat: 'flat' })); else { g.add(K.cyl(.09, .13, h, '#7a5334', x, 0, z, { seg: 5 }), K.ball(.6 + q() * .5, ['#4f9a3e', '#5fae48', '#6bb552'][n % 3], x, h * .75, z, { mat: 'flat' })); } } return { group: K.bake(g), h: 3 };
   }
   // Ein Platz auf der Karte: k = 's' Standort, 'p' Kraftwerk, 'b' Bauplatz
   const KINDS = { s: 'site', p: 'plant', b: 'plot', r: 'rival' }, sees = (k, i) => k == 's' ? seesSite(i) : k == 'p' ? seesPlant(i) : k == 'r' ? seesRival() : seesPlot(i), rivalLvl = () => { const r = st.rival || {}; return (r.l || 1) * 10 + (r.mine ? 1 : 0) + (r.dark ? 2 : 0); }; let crowdG = null, reveals = [];
@@ -747,7 +747,7 @@ const World = (() => {
   }
 
   // ----- Räume laden und öffnen -----
-  const COZY = new T.Color('#ffcf94'), GLOWC = new T.Color('#ff9a4a'), LC = new T.Color(), AIR = { 8: 1 }; let job = null, viewKey = '', cutI = -1, shadeDirty = true; const roomCache = new Map();
+  const COZY = new T.Color('#ffcf94'), GLOWC = new T.Color('#ff9a4a'), LC = new T.Color(), AIR = { 10: 1 }; let job = null, viewKey = '', cutI = -1, shadeDirty = true; const roomCache = new Map();
   const edgeDist = i => { const [w, d] = sizeOf(i), [x, z] = SITES[i]; return Math.hypot(Math.max(0, Math.abs(cur.x - x) - w / 2), Math.max(0, Math.abs(cur.z - z) - d / 2)); };
   function moveOrg(i) { const [x, z] = SITES[i], dx = x - org.x, dz = z - org.z; org.x = x; org.z = z; mapG.position.set(-x, 0, -z); for (const L of [P.a, KF.a]) for (const p of L) if (p.l > 0) { p.x -= dx; p.z -= dz; } sunKey = ''; mapG.updateMatrixWorld(true); }
   const live = i => { const o = (st.sites || [])[i]; return o && o != 3; }; // verkaufte Gebäude (3) bleiben als stille Hülle stehen: kein Raum, keine Bewegung
@@ -801,7 +801,7 @@ const World = (() => {
 
   // ================= Raum =================
   function spare(i) { // schlichter Ersatzraum
-    const type = i < 2 ? 'frame' : i < 6 ? 'shelf' : 'cabinet', n = [1, 2, 2, 3, 4, 6, 4, 6, 8, 16, 32][i] || 1, [w, d] = sizeOf(i);
+    const type = i < 2 ? 'frame' : i < 6 ? 'shelf' : 'cabinet', n = [1, 2, 2, 3, 4, 6, 4, 4, 6, 7, 8, 16, 32][i] || 1, [w, d] = sizeOf(i);
     const rows = Math.ceil(n / (type == 'cabinet' ? 8 : 3)), per = Math.ceil(n / rows), gap = RACK[type].w + (type == 'cabinet' ? .05 : .3), racks = [];
     for (let k = 0; k < n; k++) racks.push({ x: (k % per - (per - 1) / 2) * gap, z: (Math.floor(k / per) - (rows - 1) / 2) * 2.7 - .4, ry: 0 });
     const S = []; for (let k = 0; k < 6; k++) S.push({ x: (k / 5 - .5) * (w - 1.6), z: d / 2 - .6, ry: PI + .4, act: ['type', 'inspect', 'drink', 'phone', 'sweep', 'carry'][k] });

@@ -5,7 +5,7 @@
 const Token = (() => {
   // ---------- Balancing ----------
   const Z = {
-    loc: 8, forkLoc: 6, forks: 2,
+    loc: 10, forkLoc: 7, forks: 2,
     launch: 300,                               // Gründungskosten in Sekunden Ertrag
     cap: 1650, hypeCap: 1.1,                   // Marktwert in Sekunden Ertrag bei vollem Vertrauen und voller Bekanntheit, Hype-Aufschlag
     fee: .27,                                  // höchster Zusatzertrag durch Gebühren

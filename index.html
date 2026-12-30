@@ -70,7 +70,7 @@ try {
   if (PCQ.matches && localStorage.getItem('cm-ultra')) {
     const n = +localStorage.getItem('cm-ultra-start') || 0; localStorage.setItem('cm-ultra-start', n + 1);
     if (n > 1) { window.ULTRA_AUS = 1; localStorage.removeItem('cm-ultra'); localStorage.removeItem('cm-ultra-start'); }
-    else for (const f of ['lib', 'ultra', 'raum', 'raum-a', 'raum-b','fusion', 'stadt', 'natur', 'ding', 'aussen', 'haus', 'huelle', 'werke']) document.write(`<script defer src="js/ultra/${f}.js"><\/script>`);
+    else for (const f of ['lib', 'ultra', 'raum', 'raum-a', 'raum-b', 'raum-c', 'raum-d', 'fusion', 'stadt', 'natur', 'ding', 'aussen', 'haus', 'huelle', 'werke']) document.write(`<script defer src="js/ultra/${f}.js"><\/script>`);
   }
 } catch (e) { }
 </script>
@@ -95,6 +95,8 @@ try {
 <script defer src="js/moebel.js"></script>
 <script defer src="js/rooms-a.js"></script>
 <script defer src="js/rooms-b.js"></script>
+<script defer src="js/rooms-c.js"></script>
+<script defer src="js/rooms-d.js"></script>
 <script defer src="js/people.js"></script>
 <script defer src="js/arbeit.js"></script>
 <script defer src="js/mapart.js"></script>

@@ -79,7 +79,7 @@ const Rivale = (() => {
   const isOpen = s => E.topSite(s) >= Z.loc, da = s => { const x = X(s); return !!x && x.da > 0 && !(x.weg > 0) && isOpen(s); }, name = s => NAMEN[X(s).name % NAMEN.length], base = d => Math.max(d.norm, .5);
   const share = s => { const x = X(s); return !x?.da ? .5 : x.weg > 0 ? 1 : x.n > 0 ? x.n / (x.n + x.P) : .5; };        // eigener Marktanteil
   const markt = s => da(s) || X(s)?.weg > 0 && isOpen(s) ? 1 + Math.max(-Z.marktMax, Math.min(Z.marktMax, (share(s) - .5) * Z.markt)) : 1;
-  const stufe = s => { const t = E.topSite(s); return !X(s)?.da || t < Z.loc ? 0 : t < 5 ? 1 : t < 8 ? 2 : 3; };           // Ausbau seines Firmensitzes auf der Karte
+  const stufe = s => { const t = E.topSite(s); return !X(s)?.da || t < Z.loc ? 0 : t < 5 ? 1 : t < 9 ? 2 : 3; };           // Ausbau seines Firmensitzes auf der Karte
   const laune = s => X(s).zorn < 25 ? 0 : X(s).zorn < 50 ? 1 : X(s).zorn < 75 ? 2 : 3;
   const log = (s, t, w = 0) => { const x = X(s); x.log.unshift([Math.round(s.play), t, w]); x.log.length = Math.min(x.log.length, 6); };
   const zorn = (s, v) => { const x = X(s); x.zorn = Math.min(100, Math.max(0, x.zorn + v)); }, heat = (s, v) => { const c = s.x.contacts; if (c && v) c.h = Math.min(100, Math.max(0, (c.h || 0) + v)); };

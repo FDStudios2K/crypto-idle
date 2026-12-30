@@ -1,4 +1,4 @@
-/* Räume 6 bis 10: Büroetage, Lagerhalle, Container-Farm Island, Serverhalle, Alpenbunker (mit Fusionskraftwerk).
+/* Räume 7, 8, 11 und 12: Büroetage, Lagerhalle, Serverhalle, Alpenbunker (mit Fusionskraftwerk). Hallenbad und Bohrinsel stehen in rooms-c.js, der U-Bahnhof in rooms-d.js.
    Möbel stehen in `items` als [Bauteil, x, z, Drehung, Breite, Tiefe]; daraus entstehen Bild UND Sperrfläche (blocks),
    beides passt also immer zusammen. Breite 0 = nur Zierde, keine Sperrfläche. */
 (() => {
@@ -104,7 +104,7 @@
   // ================= 6 Büroetage: Vormittagslicht, Eiche, Koralle, Türkis =================
   const waterCooler = MB.wasser, highTable = MB.stehtisch, bean = MB.sack, kitchen = MB.kueche(), printer = MB.drucker, meeting = MB.konferenz(), coffee = MB.couchtisch, kicker = MB.kicker, pingpong = MB.tennis;
   const glassWall = () => group(box(3.4, 2.2, .04, '#bff0ee', 0, .06, 0, GL), box(3.4, .06, .08, '#ffffff', 0, 0, 0), box(3.4, .07, .08, '#ffffff', 0, 2.26, 0), range(4, i => box(.06, 2.3, .08, '#ffffff', -1.67 + i * 1.113, 0, 0)), range(3, i => box(1.05, .16, .045, '#f3f6f4', -1.113 + i * 1.113, 1.12, 0, GL)));
-  room(6, {
+  room(7, {
     size: [19, 15], bg: '#a8dcec', sky: '#ffffff', ground: '#e8c9a0', hemi: 0.62, sun: { color: '#fff0d2', int: 0.6, pos: [6, 11, 7] }, rackType: 'cabinet',
     racks: [[-4.2, 8], [-2, 8], [.2, 7], [2.4, 7]].flatMap(([z, n]) => row(n, -3.65, z, 1.05, 0)), per: 16,
     items: [
@@ -179,7 +179,7 @@
   };
   const vending = MB.automat;
   const benches = MB.bankgruppe;
-  room(7, {
+  room(8, {
     size: [24, 18], bg: '#efb064', sky: '#fff1d6', ground: '#c98f55', hemi: 0.6, sun: { color: '#ffd296', int: 0.66, pos: [8, 10, 5] }, rackType: 'cabinet',
     racks: range(5, i => -5.4 + i * 2).flatMap(z => row(9, -4.2, z, 1.05, 0)), per: 16,
     items: [
@@ -219,75 +219,8 @@
     }
   });
 
-  // ================= 8 Container-Farm Island: Polarnacht, Schnee, Nordlicht =================
-  const container = (w, c, c2, label, ink = '#ffffff') => { const n = Math.round(w / .3); return group(box(w, 2.4, 2.3, c, 0, .1, 0), range(n, i => box(w / n * .5, 2.1, .06, c2, (i + .5 - n / 2) * w / n, .25, 1.16)), [0, 2.42].map(y => box(w + .06, .16, 2.38, c2, 0, y + .02, 0)), [-1, 1].map(k => box(.16, 2.5, .16, c2, k * (w / 2 - .05), .05, 1.13)), range(5, i => box(.06, 2, .22, c2, w / 2 + .01, .25, (i - 2) * .42)), box(w + .02, .14, 2.32, '#f5fbff', 0, 2.6, -.03), label && [box(w * .42, .8, .03, c, 0, 1, 1.2), sign(w * .4, .7, null, ink, label, 0, 1.05, 1.225, { alpha: true, f: .8 })]); };
-  const drum = (r, w, c) => group(disc(r, .07, '#c98f4f', 0, r, w / 2), disc(r, .07, '#b67d40', 0, r, -w / 2), disc(r * .68, w * .96, c, 0, r, 0), range(4, i => torus(r * .69, .02, '#20262e', 0, r, (i - 1.5) * w * .2)), disc(r * .16, .1, '#5a646e', 0, r, w / 2), range(6, i => box(.03, r * 1.5, .02, '#a86f35', 0, r * .25, w / 2 + .04, { rz: i * PI / 6 }).translateY(0)).slice(0, 3));
-  const puffinGeo = () => geo(ball(.13, '#1d2430', 0, .06, 0, { s: [.95, 1.25, .95] }), ball(.105, '#ffffff', 0, .08, .05, { s: [.85, 1.15, .85] }), ball(.095, '#1d2430', 0, .32, 0), ball(.082, '#ffffff', 0, .325, .03, { s: [1.02, .85, .85] }), cyl(.012, .055, .12, '#ff7a1a', 0, .345, .15, { rx: H, seg: 5 }), cyl(.045, .055, .025, '#ffd23c', 0, .392, .105, { rx: H, seg: 5 }), [-1, 1].map(k => [ball(.015, '#1d2430', k * .062, .425, .078), box(.03, .17, .1, '#1d2430', k * .125, .13, -.01, { rz: k * .25 }), box(.07, .025, .1, '#ff7a1a', k * .055, 0, .05)]));
-  const geyser = ticks => {
-    const puffs = swarm(ticks, 26, new T.IcosahedronGeometry(.3, 1), new T.MeshLambertMaterial({ color: '#f4feff', emissive: '#5d8ea6', transparent: true, opacity: .75, flatShading: true }), (i, t, d, q) => { const p = (i / 26 + t * .16) % 1, burst = .75 + .45 * Math.max(0, Math.sin(t * .6)), a = i * 2.4; d.position.set(Math.sin(a) * p * p * .9 + p * p * .5, .15 + p * 3.3 * burst, Math.cos(a) * p * p * .8 - p * .3); d.scale.setScalar(Math.sin(Math.min(1, p * 1.08) * PI) * (.5 + p * 1.5)); d.rotation.set(a, t * .3 + a, 0); });
-    return group(cyl(1.15, 1.35, .14, '#c7d8df', 0, 0, 0, { seg: 11, mat: 'flat' }), cyl(.95, .95, .03, '#e9a95f', 0, .14, 0, { seg: 11 }), cyl(.82, .82, .035, '#2fd6cf', 0, .145, 0, { seg: 20 }), cyl(.45, .45, .04, '#0f97b0', 0, .15, 0, { seg: 14 }), range(12, i => ball(.14 + (i % 3) * .06, ['#8d9fab', '#a9bac4', '#75879a'][i % 3], Math.sin(i * .5236) * 1.18, 0, Math.cos(i * .5236) * 1.18, F)), puffs);
-  };
-  const cabin = () => group(box(2, 1.5, 1.6, '#d8402f', 0, 0, 0), range(7, i => box(.03, 1.5, .02, '#b83223', -.85 + i * .28, 0, .81)), K.shape([[-1, 0], [1, 0], [0, .8]], 1.6, '#d8402f', 0, 1.5, -.8), [-1, 1].map(k => box(1.5, .14, 1.95, '#f7fcff', k * .56, 1.85, 0, { rz: -k * .675 })), box(.5, 1.05, .05, '#ffffff', -.5, 0, .82), box(.4, .95, .06, '#24526e', -.5, 0, .83), box(.66, .56, .05, '#ffffff', .4, .55, .82), box(.54, .44, .06, '#ffcf66', .4, .61, .83, G), box(.04, .5, .08, '#ffffff', .4, .58, .84), box(.6, .04, .08, '#ffffff', .4, .8, .84), box(.24, .6, .24, '#5a646e', .55, 2, -.3), box(.3, .08, .3, '#f7fcff', .55, 2.6, -.3));
-  const snowmobile = () => MB.schneemobil();
-  const pole = () => group(cyl(.04, .05, 1.5, '#39424c', 0, 0, 0, { seg: 7 }), box(.2, .24, .2, '#ffd166', 0, 1.5, 0, G), box(.26, .05, .26, '#39424c', 0, 1.74, 0), box(.24, .05, .24, '#f7fcff', 0, 1.79, 0), box(.24, .04, .24, '#39424c', 0, 1.47, 0));
   const fir = (s = 1, snow = 1) => group(cyl(.05 * s, .07 * s, .3 * s, '#6b4a30', 0, 0, 0, { seg: 6 }), [0, 1, 2].map(i => [cyl(0, (.5 - i * .12) * s, .55 * s, '#23705a', 0, (.22 + i * .32) * s, 0, { seg: 7, mat: 'flat' }), snow && cyl(0, (.3 - i * .07) * s, .31 * s, '#f1faff', 0, (.48 + i * .32) * s, 0, { seg: 7, mat: 'flat' })]));
   const peak = (r, h, x, z, c, ry = 0, seg = 6) => at(group(cyl(0, r, h, c, 0, -.4, 0, { seg, mat: 'flat' }), cyl(0, r * .47, h * .455, '#eef8ff', 0, -.4 + h * .555, 0, { seg, mat: 'flat', ry: .12 })), x, 0, z, ry);
-  const lit8 = [[-5.6, 6.6], [5, -5.6], [-11.4, 1.2], [10.8, 4.2], [4.2, 8.8]]; // Laternen
-  const tub = ticks => { // heißer Pott mit Badeente
-    const steam = swarm(ticks, 9, new T.IcosahedronGeometry(.2, 1), new T.MeshLambertMaterial({ color: '#f4feff', emissive: '#5d8ea6', transparent: true, opacity: .5, flatShading: true }), (i, t, d) => { const p = (i / 9 + t * .14) % 1; d.position.set(Math.sin(i * 2.4) * .5 + p * .3, .75 + p * 1.5, Math.cos(i * 2.4) * .5); d.scale.setScalar(Math.sin(p * PI) * 1.1); });
-    return group(cyl(.88, .8, .75, '#a8683a', 0, 0, 0, { seg: 18 }), [.15, .55].map(y => torus(.87, .03, '#5a646e', 0, y, 0, { rx: H })), torus(.86, .07, '#c48f58', 0, .75, 0, { rx: H }), cyl(.8, .8, .02, '#2fd6cf', 0, .7, 0, { seg: 18 }), ball(.1, '#ffd23c', .25, .7, .2, { s: [1.2, .8, 1] }), ball(.07, '#ffd23c', .33, .82, .2), box(.06, .02, .05, '#ff7a1a', .41, .87, .2), box(.5, .2, .4, '#c48f58', .3, 0, 1.0), steam);
-  };
-  const radome = ticks => { const b = live(ball(.09, '#ff4d5e', 0, -.09, 0, G)); ticks.push(t => b.scale.setScalar(Math.sin(t * 3) > 0 ? 1 : .35)); b.position.set(0, 2.95, 0); return group(cyl(1.1, 1.2, .7, '#2476b0', 0, 0, 0, { seg: 12 }), cyl(1.18, 1.18, .08, '#f7fcff', 0, .68, 0, { seg: 12 }), ball(1.15, '#e6f3fb', 0, .6, 0, F), box(.5, .55, .06, '#ffcf66', 0, .06, 1.17, G), b); };
-  const dryRack = () => group([-1.1, 1.1].map(k => [-1, 1].map(q => box(.06, 1, .06, '#8a5a34', k, 0, q * .22, { rx: -q * .42 }))), [-.18, .18].map(q => box(2.4, .05, .05, '#a8683a', 0, .8, q)), range(9, i => [cyl(.02, .06, .32, i % 2 ? '#c9d6df' : '#9fb4c2', -.96 + i * .24, .46, i % 2 ? .18 : -.18, { seg: 5 }), box(.1, .05, .02, '#9fb4c2', -.96 + i * .24, .42, i % 2 ? .18 : -.18)]));
-  room(8, {
-    size: [24, 20], bg: '#122c4e', sky: '#a9d2ff', ground: '#4fa08e', hemi: 0.64, sun: { color: '#bcd6ff', int: 0.5, pos: [7, 11, 6] }, rackType: 'cabinet',
-    racks: range(6, i => -5.6 + i * 1.9).flatMap(z => row(10, -5, z, 1.05, 0)), per: 16,
-    items: [
-      [() => container(5.6, '#d9442f', '#b93421', 'SERVER 1'), -3.4, -8.6, 0, 5.7, 2.5], [() => container(3.6, '#ffb62e', '#e0951a', 'TRAFO', '#4a2a00'), 2.8, -8.6, 0, 3.7, 2.5], [cabin, -9.9, -8, .25, 2, 1.7],
-      [geyser, -9, 4.6, 0, 2.7, 2.7], [() => drum(.62, .7, '#ff7a1a'), 7.6, -3.4, .4, 1, 1.2], [() => at(drum(.5, .6, '#2fd6cf'), 0, 0, 0), 8.8, -2.6, H, 1, .9], [() => group(drum(.42, .5, '#ffb81f').rotateX(-H).translateZ(.25).translateY(-.42)), 10.6, 8, 0, .9, .9],
-      [snowmobile, 7.4, 5.8, -.9, .9, 1.8], [desk({ acc: '#a5483a', n: 2, w: 1.5, seed: 30 }), -6.6, -2.2, H, 1.5, .8], [tub, -10, -2.6, 0, 1.9, 1.9], [radome, 9.6, -7.6, 0, 2.5, 2.5], [dryRack, 11, .6, H, 2.4, .8],
-      ...lit8.map(([a, b]) => [pole, a, b, 0, .3, .3]),
-      [() => group(ball(.4, '#7d90a3', 0, -.15, 0, { ...F, s: [1.3, .8, 1] }), ball(.28, '#93a6b6', .4, -.1, .2, F), ball(.3, '#f3fbff', -.05, .16, 0, { ...F, s: [1.2, .5, .9] })), -3.6, 8.2, 0, 1.4, 1],
-      [() => group(box(1, .9, .7, '#4f9a86', 0, 0, 0), box(1.06, .1, .76, '#f7fcff', 0, .9, 0), range(5, i => box(.7, .05, .02, '#2f6e5e', 0, .2 + i * .1, .36)), box(.3, .26, .01, '#ffc72e', .28, .58, .36), K.shape([[0, 0], [.05, .1], [.01, .1], [.06, .2], [-.04, .08], [0, .08]], .01, '#20262e', .27, .61, .365)), 6.6, -7.6, 0, 1.1, .8],
-      [() => group(range(3, i => [ball(.34 - i * .08, '#ffffff', 0, i * .42 - .02 * i, 0)]), cyl(.0, .035, .2, '#ff7a1a', 0, .92, .22, { rx: H, seg: 6 }), [-1, 1].map(k => ball(.025, '#20262e', k * .07, 1.02, .16)), cyl(.12, .12, .16, '#20262e', 0, 1.18, 0), cyl(.2, .2, .02, '#20262e', 0, 1.17, 0), torus(.19, .045, '#d9442f', 0, .87, 0, { rx: H, seg: 12 }), [-1, 1].map(k => cyl(.012, .012, .45, '#6b4a30', k * .4, .55, 0, { rz: -k * 1, seg: 5 }))), 1.6, 8, .5, .7, .7],
-    ],
-    stations: [{ x: -5.75, z: -2.2, ry: -H, act: 'type' }, { x: -6.9, z: 4.6, ry: -H, act: 'inspect' }, { x: 6.3, z: -3.6, ry: H, act: 'inspect' }, { x: 2.8, z: -6.8, ry: PI, act: 'inspect' }, { x: 5, z: 2.95, ry: 1, act: 'sweep' }, { x: -1.2, z: 6.4, ry: .3, act: 'phone' }, { x: -8.5, z: -1.4, ry: -2, act: 'drink' }, { x: 9.8, z: .6, ry: H, act: 'inspect' }, { x: 3.6, z: 8, ry: -1.3, act: 'sweep' }, { x: -4.6, z: -6.8, ry: PI, act: 'inspect' }, { x: 5.9, z: .4, ry: -2, act: 'carry' }],
-    cat: { x: -6.75, y: .77, z: -2.7 },
-    make(ticks) {
-      const W = 24, d = 20, z = -d / 2, r = rng(19);
-      const rib = (len, h, x, y, zz, seed, ry) => {
-        const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'), q = rng(seed);
-        for (let i = 0; i < 512; i++) { const v = .45 + .3 * Math.sin(i * .045 + seed) + .25 * q(), e = Math.min(1, i / 70, (511 - i) / 70), l = g.createLinearGradient(0, 128, 0, 0), f = a => Math.max(0, a * v * e).toFixed(3); l.addColorStop(0, 'rgba(60,255,170,0)'); l.addColorStop(.14, `rgba(90,255,180,${f(1.25)})`); l.addColorStop(.45, `rgba(50,220,190,${f(.8)})`); l.addColorStop(.75, `rgba(170,90,255,${f(.55)})`); l.addColorStop(1, 'rgba(255,80,200,0)'); g.fillStyle = l; g.fillRect(i, 0, 1, 128); }
-        const m = new T.Mesh(new T.PlaneGeometry(len, h, 40, 1), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); m.position.set(x, y, zz); m.rotation.y = ry; m.userData.live = true; m.frustumCulled = false;
-        const p = m.geometry.attributes.position; ticks.push(t => { for (let i = 0; i < p.count; i++) { const a = p.getX(i); p.setZ(i, Math.sin(a * .7 + t * .5 + seed) * .7 + Math.sin(a * 1.7 - t * .35) * .25); } p.needsUpdate = true; m.material.opacity = .8 + .2 * Math.sin(t * .7 + seed); }); return m;
-      };
-      const rotor = live(ball(.14, '#ffffff', 0, -.14, .05), range(3, i => { const b = K.shape([[-.05, 0], [.09, .3], [.02, 1.7], [-.02, 1.7]], .03, '#ffffff'); b.rotation.z = i * PI * 2 / 3; return b; })); let sp = 0;
-      ticks.push((t, dt, q) => { sp += dt * (.7 + (q.cool || 0) * .5); rotor.rotation.z = -sp; }); rotor.position.set(6.2, 5.6, z - .5);
-      const spots = [[-3.75, .5, 8.2], [-3.25, .27, 8.4], [7.2, 1.24, -3.45], [10.6, .55, 7.95], [-2.1, 2.8, -8], [-1.55, 2.8, -8.1], [-2.6, 0, 8.6], [-3.1, 0, 9.1]];
-      const puf = swarm(ticks, spots.length, puffinGeo(), K.lit, (i, t, e) => { const [a, b, c] = spots[i], hop = Math.max(0, Math.sin(t * 1.1 + i * 2.1) - .8) * 5; e.position.set(a, b + Math.abs(Math.sin(t * 9)) * hop * .14, c); e.rotation.set(0, .75 + Math.sin(t * .5 + i * 1.7) * .7, 0); e.scale.setScalar(1.15); });
-      const flakes = range(150, () => [r(), r(), r(), r()]);
-      const snow = swarm(ticks, 150, new T.OctahedronGeometry(.032), new T.MeshBasicMaterial({ color: '#ffffff' }), (i, t, e) => { const [a, b, c, s] = flakes[i], y = 6 - ((b * 6 + t * (.35 + s * .4)) % 6); e.position.set((a - .5) * W + Math.sin(t * .6 + s * 9) * .35, y, (c - .5) * d); e.scale.setScalar(.6 + s * .9); });
-      const lit = lit8;
-      return [
-        ground(W + .3, d + .3, 20, 16, ['#e6f3fb', '#dcedf8', '#f0f9fe', '#d3e6f4'], 7), box(W + .3, .9, d + .3, '#8fb4cf', 0, -.92, 0), box(W + .1, .5, d + .1, '#5c7690', 0, -1.4, 0), range(43, i => { const a = i < 24; return ball(.3 + r() * .3, ['#7fa3c0', '#a9cbe0', '#d6ebf7'][i % 3], a ? -11.7 + i : 11.95, -1 - r() * .3, a ? 9.95 : -9.4 + (i - 24), F); }),
-        // Hinterland und Berge
-        box(W + .3, .5, 3.2, '#cfe3f1', 0, -.52, z - 1.6), peak(3, 5, -9.6, z - 1.8, '#4d6a8c', .3), peak(3.4, 7, -4.6, z - 2.4, '#5b7a9d', .9, 7), peak(2.6, 5.2, .6, z - 2, '#48658a', .1), peak(3.2, 6.4, 4.4, z - 2.6, '#5b7a9d', .5), peak(2.4, 4.4, 9.6, z - 1.7, '#48658a', 1.1, 5), peak(1.7, 2.8, -11.8, -5.2, '#5b7a9d', .4, 5),
-        range(8, i => ball(.5 + r() * .5, '#f3fbff', -11.9 + r() * .4, -.35, -3 + i * 1.75, { ...F, s: [.8, .7, 1.4] })),
-        at(container(3.4, '#2f8fd0', '#2476b0', ''), -4.6, 2.62, -8.75, 0),
-        // Holzdeck mit Kabeln
-        range(2, k => [box(4.9, .03, 2.7, '#9a6b3f', .03, -.005, -2.3 + k * 4), range(9, i => box(4.8, .02, .24, i % 2 ? '#c48f58' : '#b88249', .03, .02, -3.48 + i * .295 + k * 4))]),
-        tube('#20262e', [[2.6, .05, -2.7], [3.6, .05, -3.2], [6.8, .05, -3.2]], .04, {}), tube('#ff7a1a', [[2.6, .05, -2.5], [4.2, .05, -2.2], [7.1, .06, -2.9]], .035, {}), tube('#20262e', [[2.6, .05, 1.3], [3.6, .05, .8], [3.9, .05, -5.6], [3.9, .05, -7.4]], .04, {}),
-        tube('#c9d6df', [[-8.3, .1, 3.4], [-8.3, .1, -5.6], [-7.2, .1, -5.6], [-7.2, .1, -8.2], [-6.1, .1, -8.2]], .08, {}), [[-8.3, 1], [-7.7, -5.6]].map(([a, b]) => [cyl(.03, .03, .25, '#5a646e', a, .12, b, { seg: 6 }), torus(.13, .03, '#ff5a45', a, .38, b, { rx: H, seg: 10 })]),
-        cyl(1.15, 1.15, .012, '#8fd9ea', 8.6, .002, 7.9, { seg: 9 }), cyl(.8, .8, .014, '#b5ecf5', 8.5, .003, 7.85, { seg: 7 }),
-        [[-11, 8.8, 1.3], [-9.9, 9.2, .8], [-10.9, 7.4, .9], [11.3, -9.3, 1.5], [7.4, -9.3, 1.1], [-11.4, -5.6, 1.2], [11.4, -4.4, 1]].map(([a, b, s]) => at(fir(s), a, 0, b)),
-        cyl(.07, .13, 5.6, '#f2f8fb', 6.2, 0, z - .6), box(.22, .22, .5, '#ffffff', 6.2, 5.5, z - .65), rotor,
-        fans(ticks, [[-5.5, 1.35, -7.38, 0], [-1.3, 1.35, -7.38, 0], [1.65, 1.35, -7.38, 0], [4.15, 1.35, -7.38, 0], [-5.6, 3.95, -7.53, 0], [-3.7, 3.95, -7.53, 0]], .38, '#f2f5f6', '#8fd9ea'),
-        rib(27, 5, -.5, 6, z - 1.2, 3, 0), rib(22, 4, -12.4, 5, -1, 11, H - .15), rib(20, 4, 4, 8.4, z - 3, 23, -.1), puf, snow,
-        pools([...lit.map(([a, b]) => [a, .05, b, 3.6, 3.6, '#ff9a3c', .5]), [-9.4, .05, -6.4, 4, 3, '#ff9a3c', .45], [9.6, .05, -5.8, 3.4, 2.6, '#ff9a3c', .35], [0, .05, -5.8, 20, 4, '#2dff9e', .3], [2, .05, 7, 18, 6, '#2dffb0', .22], [-6, .05, 1, 9, 9, '#8a5bff', .2], [8.6, .05, 1.4, 8, 10, '#2dff9e', .18]]),
-      ];
-    }
-  });
-
   // ================= 9 Serverhalle: weißer Doppelboden, Ultramarin, eisblauer Kaltgang =================
   const crac = MB.klima();
   const scanner = ticks => {
@@ -301,7 +234,7 @@
   const reception = MB.tresen();
   const lounge = () => group(at(sofa('#4a5a9c', 1.9, { kissen: '#aeb6c4' })(), 0, 0, -.9), at(sofa('#7d8797', 1.4, { kissen: '#4a5a9c' })(), -1.6, 0, .25, H), at(MB.couchtisch(), 0, 0, .35));
   const spare9 = () => group(pallet(0, 0, 0, 0), range(2, i => [box(.5, 1.3, .8, '#26307a', -.29 + i * .58, .14, 0), box(.42, 1.16, .02, '#34e6ff', -.29 + i * .58, .2, .405, GL), range(6, k => box(.36, .05, .02, '#4b5bff', -.29 + i * .58, .28 + k * .18, .41))]));
-  room(9, {
+  room(11, {
     size: [26, 20], bg: '#3246c8', sky: '#f3f6ff', ground: '#8f9bff', hemi: .62, sun: { color: '#ffffff', int: .48, pos: [7, 13, 7] }, rackType: 'cabinet',
     racks: range(6, i => -7 + i * 2.1).flatMap(z => row(16, -8.3, z, 1.05, 0)),
     items: [
@@ -439,7 +372,7 @@
     ticks.unshift((t, dt, q) => { // läuft vor den Schwärmen
       const f = q.fusion ? 1 : 0;
       if (q.fusion !== undefined || on === null) { if (on !== f) { const start = f && (on === 0 || fusSeen === 0) && !calm(); clock = f ? (start ? 0 : 99) : -1; on = f; if (q.fusion !== undefined) fusSeen = f; } }
-      if (f && FUS.ignite) { on = fusSeen = 1; clock = calm() ? 99 : 0; FUS.ignite = false; } // von außen: ROOMS[10].fusion.ignite = true spielt den Aufstart (erneut) ab
+      if (f && FUS.ignite) { on = fusSeen = 1; clock = calm() ? 99 : 0; FUS.ignite = false; } // von außen: ROOMS[12].fusion.ignite = true spielt den Aufstart (erneut) ab
       if (on) clock += dt;
       const c = clock, ign = soft((c - 4.2) / 1.3), run = on && ign > 0;
       S.coil = i => on ? pop((c - 1.1 - i * .15) / .7) : 0; S.col = on ? soft((c - 3) / 1) : 0; S.ign = on ? ign : 0; S.line = on ? soft((c - 5) / 2.2) : 0;
@@ -459,7 +392,7 @@
   const buggy = () => group(box(1.1, .3, 2, '#4b5bff', 0, .22, 0), box(1.12, .1, 2.02, '#34e6ff', 0, .3, 0, { mat: 'glow' }), box(1, .34, .5, '#ffffff', 0, .5, .72), box(.9, .14, .45, '#ff8a3c', 0, .52, .02), box(.9, .42, .12, '#ff8a3c', 0, .56, -.25), box(1, .1, .85, '#26307a', 0, .52, -.62), crate(.6, .35, .5, '#d49a5b', 0, .62, -.65, .2), torus(.14, .025, '#20262e', -.2, .92, .38, { rx: -.8, seg: 12 }), [-1, 1].map(k => [box(.16, .1, .03, '#fff6c9', k * .32, .62, .98, G), [-1, 1].map(q => cyl(.24, .24, .18, '#20262e', k * .5, .15, q * .62, { rz: H, seg: 14 }))]));
   const battery = () => group(range(4, i => [MB.rund(.97, 1.78, .8, '#e9ebee', -1.5 + i, .06, 0, .025, { tex: 'glatt' }), box(.72, .98, .012, '#2a313b', -1.5 + i, .55, .4, { tex: 'glatt' }), range(5, k => [box(.56, .11, .006, '#3a4450', -1.5 + i, .62 + k * .17, .407, { tex: 'glatt' }), box(.34, .025, .004, '#6fe0a0', -1.58 + i, .66 + k * .17, .412, G)]), box(.02, .16, .03, '#7d868e', -1.1 + i, .9, .41, { tex: 'glatt' }), range(4, k => box(.5, .012, .006, '#a3abb4', -1.5 + i, .22 + k * .05, .402, { tex: 'glatt' }))]), box(3.96, .06, .74, '#2d3238', 0, 0, 0));
 
-  room(10, {
+  room(12, {
     size: [36, 28], bg: '#5b9bdc', sky: '#f4f8ff', ground: '#8ea0dd', hemi: .62, sun: { color: '#fff6ea', int: .46, pos: [8, 14, 8] }, rackType: 'cabinet', fusion: FUS,
     racks: ROWS.flatMap(z => row(NX, RX, z, 1.05, 0)),
     items: [
@@ -520,4 +453,5 @@
       ];
     }
   });
+  window.RaumB = { MB, box, cyl, ball, torus, shape, at, panel, group, PI, H, G, F, GL, rng, range, live, geo, disc, KABEL, row, swarm, fans, pools, facet, ground, text, sign, room, screen, mug, desk, chair, plant, sofa, lamp, crate, pallet, barrel, cone, stripes, tube, walls, city }; // Werkzeuge für rooms-c.js und rooms-d.js
 })();
