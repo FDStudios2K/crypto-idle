@@ -1,24 +1,25 @@
-/* Casino (kein DOM): zwei Slots, Blackjack und Roulette, nur mit Spielgeld. Oberfläche: ui-casino.js, Bühne: casino3d.js, casino-slots.js, casino-tisch.js.
+/* Casino (kein DOM): fünf Slots, Blackjack und Roulette, nur mit Spielgeld. Oberfläche: ui-casino.js, Bühne: casino3d.js, casino-slots.js, casino-slots-neu.js, casino-tisch.js.
    Jedes Ergebnis steht schon beim Einsatz fest und wird hier ausgerechnet, die Bühne zeigt es nur. Offene Gewinne warten in x.off und kommen auch an, wenn das Spiel mittendrin zugeht.
    Ausgelost wird mit E.zufall (engine.js). Nichts darf von früheren Runden, Einsatz oder Kontostand abhängen.
    Kein Spiel zahlt im Mittel mehr aus, als man einsetzt (Prüfung: tools/casino/pruefung-regeln.js), sonst wäre das Casino ein Geldhahn. Die angezeigten Auszahlungsquoten in RTP stammen aus dieser Prüfung.
    Einsätze wachsen mit: Maß ist base, der Ertrag je Sekunde beim mittleren Kurs oder, sobald das mehr ist, ein fester Teil von allem, was in diesem Durchlauf verdient wurde (s.run).
    Der Ertrag allein reicht nicht: Er sinkt spät durch die Schwierigkeit, während das Vermögen durch Blöcke und Handel weiterwächst (Kasse dann das Millionenfache von d.norm).
    Gewinne zählen nicht als verdient (weder Genesis noch base), sonst könnte man vor dem Neustart die ganze Kasse verspielen und im Schnitt trotzdem Genesis-Coins gewinnen.
-   Zustand s.x.casino = { p: Treuepunkte (Einsatz in Sekunden base), l: höchste gefeierte Stufe, gr: Gratisdrehs, off: {g, v Gewinn, e Einsatz} | null, bj: laufende Blackjack-Runde | null, zahl: letzte Roulettezahlen, plus: Gewinn und Verlust in diesem Durchlauf, st: Statistik, bet: letzter Einsatz je Spiel } */
+   Zustand s.x.casino = { p: Treuepunkte (Einsatz in Sekunden base), l: höchste gefeierte Stufe, gr: Gratisdrehs, off: {g, v Gewinn, e Einsatz} | null, ri: Risiko, siehe unten, bj: laufende Blackjack-Runde | null, zahl: letzte Roulettezahlen, plus: Gewinn und Verlust in diesem Durchlauf, st: Statistik, bet: letzter Einsatz je Spiel } */
 const Casino = (() => {
   const Z = {
     loc: 2,                                              // ab diesem Standort
-    sec: { gold: [.2, 100], bull: [.2, 100], bj: [.5, 1200], ro: [.1, 300] },  // kleinster und größter Einsatz in Sekunden base (bj: Hauptwette, ro: ein Jeton)
+    sec: { gold: [.2, 100], bull: [.2, 100], buch: [.2, 100], falke: [.2, 100], mond: [.2, 100], bj: [.5, 1200], ro: [.1, 300] },  // kleinster und größter Einsatz in Sekunden base (bj: Hauptwette, ro: ein Jeton)
     teil: 20000,                                         // base ist mindestens s.run durch diese Zahl: größter Sloteinsatz 0,5 % von allem Verdienten, Blackjack und Roulettetisch 6 %, mit Treuestufe bis zum Doppelten
     neben: .25,                                          // Nebenwetten beim Blackjack: höchstens dieser Anteil des Limits
     tisch: 1200,                                         // Roulette: höchster Einsatz am ganzen Tisch in Sekunden
+    risiko: 5,                                           // so oft hintereinander lässt sich ein Gewinn verdoppeln
     max: 2500,                                           // höchster Gewinn einer Slotrunde, mal Einsatz
     pkt: 20, pktTisch: 240,                              // so viele Treuepunkte bringt ein Einsatz höchstens (beim Kauf von Freispielen je Dreh gerechnet)
     vip: [0, 300, 1500, 6000, 20000, 60000], lim: [1, 1.2, 1.4, 1.6, 1.8, 2], gratis: [0, 5, 10, 15, 20, 30], gsec: 5, // Treuestufen: Punkte, Faktor auf die Limits, geschenkte Drehs und ihr Einsatz in Sekunden
   };
   const VIP = ['Gast', 'Bronze', 'Silber', 'Gold', 'Platin', 'Diamant'];
-  const RTP = { gold: .959, bull: .967, bj: .995, ro: .973, pp: .948, tp: .959 };
+  const RTP = { gold: .959, bull: .967, buch: .958, falke: .972, mond: .954, bj: .995, ro: .973, pp: .948, tp: .959 };
   const base = (s, d) => Math.max(d.norm, .5, s.run / Z.teil), X = s => s.x.casino, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z;
   const sum = a => a.reduce((x, y) => x + y, 0), cents = v => Math.round(v * 100) / 100;
   const ziehe = (w, rnd) => { let r = rnd() * sum(w), i = 0; while (i < w.length - 1 && (r -= w[i]) >= 0) i++; return i; }; // Nummer nach Gewicht
@@ -37,7 +38,7 @@ const Casino = (() => {
   // ---------- Geld ----------
   function setze(s, d, e, pkt = Z.pktTisch) { const x = X(s); s.eur -= e; x.p = Math.min(1e12, x.p + Math.min(pkt, e / base(s, d))); x.st.n++; x.st.set = Math.min(E.MAX, x.st.set + e); }
   function zahle(s, v, e, g) {
-    const x = X(s); s.eur = Math.min(E.MAX, s.eur + v); x.plus += v - e;
+    const x = X(s); s.eur = Math.min(E.MAX, s.eur + v); x.plus += v - e; if (g == 'ri') { x.st.win = Math.max(0, Math.min(E.MAX, x.st.win + v - e)); return v; } // Risiko ändert nur den Gewinn der Runde
     x.st.win = Math.min(E.MAX, x.st.win + v); if (e > 0 && v / e > x.st.top) x.st.top = v / e; if (v - e > x.st.best) x.st.best = v - e; return v;
   }
   function kasse(s) { const x = X(s), o = x.off; if (!o) return null; x.off = null; zahle(s, o.v, o.e, o.g); return o; } // offenen Gewinn auszahlen
@@ -120,12 +121,97 @@ const Casino = (() => {
     return deckel(o);
   }
   const deckel = o => { o.w = Math.round(o.w * 1e4) / 1e4; if (o.w > Z.max) { o.w = Z.max; o.voll = 1; } return o; };
-  const SLOT = { gold, bull }, KAUF = { gold: G.kauf, bull: B.kauf };
+
+  // ================= Drei weitere Slots =================
+  // Feld mit Gewichten je Walze; einzeln = Symbole, die auf einer Walze zusammen höchstens einmal liegen dürfen
+  const feldW = (w, rnd, einzeln = [], stapel = .3) => Array.from({ length: 5 }, (_, c) => { const g = Array.isArray(w[0]) ? w[c] : w, col = []; for (let r = 0; r < 3; r++) { let v = r && !einzeln.includes(col[r - 1]) && rnd() < stapel ? col[r - 1] : ziehe(g, rnd); while (einzeln.includes(v) && col.some(q => einzeln.includes(q))) v = ziehe(g, rnd); col.push(v); } return col; });
+  // Gewinnlinien mit Joker 0: von links, zwei bis fünf gleiche; sp Freispielsymbol, das auf Linien nichts zählt; oben = Symbol, für das Joker allein zählen
+  function linienW(f, L, pay, sp, oben) {
+    const r = []; L.forEach((l, i) => {
+      let s = 0, n = 0, wn = 0; for (let c = 0; c < 5; c++) { const v = f[c][l[c]]; if (v == sp) break; if (v && s && v != s) break; if (v) s = v; else if (!s) wn++; n++; }
+      const a = s ? pay[s]?.[n - 2] || 0 : 0, b = pay[oben][wn - 2] || 0; if (a || b) r.push(a >= b ? { i, s, n, w: a } : { i, s: oben, n: wn, w: b });
+    }); return r;
+  }
+  const wS = l => sum(l.map(q => q.w)), wieviele = (f, s) => f.flat().filter(v => v == s).length;
+
+  // ----- „Buch der Krypta“: 10 Linien, das Buch ist Joker und Freispielsymbol zugleich, in den Freispielen wächst ein ausgelostes Symbol über ganze Walzen -----
+  // 0 Buch, 1 Forscherin, 2 Goldmaske, 3 Schakal, 4 Skarabäus, 5 A, 6 K, 7 Q, 8 J, 9 Zehn, 10 offenes Buch, 11 Fackel (beide nur auf der Bühne)
+  const BU = {
+    lines: G.lines.slice(0, 10),
+    pay: { 1: [1, 10, 100, 500], 2: [.5, 4, 40, 200], 3: [.5, 3, 10, 75], 4: [.5, 3, 10, 75], 5: [0, .5, 4, 15], 6: [0, .5, 4, 15], 7: [0, .5, 2.5, 10], 8: [0, .5, 2.5, 10], 9: [0, .5, 2.5, 10] }, // 2, 3, 4, 5 gleiche, mal Einsatz
+    //  Buch For Mas Sch Ska  A   K   Q   J   10
+    w: [[3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6]],
+    fw: [3.8, 5.6, 7.4, 11, 11, 12, 12, 12, 12, 12],
+    sc: { 3: 2, 4: 20, 5: 200 }, frei: 10, kauf: 53,
+  };
+  /* Rückgabe { g, f, m, l, sc Bücher, scw Gewinn der Bücher, w, frei: { n, s: Sondersymbol, w, d: [{ f, l, sc, scw, wa: [Walzen, auf denen es wächst], ww: Gewinn daraus, plus, w }] } } */
+  function buch(rnd = E.zufall, force) {
+    let f; do f = feldW(BU.w, rnd, [0]); while (force == 'frei' && wieviele(f, 0) != 3);
+    const l = linienW(f, BU.lines, BU.pay, -1, 1), sc = wieviele(f, 0), scw = BU.sc[sc] || 0, o = { g: 'buch', f, l, sc, scw, w: wS(l) + scw };
+    if (sc > 2) { const r = o.frei = { n: BU.frei, s: 1 + Math.floor(rnd() * 9), w: 0, d: [] }; let left = BU.frei; while (left-- > 0 && r.d.length < 100) r.d.push(buchFrei(r, rnd)), left += r.d[r.d.length - 1].plus || 0; o.w += r.w; } return deckel(o);
+  }
+  function buchFrei(r, rnd) {
+    const f = feldW(BU.fw, rnd, [0]), l = linienW(f, BU.lines, BU.pay, -1, 1), sc = wieviele(f, 0), scw = BU.sc[sc] || 0, q = { f, l, sc, scw, w: wS(l) + scw }, wa = [0, 1, 2, 3, 4].filter(c => f[c].includes(r.s)), p = wa.length > 1 ? BU.pay[r.s][wa.length - 2] : 0;
+    if (p) { q.wa = wa; q.ww = p * BU.lines.length; q.w += q.ww; } if (sc > 2) q.plus = BU.frei; r.w += q.w; return q;
+  }
+
+  // ----- „Falkenauge“: 10 Linien, der Falke ist Joker und breitet sich über die ganze Walze aus; in den Freispielen wertet er die Tafeln auf -----
+  // 0 Falke, 1 Tempeltor (Freispiele), 2 Auge, 3 Kobra, 4 Ankh, 5 Lotus, 6 Krummstab, 7 A, 8 K, 9 Q, 10 J, 11 Zehn
+  const FA = {
+    lines: G.lines.slice(0, 10),
+    pay: { 2: [.5, 5, 20, 60], 3: [.4, 4, 14, 40], 4: [.3, 3, 10, 30], 5: [.2, 2, 8, 20], 6: [.2, 1.5, 6, 15], 7: [0, .7, 2.2, 8], 8: [0, .7, 2.2, 8], 9: [0, .5, 1.6, 6], 10: [0, .5, 1.6, 6], 11: [0, .5, 1.6, 6] },
+    //        Fal Tor Aug Kob Ank Lot Kru  A   K   Q   J  10
+    w: [[0, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.4, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.4, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.4, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [0, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13]],
+    ff: 4, // Gewicht des Falken in den Freispielen
+    leiter: [6, 5, 4, 3, 2], // Tafeln von unten nach oben, jeder Falke in den Freispielen macht die unterste zur nächsthöheren
+    sc: { 3: 2, 4: 20, 5: 100 }, frei: 12, plus: [0, 1, 3, 5], kauf: 79,
+  };
+  const FAF = FA.w.map((g, c) => g.map((v, i) => i == 0 && c > 0 && c < 4 ? FA.ff : v));
+  // Ein Dreh: st Stufe der Leiter vorher. Rückgabe { f gezogenes Feld, vo Walzen mit Falke, l, sc, scw, w }
+  function falkeDreh(w, rnd, st = 0) {
+    const f = feldW(w, rnd, [0, 1]).map(c => c.map(v => { const i = FA.leiter.indexOf(v); return i >= 0 && i < st ? FA.leiter[st] : v; })), vo = [1, 2, 3].filter(c => f[c].includes(0)), g = f.map((c, i) => vo.includes(i) ? [0, 0, 0] : c), l = linienW(g, FA.lines, FA.pay, 1, 2), sc = wieviele(f, 1), scw = FA.sc[sc] || 0; return { f, vo, l, sc, scw, w: wS(l) + scw };
+  }
+  function falke(rnd = E.zufall, force) {
+    let q; do q = falkeDreh(FA.w, rnd); while (force == 'frei' && q.sc != 3 || force == 'falke' && q.vo.length < 2); const o = { g: 'falke', ...q };
+    if (q.sc > 2) { const r = o.frei = { n: FA.frei, w: 0, d: [] }; let left = FA.frei, st = 0; while (left-- > 0 && r.d.length < 100) { const k = falkeDreh(FAF, rnd, st), n = k.vo.length; k.st = st; st = Math.min(4, st + n); k.nach = st; k.plus = FA.plus[n] + (k.sc > 2 ? FA.frei : 0); left += k.plus; r.d.push(k); r.w += k.w; } o.w += r.w; } return deckel(o);
+  }
+
+  // ----- „Mondfahrt“: 20 Linien, die Rakete ist Joker, fliegt bei jedem kostenlosen Weiterdreh eine Walze nach links und trägt dabei einen wachsenden Faktor -----
+  // 0 Rakete, 1 Mond (Freiflüge), 2 Astronautenhund, 3 Alien, 4 UFO, 5 Satellit, 6 Mondmünze, 7 Ringplanet, 8 Erde, 9 Mars, 10 Eisplanet, 11 Gasplanet
+  const MO = {
+    lines: G.lines,
+    pay: { 2: [0, 1.5, 6, 30], 3: [0, 1, 4, 18], 4: [0, .8, 3, 12], 5: [0, .6, 2, 8], 6: [0, .5, 1.6, 6], 7: [0, .3, .9, 3], 8: [0, .3, .8, 2.5], 9: [0, .25, .7, 2.2], 10: [0, .2, .6, 2], 11: [0, .2, .6, 2] },
+    //        Rak Mon Hun Ali UFO Sat Mün Rin Erd Mar Eis Gas
+    w: [[0, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16]],
+    fr: 5.65, nr: .83,             // Gewicht der Rakete in den Freiflügen und in den Weiterdrehs
+    sc: { 3: 2, 4: 10, 5: 50 }, frei: 8, plus: 3, // so viele Freiflüge dazu je neuer Höhe
+    hoch: 3, stufen: 4,          // je drei Raketen eine Höhe weiter, neue Raketen starten dort mit einem Faktor mehr
+    kauf: 71,
+  };
+  const moW = (rak, mond = 1) => MO.w.map((g, c) => g.map((v, i) => i == 0 ? c ? rak : 0 : i == 1 ? v * mond : v)), MOW = [moW(MO.w[1][0]), moW(MO.fr), moW(MO.nr, 0)];
+  // Ein Dreh samt Weiterdrehs: s: [{ f, rk: [[Walze, Reihe, Faktor, neu]], x Faktor zusammen, l, r ohne Faktor, w }]
+  function mondDreh(w, rnd, start = 1, f0) {
+    const q = { s: [], w: 0, n: 0 }; let rk = [], f = f0 || feldW(w, rnd, [0, 1]), g = 0; q.sc = wieviele(f, 1); q.scw = MO.sc[q.sc] || 0; q.w = q.scw;
+    while (g++ < 40) { for (let c = 1; c < 5; c++) for (let r = 0; r < 3; r++) if (f[c][r] == 0 && !rk.some(p => p[0] == c && p[1] == r)) { rk.push([c, r, start, 1]); q.n++; }
+      const x = sum(rk.map(p => p[2])) || 1, l = linienW(f, MO.lines, MO.pay, 1, 2), e = wS(l); q.s.push({ f, rk: rk.map(p => p.slice()), x, l, r: e, w: e * x }); q.w += e * x;
+      rk = rk.map(p => [p[0] - 1, p[1], p[2] + 1, 0]).filter(p => p[0] >= 0); if (!rk.length) break; f = feldW(MOW[2], rnd, [0, 1]); for (const p of rk) f[p[0]][p[1]] = 0; }
+    q.f = q.s[0].f; return q;
+  }
+  function mond(rnd = E.zufall, force) {
+    let f; do f = feldW(MOW[0], rnd, [0, 1]); while (force == 'frei' && wieviele(f, 1) != 3 || force == 'rakete' && !f[4].includes(0)); const q = mondDreh(MOW[0], rnd, 1, f), o = { g: 'mond', ...q };
+    if (q.sc > 2) { const r = o.frei = { n: MO.frei, w: 0, d: [] }; let left = MO.frei, rak = 0; while (left-- > 0 && r.d.length < 100) { const h = Math.min(MO.stufen, Math.floor(rak / MO.hoch)), k = mondDreh(MOW[1], rnd, 1 + h); rak += k.n; const neu = Math.min(MO.stufen, Math.floor(rak / MO.hoch)); k.h = h; k.nach = neu; k.rak = rak; k.plus = (neu - h) * MO.plus + (k.sc > 2 ? MO.frei : 0); left += k.plus; r.d.push(k); r.w += k.w; } o.w += r.w; } return deckel(o);
+  }
+
+  const SLOT = { gold, bull, buch, falke, mond }, KAUF = { gold: G.kauf, bull: B.kauf, buch: BU.kauf, falke: FA.kauf, mond: MO.kauf }, SLOTS = Object.keys(SLOT);
   // Drehen: kauf = Freispiele kaufen, gratis = geschenkter Dreh. Rückgabe Runde mit e (Einsatz) oder null
   function spin(s, d, g, o = {}, rnd = E.zufall) {
-    const x = X(s); if (!SLOT[g]) return null; kasse(s); const frei = o.gratis && x.gr > 0, e = frei ? +(Z.gsec * base(s, d)).toPrecision(2) : bet(s, d, g), k = frei ? 0 : e * (o.kauf ? KAUF[g] : 1); if (s.eur < k) return null;
-    if (frei) x.gr--; else setze(s, d, k, Z.pkt * (o.kauf ? KAUF[g] : 1)); const ab = { gross: 30, riesig: 160 }[o.force]; let r = SLOT[g](rnd, o.kauf ? 'frei' : o.force), n = 0; if (ab) while (n++ < 3e5 && (r.w < ab || r.frei || r.halt)) { const q = SLOT[g](rnd); if (q.w > r.w && !q.frei && !q.halt) r = q; } r.e = e; r.k = k; x.off = { g, v: r.w * e, e: k }; const S = x.st; if (r.frei) S.frei++; if (r.halt) S.tresor++; if (r.halt?.grand) S.grand++; if (r.w > S.mal) S.mal = r.w; return r;
+    const x = X(s); if (!SLOT[g]) return null; kasse(s); x.ri = null; const frei = o.gratis && x.gr > 0, e = frei ? +(Z.gsec * base(s, d)).toPrecision(2) : bet(s, d, g), k = frei ? 0 : e * (o.kauf ? KAUF[g] : 1); if (s.eur < k) return null;
+    if (frei) x.gr--; else setze(s, d, k, Z.pkt * (o.kauf ? KAUF[g] : 1)); const ab = { gross: 30, riesig: 160 }[o.force]; let r = SLOT[g](rnd, o.kauf ? 'frei' : o.force), n = 0; if (ab) while (n++ < 3e5 && (r.w < ab || r.frei || r.halt)) { const q = SLOT[g](rnd); if (q.w > r.w && !q.frei && !q.halt) r = q; } r.e = e; r.k = k; x.off = { g, v: r.w * e, e: k }; if (RISIKO.includes(g) && r.w > 0) x.ri = { v: r.w * e, n: Z.risiko }; const S = x.st; if (r.frei) S.frei++; if (r.halt) S.tresor++; if (r.halt?.grand) S.grand++; if (r.w > S.mal) S.mal = r.w; return r;
   }
+
+  // Risiko: den letzten Gewinn auf Rot oder Schwarz setzen, genau eins zu eins, ohne Treuepunkte. x.ri = { v Betrag, n so oft geht es noch } | null. Rückgabe { k Karte 0 bis 51, gut, v Gewinn }
+  const RISIKO = ['buch', 'falke'];
+  function risiko(s, d, farbe, rnd = E.zufall) { const x = X(s), q = x.ri; kasse(s); if (!q || s.eur < q.v) return null; s.eur -= q.v; const k = Math.floor(rnd() * 52), gut = (farbe == 'rot') == rot(k), v = gut ? q.v * 2 : 0; x.off = { g: 'ri', v, e: q.v }; x.ri = gut && q.n > 1 ? { v, n: q.n - 1 } : null; return { k, gut, v }; }
 
   // ================= Blackjack =================
   // 6 Decks, jede Runde frisch gemischt. Der Dealer zieht bis 16 und steht auf jeder 17. Blackjack zahlt 3:2, Versicherung 2:1. Verdoppeln mit zwei Karten, auch nach dem Teilen, bis zu vier Hände, Asse bekommen je eine Karte
@@ -175,10 +261,10 @@ const Casino = (() => {
   }
 
   // ---------- Spielstand ----------
-  const fresh = () => ({ p: 0, l: 0, gr: 0, off: null, bj: null, zahl: [], plus: 0, bet: {}, neu: 0, st: { n: 0, set: 0, win: 0, top: 0, best: 0, mal: 0, frei: 0, tresor: 0, grand: 0, bj: 0, plein: 0 } });
+  const fresh = () => ({ p: 0, l: 0, gr: 0, off: null, ri: null, bj: null, zahl: [], plus: 0, bet: {}, neu: 0, st: { n: 0, set: 0, win: 0, top: 0, best: 0, mal: 0, frei: 0, tresor: 0, grand: 0, bj: 0, plein: 0 } });
   function load(o) {
     const f = fresh(), big = v => num(v, 0, E.MAX); f.p = num(o.p, 0, 1e12); f.l = Math.floor(num(o.l, 0, VIP.length - 1)); f.gr = Math.floor(num(o.gr, 0, 500)); f.neu = num(o.neu, 0, 1); f.plus = num(o.plus, -E.MAX, E.MAX); for (const k in f.st) f.st[k] = big(o.st?.[k]);
-    for (const k in Z.sec) if (o.bet?.[k] > 0) f.bet[k] = big(o.bet[k]); if (Array.isArray(o.zahl)) f.zahl = o.zahl.filter(n => n >= 0 && n < 37).slice(0, 20); if (o.off && o.off.v >= 0) f.off = { g: String(o.off.g), v: big(o.off.v), e: big(o.off.e) };
+    for (const k in Z.sec) if (o.bet?.[k] > 0) f.bet[k] = big(o.bet[k]); if (Array.isArray(o.zahl)) f.zahl = o.zahl.filter(n => n >= 0 && n < 37).slice(0, 20); if (o.off && o.off.v >= 0) f.off = { g: String(o.off.g), v: big(o.off.v), e: big(o.off.e) }; if (o.ri && o.ri.v > 0) f.ri = { v: big(o.ri.v), n: Math.floor(num(o.ri.n, 1, Z.risiko, 1)) };
     const y = o.bj, K = a => Array.isArray(a) && a.length && a.every(k => Number.isInteger(k) && k >= 0 && k < 312); if (y && (y.ph == 'spiel' || y.ph == 'vers') && K(y.d) && K(y.u) && Array.isArray(y.h) && y.h.length && y.h.every(h => K(h.c)) && y.h[y.a]) f.bj = y; return f;
   }
   const isOpen = s => s.maxLoc >= Z.loc;
@@ -189,8 +275,8 @@ const Casino = (() => {
   [['cas1', 'Glückspilz', 'Eine Slotrunde mit mindestens dem 100-Fachen gewonnen', x => x.st.mal >= 100], ['cas3', 'Alles auf eine Zahl', 'Beim Roulette eine einzelne Zahl getroffen', x => x.st.plein >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
-    id: 'casino', Z, VIP, RTP, G, B, SLOT, KAUF, PP, TP, PPN, TPN, RAD, ROT, fresh, load, isOpen, bets, bet, setBet, base, level, stufe, kasse, spin, gold, bull, deal, versichern, kann, zug, zahl, isBJ, farbe, rang, punkte, rot, paar, drei, dreh, feld, quote, grenze, aufstieg, state: X,
-    revalue(x, n) { x.plus = n(x.plus); for (const k in x.bet) x.bet[k] = n(x.bet[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.bj = null; },
+    id: 'casino', Z, VIP, RTP, G, B, BU, FA, MO, SLOTS, linienW, SLOT, KAUF, PP, TP, PPN, TPN, RAD, ROT, fresh, load, isOpen, bets, bet, setBet, base, level, stufe, kasse, spin, risiko, RISIKO, gold, bull, buch, falke, mond, deal, versichern, kann, zug, zahl, isBJ, farbe, rang, punkte, rot, paar, drei, dreh, feld, quote, grenze, aufstieg, state: X,
+    revalue(x, n) { x.plus = n(x.plus); for (const k in x.bet) x.bet[k] = n(x.bet[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.ri = null; x.bj = null; },
     fork(a) { const f = fresh(); if (a) { Object.assign(f, { p: a.p, l: a.l, gr: a.gr, st: { ...a.st }, zahl: a.zahl.slice(), neu: a.neu }); } return f; }, // Treuestufe bleibt, das Geld nicht
   });
 })();
