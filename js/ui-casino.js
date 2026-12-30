@@ -1,4 +1,4 @@
-/* Casino: Oberfläche. Reiter unter Team mit Treuestufe und vier Spielen, jedes Spiel als Vollbild (#cas) über der angehaltenen Karte. Regeln: mod-casino.js, Bühnen: casino-slots.js, casino-tisch.js
+/* Casino: Oberfläche. Reiter im Bereich Casino (am Handy unter Stadt) mit Treuestufe und vier Spielen, jedes Spiel als Vollbild (#cas) über der angehaltenen Karte. Regeln: mod-casino.js, Bühnen: casino-slots.js, casino-tisch.js
    Das Ergebnis steht beim Einsatz fest, der Gewinn liegt in x.off und wird nach der Schau ausgezahlt, beim Schließen oder beim nächsten Start sofort. Die Schau läuft auch bei abgeschalteten Animationen (Ausnahme in style.css wie beim Auspacken) */
 (() => {
   const C = window.Casino; if (!C) return;

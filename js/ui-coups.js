@@ -1,4 +1,4 @@
-/* Überfälle und Coups: Oberfläche. Reiter „Coups“ unter Team (Ausrüstung gegen Diebe, Leute, Ziele), die Leiste während eines Überfalls (liegt über dem Raum, Diebe lassen sich dort und im Raum antippen) und das Fenster für den laufenden Coup. Regeln: mod-coups.js (Coups) */
+/* Überfälle und Coups: Oberfläche. „Coups“, am PC eigener Bereich, am Handy unter Stadt (Ausrüstung gegen Diebe, Leute, Ziele), die Leiste während eines Überfalls (liegt über dem Raum, Diebe lassen sich dort und im Raum antippen) und das Fenster für den laufenden Coup. Regeln: mod-coups.js (Coups) */
 (() => {
   const C = window.Coups; if (!C) return; const Z = C.Z;
   const CSS = `

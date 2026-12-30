@@ -1,4 +1,4 @@
-/* KI-Aufträge: Oberfläche. Reiter unter Karten mit Nachfrage, Anteil, laufenden Aufträgen und Anfragen, dazu das Gespräch als Chat und die Zwischenfälle. Regeln und Texte: mod-ki.js (KI) */
+/* KI-Aufträge: Oberfläche. Am PC eigener Bereich, am Handy unter Team, mit Nachfrage, Anteil, laufenden Aufträgen und Anfragen, dazu das Gespräch als Chat und die Zwischenfälle. Regeln und Texte: mod-ki.js (KI) */
 (() => {
   const K = window.KI, Z = window.ContactsUI?.zeichnen; if (!K || !Z) return;
   const CSS = `

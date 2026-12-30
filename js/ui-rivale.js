@@ -1,4 +1,4 @@
-/* Rivale: Oberfläche. Reiter unter Team mit Marktanteil, Short-Attacke, Anteilen und Sabotage, dazu das Bieterduell, die Dialoge und die Übernahme. Regeln: mod-rivale.js (Rivale) */
+/* Rivale: Oberfläche. Am PC eigener Bereich, am Handy unter Stadt, mit Marktanteil, Short-Attacke, Anteilen und Sabotage, dazu das Bieterduell, die Dialoge und die Übernahme. Regeln: mod-rivale.js (Rivale) */
 (() => {
   const R = window.Rivale, U = window.ContactsUI?.zeichnen; if (!R || !U) return;
   const CSS = `
