@@ -69,11 +69,11 @@ const E = (() => {
     { name: 'Büroetage', cost: 13e6, slots: 240, mult: 1.65, watt: 320, text: 'Mit Obstkorb, Tischkicker und Skyline.' },
     { name: 'Lagerhalle', cost: 60e6, slots: 360, mult: 1.7, watt: 400, text: 'Ab jetzt kommen die Karten auf Paletten.' },
     { name: 'Kleines Rechenzentrum', cost: 120e6, slots: 480, mult: 1.75, watt: 400, text: 'Endlich ein Raum, der nur für Rechner gebaut wurde.' },
-    { name: 'Serverhalle', cost: 210e6, slots: 960, mult: 1.8, watt: 560, text: 'Doppelboden, Kaltgang, Zutritt nur mit Handscan.' },
+    { name: 'Serverhalle', cost: 210e6, slots: 960, mult: 1.8, watt: 560, text: 'Doppelboden, Kaltgang, Zutritt nur mit Ausweis.' },
     { name: 'Etagen-Rechenzentrum', cost: 320e6, slots: 1200, mult: 1.83, watt: 600, text: 'Vier Stockwerke Server. Der Aufzug fährt nur für Paletten.' },
     { name: 'Großrechenzentrum', cost: 450e6, slots: 1600, mult: 1.86, watt: 650, text: 'Eine riesige Halle mit eigenen Kühltürmen.' },
     { name: 'Rechenzentrum-Campus', cost: 640e6, slots: 2000, mult: 1.9, watt: 700, text: 'Vier Hallen auf eigenem Gelände. Mit Werkverkehr.' },
-    { name: 'Alpenbunker', cost: 980e6, slots: 480, mult: 12, watt: 3200, nur: [11, 12, 14], text: 'Tief im Berg ist weniger Platz. Hier laufen nur die stärksten Karten.' },
+    { name: 'Alpenbunker', cost: 980e6, slots: 480, mult: 10, watt: 3200, nur: [11, 12, 14], text: 'Tief im Berg ist weniger Platz. Hier laufen nur die stärksten Karten.' },
   ];
 
   // ---------- Karten: rate = Euro pro Sekunde je Karte bei normalem Kurs. Preis und Leistung gelten für PACK Karten, eine einzelne kostet und bringt ein PACK-tel davon. rgb = animierte Beleuchtung an der Karte ----------
