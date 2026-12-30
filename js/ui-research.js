@@ -28,6 +28,7 @@
 .rs-n.end{width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:24px}.rs-n.end .ic{width:36px;height:36px}
 .rs-n i{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);min-width:30px;padding:1px 7px;border-radius:9px;background:var(--bg);color:var(--mute);font:600 13px/1.35 var(--txt);text-align:center;font-style:normal}
 .rs-n.can i{background:var(--c);color:#1d1420}.rs-n.got i{display:none}
+.rs-n.best{outline:3px solid var(--good);outline-offset:3px}.rs-n.best::after{content:"Beste Wahl";position:absolute;left:50%;top:-17px;transform:translateX(-50%);padding:3px 7px;border-radius:8px;background:var(--good);color:#10300f;font:600 12px/1 var(--txt);white-space:nowrap;z-index:2}.rs-n.best.sel{outline-color:var(--ink)}
 .rs-n.pop{animation:rs-pop .6s cubic-bezier(.2,1.6,.4,1)}
 .rs-n.pop::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 4px var(--c);animation:rs-ring .8s ease-out forwards}
 .rs-sp{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c);pointer-events:none;animation:rs-fly .8s cubic-bezier(.1,.7,.4,1) forwards}
@@ -93,6 +94,7 @@
   function update() {
     if (!root) return; const s = api.s(), d = api.d(), x = X(); if (!x) return; if (!wNow) layout();
     tx(el.p, nf(x.p) + ' Punkte'); tx(el.r, `+${(((d.research?.sec) || 0) * 60).toFixed(1).replace('.', ',')} je Minute, dazu Blöcke`);
+    const t = E.tipp.best('research', s, d, { free: !!(api.free && api.free()) })?.k; for (const n of R.NODES) nodes[n.id].classList.toggle('best', n.id == t);
     const k = Object.keys(x.got).join() + '|' + R.NODES.filter(n => R.ready(x, n) && x.p >= R.costOf(x, n)).map(n => n.id).join() + '|' + sel + x.re;
     if (k != last) {
       last = k; let low = 0; for (const n of R.NODES) { const s1 = step(x, n), c1 = clear(x, n); vis[n.id] = s1; nodes[n.id].style.display = s1 ? '' : 'none'; if (s1) low = Math.max(low, pos(n, 1)[1]); if (nodes[n.id]._c1 !== c1) { nodes[n.id]._c1 = c1; nodes[n.id].firstChild.outerHTML = c1 ? ic(IC[n.id]) : '<span>?</span>'; nodes[n.id].classList.toggle('fog', !c1); nodes[n.id].setAttribute('aria-label', c1 ? n.name : 'Noch unbekannt'); } }
