@@ -154,13 +154,13 @@ const E = (() => {
   ];
 
   // ---------- Team: Stufe 0 bis 10, Schulung 0 bis 3 (verstärkt die Wirkung um je 50 %) ----------
-  // add = Ertrag je Stufe, für alle in einem gemeinsamen Topf (d.teamX). Preis und add sind so abgestimmt, dass sich jeder nach dem Freischalten etwa gleich schnell bezahlt macht: teurer heißt stärker. Nach Änderungen tools/team-fair.js und tools/sim-lang.js laufen lassen
+  // add = Ertrag je Stufe, für alle in einem gemeinsamen Topf (d.teamX). Preis und add sind so abgestimmt, dass sich jeder nach dem Freischalten etwa gleich schnell bezahlt macht: teurer heißt stärker. Ausnahme seit 30.12.2026 auf Franks Wunsch: die Traderin bringt durch den Blitzhandel (mod-bot.js) etwa das Doppelte. Nach Änderungen tools/team-fair.js und tools/sim-lang.js laufen lassen
   const STAFF = [
     { id: 'praktikant', img: 0, name: 'Praktikant', eff: 'Klickt den Mine-Button von allein, Ertrag +0,5 %', cost: 3000, add: .005, loc: 1, text: 'Schraubt, fegt, holt Kaffee.' },
     { id: 'technik', img: 1, name: 'Technikerin', eff: 'Ertrag +0,8 %, behebt Störungen schneller', cost: 10e3, add: .008, loc: 2, text: 'Hört am Lüfter, was fehlt.' },
     { id: 'tester', img: 2, name: 'Testerin', eff: 'Ertrag +0,5 %, Blöcke füllen sich 2 % schneller', cost: 45e3, add: .005, loc: 3, text: 'Prüft jede Karte mit dem Tablet.' },
     { id: 'klima', img: 3, name: 'Kältetechniker', eff: 'Ertrag +1,1 %, Kühlleistung +8 %', cost: 130e3, add: .011, loc: 4, text: 'Trägt auch im August Mütze.' },
-    { id: 'trader', img: 4, name: 'Traderin', eff: 'Ertrag +1,3 %, Blitzhandel nebenbei, Limit +5 %', cost: 380e3, add: .013, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
+    { id: 'trader', img: 4, name: 'Traderin', eff: 'Ertrag +1,3 %, starker Blitzhandel, handelt auf Wunsch mit deinem Geld, Limit +5 %', cost: 380e3, add: .013, loc: 5, text: 'Schläft mit offenem Orderbuch.' },
     { id: 'elektriker', img: 5, name: 'Elektriker', eff: 'Ertrag +1,4 %, Stromkosten −2 %', cost: 850e3, add: .014, loc: 6, text: 'Findet jede Sicherung im Dunkeln.' },
     { id: 'security', img: 7, name: 'Security', eff: 'Ertrag +1,5 %, fängt Diebe, weniger Störungen, offline +4 %', cost: 1.7e6, add: .015, loc: 7, text: 'Hat den Hausmeister überprüft. Zweimal.' },
     { id: 'managerin', img: 8, name: 'Managerin', eff: 'Ertrag +2,5 %, kauft auf Wunsch Karten selbst ein', cost: 2.7e6, add: .025, loc: 8, text: 'Hat für alles eine Tabelle.' },
