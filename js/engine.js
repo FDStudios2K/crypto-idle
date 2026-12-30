@@ -7,6 +7,11 @@ const E = (() => {
   // Anknüpfung für mod-trade.js: in Positionen gebundenes Positionslimit je Währung
   const ext = { bound: () => 0 };
   const freshX = () => Object.fromEntries(MODS.map(m => [m.id, m.fresh ? m.fresh() : {}]));
+  // ---------- Zufall ----------
+  // Alles, wo Glück über ein Ergebnis entscheidet (Kurse, Pakete, Kontakte, Überfälle, Rivale, KI, Wetter, Casino), nimmt E.zufall und nie Math.random: der Sicherheits-Zufall des Geräts (crypto; das System speist ihn aus Hardware-Rauschen).
+  // Jede Zahl hat 53 Bit, wird einmal benutzt und dann gelöscht. Reine Optik (Funken, Laufwege, Klänge) bleibt bei Math.random. Prüfwerkzeuge geben einen eigenen rnd mit oder ersetzen E.zufall; ohne crypto gilt Math.random
+  const topf = new Uint32Array(512), quelle = globalThis.crypto; let rest = 0;
+  const zufall = () => { if (!quelle?.getRandomValues) return Math.random(); if (!rest) { quelle.getRandomValues(topf); rest = topf.length; } const a = topf[--rest], b = topf[--rest]; topf[rest] = topf[rest + 1] = 0; return ((a >>> 5) * 67108864 + (b >>> 6)) / 9007199254740992; };
   // ---------- Zahlen ----------
   const MAX = 999999999999999;              // mehr Geld gibt es nirgends, so bleibt jede Zahl höchstens 15-stellig
   function fmt(n) { // ausgeschrieben mit Tausenderpunkten; unter 100 bis zu 2 Nachkommastellen
@@ -455,7 +460,7 @@ const E = (() => {
   }
 
   // ---------- Mine-Button ----------
-  function tap(s, d, rnd = Math.random, auto) {
+  function tap(s, d, rnd = E.zufall, auto) {
     const crit = rnd() < d.crit; if (!auto) { s.taps++; s.own = Math.min(1, s.own + B.handAdd * (crit ? 2 : 1)); s.ownH = B.handHold; }
     s.turbo = Math.min(auto ? Math.max(s.turbo, Math.min(1, .5 + .05 * s.staff[0] + (s.staff[0] ? 0 : .1))) : 1, s.turbo + B.turboAdd * (crit ? 3 : 1)); s.hold = B.turboHold;
     let fever = false; if (!auto && s.fever <= 0) { s.combo += B.combo * d.comboX * (crit ? 4 : 1); if (s.combo >= 100) { s.combo = 0; s.fever = d.feverT; s.fevers++; fever = true; } }
@@ -561,11 +566,11 @@ const E = (() => {
     const w = Math.log(1 - rnd()) / Math.log(1 - m.pt); if (w > n) { if (!m.sag && !d.quiet && n == 1 && rnd() < .004) { m.sag = 1; melde(s, i, 1, emit); } return m.pu * n; }
     const [a, b] = B.pumpX[k], L = Math.log(1 - a - (b - a) * rnd()), T = n > 1 ? 0 : Math.round(8 + 40 * rnd()), auf = m.pu * Math.min(n, w); spitze = auf; m.v = 1.8; m.sag = 0; m.pt = -T; m.pu = T ? L * .4 / T : 0; if (!d.quiet) melde(s, i, -1, emit); return auf + L * (T ? .6 : 1);
   }
-  function starte(s, i, rnd = Math.random) { const m = s.market[i], T = B.pumpT[0] + (B.pumpT[1] - B.pumpT[0]) * rnd(); m.pt = 1 / T; m.pu = erwartet(B.pumpX[COINS[i].shit ? 1 : 0]) / T; m.sag = 0; }
+  function starte(s, i, rnd = E.zufall) { const m = s.market[i], T = B.pumpT[0] + (B.pumpT[1] - B.pumpT[0]) * rnd(); m.pt = 1 / T; m.pu = erwartet(B.pumpX[COINS[i].shit ? 1 : 0]) / T; m.sag = 0; }
   const PUMP = { 1: ['{c} hebt ab. In den Foren reden alle nur noch davon', 'Kleine Währung, große Augen: {c} wird gepumpt'], '-1': ['Die Ersten verkaufen: {c} stürzt ab', 'Der Hype um {c} ist vorbei, alle wollen gleichzeitig raus'] };
   function melde(s, c, dir, emit) { s.news = { c, dir, text: PUMP[dir][s.t % 2 ? 1 : 0].replace('{c}', COINS[c].name), in: 25, hit: 1 }; emit('news', s.news); }
   // Nachricht auslösen. o = { sh: Schock ja/nein, dir: Richtung, n: bestimmte Meldung }. Meldungen und ihre Wirkung: mod-news.js
-  function makeNews(s, { sh, dir, n } = {}, emit = () => {}, rnd = Math.random) {
+  function makeNews(s, { sh, dir, n } = {}, emit = () => {}, rnd = E.zufall) {
     s.newsIn = 90 + rnd() * 150; const o = COINS.map((_, i) => i).filter(i => tradable(s, i)), any = o[Math.floor(rnd() * o.length)], old = s.x.news?.last || [];
     if (sh == null) sh = n ? SHOCK.includes(n) : rnd() < B.shockP; if (sh && !n && s.tip && s.tip.c == any) sh = false; // während einer Absprache der Großanleger gibt es dort keinen Schock, sonst wären Insider-Tipps weniger verlässlich
     if (!n) { const l = (sh ? SHOCK : NEWS).filter(n => (!dir || n[0] == dir) && topSite(s) >= (n[2]?.min || 0) && (!n[2]?.c || o.some(i => COINS[i].id == n[2].c))), neu = l.filter(n => !old.includes(n[1])), L = neu.length ? neu : l, W = n => n[2]?.w || 1; let r = rnd() * sum(L.map(W)); n = L.find(n => (r -= W(n)) < 0) || L[0]; }
@@ -585,7 +590,7 @@ const E = (() => {
     if (t.z-- > 0) return { i: t.c, r: t.give / 15, n: .6 }; s.tip = null; return null;
   }
   // Startet eine Absprache, auf Wunsch mit fester Währung c, Richtung dir, Stärke A (logarithmisch) und sichtbar ab Stufe lvl 1. Eine unsichtbare, die schon läuft, bricht dafür ab
-  function makeTip(s, { c, dir, A, lvl = 0 }, emit = () => {}, rnd = Math.random) {
+  function makeTip(s, { c, dir, A, lvl = 0 }, emit = () => {}, rnd = E.zufall) {
     const o = COINS.map((_, i) => i).filter(i => tradable(s, i)); c = c ?? o[Math.floor(rnd() * o.length)]; dir = dir || (rnd() < .55 ? 1 : -1); A = A || (.2 + .3 * rnd()) * COINS[c].tag; const to = clampP(s.market[c].p * Math.exp(dir * A));
     s.tip = { c, dir, a: Math.round(25 + rnd() * 20), b: Math.round(25 + rnd() * 25), z: 15, to, say: to, give: -dir * A * (.4 + .5 * rnd()), lvl }; if (lvl) emit('insider', s.tip); return s.tip;
   }
@@ -600,7 +605,7 @@ const E = (() => {
   // Kursverlauf aus der Zeit vor dem Spielstart, vom Kurs end[i] aus rückwärts über gut ein Jahr: { t: Alter in s, p: [je Währung Kurse dazu] }.
   // Derselbe Zufallsweg wie im Spiel, in gröberen Schritten. Alle Ansichten im Handel sind Ausschnitte daraus
   const GRID = [[10, 3600], [30, 86400], [300, 7 * 86400], [1800, 30 * 86400], [10800, 385 * 86400]];
-  function past(s, end, rnd = Math.random) {
+  function past(s, end, rnd = E.zufall) {
     const own = Math.sqrt(1 - B.all ** 2), t = [0], M = COINS.map((c, i) => ({ p: [end[i]], l: Math.log(end[i]), v: 0, w: 0 })); let a = 0, kv = 0;
     for (const [dt, to] of GRID) while (a < to) { a += dt; t.push(a); const n = dt / 2, w = Math.sqrt(dt / 86400), all = gauss(rnd) * B.all; kv = wander(kv, B.hk, B.hs, n, 1.8, rnd);
       COINS.forEach((c, i) => { if (c.fix) return; const m = M[i], z = -c.up * B.drift * a / 86400 + s.market[i].g; m.v = wander(m.v, B.hk, B.hs, n, 1.8, rnd); const q = .85 * c.tag * w * wild(m.v, kv); m.l += q * (all + gauss(rnd) * own) + (rnd() < dt / 86400 * 1.5 ? (rnd() - .5) * .7 * c.tag : 0) - (m.l - z) * Math.min(1, dt / 2 / (c.shit ? B.pullS : B.pull));
@@ -618,7 +623,7 @@ const E = (() => {
     return r;
   }
   // emit(name, daten): block {r,v} | gold | fault | fixed | news n | insider tipp (Text: tipInfo) | alarm {c,dir} | bot (siehe mod-bot.js) | auto {n,v}
-  function tick(s, d, dt, emit = () => {}, rnd = Math.random) {
+  function tick(s, d, dt, emit = () => {}, rnd = E.zufall) {
     const f = boost(s, d); mine(s, d, d.sites * (1 - d.lent) * f * dt); s.eur = Math.max(0, s.eur - d.cost * dt); // Kosten laufen ohne Boost weiter, Schulden gibt es nicht
     s.play += dt; s.minEff = Math.min(s.minEff, d.eff); if (d.watt > 15e3 && d.autark >= 1) s.autark = 1;
     if (s.hold > 0) s.hold -= dt; else s.turbo = Math.max(0, s.turbo - dt / d.dur); if (s.ownH > 0) s.ownH -= dt; else s.own = Math.max(0, s.own - dt / B.handDur);
@@ -634,7 +639,7 @@ const E = (() => {
     if (s.autoBuy && s.staff[7] && (s._b = (s._b || 0) + dt) > 1) { s._b = 0; for (let i = CARDS.length - 1; i >= 0; i--) if (cardOpen(s, i) && d.slots > d.used && cardCost(s, d, i, PACK) < s.eur * .2) { buyCard(s, d, i, PACK); break; } }
   }
   function repair(s, d) { if (!(s.fault > 0)) return 0; s.fault = 0; s.fixes++; return cash(s, Math.max(d.gross * 20, 15)); }
-  function gold(s, d, rnd = Math.random, force) { // goldener Coin gefangen
+  function gold(s, d, rnd = E.zufall, force) { // goldener Coin gefangen
     const x = force ?? Math.floor(rnd() * 3); s.golds++;
     if (x == 0) { s.bull = 25; return { x, name: 'Bullrun', text: 'Alles ×3 für 25 Sekunden' }; }
     if (x == 1) { s.fever = Math.max(s.fever, d.feverT * 1.5); s.turbo = 1; s.hold = 10; return { x, name: 'Goldfieber', text: 'Voller Mine-Button und Fieber' }; }
@@ -644,7 +649,7 @@ const E = (() => {
   let uhr = 0; const jetzt = () => uhr || Date.now();
   function nachholen(s, d, sec, now = Date.now()) {
     let n = Math.floor(Math.min(sec, 500 * 86400) / 2); const ev = [], emit = (k, x) => { if (k == 'trade') ev.push(x); }, x = s.x.trade || { n: 0 }, q = { ...d, bot: 0, alarm: 0, quiet: 1 }, T = s.tip?.lvl ? s.tip : null, way = T ? T.to / s.market[T.c].p : 1;
-    const geh = k => { uhr = now - (n - k) * 2e3; market(s, q, Math.random, emit, k); n -= k; }; for (const m of s.market) m.tr = 0;
+    const geh = k => { uhr = now - (n - k) * 2e3; market(s, q, E.zufall, emit, k); n -= k; }; for (const m of s.market) m.tr = 0;
     try { while (n > 1860 && x.n % 60) geh(1); while (n > 130e3 && x.n % 600) geh(60); while (n > 87e3) geh(600); while (n > 1860) geh(60); while (n > 0) geh(1); } finally { uhr = 0; }
     if (T) T.to = T.say = clampP(s.market[T.c].p * way); return ev;
   }
@@ -658,7 +663,7 @@ const E = (() => {
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, ext, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+  return { B, MAX, ext, zufall, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
     fresh, load, derive, topSite, turboMult, handMult, internRate, boost, flow, unit, tapVal, cash, mine, price, kurs, jetzt, nachholen, markt: market, schritt, holdVal, past, history, coinOpen, minable, setCoin, starte, buyRoom, buyCoin, sellCoin, tap, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
     open, upCost, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, forkNeed, forkOk, forkRun, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };

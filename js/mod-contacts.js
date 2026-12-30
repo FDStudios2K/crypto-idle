@@ -134,7 +134,7 @@ const Contacts = (() => {
     kurs: (s, e, o) => ({ c: o.c, dir: o.dir < 0 ? -1 : 1, n: 0, q: odds(s, Z.pump.p[0]) }),                 // n Stufe, q Chance der nächsten
   };
   // Deal machen. Rückgabe null oder { cost, p, k, heat, dice? }
-  function make(s, d, pid, kid, o = {}, emit = () => {}, rnd = Math.random) {
+  function make(s, d, pid, kid, o = {}, emit = () => {}, rnd = E.zufall) {
     const k = deal(pid, kid), x = X(s); if (!k) return null; if (k.sizes) o = { ...o, z: k.sizes[o.z] ? o.z : 0 }; if (why(s, d, pid, k, o)) return null;
     const q = person(s, pid), cost = price(s, d, pid, k, o), F = fine(s, d, pid, k), pb = risk(s, d, pid, k), r = { cost, p: pid, k: kid }; s.eur -= cost; x.wall = Date.now(); x.st.n++; q.cd = k.cd;
     if (k.g == 'wuerfel') { const w = [0, 0, 0, 0, 0].map(() => 1 + Math.floor(rnd() * 6)), ok = w[0] + w[1] + w[2] - Math.min(w[0], w[1], w[2]) >= w[3] + w[4]; r.dice = w; // drei eigene, die besten zwei zählen (72 % Chance), dann seine zwei
@@ -145,22 +145,22 @@ const Contacts = (() => {
   }
   const playing = (s, g) => { const y = X(s).play; return y?.g == g ? y : null; };
   // Fahrt: Weg i nehmen. Rückgabe { ok, end, v Wert oder Auszahlung, why }
-  function drive(s, d, i, rnd = Math.random) {
+  function drive(s, d, i, rnd = E.zufall) {
     const x = X(s), y = playing(s, 'fahrt'), w = y?.w[i]; if (!w) return null;
     if (rnd() < w.p) { y.v *= w.m; y.n++; if (y.n < Z.ride.n) { y.w = ways(s, rnd); return { ok: true, v: y.v }; } y.v *= Z.ride.goal; x.st.goal++; return { ok: true, end: true, ...sell(s) }; }
     x.play = null; win(s, 0, y.e); x.st.ride++; heat(s, Z.ride.heat); if (rnd() < (Z.ride.bust + Z.heatRisk * hot(s)) * shield(s, d)) bust(s, d, y.p, y.e, 4); return { ok: false, end: true, why: FAIL[Math.floor(rnd() * FAIL.length)], e: y.e };
   }
-  function reroute(s, rnd = Math.random) { const y = playing(s, 'fahrt'); if (!y?.re) return false; y.re--; y.w = ways(s, rnd); return true; }
+  function reroute(s, rnd = E.zufall) { const y = playing(s, 'fahrt'); if (!y?.re) return false; y.re--; y.w = ways(s, rnd); return true; }
   function sell(s) { const x = X(s), y = playing(s, 'fahrt'); if (!y) return null; x.play = null; win(s, y.v, y.e); x.st.ride++; x.st.top = Math.max(x.st.top, y.v / y.e); return { v: y.v, e: y.e }; }
   // Umschlag i öffnen: { i, c alle Inhalte }
-  function pick(s, d, i, emit = () => {}, rnd = Math.random) { const x = X(s), y = playing(s, 'umschlag'); if (!y || !(i in y.c)) return null; const w = y.c[i]; x.play = null; let tip = null; if (w) { const o = E.COINS.map((_, c) => c).filter(c => E.tradable(s, c)), c = o[Math.floor(rnd() * o.length)]; tip = { ...E.makeTip(s, { c, A: swing(c, Z.env.A[w] * (.9 + .2 * rnd())), lvl: Math.min(3, w + (d.insider || 0)) }, emit, rnd) }; } return { i, c: y.c, w, tip }; }
+  function pick(s, d, i, emit = () => {}, rnd = E.zufall) { const x = X(s), y = playing(s, 'umschlag'); if (!y || !(i in y.c)) return null; const w = y.c[i]; x.play = null; let tip = null; if (w) { const o = E.COINS.map((_, c) => c).filter(c => E.tradable(s, c)), c = o[Math.floor(rnd() * o.length)]; tip = { ...E.makeTip(s, { c, A: swing(c, Z.env.A[w] * (.9 + .2 * rnd())), lvl: Math.min(3, w + (d.insider || 0)) }, emit, rnd) }; } return { i, c: y.c, w, tip }; }
   // Kurs treiben: noch jemanden einweihen. Rückgabe { ok }
-  function more(s, d, rnd = Math.random) {
+  function more(s, d, rnd = E.zufall) {
     const x = X(s), y = playing(s, 'kurs'); if (!y || y.n >= Z.pump.p.length) return null; heat(s, Z.pump.heat);
     if (rnd() < y.q) { y.n++; y.q = y.n < Z.pump.p.length ? odds(s, Z.pump.p[y.n]) : 0; return { ok: true }; }
     x.play = null; x.st.plus -= y.e; if (rnd() < (Z.pump.bust + Z.heatRisk * hot(s)) * shield(s, d)) bust(s, d, y.p, y.e * 2, 4); return { ok: false, e: y.e };
   }
-  function launch(s, d, emit = () => {}, rnd = Math.random) { const x = X(s), y = playing(s, 'kurs'); if (!y) return null; x.play = null; const n = y.n; E.makeTip(s, { c: y.c, dir: y.dir, A: swing(y.c, Z.pump.A[n]), lvl: 3 }, emit, rnd); if (rnd() < (Z.pump.risk * (n + 1) + Z.heatRisk * hot(s) * .5) * shield(s, d)) bust(s, d, y.p, y.e * 2, 90 + 60 * rnd()); return { n, c: y.c, dir: y.dir }; }
+  function launch(s, d, emit = () => {}, rnd = E.zufall) { const x = X(s), y = playing(s, 'kurs'); if (!y) return null; x.play = null; const n = y.n; E.makeTip(s, { c: y.c, dir: y.dir, A: swing(y.c, Z.pump.A[n]), lvl: 3 }, emit, rnd); if (rnd() < (Z.pump.risk * (n + 1) + Z.heatRisk * hot(s) * .5) * shield(s, d)) bust(s, d, y.p, y.e * 2, 90 + 60 * rnd()); return { n, c: y.c, dir: y.dir }; }
   const aim = (c, dir, n) => Math.exp(dir * swing(c, Z.pump.A[n])) - 1; // so weit bewegt sich der Kurs ab dem Start der Absprache
 
   // ---------- Fälle ----------
@@ -170,7 +170,7 @@ const Contacts = (() => {
   const optsOf = s => { const c = X(s).case; return c ? CASES[c.id].opts.filter(o => !o.need || o.need(s)) : []; };
   const optCost = (s, o) => (o.cost || 0) * X(s).case.F;
   function pay(s, v) { const x = X(s), p = Math.min(s.eur, v); s.eur -= p; x.debt += v - p < 1 ? 0 : v - p; x.st.fine = Math.min(E.MAX, x.st.fine + v); return v; }
-  function choose(s, d, key, emit = () => {}, rnd = Math.random, auto) { // Rückgabe { msg, ok, risk, fine, auto } oder null
+  function choose(s, d, key, emit = () => {}, rnd = E.zufall, auto) { // Rückgabe { msg, ok, risk, fine, auto } oder null
     const x = X(s), c = x.case, o = optsOf(s).find(q => q.k == key); if (!o) return null; const cost = optCost(s, o); if (cost > s.eur) return null; s.eur -= cost;
     const ok = o.p == null || rnd() < o.p, r = ok ? o.win : o.lose; x.case = null; x.calm = Math.max(x.calm, Z.calm); let v = 0; if (r.f) v = pay(s, r.f * c.F); if (r.h) heat(s, r.h); const got = r.g ? E.cash(s, r.g * base(d)) : 0;
     const mal = r.mal || c.id == 'bust' && !r.rat && r.f && BY[c.p]?.mal; if (mal) { x.mal = x.mal.filter(m => m.id != mal); x.mal.push({ id: mal, left: MAL[mal].dur }); }

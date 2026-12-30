@@ -29,7 +29,7 @@
   function buy(s, d, t, free) { const l = s.x.loot, c = price(s, d, t); if (room(s) < 1 || !free && s.eur < c) return false; if (!free) s.eur -= c; l.box.push({ t, v: base(d, t), p: 1 }); l.heat[t]++; return true; }
   // Gratispaket annehmen. Rückgabe: { t } oder { e } (Lager voll: Geldwert) oder null
   function take(s, d) { const l = s.x.loot; if (!(l.here > 0)) return null; l.here = 0; const t = l.ht; if (room(s) < 1) return { t, e: E.cash(s, base(d, t) * Z.ev * .5) }; l.box.push({ t, v: base(d, t) }); return { t }; }
-  function call(s, rnd = Math.random) { const l = s.x.loot; l.here = Z.stay; l.ht = pick(Z.courier, rnd); l.nextIn = Z.wait[0] + rnd() * (Z.wait[1] - Z.wait[0]); }
+  function call(s, rnd = E.zufall) { const l = s.x.loot; l.here = Z.stay; l.ht = pick(Z.courier, rnd); l.nextIn = Z.wait[0] + rnd() * (Z.wait[1] - Z.wait[0]); }
 
   // Karte im Wert von höchstens b €: gezählt wird der heutige Ladenpreis
   function card(s, d, b, r, rnd) {
@@ -40,7 +40,7 @@
     s.cards[x.i] += n; d.used += n; s.tops = Math.max(s.tops, x.i); return { k: 'karte', i: x.i, n, v: n * x.v, up: x.i > top };
   }
   // Öffnet ein Paket. Rückgabe: { t, items: [{ k, r, v, ... }], best, value }
-  function open(s, d, idx = 0, rnd = Math.random) {
+  function open(s, d, idx = 0, rnd = E.zufall) {
     const l = s.x.loot, B = l.box.splice(idx, 1)[0]; if (!B) return null; const T = TIERS[B.t], V = Math.min(B.v, base(d, B.t) * 1.25), items = []; // Wert bleibt der vom Kauftag: Horten lohnt nicht
     const pay = e => { E.cash(s, e); if (B.p) { s.run -= e; s.life -= e; } return e; }; // zurückgekauftes Geld zählt nicht als verdient, sonst wären Pakete eine Genesis-Pumpe
     let rs = Array.from({ length: T.slots }, () => pick(T.w, rnd)).sort((a, b) => a - b), top = rs[rs.length - 1]; if (top < 2 && l.pity >= Z.pity) { rs[rs.length - 1] = top = 2; } l.pity = top > 1 ? 0 : l.pity + 1;

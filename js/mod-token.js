@@ -71,7 +71,7 @@ const Token = (() => {
     x.c.hist.push(price(s, d)); log(x.c, 1, `${name} ist live. Drei Leute klatschen.`); return x.c;
   }
   const can = (s, d, a) => { const c = st(s).c; if (!c || c.cd[a.id] > 0) return 'warten'; if (a.own && c.own - a.own < Z.ownMin) return 'anteil'; if (useRp(s, a)) return s.x.research.p >= a.rp ? '' : 'punkte'; return s.eur >= actCost(s, d, a) ? '' : 'geld'; };
-  function act(s, d, id, rnd = Math.random) { // Rückgabe null oder { flop }
+  function act(s, d, id, rnd = E.zufall) { // Rückgabe null oder { flop }
     const a = ACTS.find(q => q.id == id), c = st(s).c; if (!a || can(s, d, a)) return null;
     if (useRp(s, a)) s.x.research.p -= a.rp; else s.eur -= actCost(s, d, a);
     c.cd[id] = a.cd; if (a.own) c.own -= a.own; const w = wise(s);
@@ -80,7 +80,7 @@ const Token = (() => {
     log(c, 1, { ad: 'Alle reden über ' + c.name, deal: c.name + ' hat jetzt Freunde mit Krawatte', dev: 'Update ist da. Der Knopf ist jetzt runder.', drop: 'Es regnet ' + c.name }[id]); return { flop: false };
   }
   function sellSlice(s, d) { const c = st(s).c; if (!c || c.cd.sell > 0 || c.own - Z.slice < Z.ownMin - 1e-9) return 0; const v = sliceVal(s, d); c.own -= Z.slice; c.cd.sell = Z.sliceCd; add(c, 't', -Z.sliceTrust); c.z = Math.max(-.5, c.z - .04); c.earn += v; log(c, -1, 'Der Gründer hat ein paar Anteile verkauft'); return E.cash(s, v); }
-  function rug(s, d, rnd = Math.random) { // alles verkaufen. Rückgabe { e, name, hist }
+  function rug(s, d, rnd = E.zufall) { // alles verkaufen. Rückgabe { e, name, hist }
     const x = st(s), c = x.c; if (!c) return null; const e = E.cash(s, loot(s, d)), hist = [...c.hist];
     x.rr++; x.rugs++; x.wait = Z.wait; x.storm = Z.storm; x.grave = { name: c.name, tic: c.tic, sym: c.sym, col: c.col, loot: e }; x.c = null;
     if (rnd() < suitP(s, d)) { const mild = 1 - Math.min(.5, .025 * d.staffPow[6]), amt = e * Z.suitPay * mild; if (x.suit) { x.debt += x.suit.amt; } x.suit = { in: 60 + rnd() * 180, amt }; }

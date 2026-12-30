@@ -91,7 +91,7 @@ const Rivale = (() => {
   // ---------- Sabotage ----------
   const sab = id => SAB.find(q => q.id == id), sabCost = (s, d, q) => q.sec * base(d), sabP = (s, q) => Math.min(.99, odds(s, q.p));
   const sabWhy = (s, d, q) => !da(s) ? 'weg' : X(s).cd[q.id] > 0 ? 'warten' : q.mole && X(s).mole > 0 ? 'drin' : s.eur < sabCost(s, d, q) ? 'geld' : '';
-  function sabotage(s, d, id, emit = nichts, rnd = Math.random) {
+  function sabotage(s, d, id, emit = nichts, rnd = E.zufall) {
     const x = X(s), q = sab(id); if (!q || sabWhy(s, d, q)) return null; const p = sabP(s, q), cost = sabCost(s, d, q), ok = rnd() < p; s.eur -= cost; x.cd[id] = q.cd;
     const k = ok ? 1 : 2, P0 = x.P, text = pick(ok ? q.ok : q.no, rnd); zorn(s, (q.zorn || 6) * k); heat(s, q.heat * k);
     if (ok) { x.st.sab++; if (q.P) schlag(s, 1 - q.P); if (q.dark) x.dark = q.dark; if (q.mole) { x.mole = q.mole; plane(s, d, rnd); } } else { x.st.fail++; if (!x.ruhe) x.nx = Math.min(x.nx, 25); }
@@ -103,7 +103,7 @@ const Rivale = (() => {
   const wert = (s, pct, i = 0) => Math.max(X(s).P, .5) * Z.kauf.sec * pct / 100 * (1 + Z.kauf.mehr * i) * Z.kauf.k ** Math.min(20, X(s).k);  // so viel sind pct Prozent wert, spätere Pakete und jede weitere Firma in diesem Durchgang teurer
   const preis = s => { const i = paket(s), n = Z.kauf.pak[i]; return n ? wert(s, n, i) * X(s).pr : 0; }, dividende = s => da(s) ? X(s).P * X(s).a / 100 * Z.kauf.div : 0;
   const kaufWhy = (s, d) => !da(s) ? 'weg' : X(s).case?.id == 'pille' ? 'pille' : X(s).acd > 0 ? 'warten' : s.eur < preis(s) ? 'geld' : '';
-  function kaufen(s, d, emit = nichts, rnd = Math.random, free) {
+  function kaufen(s, d, emit = nichts, rnd = E.zufall, free) {
     const x = X(s); if (!da(s) || !free && kaufWhy(s, d)) return null; const i = paket(s), n = Z.kauf.pak[i], c = free ? 0 : preis(s); s.eur -= c; x.a += n; x.pr = 1; x.acd = Z.kauf.pause; zorn(s, Z.kauf.zorn);
     if (x.a >= 51) return uebernahme(s, d, emit); log(s, `Du hältst jetzt ${x.a} % an ${name(s)}`, 1); if (x.a == 40 && !x.pille) { x.pille = 1; x.nx = Math.min(x.nx, 15); x.next = 'pille'; } const r = { a: x.a, c }; emit('rivale:buy', r); return r;
   }
@@ -117,7 +117,7 @@ const Rivale = (() => {
   /* Er wettet auf fallende Kurse und macht mit vielen kleinen Orders Unruhe: Der Kurs zittert stärker, aber in beide Richtungen gleich, der Markt bleibt fair.
      Steigt der Kurs auf hi, wird er liquidiert, fällt er auf lo, hat er gewonnen. Bei einem fairen Kurs ist die Chance genau der Abstand zu lo geteilt durch die ganze Strecke */
   const ziele = s => E.COINS.map((c, i) => i).filter(i => E.tradable(s, i) && !E.COINS[i].shit && !(s.tip?.lvl && s.tip.c == i));
-  function short(s, d, emit = nichts, rnd = Math.random, c) {
+  function short(s, d, emit = nichts, rnd = E.zufall, c) {
     const x = X(s), l = ziele(s); if (!l.length || x.sh) return null; const L = (s.x.trade?.pos || []).filter(p => p.dir > 0 && l.includes(p.c)).map(p => p.c), H = l.filter(i => E.holdVal(s, i) > 20 * base(d)).sort((a, b) => E.holdVal(s, b) - E.holdVal(s, a));
     c = c ?? (L.length ? pick(L, rnd) : H[0] ?? (l.includes(s.coin) ? s.coin : pick(l, rnd))); x.sh = { c, wait: Z.short.wait, en: 0, lo: 0, hi: 0, n: 0, m: 0, z: E.COINS[c].tag * Z.short.A * (1 + .5 * x.zorn / 100) }; emit('rivale:short', { c, halt: H.includes(c) || L.includes(c) }); return x.sh;
   }
@@ -137,9 +137,9 @@ const Rivale = (() => {
   // ---------- Bieterduell ----------
   /* Beide bieten abwechselnd auf einen Großauftrag. Was er einbringt (v), weiß keiner genau, nur die Spanne lo bis hi. j = Nummer deines nächsten Gebots, b = sein stehendes Gebot in €.
      Bietet er am Ende mehr, als der Auftrag wert ist, hat er sich verhoben */
-  function duel(s, d, emit = nichts, rnd = Math.random) { const x = X(s), D = Z.duel, m = D.V * base(d) * (.8 + .4 * rnd()), v = m * (1 + D.breit * (2 * rnd() - 1)); x.du = { j: 0, m, v, lo: m * (1 - D.breit), hi: m * (1 + D.breit), b: 0, left: D.left, t: Math.floor(rnd() * AUFTRAG.length) }; emit('rivale:duel', {}); return x.du; }
+  function duel(s, d, emit = nichts, rnd = E.zufall) { const x = X(s), D = Z.duel, m = D.V * base(d) * (.8 + .4 * rnd()), v = m * (1 + D.breit * (2 * rnd() - 1)); x.du = { j: 0, m, v, lo: m * (1 - D.breit), hi: m * (1 + D.breit), b: 0, left: D.left, t: Math.floor(rnd() * AUFTRAG.length) }; emit('rivale:duel', {}); return x.du; }
   const gebot = (s, j = X(s).du.j) => X(s).du.m * (Z.duel.from + Z.duel.step * 2 * j), duelP = s => Z.duel.q[Math.min(X(s).du.j, Z.duel.q.length - 1)];
-  function bieten(s, d, emit = nichts, rnd = Math.random) {
+  function bieten(s, d, emit = nichts, rnd = E.zufall) {
     const x = X(s), u = x.du; if (!u) return null; const c = gebot(s); if (s.eur < c) return null; u.left = Z.duel.left;
     if (rnd() < duelP(s)) { x.du = null; const g = u.v - c; if (g > 0) gewinn(s, g); else s.eur = Math.max(0, s.eur + g); x.st.duel++; zorn(s, 6); log(s, g >= 0 ? 'Großauftrag vor Raffkes Nase geholt' : 'Großauftrag geholt, aber zu teuer', g >= 0 ? 1 : -1); const r = { win: 1, v: u.v, c, g }; emit('rivale:duelEnd', r); return r; }
     u.b = u.m * (Z.duel.from + Z.duel.step * (2 * u.j + 1)); u.j++; return { win: 0, b: u.b };
@@ -152,7 +152,7 @@ const Rivale = (() => {
   // ---------- Dialoge ----------
   const optCost = (d, o) => (o.cost || 0) * base(d), optP = (s, o) => o.p == null ? null : odds(s, o.p);
   function start(s, d, id, emit = nichts) { const x = X(s); if (!CASES[id]) return; x.case = { id, left: Z.wait }; emit('rivale:case', { id }); }
-  function choose(s, d, k, emit = nichts, rnd = Math.random, auto) {
+  function choose(s, d, k, emit = nichts, rnd = E.zufall, auto) {
     const x = X(s), c = x.case, o = c && CASES[c.id].opts.find(q => q.k == k); if (!o) return null; const cost = optCost(d, o); if (s.eur < cost) return null; const p = optP(s, o), ok = p == null || rnd() < p, r = ok ? o.win : o.lose; s.eur -= cost; x.case = null; let g = 0;
     if (r.ag) g += gewinn(s, wert(s, 10, Math.max(0, paket(s) - 1)) * r.ag); if (r.g > 0) g += gewinn(s, r.g * base(d)); else if (r.g < 0) { const v = Math.min(s.eur, -r.g * base(d)); s.eur -= v; g -= v; }
     if (r.P) schlag(s, r.P); if (r.z) zorn(s, r.z); if (r.h) heat(s, r.h); if (r.a) { x.a = Math.max(0, x.a + r.a); if (x.a < 40) x.pille = 0; } if (r.pr) x.pr = r.pr; if (r.ruhe) x.ruhe = r.ruhe; if (r.mole) { x.mole = Math.max(x.mole, r.mole); } if (r.fault) s.fault = 25; if (r.e) x.fx.push({ t: r.e[0], f: r.e[1], left: r.e[2] });

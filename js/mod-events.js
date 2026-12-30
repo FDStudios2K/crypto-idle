@@ -178,7 +178,7 @@
     if (e.opts) x.choice = { id, left: Z.wait, dur, cost: e.opts.map(o => (o.cost || 0) * base(d)) }; else x.choice = null;
     emit('events:start', pack(s, cur, { got: cur.got, choice: !!e.opts, first: !!cur.first })); if (e.opts) emit('events:choice', pack(s, cur, { left: Z.wait })); return true;
   }
-  function choose(s, d, k, emit = () => {}, rnd = Math.random, auto) {
+  function choose(s, d, k, emit = () => {}, rnd = E.zufall, auto) {
     const x = X(s), ch = x && x.choice, cur = x && x.cur; if (!ch || !cur) return null; const e = BY[cur.id], o = e.opts[k], c = ch.cost[k]; if (!o || c > s.eur) return null;
     s.eur -= c; x.choice = null; cur.opt = k; cur.win = o.p == null || rnd() < o.p; cur.dur = cur.t + ch.dur; const r = out(cur);
     kurs(s, cur, r.kurs, rnd); const v = money(s, d, r.money, shield(s, e)); cur.got += v - c;
@@ -244,6 +244,6 @@
   const HELP = { klima: 'Kältetechniker', elektriker: 'Elektriker', security: 'Security', technik: 'Technikerin' };
   E.EVENTS = L.map(e => ({ id: e.id, name: fill(e.name, null), text: fill(e.text, null), kind: e.kind, art: e.art || e.kind, rarity: e.r, tone: e.tone, min: e.min }));
   E.events = { Z, RAR, list: L, by: BY, choose, stop, effects, optInfo, title: (id, c) => fill(BY[id].name, c), text: (id, c) => fill(BY[id].text, c),
-    trigger: (s, d, id, emit = () => {}, rnd = Math.random) => start(s, d, id || pick(s, rnd), emit, rnd),
+    trigger: (s, d, id, emit = () => {}, rnd = E.zufall) => start(s, d, id || pick(s, rnd), emit, rnd),
     helper: (s, id) => { const e = BY[id], m = shield(s, e); return e.mild ? { name: HELP[e.mild], cut: m } : null; } };
 })();

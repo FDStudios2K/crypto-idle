@@ -57,11 +57,11 @@
     const q = x.l[i]; if (!q || q.got || !full(q)) return null; q.got = 1; return give(s, d, prize(s, i));
   }
   const claimAll = (s, d) => [...X(s).l.keys(), 'bonus'].map(i => claim(s, d, i)).filter(Boolean);
-  function roll(s, d, day, rnd = Math.random) { // neuer Tag: Geschafftes, das noch nicht abgeholt ist, geht nicht verloren
+  function roll(s, d, day, rnd = E.zufall) { // neuer Tag: Geschafftes, das noch nicht abgeholt ist, geht nicht verloren
     const x = X(s), got = claimAll(s, d); x.old = x.l.map(q => q.id); x.day = day; x.bon = x.sw = x.neu = 0; x.l = [];
     for (const lv of [0, 1, 2]) { const q = make(s, d, lv, x.l.map(q => q.id), rnd); if (q) x.l.push(q); } return got;
   }
-  function swap(s, d, i, rnd = Math.random) { // einmal am Tag einen offenen Auftrag gegen einen anderen tauschen
+  function swap(s, d, i, rnd = E.zufall) { // einmal am Tag einen offenen Auftrag gegen einen anderen tauschen
     const x = X(s), q = x.l[i]; if (!q || x.sw || full(q)) return false; const n = make(s, d, BY[q.id].lv, x.l.map(q => q.id), rnd); if (!n) return false; x.l[i] = n; x.sw = 1; return true;
   }
   function sync(s, emit) { // Fortschritt aus den Zählern im Spielstand nachtragen

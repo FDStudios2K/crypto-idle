@@ -73,7 +73,7 @@ const Coups = (() => {
   let warten = () => false, halt = () => false; // die Oberfläche sagt, wann kein Überfall beginnen soll und wann ein laufender stillsteht (ein Fenster liegt darüber)
   const open = s => E.topSite(s) >= Z.loc, hit = (s, d) => ganz(Math.min(Z.hitMax, Z.hit + GB.cam.hit * lvl(s, 'cam') + Z.secu[1] * secu(d))), pause = d => Z.zug * (1 - Z.secu[2] * secu(d)), anzahl = loc => Z.n.reduce((a, [l, n]) => loc >= l ? n : a, 2);
   const beste = s => { let r = -1; s.cards.forEach((n, i) => { if (n > 0 && (r < 0 || E.CARDS[i].rate > E.CARDS[r].rate)) r = i; }); return r; };
-  function starte(s, d, emit = () => {}, rnd = Math.random, pro) {
+  function starte(s, d, emit = () => {}, rnd = E.zufall, pro) {
     const x = X(s), i = beste(s); if (x.raid || i < 0) return null; const n = anzahl(d.top), f = 1 - Z.fast * d.top, k = Math.max(1, Math.min(Math.round(d.used * Z.part), Math.floor((d.used * Z.voll - lostN(s)) / n))), ruf = lvl(s, 'ruf'); pro = pro ?? (d.top >= Z.profi[0] && rnd() < Z.profi[1]);
     x.raid = { t: 0, cd: 0, auto: secu(d) ? 6 : -1, pol: ruf && !pro ? GB.ruf.at[ruf - 1] : -1, pro: +pro, n, k: 0, got: 0, th: Array.from({ length: n }, (_, j) => { const T = [Z.t[0] * f + GB.cam.add * lvl(s, 'cam') + j * Z.late, Z.t[1] * f, Z.t[2] * f + GB.tuer.add * lvl(s, 'tuer')]; return { z: 0, t: T[0], T, i, k }; }) };
     x.st.raid++; emit('coups:raid', { n, pro: +pro }); return x.raid;
@@ -81,7 +81,7 @@ const Coups = (() => {
   const da = r => r.th.filter(q => q.z < 3).length;
   function fasse(s, r, q) { q.z = 4; r.got++; X(s).st.dieb++; }
   // Zugriff auf Dieb j. Rückgabe { ok } oder null, wenn es gerade nicht geht
-  function grab(s, d, j, emit = () => {}, rnd = Math.random, auto) {
+  function grab(s, d, j, emit = () => {}, rnd = E.zufall, auto) {
     const r = X(s).raid, q = r?.th[j]; if (!q || q.z > 2 || !auto && r.cd > 0) return null; const ok = rnd() < hit(s, d); if (auto) r.auto = Z.secu[3] - (Z.secu[3] - Z.secu[4]) * secu(d); else r.cd = pause(d);
     if (ok) fasse(s, r, q); emit('coups:grab', { j, ok, auto: !!auto }); if (!da(r)) schluss(s, d, emit); return { ok };
   }
@@ -106,7 +106,7 @@ const Coups = (() => {
   const voll = (s, d, id) => Z.P.map((p, k) => sum(Z.W) * Z.M * BY[id].m * Z.ev[k] / ((p[0] + p[1]) / 2) * einsatz(s, d, id)); // Beute aus allen fünf Räumen, nur leise und nur schnell
   const wege = (s, y, rnd) => WAYS[y.n].map((l, k) => { const t = BY[y.id], p = Z.P[k][0] + (Z.P[k][1] - Z.P[k][0]) * rnd(); return { t: Math.floor(rnd() * l.length), p: chance(s, p, y.kn), g: t.lager ? Z.lager[y.n] * (k ? 1.5 : 1) : Z.W[y.n] * Z.M * t.m * Z.ev[k] / p }; }); // die Beute richtet sich nach der Chance ohne Hilfe und Verdacht
   const exit = (s, a = X(s).play.a, y = X(s).play) => y.crew.includes('ricky') ? FLUCHT[a] : Math.max(.05, ganz(Z.out[a] - Z.playHeat * hot(s))), noise = (y, k) => k && !y.crew.includes('nele') ? 2 : 1;
-  function start(s, d, id, crew = [], rnd = Math.random) {
+  function start(s, d, id, crew = [], rnd = E.zufall) {
     crew = CREW.map(c => c.id).filter(c => crew.includes(c)).slice(0, Z.crew); const x = X(s), t = BY[id]; if (!t || why(s, d, id, crew)) return null; const e = cost(s, d, id, crew); s.eur -= e;
     const y = x.play = { id, e: einsatz(s, d, id), c: e, v: 0, n: 0, a: 0, crew, kn: bonus(t, crew, looked(s, id)), w: null }; y.w = wege(s, y, rnd); x.look = null; x.st.coup++; x.wall = Date.now(); mehr(s, t.heat); return y;
   }
@@ -115,12 +115,12 @@ const Coups = (() => {
     return { ok: false, end: true, e: y.c, why: text || WEG[Math.floor(rnd() * WEG.length)] };
   }
   // Weg k (0 leise, 1 schnell) im aktuellen Raum. Rückgabe { ok, end, g Beute dazu, why }
-  function step(s, d, k, rnd = Math.random) {
+  function step(s, d, k, rnd = E.zufall) {
     const x = X(s), y = x.play, w = y?.w?.[k]; if (!w) return null; const ok = rnd() < w.p, r = { ok, k, room: y.n }; if (ok) { y.v += w.g; r.g = w.g; if (y.n == ROOMS - 1) y.top = 1; } else { y.a += noise(y, k); r.why = FAIL[Math.floor(rnd() * FAIL.length)]; if (y.a >= Z.lamps) return { ...weg(s, d, y, rnd), room: y.n }; }
     y.n++; y.w = y.n < ROOMS ? wege(s, y, rnd) : null; r.last = !y.w; return r;
   }
   // Mit der Beute flüchten. Rückgabe { ok, v Auszahlung, e Einsatz, karten, box, punkte }
-  function flee(s, d, rnd = Math.random) {
+  function flee(s, d, rnd = E.zufall) {
     const x = X(s), y = x.play; if (!y) return null; if (rnd() >= exit(s)) return weg(s, d, y, rnd); const t = BY[y.id], r = { ok: true, end: true, e: y.c, v: 0 }; x.play = null; x.cd = y.v ? Z.cd : Z.cd / 2; x.st.ok++;
     if (t.lager) { r.karten = zurueck(s, d, Math.min(1, y.v + 1e-9)); x.st.plus -= y.c; r.leer = !lostN(s); if (r.leer && r.karten.n) x.st.all++; }
     else { r.v = y.v * y.e; gain(s, r.v, y.c); x.st.plus += r.v - y.c; if (y.top) { x.st.top++; if (t.gift == 'box' && E.LOOT && E.LOOT.room(s) > 0) { s.x.loot.box.push({ t: 0, v: E.LOOT.base(d, 0) }); r.gift = 'Ein Paket liegt für dich bereit'; } if (t.gift == 'punkte' && E.ALBUM?.research(s, 4)) r.gift = '4 Forschungspunkte'; } }

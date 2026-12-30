@@ -120,7 +120,7 @@ const Trade = (() => {
   const full = (l, t) => l[t].length >= Z.tiers[t][1] * 3, open1 = (x, t) => (x.n - 1) % Z.tiers[t][0] + 1; // Alter der offenen Kerze in Schritten
   const age = (x, l, t) => l[t].length ? (l[t].length / 3 - 1) * Z.tiers[t][0] + open1(x, t) : 0;
   function parts(x, l, t) { const n = l[t].length / 3, len = Z.tiers[t][0], el = open1(x, t), r = []; for (let j = n - 1; j >= 0; j--) { const a = j == n - 1 ? 0 : el + (n - 2 - j) * len; r.push([a, j == n - 1 ? el : a + len, l[t][j * 3], l[t][j * 3 + 1], l[t][j * 3 + 2]]); } return r; } // [jüngeres, älteres Ende, hoch, tief, schluss], jüngste zuerst
-  function fill(s, rnd = Math.random) {
+  function fill(s, rnd = E.zufall) {
     const x = X(s), T = Object.keys(Z.tiers), todo = x.k.map((l, i) => E.tradable(s, i) && !T.every(t => full(l, t))); if (!todo.some(Boolean)) return;
     const P = x.k.map((l, i) => { const t = T.reduce((b, t) => age(x, l, t) > age(x, l, b) ? t : b, 'a'); return { t, old: age(x, l, t), p: l[t].length ? l[t][2] : s.market[i].p }; }), R = E.past(s, P.map(q => q.p), rnd);
     todo.forEach((on, i) => {

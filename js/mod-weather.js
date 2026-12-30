@@ -64,7 +64,7 @@ const Weather = (() => {
   const setKind = (x, k) => { const a = Math.floor(x.t / Z.seg); x.set = KINDS[k] ? { a, b: a + 4, k } : null; if (KINDS[k]) x.t = Math.max(x.t, a * Z.seg + Z.blend * .7); };
 
   // ---------- Anschluss an die Engine ----------
-  const fresh = () => ({ t: Z.start * Z.day, seed: Math.floor(Math.random() * 1e9), first: Math.floor(Z.start * Z.day / Z.seg), set: null });
+  const fresh = () => ({ t: Z.start * Z.day, seed: Math.floor(E.zufall() * 1e9), first: Math.floor(Z.start * Z.day / Z.seg), set: null });
   let last = 0; const away = new WeakSet(), last2 = new WeakMap();   // Abwesenheit rechnet mit Mittelwerten statt mit dem Wetter beim Verlassen
   E.use({
     id: 'weather', fresh,
