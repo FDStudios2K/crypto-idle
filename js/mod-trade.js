@@ -1,5 +1,5 @@
-/* Börse (kein DOM): Spotmarkt, Futures mit Hebel, Orders, Stop-Loss, Take-Profit, Trailing-Stop, Sparplan, Orderbuch und Kerzen für die Charts. Regeln und Begriffe wie an echten Kryptobörsen (Wunsch vom 29.12.2026).
-   Zustand s.x.trade = { v 2, pos, ord, g:{Währung: {sl, tp, tr, on, top}} (Spotbestand automatisch verkaufen, Kursfaktoren), plan:{Währung: {e €, iv h|d|w, t nächster Kauf in ms}}, risk, log, st:{n,won,sum,best}, id, fz (letzte Finanzierung), n (Schritte zu 2 s), k:[je Währung {a bis f}] }.
+/* Börse (kein DOM): Spotmarkt, Futures mit Hebel, Orders, Stop-Loss, Take-Profit, Trailing-Stop, Orderbuch und Kerzen für die Charts. Regeln und Begriffe wie an echten Kryptobörsen (Wunsch vom 29.12.2026).
+   Zustand s.x.trade = { v 2, pos, ord, g:{Währung: {sl, tp, tr, on, top}} (Spotbestand automatisch verkaufen, Kursfaktoren), risk, log, st:{n,won,sum,best}, id, fz (letzte Finanzierung), n (Schritte zu 2 s), k:[je Währung {a bis f}] }.
    Position: { id, c, dir 1|-1, lev Hebel, m Margin in €, en Einstiegspreis, fee gezahlte Gebühr, f gezahlte Finanzierung (negativ = erhalten), sl, tp, tr, on, top }. Größe = m * lev. Margin immer isoliert: mehr als sie ist nie weg.
    Order: { id, c, k buy|sell|long|short, typ limit|stop, at Kurs, e gebundene € (Kauf, Margin) oder q Coins (Verkauf), lev, sl, tp, tr, on }.
    Kerzen: flache Listen [hoch, tief, schluss, ...] als Kursfaktor (wie m.p), die letzte ist noch offen. Eröffnung = Schluss der Kerze davor.
@@ -13,11 +13,10 @@ const Trade = (() => {
     spread: .0025, tief: .01,                      // halber Abstand zwischen Kauf- und Verkaufskurs und Kursrutsch einer Order in Höhe von 10 Limits, beides in Tagesschwankungen, bei Shitcoins viermal so viel
     fund: [.0001, .05, .0075, .02],                // Finanzierung alle 8 Stunden: Grundsatz, Anteil der 24-Stunden-Bewegung, Grenze, Grenze der Shitcoins
     levs: [1, 2, 3, 5, 10, 20, 25, 50, 75, 100, 125],
-    iv: { h: 3600e3, d: 864e5, w: 7 * 864e5 },     // Abstände des Sparplans
     tiers: { a: [5, 96], b: [60, 120], c: [600, 73], d: [7200, 43], e: [28800, 46], f: [345600, 47] }, // Kerzenlänge in Schritten zu 2 s, Anzahl: 10 s, 2 min, 20 min, 4 Std., 16 Std., 8 Tage. Jede ist ein Vielfaches der davor, damit Hochs und Tiefs genau gleich sind
   };
   const N = E.COINS.length, H8 = 288e5, lim = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, X = s => s.x.trade, C = c => E.COINS[c], P = (s, c) => s.market[c].p;
-  const empty = () => ({ a: [], b: [], c: [], d: [], e: [], f: [] }), fresh = () => ({ v: 2, pos: [], ord: [], g: {}, plan: {}, risk: false, log: [], st: { n: 0, won: 0, sum: 0, best: 0 }, id: 1, fz: 0, n: 0, k: E.COINS.map(empty) });
+  const empty = () => ({ a: [], b: [], c: [], d: [], e: [], f: [] }), fresh = () => ({ v: 2, pos: [], ord: [], g: {}, risk: false, log: [], st: { n: 0, won: 0, sum: 0, best: 0 }, id: 1, fz: 0, n: 0, k: E.COINS.map(empty) });
 
   // ---------- Kurse, Orderbuch, Gebühren ----------
   const cap = (d, c) => d.tradeCap * (C(c).shit ? Z.shit : 1);                    // Positionslimit: höchste Margin je Währung
@@ -110,8 +109,6 @@ const Trade = (() => {
     if (ko && D * (bad - ko) <= 0) return { why: 'liq', at: ko }; if (g.tp && D * (good - g.tp) >= 0) return { why: 'tp', at: g.tp }; return null;
   }
 
-  // Sparplan: v = { e €, iv } oder null
-  const setPlan = (s, c, v) => { if (v && v.e >= 1 && Z.iv[v.iv]) X(s).plan[c] = { e: Math.min(E.MAX, v.e), iv: v.iv, t: E.jetzt() + Z.iv[v.iv] }; else delete X(s).plan[c]; };
 
   // ---------- Kerzen ----------
   const r4 = v => +v.toPrecision(6);
@@ -155,7 +152,6 @@ const Trade = (() => {
       const at = stop ? stopp(o.c, -D, o.at, o.k == 'sell' ? o.q * E.price(s, o.c) : e * lev) : o.at, r = fire(s, d, { ...o, e }, at, !stop); emit('trade', { why: 'order', typ: kind(o), c: o.c, k: o.k, lev, ok: !!r, e: r ? r.e : 0, win: r ? r.win : undefined });
     }
     const now = E.jetzt(), slot = Math.floor(now / H8); if (!x.fz) x.fz = slot; else if (slot > x.fz) { const z = Math.min(slot - x.fz, 3); x.fz = slot; for (const p of x.pos) { const v = z * p.dir * fundRate(s, p.c) * size(p) * P(s, p.c) / p.en; p.f += v; if (Math.abs(v) >= .01) emit('trade', { why: 'fund', c: p.c, dir: p.dir, lev: p.lev, e: -v }); } }
-    for (const c in x.plan) { const q = x.plan[c]; if (now < q.t) continue; q.t += Z.iv[q.iv]; if (q.t < now) q.t = now + Z.iv[q.iv]; const e = s.eur >= q.e ? E.buyCoin(s, d, +c, q.e, fill1(s, d, +c, 1, q.e), spotFee(d)) : 0; if (e) renew(s, +c); emit('trade', { why: 'plan', c: +c, ok: !!e, e }); }
   }
   E.ext.bound = bound; E.ext.vergiss = s => vergiss(s);
   E.use({
@@ -168,7 +164,7 @@ const Trade = (() => {
       for (const p of x.alt.hebel) { const m = lim(p.m, 0, E.MAX), w = Math.max(0, m * Math.min(10, p.lev) * (p.dir < 0 ? -1 : 1) * (F[p.c] / p.en - 1) - lim(p.hold, 0, E.MAX)); e += m + lim(p.fee, 0, E.MAX) + w; for (const j of ['free', 'run', 'life', 'tradeSum']) s[j] = Math.min(E.MAX, s[j] + w); }
       s.eur = Math.min(E.MAX, s.eur + e); for (const p of x.pos) teil(p, p.c, 'en', 'sl', 'tp'); for (const c in x.g) teil(x.g[c], c, 'sl', 'tp', 'on', 'top'); for (const p of s.x.bot?.pos || []) teil(p, p.c, 'en'); if (s.tip) teil(s.tip, s.tip.c, 'to', 'say');
       s.market = s.market.map((m, i) => { if (C(i).fix) return m; s.wallet[i] *= F[i] * sell; const g = (((i * 7919 + 13) % 21) - 10) * .012 * C(i).tag * 8, p = Math.exp(g); s.wallet[i] /= p; for (const o of [...x.pos, ...(s.x.bot?.pos || [])]) if (o.c == i) for (const j of ['en', 'sl', 'tp']) if (o[j]) o[j] *= p; if (x.g[i]) for (const j of ['sl', 'tp', 'on', 'top']) if (x.g[i][j]) x.g[i][j] *= p; if (s.tip?.c == i) { s.tip.to *= p; s.tip.say *= p; } return { p, g: 0, v: 0, q: 0, f: 0, pu: 0, pt: 0, sag: 0, tr: 0, h: [], a: p, ath: p }; });
-      if (k) k.boerse = 1 + (x.alt.ord ? 2 : 0) + (x.alt.plan ? 4 : 0); delete x.alt;
+      if (k) k.boerse = 1 + (x.alt.ord ? 2 : 0); delete x.alt;
     },
     load(o) {
       const f = fresh(), K = [1e-5, 1e3], coin = v => Number.isInteger(v) && v >= 0 && v < N && !C(v).fix, arr = v => Array.isArray(v) ? v.filter(q => q && typeof q == 'object' && coin(q.c)) : [], id = v => Math.floor(lim(v, 1, 1e12, 1)), kurs = v => lim(v, 0, 1e4), alt = o.v !== 2, hebel = p => alt && p.lev > 1;
@@ -176,9 +172,8 @@ const Trade = (() => {
       f.pos = arr(o.pos).filter(p => !hebel(p) && p.en > 0 && p.m > 0).slice(0, Z.maxPos).map(p => ({ id: id(p.id), c: p.c, dir: p.dir < 0 ? -1 : 1, lev: alt ? 1 : Math.round(lim(p.lev, 1, C(p.c).lev, 1)), m: lim(p.m, 0, E.MAX), en: lim(p.en, ...K, 1), fee: lim(p.fee, 0, E.MAX), f: lim(p.f, -E.MAX, E.MAX), sl: kurs(p.sl), tp: kurs(p.tp), ...(alt ? zug({}) : zug(p)) }));
       if (!alt) f.ord = arr(o.ord).filter(q => ['buy', 'sell', 'long', 'short'].includes(q.k) && q.at > 0 && (q.k == 'sell' ? q.q > 0 : q.e > 0)).slice(0, Z.maxOrd).map(q => ({ id: id(q.id), c: q.c, k: q.k, typ: q.typ == 'stop' ? 'stop' : 'limit', at: lim(q.at, ...K, 1), e: lim(q.e, 0, E.MAX), q: lim(q.q, 0, 1e24), lev: Math.round(lim(q.lev, 1, C(q.c).lev, 1)), sl: kurs(q.sl), tp: kurs(q.tp), tr: q.tr > 0 ? lim(q.tr, ...TR) : 0, on: kurs(q.on) }));
       f.risk = o.risk === true; for (const c in o.g || {}) { const g = o.g[c]; if (coin(+c) && g && (!alt || g.abs) && (g.sl > 0 || g.tp > 0 || g.tr > 0)) f.g[c] = { sl: kurs(g.sl), tp: kurs(g.tp), ...zug(g) }; }
-      if (!alt) for (const c in o.plan || {}) { const q = o.plan[c]; if (coin(+c) && q && q.e >= 1 && Z.iv[q.iv]) f.plan[c] = { e: lim(q.e, 1, E.MAX), iv: q.iv, t: lim(q.t, 0, 1e14) }; }
       f.id = id(o.id); f.log = arr(o.log).slice(0, 20).map(l => ({ id: id(l.id), pid: id(l.pid), c: l.c, dir: l.dir < 0 ? -1 : 1, lev: Math.round(lim(l.lev, 1, 125, 1)), m: lim(l.m, 0, E.MAX), win: lim(l.win, -E.MAX, E.MAX), why: String(l.why || '').slice(0, 8), t: lim(l.t, 0, 1e14) })); for (const q of [...f.pos, ...f.ord, ...f.log]) f.id = Math.max(f.id, q.id + 1); for (const k in f.st) f.st[k] = lim(o.st?.[k], -E.MAX, E.MAX);
-      if (alt) { f.alt = { hebel: arr(o.pos).filter(p => hebel(p) && p.en > 0 && p.m > 0).slice(0, 8), ord: arr(o.ord).length, plan: Object.values(o.plan || {}).filter(v => v > 0).length }; return f; } // alte Kerzen passen nicht mehr, der Verlauf entsteht neu
+      if (alt) { f.alt = { hebel: arr(o.pos).filter(p => hebel(p) && p.en > 0 && p.m > 0).slice(0, 8), ord: arr(o.ord).length }; return f; } // alte Kerzen passen nicht mehr, der Verlauf entsteht neu
       f.fz = Math.floor(lim(o.fz, 0, 1e9)); f.k = f.k.map((_, i) => { const r = empty(); for (const t in r) { const l = o.k?.[i]?.[t]; if (Array.isArray(l) && l.length % 3 == 0 && l.length <= Z.tiers[t][1] * 3 && l.every(v => typeof v == 'number' && v > 0 && v < 1e3)) r[t] = l; } return r; });
       f.n = Math.floor(lim(o.n, 0, 1e12)); return f;
     },
@@ -241,6 +236,6 @@ const Trade = (() => {
     if (zu) { if (M.size > 5000) M.clear(); M.set(id, q); } return q;
   }
   const vergiss = s => books.delete(X(s)); // nach dem Nachholen einer Abwesenheit gilt nur noch, was gespeichert ist
-  return { Z, TR, LEN, reihe, buendel, vergiss, tipped, bound, cap, slip, half, fill1, feeOf, spotFee, book, tag, fundRate, fundIn, size, levs, pnl, pnlAt, exitAt, net, liqAt, room, open, close, order, seite, kind, kauft, gebunden, frei, fire, cancel, setPlan, setGuard, renew, stopAt, goalAt, trailAt, protect, wrong, candles, all };
+  return { Z, TR, LEN, reihe, buendel, vergiss, tipped, bound, cap, slip, half, fill1, feeOf, spotFee, book, tag, fundRate, fundIn, size, levs, pnl, pnlAt, exitAt, net, liqAt, room, open, close, order, seite, kind, kauft, gebunden, frei, fire, cancel, setGuard, renew, stopAt, goalAt, trailAt, protect, wrong, candles, all };
 })();
 if (typeof globalThis != 'undefined') globalThis.Trade = Trade;
