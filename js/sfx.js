@@ -94,20 +94,21 @@ window.Sfx = (() => {
     const n = T.t.length; if (T.x == 'stufe') return klemm(Math.round(x) - (T.o || 0), 0, n - 1); if (n < 2) return 0;
     let i = Math.floor(R() * n); if (i == letzte[name]) i = (i + 1) % n; return letzte[name] = i; // nie zweimal hintereinander dieselbe
   }
-  function play(name, x = 0) {
+  // ton: Tempo und damit Tonhöhe der Aufnahme (2 = eine Oktave höher), laut: Faktor auf die Lautstärke
+  function play(name, x = 0, ton = 1, laut = 1) {
     const T = TON[name]; if (!on || !T) return; if (!live()) return wake(); x = +x || 0;
     const t = ctx.currentTime; if (t - (lastAt[name] ?? -9) < (T.g ?? .03)) return; if (voices > (T.g < .06 ? MAXV : MAXV * 2)) return; lastAt[name] = t;
-    const i = wahl(T, name, x), q = lade(name, i); if (q.b) return los(T, i, q, x, t, 0);
-    const c = ctx, spaet = T.p == 'stadt' ? 3 : Math.max(.25, T.t[i][3] * .4); q.then(b => { if (c !== ctx || !on || !live()) return; const w = ctx.currentTime - t; if (w < spaet) los(T, i, b, x, ctx.currentTime, w); }, () => { }); // zu spät geladen: lieber still als hinterher
+    const i = wahl(T, name, x), q = lade(name, i); if (q.b) return los(T, i, q, x, t, 0, ton, laut);
+    const c = ctx, spaet = T.p == 'stadt' ? 3 : Math.max(.25, T.t[i][3] * .4); q.then(b => { if (c !== ctx || !on || !live()) return; const w = ctx.currentTime - t; if (w < spaet) los(T, i, b, x, ctx.currentTime, w, ton, laut); }, () => { }); // zu spät geladen: lieber still als hinterher
   }
-  function los(T, i, q, x, t, spaet) {
+  function los(T, i, q, x, t, spaet, ton = 1, laut = 1) {
     const [, , pegel, dauer] = T.t[i], s = ctx.createBufferSource(), g = ctx.createGain(); let r = 1, v = pegel, ab = q.s;
     if (T.x == 'leiter') { const n = klemm(T.l ? Math.round(Math.log2(1 + Math.max(0, x)) * 2) : Math.round(x) - (T.o || 0), 0, 12); r = 2 ** ((LEITER[n % 5] + 12 * Math.floor(n / 5)) / 12); if (n > 9) r = 2 ** ((21 + n - 9) / 12); }
     else if (T.x == 'combo') r = 2 ** (klemm(x, 0, 1) * 3 / 12); else if (T.x == 'laut') v *= .15 + .85 * klemm(x, 0, 1); else if (T.x == 'laut2') { const k = klemm(x, 1, 5); v *= .5 + k * .1; r = 2 ** ((3 - k) / 24); }
     if (T.z) { r *= 1 + (R() - .5) * T.z / 50; v *= .9 + R() * .2; }
-    s.buffer = q.b; s.playbackRate.value = r; s.connect(g); g.connect(fx); t += .002;
+    r *= ton; v *= laut; s.buffer = q.b; s.playbackRate.value = r; s.connect(g); g.connect(fx); t += .002;
     if (T.x == 'dauer' && x > 0) { // Spannung: die letzten x Sekunden der Aufnahme, anschwellend, Schluss genau bei x
-      const d = Math.max(.1, x - spaet), l = Math.min(d, dauer); ab += dauer - l; t += d - l; g.gain.setValueAtTime(v * .25, t); g.gain.linearRampToValueAtTime(v, t + l * .92); g.gain.linearRampToValueAtTime(0, t + l + .05); s.start(t, ab); s.stop(t + l + .06);
+      const d = Math.max(.1, x - spaet), l = Math.min(d, dauer / r); ab += dauer - l * r; t += d - l; g.gain.setValueAtTime(v * .25, t); g.gain.linearRampToValueAtTime(v, t + l * .92); g.gain.linearRampToValueAtTime(0, t + l + .05); s.start(t, ab); s.stop(t + l + .06);
     } else { g.gain.value = v; s.start(t, ab); }
     const c = ctx; voices++; s.onended = () => { if (c === ctx) voices--; g.disconnect(); }; if (T.m) duck(T.m);
   }
