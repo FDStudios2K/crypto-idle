@@ -6,7 +6,7 @@ window.MapArt = (() => {
   const PLANTS = [[-54,-8],[-88,-30],[-84,34],[0,70],[70,84],[SITES[13][0] + (FUS.x || 0), SITES[13][1] + (FUS.z || 0)]], MAPP = PLANTS.slice(0, 5);
   const RIVAL = [-52,-25]; // Firmensitz des Rivalen (mod-rivale.js), bis er auftaucht steht hier Wald
   const PLOTS = [[-28,52],[-10,46],[22,48],[45,51],[-53,56.6],[62,11],[62,-6],[-72,-2]];
-  const SIZE = [[9,8],[10,9],[12,10],[13,11],[15,12],[17,13],[19,15],[24,18],[20,15],[26,20],[24,16],[34,24],[42,30],[32,26]]; // Zielmaße, falls ROOMS fehlt
+  const SIZE = [[9,8],[10,9],[12,10],[13,11],[15,12],[17,13],[19,15],[24,18],[20,15],[26,20],[26,18],[34,24],[42,30],[32,26]]; // Zielmaße, falls ROOMS fehlt
   const size = i => ((window.ROOMS || [])[i] || {}).size || SIZE[i];
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a), pick = a => a[Math.floor(R() * a.length)];
