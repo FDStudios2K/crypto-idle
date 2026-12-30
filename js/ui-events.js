@@ -153,9 +153,9 @@ body:has(.evt-ban) #notes{top:calc(var(--top) + 122px)}
     badge: s => !!(s.x && s.x.events && s.x.events.choice),
     onEvent(n, q, a) {
       if (a) A = a; run(); if (!n.startsWith('events:')) return;
-      if (n == 'events:start') { const x = X(); chipSig = null; tick(); snd(window.TON?.['ev_' + q.id] ? 'ev_' + q.id : q.tone < 0 ? 'ev_schlecht' : q.tone ? 'ev_gut' : 'ev_egal'); if (x) a.banner({ title: q.name, text: plain(q.text) + '\n' + (q.choice ? 'Antippen und entscheiden' : seen(EV().effects(a.s())).slice(0, 2).map(r => r.label + ' ' + r.val).join(', ')), kind: 'evt-ban.' + tone(q.tone), icon: pic(q.art), ms: q.choice ? 12000 : 7500, onTap: details }); }
+      if (n == 'events:start') { const x = X(); chipSig = null; tick(); if (q.choice || EV().by[q.id].r > 1) snd(window.TON?.['ev_' + q.id] ? 'ev_' + q.id : q.tone < 0 ? 'ev_schlecht' : q.tone ? 'ev_gut' : 'ev_egal'); if (x) a.banner({ title: q.name, text: plain(q.text) + '\n' + (q.choice ? 'Antippen und entscheiden' : seen(EV().effects(a.s())).slice(0, 2).map(r => r.label + ' ' + r.val).join(', ')), kind: 'evt-ban.' + tone(q.tone), icon: pic(q.art), ms: q.choice ? 12000 : 7500, onTap: details }); }
       else if (n == 'events:warn') a.toast(`Aus der Redaktion: Gleich „${q.name}“`, 'info');
-      else if (n == 'events:chosen') { dropBan(); a.toast(q.msg + (Math.abs(q.got) >= .005 ? ` (${eur(q.got)})` : ''), !q.win || q.risk && q.got < 0 ? 'bad' : q.risk ? 'good' : 'info'); snd(q.win ? q.risk ? 'ev_wahl_gut' : 'ev_wahl_ok' : 'ev_wahl_pech'); if (q.auto && dlg) closeDlg(); chipSig = null; tick(); }
+      else if (n == 'events:chosen') { dropBan(); a.toast(q.msg + (Math.abs(q.got) >= .005 ? ` (${eur(q.got)})` : ''), !q.win || q.risk && q.got < 0 ? 'bad' : q.risk ? 'good' : 'info'); if (!q.auto) snd(q.win ? q.risk ? 'ev_wahl_gut' : 'ev_wahl_ok' : 'ev_wahl_pech'); if (q.auto && dlg) closeDlg(); chipSig = null; tick(); }
       else if (n == 'events:end') { chipSig = null; tick(); if (dlg && dlg.id == q.id) closeDlg(); }
     },
     dev: [{ label: 'Ereignis auswählen', run: pickDlg }, { label: 'Zufälliges Ereignis', run: a => fire(a) }, { label: 'Ereignis beenden', run: a => { const ev = []; a.act(s => E.events.stop(s, (n, q) => ev.push([n, q]))); ev.forEach(([n, q]) => a.emit(n, q)); } }],

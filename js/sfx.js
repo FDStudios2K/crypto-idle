@@ -85,7 +85,7 @@ window.Sfx = (() => {
     }, e => { delete arbeit[k]; throw e; });
   }
   // Was ständig vorkommt, liegt schon entpackt bereit, der Rest folgt beim ersten Gebrauch
-  const OFT = ['tap', 'auto', 'crit', 'tabs', 'schalter', 'wahl', 'error', 'buy', 'coin', 'klapp', 'menue', 'menue_zu', 'karte', 'raum', 'drehen', 'filter', 'menge', 'block', 'news', 'gold_da', 'gold', 'h_tippen', 'h_coin', 'h_kauf', 'sell'];
+  const OFT = ['tap', 'crit', 'tabs', 'schalter', 'wahl', 'error', 'buy', 'coin', 'klapp', 'menue', 'menue_zu', 'karte', 'raum', 'drehen', 'filter', 'menge', 'gold', 'h_tippen', 'h_coin', 'h_kauf', 'sell'];
   async function vorrat(l = OFT) { try { for (const n of l) for (let i = 0; i < (TON[n] ? TON[n].t.length : 0); i++) { if (!ctx) return; await lade(n, i); } if (l == OFT) setTimeout(() => hole('firma').then(() => hole('stadt')).catch(() => { }), 4000); } catch (e) { } }
 
   // ---------- Abspielen ----------
