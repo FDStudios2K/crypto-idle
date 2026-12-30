@@ -115,7 +115,7 @@ window.Sfx = (() => {
   }
 
   // ---------- Musik: echte Stücke nacheinander, dazwischen kurze Ruhe ----------
-  const VOLL = .44; let ort = 'spiel', lied = null, holt = false, ab = 0, folge = []; // lied: { n, o, b, g, pos, src, t0 }, ab: Zeit (ms), ab der das nächste Stück kommen darf
+  const VOLL = .44; let ort = 'spiel', lied = null, holt = false, ab = 0, folge = [], wunsch = null, nr = 0, war = []; // lied: { n, o, b, g, pos, src, t0 }, ab: Zeit (ms), ab der das nächste Stück kommen darf, wunsch: selbst gewählt, war: zuletzt gespielte Stücke
   const vol = () => mus ? VOLL * V.music ** 2 : 0;
   function duck(r) { if (!ctx || !mus) return; const g = music.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(vol() * .4, t, .04); g.setTargetAtTime(vol(), t + .6 + r * .7, .5); }
   function startMusic() {
@@ -132,11 +132,11 @@ window.Sfx = (() => {
   }
   async function takt() {
     if (!mus || !live() || holt || document.hidden) return; if (lied && lied.o == ort && !lied.aus) { if (!lied.src) spiele(); return; } if (now() < ab) return;
-    const q = naechstes(), o = ort; if (!q) return; holt = true;
+    const q = wunsch || naechstes(), o = ort, m = ++nr; if (!q) return; holt = true;
     try {
       const r = await fetch('ton/musik/' + q[0] + '.mp3'); if (!r.ok) throw 0; const a = await r.arrayBuffer(), OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      const b = await entpacke(IOS && OC ? new OC(2, 1, 32000) : ctx, a); if (o == ort) { lied = { n: q[0], o, b, g: q[1], pos: 0, src: null }; if (mus && timer && live()) spiele(); } // 32 kHz spart auf dem iPhone Speicher
-    } catch (e) { ab = now() + 20000; } holt = false;
+      const b = await entpacke(IOS && OC ? new OC(2, 1, 32000) : ctx, a); if (m != nr) return; if (o == ort) { wunsch = null; folge = folge.filter(x => x != q); lied = { n: q[0], o, b, g: q[1], pos: 0, src: null }; if (o == 'spiel' && war[war.length - 1] != q[0]) war.push(q[0]); if (war.length > 30) war.shift(); if (mus && timer && live()) spiele(); } // 32 kHz spart auf dem iPhone Speicher
+    } catch (e) { if (m != nr) return; wunsch = null; ab = now() + 20000; } holt = false;
   }
   function spiele() {
     const l = lied, c = ctx, t = c.currentTime + .05, rest = l.b.duration - l.pos; if (rest < 3) return ende(l); const s = c.createBufferSource(), g = c.createGain(); s.buffer = l.b; s.connect(g); g.connect(music);
@@ -144,9 +144,19 @@ window.Sfx = (() => {
     s.start(t, l.pos); l.src = s; l.gain = g; l.t0 = t; s.onended = () => { g.disconnect(); if (l.src === s) { l.src = null; ende(l); } };
   }
   function ende(l) { l.aus = true; l.b = null; ab = now() + (l.o == 'casino' ? 1500 : 6000 + R() * 12000); }
+  function weg(aus) { // laufendes Stück ausblenden und vergessen
+    const l = lied; if (l && l.src && live()) { const t = ctx.currentTime, g = l.gain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, aus / 4); const s = l.src; l.src = null; s.onended = null; try { s.stop(t + aus); } catch (e) { } } if (l) l.aus = true, l.b = null;
+  }
+  function stueck(n) { // Stück selbst wählen, schaltet die Musik bei Bedarf ein
+    const q = (LIEDER.spiel || []).find(x => x[0] == n); if (!q || ort != 'spiel') return; wunsch = q; nr++; holt = false; weg(.5); ab = 0; if (!mus) { mus = true; store('music', mus); } unlock(); startMusic(); takt();
+  }
+  function skip(d) { // 1: nächstes Stück der gemischten Folge, -1: das vorige
+    if (ort != 'spiel') return; const l = LIEDER.spiel || [], da = wunsch ? wunsch[0] : lied ? lied.n : ''; if (!l.length) return;
+    if (d > 0) return stueck(naechstes()[0]); while (war.length && war[war.length - 1] == da) war.pop(); const i = l.findIndex(q => q[0] == da); stueck(war.pop() || l[(Math.max(0, i) - 1 + l.length) % l.length][0]);
+  }
   function szene(o = '') { // Casino hat eigene Geräusche und eigene Musik
     o = o || 'spiel'; if (o == ort) return; ort = o; if (o == 'casino') vorrat(Object.keys(TON).filter(n => TON[n].p == 'casino' && n != 'ca_gross'));
-    const l = lied; if (l && l.src && live()) { const t = ctx.currentTime, g = l.gain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, .25); const s = l.src; l.src = null; s.onended = null; try { s.stop(t + 1.2); } catch (e) { } } if (l) l.aus = true, l.b = null; ab = now() + 700;
+    wunsch = null; weg(1); ab = now() + 700;
   }
 
   // ---------- Vibration ----------
@@ -161,7 +171,8 @@ window.Sfx = (() => {
   }
 
   return {
-    play, unlock, buzz, szene,
+    play, unlock, buzz, szene, stueck, skip,
+    get stuecke() { const l = lied && lied.o == 'spiel' && !lied.aus ? lied.n : ''; return { l: (LIEDER.spiel || []).map(q => q[0]), n: wunsch ? wunsch[0] : l, laedt: !!wunsch }; }, // für die Auswahl im Menü
     level(x) { if (x === undefined) return lvl; const n = Math.max(0, Math.min(11, Math.round(+x || 0))); lvl = n; return lvl; },
     get enabled() { return on; }, set enabled(v) { on = !!v; store('sound', on); if (ctx) fx.gain.setTargetAtTime(fxV(), ctx.currentTime, .02); if (on) unlock(); },
     get music() { return mus; }, set music(v) { mus = !!v; store('music', mus); if (mus) { unlock(); startMusic(); } else stopMusic(); },
