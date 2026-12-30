@@ -14,13 +14,12 @@ Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library 
    chime-notification, confirm-ui-beep, confirm-ui-chime, cover-paper-tear-1, crowd-clapping, crystal-shimmer, crystalline-shimmer-sting,
    distant-star-sparkle, dslr-camera-shots, error-notification-tone, error-wrong-action, fail-party-horn-wah-wah, fairy-dust-shimmer,
    fantasy-ui-chime, glitchy-robotic-whoosh, glockenspiel-chime, glockenspiel-success-chime, high-chime-notification, horn-fail-wah-wah-low,
-   level-complete-stinger, level-up-success-fanfare, light-switch-click-off, light-switch-click, long-crash-cymbal, magical-sparkle-shimmer,
-   mechanical-keyboard-keystroke, melodic-shimmer-sting, microwave-ding, money-bag-jingle, paper-3, paper-crumple, paper-rip,
-   party-popper-pop-with-air-rush, phone-notification-chime, pizzicato-jingle-6, popping-squeak, power-down-sweep, power-up-apply-chime,
-   quick-air-whoosh, reverse-cymbal-crash, sci-fi-success-chime, shimmering-harp-arpeggio, short-crash-cymbal, small-padlock-opening, snare-drumroll,
-   soft-light-switch-click, sparkle-1, sparkle-shimmer, stadium-crowd-applause, success-fanfare, switch-1, tight-snare-drumroll, toggle-switch,
-   two-tone-hint-chime, typewriter-ding, ui-chime, ui-submit-click, vhs-glitch, vibraphone-sting, victory-fanfare-sting, vinyl-rewind,
-   warm-crash-cymbal, wrong-answer-buzzer-long
+   level-complete-stinger, light-switch-click-off, light-switch-click, long-crash-cymbal, magical-sparkle-shimmer, mechanical-keyboard-keystroke,
+   melodic-shimmer-sting, microwave-ding, money-bag-jingle, paper-3, paper-crumple, paper-rip, party-popper-pop-with-air-rush,
+   phone-notification-chime, pizzicato-jingle-6, popping-squeak, power-down-sweep, power-up-apply-chime, quick-air-whoosh, reverse-cymbal-crash,
+   sci-fi-success-chime, shimmering-harp-arpeggio, short-crash-cymbal, small-padlock-opening, snare-drumroll, soft-light-switch-click, sparkle-1,
+   sparkle-shimmer, stadium-crowd-applause, success-fanfare, switch-1, tight-snare-drumroll, toggle-switch, two-tone-hint-chime, typewriter-ding,
+   ui-chime, ui-submit-click, vhs-glitch, vibraphone-sting, victory-fanfare-sting, vinyl-rewind, warm-crash-cymbal, wrong-answer-buzzer-long
 
 3. Fugue State Audio, found sounds, aus dem Stargate Sample Pack (CC0 1.0)
    coinshake1, coinshake2, lid-swirl
