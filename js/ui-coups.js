@@ -76,12 +76,12 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
     if (!leiste && A().imRaum()) raubAuf(); else if (leiste && !A().imRaum()) raubZu(); raubZeig(); if (k != chipK) { chipK = k; A().chip('raub', leiste ? null : { text: `Einbrecher: ${C.da(r)}`, icon: ALARM, kind: 'bad', onTap: () => raubAuf(true) }); }
   }
   function raubStart(x) {
-    raubZu(); chipK = ''; const r = X()?.raid; if (!r) return; A().World?.diebe?.(r.th, greif, A().d().top); A().sfx('alarm'); clearInterval(timer); timer = setInterval(raubTakt, 200);
+    raubZu(); chipK = ''; const r = X()?.raid; if (!r) return; A().World?.diebe?.(r.th, greif, A().d().top); A().sfx('co_einbruch'); clearInterval(timer); timer = setInterval(raubTakt, 200);
     if (A().imRaum()) raubAuf(); else A().banner({ title: x?.pro ? 'Eine Profibande bricht ein!' : `${x?.n || C.da(r)} Einbrecher im Haus!`, text: 'Tippe hier, um sie zu fassen', kind: 'bad', icon: ALARM, wichtig: 1, sofort: 1, ms: 9000, onTap: () => raubAuf(true) }); raubTakt();
   }
   function raubEnde(x) {
     clearInterval(timer); timer = 0; raubZeig(); A().chip('raub', null); A().World?.diebe?.(null); const l = leiste; setTimeout(() => { if (leiste == l) raubZu(); }, 1500); if (!x) return raubZu();
-    const lohn = x.v ? `Finderlohn +${eur(x.v)}` : '', weg = x.k ? `${x.k == 1 ? 'Eine Karte ist' : `${A().fmt(x.k)} Karten sind`} weg. Hol sie dir aus dem Versteck zurück` : ''; A().sfx(x.k ? 'loss' : 'ach');
+    const lohn = x.v ? `Finderlohn +${eur(x.v)}` : '', weg = x.k ? `${x.k == 1 ? 'Eine Karte ist' : `${A().fmt(x.k)} Karten sind`} weg. Hol sie dir aus dem Versteck zurück` : ''; A().sfx(x.k ? 'co_beute' : 'co_abwehr');
     A().banner({ title: !x.k ? x.pol ? 'Die Polizei hat alle geschnappt!' : 'Alle Diebe gefasst!' : x.got ? `${x.got} von ${x.n} Dieben gefasst` : 'Die Diebe sind entkommen', text: [lohn, weg].filter(Boolean).join('. '), kind: x.k ? 'bad' : 'good', icon: ALARM, wichtig: 1, ms: 6000, onTap: () => { if (x.k) offen = 'lager'; A().open('team', 'coups'); } }); update();
   }
 
@@ -90,13 +90,13 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
   function build() {
     const s = api.s(); rows = []; root.replaceChildren(); el = {};
     const top = mk('card co-g', `<div class="co-z"><div><small>Dein Zugriff klappt zu</small><b></b></div><div><small>Karten im Versteck der Bande</small><b></b></div></div><p class="small mute"></p>`);[el.hit, el.lost] = top.querySelectorAll('b'); el.sec = top.querySelector('p'); root.append(top);
-    root.append(mk('k', 'Gegen Einbrecher', 'h3')); el.g = C.GEAR.map(g => { const e = item(g.id, g.name), b = knopf('', '', () => { if (fire((s, d) => C.buyGear(s, d, g.id))) { api.sfx('buyBig'); update(); } else api.sfx('error'); }); e.append(b); root.append(e); return { g, e, b, p: [...e.querySelectorAll('h4 i')], i: e.querySelector('.g'), t: e.querySelector('.t') }; });
-    root.append(mk('k', 'Eigene Coups: deine Leute', 'h3')); const c = mk('co-c'); el.c = C.CREW.map(k => { const b = mk('', `${LEUTE[k.id]}<b>${k.name}</b><small>${k.job}</small><small>${k.info}</small><small class="f">+${Math.round(k.fee * 100)} % vom Einsatz</small>`, 'button'); b.onclick = () => { crew = crew.includes(k.id) ? crew.filter(q => q != k.id) : [...crew, k.id].slice(-Z.crew); api.sfx('tabs'); update(); }; c.append(b); return { k, b }; }); root.append(c, mk('small mute', `Höchstens ${Z.crew} kommen mit. Tippe sie an.`, 'p'));
+    root.append(mk('k', 'Gegen Einbrecher', 'h3')); el.g = C.GEAR.map(g => { const e = item(g.id, g.name), b = knopf('', '', () => { if (fire((s, d) => C.buyGear(s, d, g.id))) { api.sfx({ cam: 'co_kamera', tuer: 'co_tuer' }[g.id] || 'co_notruf'); update(); } else api.sfx('error'); }); e.append(b); root.append(e); return { g, e, b, p: [...e.querySelectorAll('h4 i')], i: e.querySelector('.g'), t: e.querySelector('.t') }; });
+    root.append(mk('k', 'Eigene Coups: deine Leute', 'h3')); const c = mk('co-c'); el.c = C.CREW.map(k => { const b = mk('', `${LEUTE[k.id]}<b>${k.name}</b><small>${k.job}</small><small>${k.info}</small><small class="f">+${Math.round(k.fee * 100)} % vom Einsatz</small>`, 'button'); b.onclick = () => { crew = crew.includes(k.id) ? crew.filter(q => q != k.id) : [...crew, k.id].slice(-Z.crew); api.sfx('co_team'); update(); }; c.append(b); return { k, b }; }); root.append(c, mk('small mute', `Höchstens ${Z.crew} kommen mit. Tippe sie an.`, 'p'));
     root.append(mk('k', 'Ziele', 'h3')); const zu = C.LIST.filter(t => !C.isOpen(s, t.id) && !(t.lager && s.maxLoc >= t.loc));
     for (const t of C.LIST) if (!zu.includes(t)) {
       const e = mk('co-t'), h = mk('co-h', `<span><h4>${t.name}</h4><small></small></span><i class="ch"></i>`, 'button'), b = mk('co-b', `${haus(t.id)}<p>${t.text}</p><div class="co-z"><div><small>Leise Wege</small><b class="good"></b></div><div><small>Schnelle Wege</small><b></b></div><div><small>Einsatz</small><b></b></div><div><small>Verdacht</small><b></b></div></div>${t.lager ? '' : '<p class="bt"></p>'}`), r = { t, e, h, st: h.querySelector('small'), v: [...b.querySelectorAll('.co-z b')], bt: b.querySelector('.bt') };
       b.querySelectorAll('.du').forEach(q => q.setAttribute('opacity', 0)); if (t.giftText) b.append(mk('small mute', `${t.giftText}, wenn auch der letzte Raum klappt.`, 'p')); if (t.lager) b.append(mk('small mute', 'Hier gibt es kein Geld zu holen, nur deine eigenen Karten.', 'p'));
-      r.look = knopf('wide', '', () => { if (fire(s => C.observe(s, t.id))) { api.sfx('tabs'); update(); } }); r.go = knopf('wide', '', () => los(t)); b.append(r.look, r.go); h.onclick = () => { offen = offen == t.id ? '' : t.id; api.sfx('tabs'); update(); if (offen) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; e.append(h, b); root.append(e); rows.push(r);
+      r.look = knopf('wide', '', () => { if (fire(s => C.observe(s, t.id))) { api.sfx('co_spaehen'); update(); } }); r.go = knopf('wide', '', () => los(t)); b.append(r.look, r.go); h.onclick = () => { offen = offen == t.id ? '' : t.id; api.sfx('co_ziel'); update(); if (offen) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; e.append(h, b); root.append(e); rows.push(r);
     }
     if (zu[0]) { const n = mk('item secret slim', `<span class="pic">?</span><div><h3>???</h3><p class="sub" style="white-space:normal"></p></div>`); n.querySelector('p').textContent = api.known(zu[0].loc) ? `Neues Ziel ab Standort ${E.SITES[zu[0].loc].name}` : 'Neues Ziel ein paar Umzüge später'; root.append(n); }
     root.append(el.st = mk('ko-st', null, 'p'));
@@ -119,7 +119,7 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
   }
   function los(t) {
     if (zug) return; const s = api.s(), d = api.d(), x = X(); if (x.play) return coup(); const w = C.why(s, d, t.id, crew); if (w) { api.sfx('error'); api.toast(w == 'geld' ? 'Dafür fehlt dir gerade Geld.' : w == 'warten' ? `Noch ${mm(x.cd)} untertauchen` : GRUND[w], 'info'); return update(); }
-    if (x.look?.id == t.id && x.look.left > 0) api.toast('Ohne fertig zu beobachten eingestiegen', 'info'); if (!fire((s, d) => C.start(s, d, t.id, crew))) return update(); api.sfx('coin'); coup(); update();
+    if (x.look?.id == t.id && x.look.left > 0) api.toast('Ohne fertig zu beobachten eingestiegen', 'info'); if (!fire((s, d) => C.start(s, d, t.id, crew))) return update(); api.sfx('co_start'); coup(); update();
   }
 
   // ---------- Laufender Coup ----------
@@ -137,20 +137,20 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
       if (y.n) { const p = C.exit(A().s()), b = knopf(y.v ? 'gold wide' : 'wide', y.v ? `Flüchten mit ${beute(y.v)}, klappt zu ${pc(p)}` : `Mit leeren Händen gehen, klappt zu ${pc(p)}`, flucht); unten.append(b); } unten.append(spaeter());
     };
     const melde = (kind, h, text) => { if (!alive(t)) A().banner({ title: h, text, kind: kind == 'weg' ? 'bad' : 'good', icon: ICON, wichtig: 1, ms: 6000, onTap: () => A().open('team', 'coups') }); }, ende = (kind, h, text) => { const b = knopf('gold', 'Fertig', () => t.close()); unten.replaceChildren(mk('sp-r neu ' + kind, `<h3>${esc(h)}</h3><p>${esc(text)}</p>`), b); melde(kind, h, text); chips(); update(); };
-    const erwischt = r => { kopfZeig(Z.lamps, 0); A().sfx('loss'); ende('weg', T.lager ? 'Rausgeflogen' : `−${eur(r.e)}`, r.why); };
+    const erwischt = r => { kopfZeig(Z.lamps, 0); A().sfx('co_erwischt'); ende('weg', T.lager ? 'Rausgeflogen' : `−${eur(r.e)}`, r.why); };
     const schritt = k => {
-      if (t.zu || X()?.play !== y) return; sperre(true); const n = y.n; hin(n); A().sfx('shake', 1);
+      if (t.zu || X()?.play !== y) return; sperre(true); const n = y.n; hin(n); A().sfx('co_schritt');
       setTimeout(() => {
-        const r = X()?.play === y ? fire((s, d) => C.step(s, d, k)) : null; sperre(false); if (!r) return alive(t) && t.close(); if (r.end) return erwischt(r); A().sfx(r.ok ? 'reveal' : 'alarm', Math.min(2, n)); chips();
+        const r = X()?.play === y ? fire((s, d) => C.step(s, d, k)) : null; sperre(false); if (!r) return alive(t) && t.close(); if (r.end) return erwischt(r); A().sfx(r.ok ? 'co_gut' : 'co_alarm', n); chips();
         if (!alive(t)) return A().banner({ title: r.ok ? 'Raum geschafft' : 'Alarmlampe an', text: 'Tippe hier, um weiterzumachen', kind: r.ok ? 'good' : 'bad', icon: ICON, wichtig: 1, onTap: coup }); zeig(r.ok ? r.last ? 'Alles ausgeräumt. Jetzt nur noch raus hier.' : '' : r.why);
       }, 1050);
     };
     const flucht = () => {
-      if (t.zu || X()?.play !== y) return; sperre(true); hin(-1); du.forEach(e => e.setAttribute('opacity', .55)); A().sfx('shake', 2);
+      if (t.zu || X()?.play !== y) return; sperre(true); hin(-1); du.forEach(e => e.setAttribute('opacity', .55)); A().sfx('co_flucht');
       setTimeout(() => {
         const r = X()?.play === y ? fire((s, d) => C.flee(s, d)) : null; sperre(false); if (!r) return alive(t) && t.close(); if (!r.ok) return erwischt(r);
-        if (T.lager) { const q = r.karten, txt = [q.n - q.sold ? `${q.n - q.sold == 1 ? 'Eine ist' : `${A().fmt(q.n - q.sold)} sind`} wieder eingebaut` : '', q.sold ? `${q.sold == 1 ? 'eine' : A().fmt(q.sold)} ohne freien Platz verkauft für ${eur(q.e)}` : ''].filter(Boolean).join(', '); A().sfx(q.n ? 'ach' : 'tabs'); return ende(q.n ? r.leer ? 'top' : 'gut' : '', q.n ? q.n == 1 ? 'Eine Karte zurück' : `${A().fmt(q.n)} Karten zurück` : 'Nichts mitgenommen', q.n ? txt[0].toUpperCase() + txt.slice(1) + '.' : 'Immerhin heil wieder draußen.'); }
-        const p = r.v - r.e, top = y.top; A().sfx(p > 0 ? top ? 'block' : 'sell' : 'tabs', 3); ende(p > 0 ? top ? 'top' : 'gut' : '', `${p < 0 ? '−' : '+'}${eur(Math.abs(p))}`, `${p > 0 ? 'Entkommen mit' : 'Entkommen, aber nur mit'} ${eur(r.v)} Beute bei ${eur(r.e)} Einsatz.${r.gift ? ` ${r.gift[0] == '4' ? 'Dazu ' + r.gift : r.gift}.` : ''}`);
+        if (T.lager) { const q = r.karten, txt = [q.n - q.sold ? `${q.n - q.sold == 1 ? 'Eine ist' : `${A().fmt(q.n - q.sold)} sind`} wieder eingebaut` : '', q.sold ? `${q.sold == 1 ? 'eine' : A().fmt(q.sold)} ohne freien Platz verkauft für ${eur(q.e)}` : ''].filter(Boolean).join(', '); A().sfx(q.n ? 'co_abwehr' : 'co_ziel'); return ende(q.n ? r.leer ? 'top' : 'gut' : '', q.n ? q.n == 1 ? 'Eine Karte zurück' : `${A().fmt(q.n)} Karten zurück` : 'Nichts mitgenommen', q.n ? txt[0].toUpperCase() + txt.slice(1) + '.' : 'Immerhin heil wieder draußen.'); }
+        const p = r.v - r.e, top = y.top; A().sfx(p > 0 ? top ? 'co_geschafft' : 'ko_verkauf' : 'h_gleich'); ende(p > 0 ? top ? 'top' : 'gut' : '', `${p < 0 ? '−' : '+'}${eur(Math.abs(p))}`, `${p > 0 ? 'Entkommen mit' : 'Entkommen, aber nur mit'} ${eur(r.v)} Beute bei ${eur(r.e)} Einsatz.${r.gift ? ` ${r.gift[0] == '4' ? 'Dazu ' + r.gift : r.gift}.` : ''}`);
       }, 950);
     };
     kopfZeig(); zeig();
@@ -166,8 +166,8 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
     onEvent(n, q, a) {
       api = a; if (n == 'state' || n == 'start') { raubEnde(); tisch?.close(); zug = false; if (X()?.raid) raubStart(); chips(); return update(); } if (!n.startsWith('coups:')) return;
       if (n == 'coups:raid') raubStart(q); else if (n == 'coups:end') raubEnde(q);
-      else if (n == 'coups:grab') { a.sfx(q.ok ? 'fix' : 'knock'); const b = leiste?.b[q.j]; if (b && !q.ok) { b._m = 1; setTimeout(() => { b._m = 0; }, 480); } if (q.auto) a.toast(q.ok ? 'Security hat einen Dieb gefasst' : 'Security hat danebengegriffen', q.ok ? 'good' : 'info'); raubZeig(); }
-      else if (n == 'coups:weg') a.sfx('error'); else if (n == 'coups:look') { a.sfx('news'); a.toast(`${C.BY[q.id].name}: ausgekundschaftet`, 'good'); update(); }
+      else if (n == 'coups:grab') { a.sfx(q.ok ? 'co_treffer' : 'co_daneben'); const b = leiste?.b[q.j]; if (b && !q.ok) { b._m = 1; setTimeout(() => { b._m = 0; }, 480); } if (q.auto) a.toast(q.ok ? 'Security hat einen Dieb gefasst' : 'Security hat danebengegriffen', q.ok ? 'good' : 'info'); raubZeig(); }
+      else if (n == 'coups:weg') a.sfx('co_weg'); else if (n == 'coups:look') { a.sfx('co_spaehen'); a.toast(`${C.BY[q.id].name}: ausgekundschaftet`, 'good'); update(); }
     },
     dev: [{ label: 'Überfall auslösen', run: a => { a.raum(); fire((s, d, emit) => { s.x.coups.raid = null; s.maxLoc = Math.max(s.maxLoc, 1); return C.starte(s, d, emit, E.zufall, 0); }) || a.toast('Dafür brauchst du Karten', 'info'); } }, { label: 'Profibande auslösen', run: a => { a.raum(); fire((s, d, emit) => { s.x.coups.raid = null; return C.starte(s, d, emit, E.zufall, 1); }) || a.toast('Dafür brauchst du Karten', 'info'); } }, { label: 'Karten ins Versteck legen', run: alles(s => { const i = s.cards.reduce((b, n, k) => n > 0 ? k : b, 0), n = Math.min(20, s.cards[i]); s.cards[i] -= n; s.x.coups.lost[i] += n; }) }, { label: 'Ausrüstung voll', run: alles(s => { for (const g of C.GEAR) s.x.coups.lv[g.id] = 3; }) }, { label: 'Ausrüstung weg', run: alles(s => { for (const g of C.GEAR) s.x.coups.lv[g.id] = 0; }) }, { label: 'Pause beenden, Ziel ausgekundschaftet', run: alles(s => { s.x.coups.cd = 0; if (s.x.coups.look) s.x.coups.look.left = 0; }) }, { label: 'Alle Ziele', run: alles(s => { s.maxLoc = Math.max(s.maxLoc, 8); }) }],
   });

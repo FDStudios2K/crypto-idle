@@ -94,7 +94,7 @@ window.AlbumArt = (() => {
   const say = (t, x) => { tx(V.iT, t); tx(V.iX, x); };
   function tap(b) {
     const { api } = V, it = b.it, z = state(api.s(), it); if (z == 1 || z == 3) return stick([it], b);
-    say(z ? it.name : 'Noch leer', z ? it.text : it.art == 'curio' ? it.hint : HINT[it.page] || 'Kommt mit der Zeit.'); api.sfx('tabs'); if (!still() && b.animate) b.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.09)' }, { transform: 'none' }], { duration: 190 });
+    say(z ? it.name : 'Noch leer', z ? it.text : it.art == 'curio' ? it.hint : HINT[it.page] || 'Kommt mit der Zeit.'); api.sfx('al_bild'); if (!still() && b.animate) b.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.09)' }, { transform: 'none' }], { duration: 190 });
   }
   const HINT = { cards: 'Hier fehlt eine Grafikkarte.', coins: 'Schürfe oder handle weiter.', places: 'Hier fehlt ein Ort oder ein Bauwerk.', team: 'Hier fehlt ein Gesicht.', events: 'Passiert irgendwann in der Welt.', ach: 'Ein geheimer Erfolg.' };
   const shown = s => A.pages().filter((p, i) => !i || V.api.reveal && V.api.reveal() || p.items.some(it => s.x.album.st[it.id])); // leere Seiten gibt es noch nicht
@@ -103,10 +103,10 @@ window.AlbumArt = (() => {
     const { api } = V, full = [], sum = { eur: 0, gen: 0, pts: 0 }; let rew = []; api.act((s, d) => { for (const it of items) { const r = A.glue(s, d, it.id); if (r) { rew.push(...r.rewards); for (const k in sum) sum[k] += r[k]; if (r.page) full.push(r.page); } } });
     if (!one) rew = [sum.eur && `+${E.fmt(sum.eur)} €`, sum.gen && `+${sum.gen} Genesis`, sum.pts && `+${sum.pts} Forschungspunkte`].filter(Boolean); // viele Seiten auf einmal: Belohnungen zusammengezählt
     items.forEach((it, i) => { const old = [...V.grid.children].find(b => b.it.id == it.id); if (!old) return; const b = draw(it), foc = document.activeElement == old; old.replaceWith(b); if (foc) b.focus({ preventScroll: true }); const k = b.querySelector('.al-k'); if (!still() && k.animate && i < 24) k.animate([{ transform: 'translateY(-46px) rotate(24deg) scale(1.7)', opacity: .2, boxShadow: '0 30px 30px #0006' }, { transform: 'rotate(-7deg) scale(1.16)', opacity: 1, offset: .55 }, { transform: 'rotate(var(--a)) scale(.92)', offset: .76 }, { transform: 'rotate(var(--a)) scale(1)' }], { duration: 430, delay: i * 45, fill: 'backwards', easing: 'cubic-bezier(.3,.7,.3,1)' }); if (one || i % 5 == 0 && i < 24) setTimeout(() => k.isConnected && sparkle(k), 240 + i * 45); });
-    api.sfx('merge', .5); if (window.Sfx && Sfx.buzz) Sfx.buzz(18); if (one) say(items[0].name, items[0].text); else say(`${items.length} eingeklebt`, 'Schön gerade geworden. Fast.');
-    if (rew.length) { api.sfx('level'); api.toast(rew.join(', '), 'good'); }
+    api.sfx('al_kleben'); if (window.Sfx && Sfx.buzz) Sfx.buzz(18); if (one) say(items[0].name, items[0].text); else say(`${items.length} eingeklebt`, 'Schön gerade geworden. Fast.');
+    if (rew.length) { api.sfx('al_lohn'); api.toast(rew.join(', '), 'good'); }
     if (full.length) {
-      api.sfx('ach'); if (api.World && api.World.party) try { api.World.party(); } catch (e) { } for (const p of full) api.emit('album:page', { page: p.id, name: p.name });
+      api.sfx('al_seite'); if (api.World && api.World.party) try { api.World.party(); } catch (e) { } for (const p of full) api.emit('album:page', { page: p.id, name: p.name });
       api.dialog({ title: full.length > 1 ? `${full.length} Seiten voll` : `Seite voll: ${full[0].name}`, text: full.length > 1 ? 'Ab jetzt gilt für immer:\n' + full.map(p => `${p.name}: ${p.bonus[2]}`).join('\n') : `Kein Platz mehr frei. Ab jetzt gilt für immer: ${full[0].bonus[2]}.`, buttons: [{ label: 'Großartig', kind: 'gold' }] });
     }
     V.sig = ''; update();
@@ -116,7 +116,7 @@ window.AlbumArt = (() => {
     tx(V.t, P.id == 'places' ? 'Orte und Bauwerke' : P.name); V.grid.replaceChildren(...P.items.map(draw)); say(P.id == 'curios' ? 'Fundstücke' : 'Tippe auf einen Aufkleber', P.id == 'curios' ? 'Gibt es in Paketen und an geheimen Stellen.' : 'Neue klebst du mit einem Tipp ein.');
     for (const b of V.tabs.children) { b.classList.toggle('on', b.pid == cur); if (b.pid == cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); } V.sig = ''; V.lay = P.items.length; update();
   }
-  function go(id, scroll) { cur = id; build(); V.api.sfx('tabs'); const b = [...V.tabs.children].find(b => b.pid == id); if (b) V.tabs.scrollTo({ left: b.offsetLeft - 60, behavior: still() ? 'auto' : 'smooth' }); if (scroll) { const v = V.el.closest('.view') || V.el; v.scrollTop = 0; } if (!still() && V.pg.animate) V.pg.animate([{ transform: 'perspective(900px) rotateY(-14deg)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'ease-out' }); }
+  function go(id, scroll) { cur = id; build(); V.api.sfx('al_blatt'); const b = [...V.tabs.children].find(b => b.pid == id); if (b) V.tabs.scrollTo({ left: b.offsetLeft - 60, behavior: still() ? 'auto' : 'smooth' }); if (scroll) { const v = V.el.closest('.view') || V.el; v.scrollTop = 0; } if (!still() && V.pg.animate) V.pg.animate([{ transform: 'perspective(900px) rotateY(-14deg)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'ease-out' }); }
   function mount(el, api) {
     css(); const step = n => { const p = shown(V.api.s()), i = p.findIndex(q => q.id == cur); go(p[(i + n + p.length) % p.length].id, true); };
     V = { el, api, t: h('h3'), n: h('b'), fill: h('i'), bonus: h('p', 'al-bonus'), sub: h('p', 'al-sub'), iT: h('b'), iX: h('span'), grid: h('div', 'al-grid'), tabs: h('div', 'al-tabs'), sig: '' };

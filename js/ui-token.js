@@ -104,15 +104,15 @@
   // ---------- Bedienung ----------
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const s = api.s(), d = api.d(), x = X();
-    if (b.dataset.sym) { form.sym = +b.dataset.sym; api.sfx('tabs'); return preview(); } if (b.dataset.col) { form.col = +b.dataset.col; api.sfx('tabs'); return preview(); }
-    if (b.dataset.act) { const a = T.ACTS.find(q => q.id == b.dataset.act), w = T.can(s, d, a); if (w) { api.sfx('error'); return api.toast({ warten: `Erst in ${mm(x.c.cd[a.id])} wieder.`, geld: 'Dafür fehlt dir gerade Geld.', punkte: 'Dafür fehlen Forschungspunkte.', anteil: 'Dein Anteil ist schon zu klein.' }[w], 'info'); } const r = api.act(() => T.act(api.s(), api.d(), a.id)); if (r?.flop) { api.sfx('loss'); api.toast('Der Partner war ein Briefkasten.', 'bad'); } else api.sfx('coin'); return update(); }
+    if (b.dataset.sym) { form.sym = +b.dataset.sym; api.sfx('tk_wahl'); return preview(); } if (b.dataset.col) { form.col = +b.dataset.col; api.sfx('tk_wahl'); return preview(); }
+    if (b.dataset.act) { const a = T.ACTS.find(q => q.id == b.dataset.act), w = T.can(s, d, a); if (w) { api.sfx('error'); return api.toast({ warten: `Erst in ${mm(x.c.cd[a.id])} wieder.`, geld: 'Dafür fehlt dir gerade Geld.', punkte: 'Dafür fehlen Forschungspunkte.', anteil: 'Dein Anteil ist schon zu klein.' }[w], 'info'); } const r = api.act(() => T.act(api.s(), api.d(), a.id)); if (r?.flop) { api.sfx('tk_flop'); api.toast('Der Partner war ein Briefkasten.', 'bad'); } else api.sfx('tk_werbung'); return update(); }
     if (b.dataset.a == 'launch') {
       if (x.wait > 0) { api.sfx('error'); return api.toast('Warte, bis Gras über die Sache gewachsen ist.', 'info'); }
       if (!T.cleanName(form.name) || T.cleanTic(form.tic).length < 2) { api.sfx('error'); el.name.value ? el.tic.focus() : el.name.focus(); return api.toast('Dein Coin braucht Name und Kürzel (2 bis 5 Buchstaben).', 'info'); }
       const c = api.act(() => T.launch(api.s(), api.d(), form)); if (!c) { api.sfx('error'); return api.toast('Für die Gründung fehlt dir gerade Geld.', 'info'); }
-      document.activeElement?.blur?.(); form = { name: '', tic: '', sym: c.sym, col: c.col }; api.sfx('fork'); api.emit('token:launch', { name: c.name, tic: c.tic, color: T.COLORS[c.col] }); api.banner({ title: c.name + ' ist geboren', text: 'Jetzt musst du nur noch die Welt überzeugen.', kind: 'good', icon: SYM[c.sym] }); update(); const w = root?.closest('.view'); if (w) w.scrollTop = 0; return;
+      document.activeElement?.blur?.(); form = { name: '', tic: '', sym: c.sym, col: c.col }; api.sfx('tk_start'); api.emit('token:launch', { name: c.name, tic: c.tic, color: T.COLORS[c.col] }); api.banner({ title: c.name + ' ist geboren', text: 'Jetzt musst du nur noch die Welt überzeugen.', kind: 'good', icon: SYM[c.sym] }); update(); const w = root?.closest('.view'); if (w) w.scrollTop = 0; return;
     }
-    if (b.dataset.a == 'slice') { const v = api.act(() => T.sellSlice(api.s(), api.d())); if (v) { api.sfx('sell'); api.toast(`+${eur(v)} für 5 % Anteil`, 'good'); update(); } else { api.sfx('error'); api.toast(x.c.cd.sell > 0 ? 'Zu viel auf einmal fällt auf. Warte kurz.' : 'Weniger als 10 % darfst du nicht halten.', 'info'); } return; }
+    if (b.dataset.a == 'slice') { const v = api.act(() => T.sellSlice(api.s(), api.d())); if (v) { api.sfx('tk_teil'); api.toast(`+${eur(v)} für 5 % Anteil`, 'good'); update(); } else { api.sfx('error'); api.toast(x.c.cd.sell > 0 ? 'Zu viel auf einmal fällt auf. Warte kurz.' : 'Weniger als 10 % darfst du nicht halten.', 'info'); } return; }
     if (b.dataset.a == 'rug') askRug();
   }
   function askRug() {
@@ -126,11 +126,11 @@
   function doRug() {
     if (!X().c) return; const r = api.act(() => T.rug(api.s(), api.d())); if (!r) return; api.emit('token:rug', { name: r.name, e: r.e });
     const q = document.createElement('div'); q.className = 'tk-rug shake'; q.innerHTML = '<div class="ch"><canvas></canvas></div><div class="l">+0 €</div><div class="hd"></div>'; const cv = q.querySelector('canvas'), L = q.querySelector('.l'), hd = q.querySelector('.hd'), my = ++show;
-    api.dialog({ title: 'Rugpull!', el: q, big: true, lock: true, buttons: [{ label: 'Nichts gesehen', kind: 'gold' }], onClose: () => { show++; update(); } }); api.sfx('alarm');
+    api.dialog({ title: 'Rugpull!', el: q, big: true, lock: true, buttons: [{ label: 'Nichts gesehen', kind: 'gold' }], onClose: () => { show++; update(); } }); api.sfx('tk_pump');
     const v = r.hist.slice(-40), top = Math.max(...v) * 1.1, t0 = performance.now(); let said = 0, hit = 0;
     const f = now => { if (my != show || !q.isConnected) return; const t = (now - t0) / 1000, k = Math.min(1, Math.max(0, (t - .5) / 1.8)), n = Math.floor(k * 34), w = cv.parentNode.clientWidth, h = 190, g = fit(cv, w, h), a = v.at(-1) ?? top / 2;
       const w2 = [...v]; for (let i = 1; i <= n; i++) w2.push(a * Math.max(.012, Math.exp(-i * .17) * (1 + Math.sin(i * 2.3) * .22))); line(g, w2.slice(-60), w, h, 0, top, k > .05 ? '#ff7a7a' : T.COLORS[r.face.col], 60);
-      if (k > .05 && !hit) { hit = 1; api.sfx('loss'); } L.textContent = '+' + eur(r.e * (1 - (1 - k) ** 3)); while (said < HEAD.length && t > .9 + said * .75) { const e = document.createElement('div'); e.textContent = HEAD[said++].replace('{c}', r.name).replace('{h}', api.fmt(r.holders)); hd.append(e); while (hd.children.length > 3) hd.firstChild.remove(); api.sfx('news'); }
+      if (k > .05 && !hit) { hit = 1; api.sfx('tk_absturz'); } L.textContent = '+' + eur(r.e * (1 - (1 - k) ** 3)); while (said < HEAD.length && t > .9 + said * .75) { const e = document.createElement('div'); e.textContent = HEAD[said++].replace('{c}', r.name).replace('{h}', api.fmt(r.holders)); hd.append(e); while (hd.children.length > 3) hd.firstChild.remove(); api.sfx('tk_leute'); }
       if (t < 4.2) requestAnimationFrame(f); }; requestAnimationFrame(f); update();
   }
   const openSites = s => { for (let i = 0; i <= T.Z.loc; i++) if (!s.sites[i].own) s.sites[i].own = 1; s.maxLoc = Math.max(s.maxLoc, T.Z.loc); };
@@ -140,8 +140,8 @@
     locked: s => T.open(s) ? false : `Ab Standort ${E.SITES[T.Z.loc].name}, nach ${T.Z.forks} Neustarts schon ab ${E.SITES[T.Z.forkLoc].name}`, mount, update, unmount,
     badge(s, d) { const x = s.x.token; return !!x && T.open(s) && (!x.c && !x.n && s.eur >= T.launchCost(s, d) && !(x.wait > 0)); },
     onEvent(name, data, api) {
-      if (name == 'token:suit') { api.sfx('loss'); api.banner({ title: 'Deine Anleger klagen', text: `Rückzahlung: ${api.fmt(data.amt)} €${data.rest > 0 ? ', der Rest in Raten' : ''}`, kind: 'bad' }); }
-      if (name == 'token:milestone') { api.sfx('level'); api.banner({ title: `${api.fmt(data.n)} Anleger`, text: `So viele Leute glauben an ${data.name}.`, kind: 'good', icon: ICON, onTap: () => api.open('boerse', 'token') }); }
+      if (name == 'token:suit') { api.sfx('tk_klage'); api.banner({ title: 'Deine Anleger klagen', text: `Rückzahlung: ${api.fmt(data.amt)} €${data.rest > 0 ? ', der Rest in Raten' : ''}`, kind: 'bad' }); }
+      if (name == 'token:milestone') { api.sfx('tk_ziel'); api.banner({ title: `${api.fmt(data.n)} Anleger`, text: `So viele Leute glauben an ${data.name}.`, kind: 'good', icon: ICON, onTap: () => api.open('boerse', 'token') }); }
       if (name == 'token:calm') api.toast('Der Shitstorm ist vorbei. Alle reden über eine Katze.', 'info');
       chips(api);
     },

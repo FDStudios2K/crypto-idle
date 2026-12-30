@@ -317,8 +317,8 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   function select(i, scroll) {
     if (!(i >= 0 && i < N)) return;
     if (!root) { sel = i; return; }
-    if (!E.tradable(api.s(), i)) { play('error'); api.toast?.('Diese Währung kommt später.', 'info'); return; }
-    if (i != sel) { sel = i; showCoin(); play('tabs'); update(); }
+    if (!E.tradable(api.s(), i)) { play('h_nein'); api.toast?.('Diese Währung kommt später.', 'info'); return; }
+    if (i != sel) { sel = i; showCoin(); play('h_coin'); update(); }
     if (scroll) el.card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
 
@@ -330,28 +330,28 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     if (q.iv) { umstellen(() => { iv = +q.iv; }); } else if (q.ivk) { umstellen(() => { ivK = +q.ivk; }); } else if (q.side) { side = q.side; amt = 0; } else if (q.how) { how = q.how; key = ''; px[sel] = px[sel] || s.market[sel].p; } else if (q.lev) { const l = Trade.levs(sel), k = l.indexOf(levJetzt()) + +q.lev; if (l[k]) setLev(l[k]); }
     else if (q.wx) { const [a, id] = q.wx.split(':'); setWish(a, id, 0); } else if (q.art) { umstellen(() => { art = q.art; }); try { localStorage.setItem('cryptominer.chart', art); } catch { } }
     else if (q.edit) edit = edit == +q.edit ? 0 : +q.edit;
-    else if (q.pay) { let e = 0; api.act((s, d) => { e = Bot.pay(s, d, s.eur * +q.pay); }); if (e) api.toast?.(`Der Bot handelt jetzt mit ${eur(e)} mehr`, 'good'); else { play('error'); api.toast?.('Mehr Budget nimmt der Bot gerade nicht.', 'info'); return; } } else if (q.close) return closePos(+q.close, +q.f || 1); else if (q.cancel) api.act(s => Trade.cancel(s, +q.cancel)); else hit = false;
-    if (hit) { play('tabs'); key = ''; return update(); }
-    if (b.dataset.p) { play('tabs'); return setPct(+b.dataset.p); }
+    else if (q.pay) { let e = 0; api.act((s, d) => { e = Bot.pay(s, d, s.eur * +q.pay); }); if (e) api.toast?.(`Der Bot handelt jetzt mit ${eur(e)} mehr`, 'good'); else { play('h_nein'); api.toast?.('Mehr Budget nimmt der Bot gerade nicht.', 'info'); return; } } else if (q.close) return closePos(+q.close, +q.f || 1); else if (q.cancel) api.act(s => Trade.cancel(s, +q.cancel)); else hit = false;
+    if (hit) { play('h_tippen'); key = ''; return update(); }
+    if (b.dataset.p) { play('h_tippen'); return setPct(+b.dataset.p); }
     switch (b.dataset.a) {
       case 'news': { const q = E.tipInfo(s) || s.news; if (q) select(q.c, true); else window.App?.open('team', 'contacts'); return; }
       case 'buy': return side == 'ls' ? position(1) : waits() ? order('buy') : buy();
       case 'sell': return side == 'ls' ? position(-1) : waits() ? order('sell') : sell();
-      case 'pxnow': px[sel] = s.market[sel].p; key = ''; play('tabs'); break;
-      case 'buch': buchAuf = !buchAuf; buchKey = ''; try { localStorage.setItem('cryptominer.buch', buchAuf ? 1 : 0); } catch { } play('tabs'); break;
-      case 'mehr': mehrAuf = !mehrAuf; try { localStorage.setItem('cryptominer.mehr', mehrAuf ? 1 : 0); } catch { } play('tabs'); break;
-      case 'jetzt': bis = null; key = ''; halt(); still(); play('tabs'); break;
-      case 'risk': api.act(s => { s.x.trade.risk = !s.x.trade.risk; }); play('tabs'); break;
-      case 'dig': if (s.coin != sel) { api.act(() => E.setCoin(api.s(), sel)); play('coin'); } break;
-      case 'auto1': case 'auto0': { const v = b.dataset.a == 'auto1'; if (s.auto != v) { api.act(() => { api.s().auto = v; }); play('tabs'); } break; }
-      case 'out': { let e = 0; api.act((s, d) => { e = Bot.withdraw(s, d); }); if (e >= .01) { play('coin'); api.toast?.(`${eur(e)} ausgezahlt`, 'good'); } logDirty = true; break; }
-      case 'bot': api.act(() => { api.s().autoTrade = !api.s().autoTrade; }); play('tabs'); break;
+      case 'pxnow': px[sel] = s.market[sel].p; key = ''; play('h_tippen'); break;
+      case 'buch': buchAuf = !buchAuf; buchKey = ''; try { localStorage.setItem('cryptominer.buch', buchAuf ? 1 : 0); } catch { } play('h_buch'); break;
+      case 'mehr': mehrAuf = !mehrAuf; try { localStorage.setItem('cryptominer.mehr', mehrAuf ? 1 : 0); } catch { } play('klapp'); break;
+      case 'jetzt': bis = null; key = ''; halt(); still(); play('h_jetzt'); break;
+      case 'risk': api.act(s => { s.x.trade.risk = !s.x.trade.risk; }); play('schalter'); break;
+      case 'dig': if (s.coin != sel) { api.act(() => E.setCoin(api.s(), sel)); play('schuerfen'); } break;
+      case 'auto1': case 'auto0': { const v = b.dataset.a == 'auto1'; if (s.auto != v) { api.act(() => { api.s().auto = v; }); play('wahl'); } break; }
+      case 'out': { let e = 0; api.act((s, d) => { e = Bot.withdraw(s, d); }); if (e >= .01) { play('h_auszahlen'); api.toast?.(`${eur(e)} ausgezahlt`, 'good'); } logDirty = true; break; }
+      case 'bot': api.act(() => { api.s().autoTrade = !api.s().autoTrade; }); play('h_bot'); break;
     }
     update();
   }
   // Stop-Loss und Take-Profit: im Bestand sofort gültig, bei Long und Short für die nächste Position dieser Währung (want), mit id für eine offene Position
   const WRONG = { sl: d => d > 0 ? 'Der Stop-Loss muss unter dem Kurs liegen.' : 'Bei Short muss der Stop-Loss über dem Kurs liegen.', tp: d => d > 0 ? 'Der Take-Profit muss über dem Kurs liegen.' : 'Bei Short muss der Take-Profit unter dem Kurs liegen.', ko: () => 'Der Stop-Loss liegt hinter dem Liquidationspreis.', weg: () => 'Diese Position ist schon geschlossen.' };
-  const nope = (w, d) => { play('error'); api.toast?.(WRONG[w](d), 'info'); };
+  const nope = (w, d) => { play('h_nein'); api.toast?.(WRONG[w](d), 'info'); };
   const wants = () => want.c == sel ? want : (want = { c: sel, sl: 0, tp: 0, tr: 0, on: 0 });
   function setWish(a, id, v) { // v = Kursfaktor, bei tr der Abstand als Anteil
     const s = api.s(); let w = '', d = 1;
@@ -359,12 +359,12 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     else if (side == 'ls') wants()[a] = v; else api.act(s => { const g = s.x.trade.g[sel]; w = Trade.setGuard(s, sel, { ...g, [a]: v }); });
     if (w) nope(w, d); key = ''; return !w;
   }
-  const zahl = (f, was) => { const v = lies(f.value); if (v >= 0) return v; play('error'); api.toast?.(`Tippe den ${was} als Zahl ein.`, 'info'); return NaN; };
+  const zahl = (f, was) => { const v = lies(f.value); if (v >= 0) return v; play('h_nein'); api.toast?.(`Tippe den ${was} als Zahl ein.`, 'info'); return NaN; };
   function onWish(e) {
     const f = e.target, q = f.dataset; f._v = null;
     if (q.px != null) { const v = zahl(f, 'Preis'); if (v > 0) px[sel] = v / E.COINS[sel].base; key = ''; return update(); } if (q.amt != null) { const v = zahl(f, 'Betrag'); if (v >= 0) amt = v; return update(); }
     const a = q.wsl != null ? 'sl' : q.wtp != null ? 'tp' : q.wtr != null ? 'tr' : q.won != null ? 'on' : ''; if (!a) return; const id = q['w' + a], p = id && api.s().x.trade.pos.find(p => p.id == id), v = zahl(f, a == 'tr' ? 'Abstand' : 'Kurs');
-    if (a == 'tr' && v && !(v >= .1 && v <= 50)) { play('error'); api.toast?.('Die Callback-Rate muss zwischen 0,1 und 50 % liegen.', 'info'); } else if (v >= 0 && setWish(a, id, v / (a == 'tr' ? 100 : E.COINS[p ? p.c : sel].base))) play('tabs'); update();
+    if (a == 'tr' && v && !(v >= .1 && v <= 50)) { play('h_nein'); api.toast?.('Die Callback-Rate muss zwischen 0,1 und 50 % liegen.', 'info'); } else if (v >= 0 && setWish(a, id, v / (a == 'tr' ? 100 : E.COINS[p ? p.c : sel].base))) play('h_wunsch'); update();
   }
   const safe = () => { const w = wants(); return { sl: w.sl, tp: w.tp, tr: w.tr, on: w.on }; }; // freiwillig: ohne Kurs wird nichts automatisch geschlossen
   const waits = () => how != 'market', target = s => px[sel] || s.market[sel].p; // Preis der Limit- oder Stop-Order
@@ -376,28 +376,28 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   const teil = s => { const n = Trade.frei(s, sel), v = n * E.COINS[sel].base * (waits() ? target(s) : s.market[sel].p); return !(n > 0) ? 0 : amt ? Math.min(1, amt / v) * n : n * pct / 100; }; // Coins, die verkauft werden
   function order(k) {
     const c = E.COINS[sel], s = api.s(), lv = k == 'long' || k == 'short', typ = how; if (lv && bad(k, s)) return; const o = { c: sel, k, typ, at: target(s), lev: levJetzt(), ...lv && safe() };
-    if (Trade.seite(s, o) == 'falsch') { play('error'); api.toast?.(`Der Stop-Preis muss ${Trade.kauft(k) ? 'über' : 'unter'} dem Kurs liegen, sonst würde er sofort auslösen.`, 'info'); return; } let q = null;
+    if (Trade.seite(s, o) == 'falsch') { play('h_nein'); api.toast?.(`Der Stop-Preis muss ${Trade.kauft(k) ? 'über' : 'unter'} dem Kurs liegen, sonst würde er sofort auslösen.`, 'info'); return; } let q = null;
     api.act((s, d) => { q = Trade.order(s, d, { ...o, e: lv ? margin(s, d) : kaufE(s), q: k == 'sell' ? teil(s) : 0 }); });
-    if (!q) { play('error'); api.toast?.(s.x.trade.ord.length >= Trade.Z.maxOrd ? `Mehr als ${Trade.Z.maxOrd} offene Orders gehen nicht.` : k == 'sell' ? 'Du hast davon nichts Freies zum Verkaufen.' : lv && s.eur > 1 ? 'Positionslimit erreicht.' : 'Dafür fehlt dir gerade Geld.', 'info'); return; }
-    amt = 0; if (q.sofort) { play('buy'); api.toast?.('Sofort ausgeführt', 'good', 'Der Markt war schon bei deinem Limit oder besser.'); } else { play('coin'); api.toast?.(`${Trade.kind(q)}-Order aufgegeben`, 'good', `${KIND[k]} ${c.name} bei ${kurs(q.at * c.base)}`); } key = ''; update();
+    if (!q) { play('h_nein'); api.toast?.(s.x.trade.ord.length >= Trade.Z.maxOrd ? `Mehr als ${Trade.Z.maxOrd} offene Orders gehen nicht.` : k == 'sell' ? 'Du hast davon nichts Freies zum Verkaufen.' : lv && s.eur > 1 ? 'Positionslimit erreicht.' : 'Dafür fehlt dir gerade Geld.', 'info'); return; }
+    amt = 0; if (q.sofort) { play('h_kauf'); api.toast?.('Sofort ausgeführt', 'good', 'Der Markt war schon bei deinem Limit oder besser.'); } else { play('h_order'); api.toast?.(`${Trade.kind(q)}-Order aufgegeben`, 'good', `${KIND[k]} ${c.name} bei ${kurs(q.at * c.base)}`); } key = ''; update();
   }
   function position(dir) {
     if (waits()) return order(dir > 0 ? 'long' : 'short'); const s = api.s(); if (bad(dir > 0 ? 'long' : 'short', s)) return; let p = null;
     api.act((s, d) => { p = Trade.open(s, d, { c: sel, dir, lev: levJetzt(), e: margin(s, d), ...safe() }); });
-    if (!p) { play('error'); api.toast?.(s.x.trade.pos.length >= Trade.Z.maxPos ? `Mehr als ${Trade.Z.maxPos} Positionen gehen nicht.` : s.eur < 1 ? 'Dafür fehlt dir gerade Geld.' : 'Positionslimit erreicht. Schließe erst etwas.', 'info'); return; }
-    amt = 0; play('buy'); api.toast?.(`${dir > 0 ? 'Long' : 'Short'} ${E.COINS[sel].name} ${p.lev}× eröffnet`, 'good', `Margin ${eur(p.neu)}, Liq.-Preis ${Trade.liqAt(p) ? kurs(Trade.liqAt(p) * E.COINS[sel].base) : 'keiner'}`); key = ''; update();
+    if (!p) { play('h_nein'); api.toast?.(s.x.trade.pos.length >= Trade.Z.maxPos ? `Mehr als ${Trade.Z.maxPos} Positionen gehen nicht.` : s.eur < 1 ? 'Dafür fehlt dir gerade Geld.' : 'Positionslimit erreicht. Schließe erst etwas.', 'info'); return; }
+    amt = 0; play(dir > 0 ? 'h_long' : 'h_short'); api.toast?.(`${dir > 0 ? 'Long' : 'Short'} ${E.COINS[sel].name} ${p.lev}× eröffnet`, 'good', `Margin ${eur(p.neu)}, Liq.-Preis ${Trade.liqAt(p) ? kurs(Trade.liqAt(p) * E.COINS[sel].base) : 'keiner'}`); key = ''; update();
   }
   function closePos(id, f) { let r = null; api.act((s, d) => { r = Trade.close(s, d, id, 'hand', 0, f); }); if (r) done(r); update(); }
   function done(r) { if (r.win >= .005) { play('sell'); if (r.c == sel && root) cheer({ e: r.e, win: r.win, base: r.m }); else api.toast?.(`${E.COINS[r.c].name}: ${plus(r.win)}`, 'good'); } else { play('loss'); api.toast?.(`${E.COINS[r.c].name} geschlossen, ${eur(-r.win)} Verlust`, 'info'); } key = ''; }
   function buy() {
     const s = api.s(), i = sel; let e = 0; api.act((s, d) => { const v = kaufE(s); e = E.buyCoin(s, d, i, v, Trade.fill1(s, d, i, 1, v), Trade.spotFee(d)); if (e) Trade.renew(s, i); });
-    if (e) { amt = 0; play('buy'); api.toast?.(`${E.COINS[i].name} für ${eur(e)} gekauft`, 'good'); } else { play('error'); api.toast?.('Dafür fehlt dir gerade Geld.', 'info'); } key = ''; update();
+    if (e) { amt = 0; play('h_kauf'); api.toast?.(`${E.COINS[i].name} für ${eur(e)} gekauft`, 'good'); } else { play('h_nein'); api.toast?.('Dafür fehlt dir gerade Geld.', 'info'); } key = ''; update();
   }
   function sell() {
-    const i = sel; if (!(api.s().wallet[i] > 0)) { play('error'); api.toast?.(`Du hast noch keine ${E.COINS[i].name}.`, 'info'); return; }
-    let r = null; api.act((s, d) => { r = Trade.fire(s, d, { c: i, k: 'sell', q: teil(s) }, 0, false); }); if (!r) { play('error'); api.toast?.('Alle Coins stecken in offenen Orders.', 'info'); return; } amt = 0;
+    const i = sel; if (!(api.s().wallet[i] > 0)) { play('h_nein'); api.toast?.(`Du hast noch keine ${E.COINS[i].name}.`, 'info'); return; }
+    let r = null; api.act((s, d) => { r = Trade.fire(s, d, { c: i, k: 'sell', q: teil(s) }, 0, false); }); if (!r) { play('h_nein'); api.toast?.('Alle Coins stecken in offenen Orders.', 'info'); return; } amt = 0;
     if (r.win >= .005) { play('sell'); cheer(r); }
-    else if (r.win > -.005) { play('coin'); api.toast?.(`Verkauft für ${eur(r.e)}`, 'info'); }
+    else if (r.win > -.005) { play('h_gleich'); api.toast?.(`Verkauft für ${eur(r.e)}`, 'info'); }
     else { play('loss'); api.toast?.(`Verkauft für ${eur(r.e)}, ${eur(-r.win)} Verlust`, 'info'); }
     update();
   }

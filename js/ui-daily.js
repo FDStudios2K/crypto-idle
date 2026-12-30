@@ -27,10 +27,10 @@ html.pc .dy-top h3{font-size:24px}html.pc .dy-top span,html.pc .dy-bar,html.pc .
 
   let V = null;
   function claim(api, i) {
-    let r; api.act((s, d) => { r = A.claim(s, d, i); }); if (!r) return; api.sfx(i == 'bonus' ? 'ach' : 'gold'); update(); chip(api);
+    let r; api.act((s, d) => { r = A.claim(s, d, i); }); if (!r) return; api.sfx(i == 'bonus' ? 'tag_bonus' : 'tag_holen'); update(); chip(api);
     if (r.e) return api.toast(`Dein Lager ist voll. Dafür gibt es ${E.fmt(r.e)} €`, 'info'); window.LootUI?.show(api, r.t);
   }
-  function swap(api, i) { let ok; api.act((s, d) => { ok = A.swap(s, d, i); }); if (!ok) { api.sfx('error'); return api.toast('Gerade gibt es keinen passenden Ersatz', 'info'); } api.sfx('tabs'); update(); const e = V?.rows[i].e; if (e?.animate) e.animate([{ transform: 'rotateX(80deg)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
+  function swap(api, i) { let ok; api.act((s, d) => { ok = A.swap(s, d, i); }); if (!ok) { api.sfx('error'); return api.toast('Gerade gibt es keinen passenden Ersatz', 'info'); } api.sfx('tag_tausch'); update(); const e = V?.rows[i].e; if (e?.animate) e.animate([{ transform: 'rotateX(80deg)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
   function mount(el, api) {
     css(); const rows = [0, 1, 2].map(i => {
       const im = h('img', 'pic'), t = h('h3'), sub = h('p', 'sub'), f = h('i'), n = h('span'), act = h('div', 'act'), get = on(h('button', 'btn gold', 'Abholen'), () => claim(api, i)), go = on(h('button', 'btn', 'Los'), () => { const g = A.BY[A.state(api.s()).l[i]?.id]?.go; if (g) api.open(g[0], g[1]); }), sw = on(h('button', 'dy-sw', svg(I.swap)), () => swap(api, i)), ok = h('span', 'dy-ok', svg(I.ok));
@@ -58,8 +58,8 @@ html.pc .dy-top h3{font-size:24px}html.pc .dy-top span,html.pc .dy-bar,html.pc .
     id: 'daily', title: 'Tagesaufträge', tab: 'mehr', order: 5, icon: I.list, locked: s => A.isOpen(s) ? false : 'Nach dem ersten Umzug',
     mount, update, unmount() { V = null; }, badge: s => A.isOpen(s) && open(s) > 0, init: chip,
     onEvent(name, x, api) {
-      if (name == 'daily:ready') { const q = A.state(api.s()).l[x.i]; api.sfx('ach'); if (q && !A.done(api.s())) api.toast(`Tagesauftrag geschafft: ${A.BY[q.id].name(q.n)}`, 'good'); }
-      else if (name == 'daily:all') { api.sfx('level'); api.toast(x.streak > 1 ? `Tagesbonus bereit, ${x.streak}. Tag in Folge` : 'Alle Tagesaufträge geschafft', 'big'); }
+      if (name == 'daily:ready') { const q = A.state(api.s()).l[x.i]; api.sfx('tag_fertig'); if (q && !A.done(api.s())) api.toast(`Tagesauftrag geschafft: ${A.BY[q.id].name(q.n)}`, 'good'); }
+      else if (name == 'daily:all') { api.sfx('tag_alle'); api.toast(x.streak > 1 ? `Tagesbonus bereit, ${x.streak}. Tag in Folge` : 'Alle Tagesaufträge geschafft', 'big'); }
       else if (name == 'daily:new') { if (!x.erst) api.toast(x.got.length ? `Neue Tagesaufträge. ${x.got.length == 1 ? 'Ein Paket' : x.got.length + ' Pakete'} von gestern ${x.got.length == 1 ? 'liegt' : 'liegen'} im Lager` : 'Neue Tagesaufträge sind da', 'info'); }
       else if (name != 'start' && name != 'state') return; chip(api); if (V) update();
     },

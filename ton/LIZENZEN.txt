@@ -1,0 +1,94 @@
+Herkunft aller Geräusche und der Musik (ton/)
+
+Alles stammt aus freien Sammlungen und ist gemeinfrei: Creative Commons Zero 1.0 (CC0), https://creativecommons.org/publicdomain/zero/1.0/
+Weitergabe und Änderung sind erlaubt, auch gewerblich, eine Namensnennung ist nicht nötig. Danke trotzdem an alle, die aufgenommen haben.
+Geändert: zugeschnitten, übereinandergelegt, in Tonhöhe und Lautstärke angepasst, zu Paketen zusammengefasst. Nichts ist selbst künstlich erzeugt.
+Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library und im npm-Paket game-sound-effects.
+
+1. SoundKit von Soundza, https://github.com/soundza/soundkit (Ton: CC0 1.0, LICENSE-AUDIO)
+   achievement-sparkle, affirmative-decision-chime, bah-dum-tss-sting, bamboo-swoosh-3, book-page-flip, brass-fanfare-stinger, bright-bell-chime,
+   bright-notification-chime, camera-flash-clicks, camera-shutter-snap, cartoon-balloon-pop, cartoon-wink-sparkle, cash-register-closing,
+   champagne-cork-pop, chime-notification, confirm-ui-beep, confirm-ui-chime, cover-paper-tear-1, crowd-clapping, crystal-shimmer,
+   crystalline-shimmer-sting, distant-star-sparkle, dslr-camera-shots, error-notification-tone, error-wrong-action, fail-party-horn-wah-wah,
+   fairy-dust-shimmer, fantasy-ui-chime, glitchy-robotic-whoosh, glockenspiel-chime, glockenspiel-success-chime, high-chime-notification,
+   horn-fail-wah-wah-low, level-complete-stinger, level-up-success-fanfare, light-switch-click-off, light-switch-click, long-crash-cymbal,
+   magical-sparkle-shimmer, mechanical-keyboard-keystroke, melodic-shimmer-sting, microwave-ding, money-bag-jingle, mouse-click, mouse-release,
+   paper-3, paper-crumple, paper-rip, party-popper-pop-with-air-rush, phone-notification-chime, pizzicato-jingle-6, popping-squeak, power-down-sweep,
+   power-up-apply-chime, quick-air-whoosh, reverse-cymbal-crash, sci-fi-success-chime, shimmering-harp-arpeggio, short-crash-cymbal,
+   small-padlock-opening, snare-drumroll, soft-light-switch-click, sparkle-1, sparkle-shimmer, stadium-crowd-applause, steel-drum-jingle-12,
+   success-fanfare, switch-1, tight-snare-drumroll, toggle-switch, two-tone-hint-chime, typewriter-ding, ui-chime, ui-submit-click,
+   uplifting-success-stinger, vhs-glitch, vibraphone-sting, victory-fanfare-sting, vinyl-rewind, warm-crash-cymbal, wrong-answer-buzzer-long
+
+2. Fugue State Audio, found sounds, aus dem Stargate Sample Pack (CC0 1.0)
+   coinshake1, coinshake2, lid-swirl
+
+3. Kenney, Casino Audio, https://kenney.nl (CC0 1.0)
+   cardFan1, cardOpenPackage2, cardPlace1, cardPlace2, cardPlace3, cardPlace4, cardShove1, cardShove3, cardSlide1, cardSlide2, cardSlide3, cardSlide4,
+   cardSlide5, cardSlide6, cardSlide7, cardSlide8, chipLay1, chipLay2, chipLay3, chipsCollide1, chipsCollide2, chipsCollide3, chipsCollide4,
+   chipsHandle1, chipsHandle2, chipsHandle3, chipsHandle4, chipsHandle5, chipsHandle6, chipsStack1, chipsStack2, chipsStack3, chipsStack5,
+   chipsStack6, diceThrow1, diceThrow2, diceThrow4, dieShuffle1
+
+4. Kenney, RPG Audio, https://kenney.nl (CC0 1.0)
+   bookClose, bookFlip1, bookFlip2, bookFlip3, bookPlace1, bookPlace2, cloth1, creak1, creak2, doorClose_1, doorClose_2, doorClose_3, doorClose_4,
+   doorOpen_1, doorOpen_2, footstep00, footstep01, footstep02, footstep03, footstep04, footstep05, footstep06, footstep08, handleCoins, handleCoins2,
+   handleSmallLeather, handleSmallLeather2, metalClick, metalLatch
+
+5. Kenney, Impact Sounds, https://kenney.nl (CC0 1.0)
+   impactMetal_heavy_001, impactMetal_heavy_003, impactMining_000, impactMining_001, impactMining_002, impactMining_003, impactMining_004
+
+6. Kenney, Music Jingles, https://kenney.nl (CC0 1.0)
+   jingles_HIT09, jingles_HIT13, jingles_PIZZI00, jingles_PIZZI01, jingles_PIZZI02, jingles_PIZZI03, jingles_PIZZI04, jingles_PIZZI05,
+   jingles_PIZZI06, jingles_PIZZI07, jingles_PIZZI08, jingles_PIZZI09, jingles_PIZZI10, jingles_PIZZI11, jingles_PIZZI12, jingles_PIZZI13,
+   jingles_PIZZI14, jingles_PIZZI15, jingles_PIZZI16, jingles_SAX01, jingles_SAX02, jingles_SAX03, jingles_SAX04, jingles_SAX05, jingles_SAX06,
+   jingles_SAX07, jingles_SAX08, jingles_SAX09, jingles_SAX10, jingles_SAX11, jingles_SAX12, jingles_SAX13, jingles_SAX14, jingles_SAX15,
+   jingles_SAX16, jingles_STEEL00, jingles_STEEL01, jingles_STEEL02, jingles_STEEL03, jingles_STEEL04, jingles_STEEL05, jingles_STEEL06,
+   jingles_STEEL07, jingles_STEEL08, jingles_STEEL09, jingles_STEEL10, jingles_STEEL11, jingles_STEEL12, jingles_STEEL13, jingles_STEEL14,
+   jingles_STEEL15, jingles_STEEL16
+
+7. Ben Burnes und Gäste: Retail Therapy, Books Paper Writing, Keyboard Sounds, Smol Mechanisms, Toolbox Rummaging, Micro Packs (CC0 1.0)
+   Alien Chittering 1, Bang on Shelf 1, Bang on Shelf 2, Bang on Shelf 3, Bang on Shelf 4, Beefy Thud 1, Beefy Thud 2, Course Fabric 2, Crinkle
+   Plastic 5, Good Thunk 1, Good Thunk 2, Good Thunk 3, Heavy Thonks, Laughing on Company Time, Metal Clank 1, Metal Lid 1, Metal Lid 4, Metal
+   Rattling 1, Muted Rolling 1, Muted Rolling 2, Open Up It The Cops, Plastic Case 2, Plastic Case 3, Plastic Clatter 1, Plastic Clatter 2, Plastic
+   Clatter 3, Plastic Rattle 2, Plastic Thump 1, Plastic Thump 9, Rattle 1, Rolling Bin of Plastic 1, Shaking Box of Screws 2, Shaking Box of Screws
+   4, Shaking Box of Screws 5, Tiny Wooden Dummy Tumbles Down Staircase, Peel Sticker 1, Cat Meows - Food Time 10, Cat Meows - Food Time 12, Cat Meows
+   - Food Time 16, Cat Meows - Food Time 2, Cat Meows - Tiny Tito, Fake Thunder 1, Fake Thunder 2, Woom 1, Woom 2, Classic Swish 1, Gentle Swish,
+   Swish 1, Swish 3, Swish 5, Lid Snap, Open Close, Paper Flutter 3, Paper Scraps, Fine Felt Tip Lines, Hardcover Tap 1, Mech Pencil Click 1, Page
+   Turn 3, Pen Cap Clicks 1, Pen Cap Clicks 2, Riffle Pages 2, Riffle Pages 3, Softcover Tap 1, Thicc Tip Cap 2, Thicc Tip Lines 1, Button - Push 1,
+   Button - Push 2, Button - Push 3, Button - Push 5, Keyboard - Key 1, Keyboard - Key 2, Keyboard - Key 3, Keyboard - Key 4, Keyboard - Key Combo 5,
+   Keyboard - Typing Slower, Model D - Switch 5, Model D - Switch 7, Click Button 1, Click Button 3, Click Button 4, Jagged Scissors 1, Pipe Wrench 1,
+   Pipe Wrench 6, Ratchet Harsh 1, Ratchet Muted 1, Ratchet Muted 2, Ratchet Muted 3, Ratchet Muted 4, Spring Loaded Plastic 4, Spring Loaded Plastic
+   5, Close Drawer 2, Good Thunk, Pull Tape 2
+
+8. OpenGameArt, https://opengameart.org: 100 CC0 SFX (1 und 2), 100 CC0 wood/metal SFX, 25 CC0 bang SFX, 30 CC0 SFX loops, 75 CC0 breaking/falling/hit SFX, 80 CC0 RPG SFX (CC0 1.0)
+   bell_01, bell_02, bell_03, door_01, door_close_01, door_close_03, door_open, glass_01, glass_02, glass_03, glass_04, gong_01, gong_02, hit_01,
+   hit_02, hit_03, hit_04, machine_01, machine_02, metal_02, metal_12, microwave_door_open, other_02, paper_01, paper_02, paper_03, paper_04, pot_01,
+   slam_04, slam_07, splash_01, splash_02, spring_01, spring_05, switch_02, weird_01, weird_02, weird_04, wooden_01, hammer_04, keys_05,
+   metal_close_01, metal_open_01, metal_sheet_03, metal_slam_01, tools_04, wood_hammer_01, wood_hit_03, wood_hit_05, wood_hit_07, wood_misc_02,
+   wood_misc_08, sfx100v2_air_02, sfx100v2_door_03, sfx100v2_footstep_01, sfx100v2_footstep_02, sfx100v2_footstep_wood_02, sfx100v2_footstep_wood_03,
+   sfx100v2_footstep_wood_04, sfx100v2_glass_01, sfx100v2_glass_02, sfx100v2_glass_05, sfx100v2_items_01, sfx100v2_items_02, sfx100v2_lock_open_01,
+   sfx100v2_loop_machine_02, sfx100v2_loop_water_02, sfx100v2_metal_03, sfx100v2_metal_05, sfx100v2_switch_01, sfx100v2_switch_02,
+   sfx100v2_thunder_01, bang_10, cannon_02, cannon_05, fw_01, fw_03, fw_04, fw_06, alarm_02, alarm_03, machine_01, machine_04, machine_05,
+   bfh1_falling_04, bfh1_glass_breaking_01, bfh1_glass_breaking_04, bfh1_glass_breaking_06, bfh1_glass_falling_02, bfh1_metal_falling_01,
+   bfh1_metal_falling_02, bfh1_rock_falling_01, bfh1_rock_falling_02, bfh1_rock_falling_03, bfh1_rock_falling_05, bfh1_rock_falling_09,
+   bfh1_wood_breaking_03, blade_01, blade_03, book_01, book_02, book_04, chain_01, chain_02, item_coins_01, item_coins_02, item_coins_03,
+   item_coins_04, item_gem_04, item_misc_02, item_misc_03, item_misc_04, item_misc_05, item_misc_06, item_stone_01, lock_02, stones_01, stones_03,
+   stones_04, wood_03
+
+9. OpenGameArt, verschiedene Urheber, über das npm-Paket game-sound-effects (CC0 1.0)
+   alarm-1, applause-1, arrow-1, bell-1, bell-2, bell-3, bell-4, bell-5, bicycle_bell-1, bicycle_horn-1, bubbles-1, camera-2, camera-3, campfire-2,
+   car_horn-1, car_start-1, cash-1, chain-1, chain-3, chime-1, chime-2, chime-3, chime-4, clang-4, crickets-1, crowd-1, ding-1, ding-2, ding-3,
+   ding-4, dishes-1, dog-1, dog-2, dog-3, doorbell-1, drill-2, drink-2, drum-4, drumroll-1, eat-1, electric-1, forest-2, ground_slam-2, ice-1, ice-2,
+   ice-3, ice-4, laugh-1, laugh-2, lever-1, magic-1, magic-2, magic-3, magic-4, magic-5, ocean_wave-1, page_turn-1, page_turn-2, page_turn-4,
+   page_turn-5, paper-1, paper-2, pencil-1, phone_ring-1, phone_ring-2, phone_ring-3, pop-1, pop-2, pop-3, pop-4, pour-1, rain-1, scream-1, seagull-5,
+   siren-1, splash-1, splash-3, splash-5, spray-2, squish-2, squish-4, steam_whistle-1, typewriter-1, typewriter-2, typewriter-5, typing-1, whoosh-1,
+   wind-1, wind-2, wind-3, wind-4, wing_flap-1, zipper-1
+
+10. Freesound, verschiedene Urheber (CC0-Teil von FSD50K), über das npm-Paket game-sound-effects (CC0 1.0)
+   firework-1, firework-4, gavel-1, lighter-3, owl-2, porcelain-1, porcelain-5, tambourine-1, tambourine-2, tire_skid-2, tire_skid-3, trumpet-1,
+   trumpet-3
+
+11. Kenney, Sci-fi Sounds, Impact Sounds, RPG Audio, https://kenney.nl (CC0 1.0)
+   computerNoise_000, explosionCrunch_002, explosionCrunch_004, thrusterFire_001, thrusterFire_002, thrusterFire_004
+
+Musik (ton/musik): SoundKit von Soundza, https://github.com/soundza/soundkit (CC0 1.0, laut Verzeichnis nicht mit KI erzeugt)
+   casual-afternoon, peaceful-days, a-place-i-call-home, where-time-stands-still, first-light-particles, prairie-nights, summer-memories, sand-castles, where-was-i, field-of-dreams, now-thats-automation, cyberpunk-moonlight-sonata
