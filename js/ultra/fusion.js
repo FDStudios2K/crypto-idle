@@ -51,7 +51,7 @@
   const spulenring = (R, y, b = .17, h = .2) => [reif(R, b, h, gehaeuse, y), reif(R, b + .02, h * .55, wickel, y), je(24, i => { const a = i * PI / 12; return setz(quader(b + .05, h + .04, .05, edel), C(a) * R, y, S(a) * R, { ry: -a }); })];
   const kaefig = () => buendeln(gruppe(spulenring(1.32, TY + 1.52), spulenring(2.62, TY + 1.03, .2, .22), spulenring(2.93, TY - .56, .15, .18), spulenring(2.72, TY - 1.12, .2, .22),
     je(N, i => { const a = W(i), g = gruppe(quader(1.05, .12, .1, edel, 1.1, TY + 1.53 - .06, 0), quader(.05, .32, .16, edel, 1.62, TY + 1.3, 0)); g.rotation.y = -a; return g; }),
-    [-1, 1].map(s => [-.14, 0, .14].map((k, i) => leitung([[s * .45, 3.8, k], [s * 1.3, 3.86, k], [s * 2.1, 3.7, k], [s * 2.7, 3.04, k], [s * 4.5, 3.03, k]], .045, i == 1 ? farbe('#6d93a8', .5) : schwarz))), je(3, i => { const a = i * PI * 2 / 3 + .5; return leitung([[C(a) * .2, 4.0, S(a) * .2], [C(a) * .7, 4.05, S(a) * .7], [C(a) * 1.25, 3.72, S(a) * 1.25]], .05, isolier); })));
+    [-1, 1].map(s => [-.14, 0, .14].map((k, i) => leitung([[s * .45, 3.8, k], [s * 1.3, 3.86, k], [s * 2.1, 3.7, k], [s * 2.7, 3.04, k], [s * 4.2, 3.03, k]], .045, i == 1 ? farbe('#6d93a8', .5) : schwarz))), je(3, i => { const a = i * PI * 2 / 3 + .5; return leitung([[C(a) * .2, 4.0, S(a) * .2], [C(a) * .7, 4.05, S(a) * .7], [C(a) * 1.25, 3.72, S(a) * 1.25]], .05, isolier); })));
 
   // ---------- Vorbereitetes Fundament, solange noch nichts gebaut ist ----------
   const baustelle = () => { const B = .1, estrich = farbe('#c9ced1', .55), matt = farbe('#8f999f', .5, .3), pfosten = farbe('#4a5259', .45, .4), R = 3.02, g = gruppe(
