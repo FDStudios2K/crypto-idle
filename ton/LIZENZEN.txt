@@ -32,9 +32,9 @@ Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library 
    chipsStack6, diceThrow2, dieShuffle1
 
 5. Kenney, RPG Audio, https://kenney.nl (CC0 1.0)
-   bookClose, bookFlip1, bookFlip2, bookFlip3, bookPlace1, bookPlace2, cloth1, creak1, creak2, doorClose_1, doorClose_2, doorClose_3, doorClose_4,
-   doorOpen_1, doorOpen_2, footstep00, footstep01, footstep02, footstep03, footstep04, footstep05, footstep06, footstep08, handleCoins, handleCoins2,
-   handleSmallLeather, handleSmallLeather2, metalClick, metalLatch
+   bookClose, bookFlip1, bookFlip2, bookFlip3, bookPlace1, bookPlace2, cloth1, cloth2, cloth3, cloth4, clothBelt, creak1, creak2, doorClose_1,
+   doorClose_2, doorClose_3, doorClose_4, doorOpen_1, doorOpen_2, dropLeather, footstep00, footstep01, footstep02, footstep03, footstep04, footstep05,
+   footstep06, footstep08, handleCoins, handleCoins2, handleSmallLeather, handleSmallLeather2, metalClick, metalLatch
 
 6. Kenney, Impact Sounds, https://kenney.nl (CC0 1.0)
    impactMetal_heavy_001, impactMetal_heavy_003, impactMining_000, impactMining_003
@@ -59,26 +59,29 @@ Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library 
    Loaded Plastic 4, Spring Loaded Plastic 5, Close Drawer 2, Good Thunk, Pull Tape 2
 
 9. OpenGameArt, https://opengameart.org: 100 CC0 SFX (1 und 2), 100 CC0 wood/metal SFX, 25 CC0 bang SFX, 30 CC0 SFX loops, 75 CC0 breaking/falling/hit SFX, 80 CC0 RPG SFX (CC0 1.0)
-   bell_01, bell_02, bell_03, door_01, door_close_01, door_close_03, door_open, glass_01, glass_02, glass_03, glass_04, gong_01, gong_02, hit_01,
-   hit_02, hit_03, hit_04, machine_01, machine_02, metal_02, metal_12, microwave_door_open, other_02, paper_01, paper_02, paper_04, pot_01, slam_04,
-   slam_07, splash_01, splash_02, spring_01, spring_05, weird_01, weird_02, weird_04, wooden_01, hammer_04, keys_05, metal_close_01, metal_open_01,
-   metal_sheet_03, metal_slam_01, tools_04, wood_hammer_01, wood_hit_03, wood_hit_05, wood_hit_07, wood_misc_02, wood_misc_08, sfx100v2_air_02,
-   sfx100v2_door_03, sfx100v2_footstep_01, sfx100v2_footstep_02, sfx100v2_footstep_wood_02, sfx100v2_footstep_wood_03, sfx100v2_footstep_wood_04,
-   sfx100v2_glass_01, sfx100v2_glass_02, sfx100v2_glass_05, sfx100v2_items_01, sfx100v2_items_02, sfx100v2_lock_open_01, sfx100v2_loop_machine_02,
-   sfx100v2_loop_water_02, sfx100v2_metal_05, sfx100v2_switch_01, sfx100v2_switch_02, sfx100v2_thunder_01, bang_10, cannon_02, cannon_05, fw_01,
-   fw_03, fw_04, fw_06, alarm_02, alarm_03, machine_01, machine_04, machine_05, bfh1_falling_04, bfh1_glass_breaking_01, bfh1_glass_breaking_04,
-   bfh1_glass_breaking_06, bfh1_glass_falling_02, bfh1_metal_falling_01, bfh1_metal_falling_02, bfh1_rock_falling_01, bfh1_rock_falling_02,
-   bfh1_rock_falling_03, bfh1_rock_falling_05, bfh1_rock_falling_09, bfh1_wood_breaking_03, blade_01, blade_03, book_01, book_02, book_04, chain_01,
-   chain_02, item_coins_01, item_coins_02, item_coins_03, item_coins_04, item_gem_04, item_misc_02, item_misc_03, item_misc_04, item_misc_05,
-   item_misc_06, item_stone_01, lock_02, stones_01, stones_03, stones_04, wood_03
+   bell_01, bell_02, bell_03, door_01, door_close_01, door_close_02, door_close_03, door_close_04, door_open, glass_01, glass_02, glass_03, glass_04,
+   gong_01, gong_02, hit_01, hit_02, hit_03, hit_04, machine_01, machine_02, metal_02, metal_12, microwave_door_open, other_02, paper_01, paper_02,
+   paper_04, pot_01, slam_04, slam_07, splash_01, splash_02, spring_01, spring_05, weird_01, weird_02, weird_04, wooden_01, hammer_04, keys_05,
+   metal_close_01, metal_falling_01, metal_hit_01, metal_hit_02, metal_hit_03, metal_open_01, metal_sheet_01, metal_sheet_02, metal_sheet_03,
+   metal_sheet_04, metal_sheet_05, metal_sheet_06, metal_slam_01, tools_04, wood_breaking_01, wood_breaking_02, wood_cracking_01, wood_cracking_02,
+   wood_cracking_03, wood_cracking_04, wood_falling_03, wood_hammer_01, wood_hit_03, wood_hit_05, wood_hit_07, wood_misc_02, wood_misc_08,
+   wood_slam_01, wood_squeak_01, wood_squeak_02, sfx100v2_air_02, sfx100v2_door_03, sfx100v2_footstep_01, sfx100v2_footstep_02,
+   sfx100v2_footstep_wood_02, sfx100v2_footstep_wood_03, sfx100v2_footstep_wood_04, sfx100v2_glass_01, sfx100v2_glass_02, sfx100v2_glass_05,
+   sfx100v2_items_01, sfx100v2_items_02, sfx100v2_lock_open_01, sfx100v2_loop_machine_02, sfx100v2_loop_water_02, sfx100v2_metal_05,
+   sfx100v2_switch_01, sfx100v2_switch_02, sfx100v2_thunder_01, bang_10, cannon_02, cannon_05, fw_01, fw_03, fw_04, fw_06, alarm_02, alarm_03,
+   machine_01, machine_04, machine_05, bfh1_falling_04, bfh1_glass_breaking_01, bfh1_glass_breaking_04, bfh1_glass_falling_02, bfh1_metal_falling_01,
+   bfh1_metal_falling_02, bfh1_rock_falling_01, bfh1_rock_falling_02, bfh1_rock_falling_03, bfh1_rock_falling_05, bfh1_rock_falling_09,
+   bfh1_wood_breaking_03, blade_01, blade_03, book_01, book_02, book_04, chain_01, chain_02, item_coins_01, item_coins_02, item_coins_03,
+   item_coins_04, item_gem_04, item_misc_02, item_misc_03, item_misc_04, item_misc_05, item_misc_06, item_stone_01, lock_02, stones_01, stones_03,
+   stones_04, wood_03
 
 10. OpenGameArt, verschiedene Urheber, über das npm-Paket game-sound-effects (CC0 1.0)
    applause-1, arrow-1, bell-1, bell-2, bell-3, bell-4, bell-5, bicycle_horn-1, bubbles-1, camera-2, camera-3, campfire-2, car_horn-1, car_start-1,
    cash-1, chain-1, chain-3, chime-1, chime-2, chime-3, chime-4, clang-4, crickets-1, crowd-1, ding-1, ding-2, ding-3, ding-4, dishes-1, dog-1, dog-2,
    dog-3, doorbell-1, drill-2, drink-2, drum-4, drumroll-1, eat-1, electric-1, forest-2, ground_slam-2, ice-1, ice-2, ice-3, ice-4, laugh-1, laugh-2,
    lever-1, magic-1, magic-2, magic-3, magic-4, magic-5, ocean_wave-1, page_turn-1, page_turn-2, page_turn-4, page_turn-5, paper-1, paper-2, pencil-1,
-   phone_ring-2, phone_ring-3, pop-1, pop-2, pop-3, pop-4, pour-1, rain-1, scream-1, siren-1, splash-1, splash-3, splash-5, spray-2, squish-2,
-   squish-4, steam_whistle-1, typing-1, whoosh-1, wind-1, wind-2, wind-3, wind-4, wing_flap-1, zipper-1
+   phone_ring-2, phone_ring-3, plastic-1, plastic-2, pop-1, pop-2, pop-3, pop-4, pour-1, rain-1, scream-1, siren-1, splash-1, splash-3, splash-5,
+   spray-2, squish-2, squish-4, steam_whistle-1, typing-1, unlock-2, whoosh-1, wind-1, wind-2, wind-3, wind-4, wing_flap-1, zipper-1
 
 11. Freesound, verschiedene Urheber (CC0-Teil von FSD50K), über das npm-Paket game-sound-effects (CC0 1.0)
    firework-1, firework-4, gavel-1, lighter-3, owl-2, tambourine-1, tambourine-2, tire_skid-2, tire_skid-3, trumpet-1, trumpet-3

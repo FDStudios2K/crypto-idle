@@ -81,7 +81,7 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
   }
   function raubEnde(x) {
     clearInterval(timer); timer = 0; raubZeig(); A().chip('raub', null); A().World?.diebe?.(null); const l = leiste; setTimeout(() => { if (leiste == l) raubZu(); }, 1500); if (!x) return raubZu();
-    const lohn = x.v ? `Finderlohn +${eur(x.v)}` : '', weg = x.k ? `${x.k == 1 ? 'Eine Karte ist' : `${A().fmt(x.k)} Karten sind`} weg. Hol sie dir aus dem Versteck zurück` : ''; A().sfx(x.k ? 'co_beute' : 'co_abwehr');
+    const lohn = x.v ? `Finderlohn +${eur(x.v)}` : '', weg = x.k ? `${x.k == 1 ? 'Eine Karte ist' : `${A().fmt(x.k)} Karten sind`} weg. Hol sie dir aus dem Versteck zurück` : ''; A().sfx(x.k ? 'co_beute' : 'co_abwehr'); if (x.pol) A().sfx('co_polizei');
     A().banner({ title: !x.k ? x.pol ? 'Die Polizei hat alle geschnappt!' : 'Alle Diebe gefasst!' : x.got ? `${x.got} von ${x.n} Dieben gefasst` : 'Die Diebe sind entkommen', text: [lohn, weg].filter(Boolean).join('. '), kind: x.k ? 'bad' : 'good', icon: ALARM, wichtig: 1, ms: 6000, onTap: () => { if (x.k) offen = 'lager'; A().open('team', 'coups'); } }); update();
   }
 
