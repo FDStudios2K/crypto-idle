@@ -448,7 +448,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   function runde(lo, hi, Y, min) {
     const eng = r => r.every((p, j) => !j || Y(r[j - 1]) - Y(p) >= min); let l = [], st = 10 ** Math.floor(Math.log10((hi - lo) / 50)); for (let j = 0; ; j++) { const v = st * [1, 2, 5][j % 3] * 10 ** Math.floor(j / 3), r = []; for (let n = Math.ceil(lo / v); n * v <= hi; n++) r.push(n * v); if (eng(r)) { l = r; st = v; break; } }
     if (!lo) { l = l.filter(p => p); for (let p = l[0], q; p && (q = p / (/^5/.test(p.toExponential()) ? 2.5 : 2), Y(q) - Y(p) >= min); p = q) { l.unshift(q); st = q; } } // Gesamtansicht beginnt bei 0 und staucht oben, darum unten feiner: 500, 1.000, 2.000, 4.000
-    if (lo > 0 && hi / lo > 2.2) for (const f of [[1, 1.5, 2, 3, 5, 7], [1, 2, 5], [1, 3], [1]]) { const r = []; for (let e = Math.floor(Math.log10(lo)); 10 ** e <= hi; e++) for (const q of f) { const p = q * 10 ** e; if (p >= lo && p <= hi) r.push(p); } if (eng(r)) { if (r.length > l.length) { l = r; st = r[0]; } break; } }
+    if (lo > 0 && hi / lo > 2.2) for (const f of [[1, 1.5, 2, 3, 5, 7], [1, 2, 5]]) { const r = []; for (let e = Math.floor(Math.log10(lo)); 10 ** e <= hi; e++) for (const q of f) { const p = q * 10 ** e; if (p >= lo && p <= hi && (!r.length || Y(r[r.length - 1]) - Y(p) >= min)) r.push(p); } if (r.length > l.length) { l = r; st = r[0]; } } // was zu dicht käme, fällt weg
     let n = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); if (st * 10 ** n % 1 > .01 && st * 10 ** n % 1 < .99) n++; if (n == 1) n = 2; return l.map(p => [p, p.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n })]); // so viele Stellen, wie der Schritt braucht
   }
   function kursachse(g, w, h, R, lo, hi, Y, p, mute) { // lo, hi und p (jetzt) als Kursfaktoren
@@ -460,7 +460,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   // Durchgezogene Linie für den Schnitt, Text darüber oder darunter, wo er keine andere Beschriftung trifft (belegt: [links, Grundlinie])
   function schnittLinie(g, x, h, y, a, farbe, panel, belegt = []) {
     g.save(); g.strokeStyle = g.fillStyle = farbe; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(x, y); g.stroke(); g.font = '600 13px Rubik,system-ui,sans-serif'; g.textAlign = 'left';
-    const t = `${alles() ? 'Gesamtschnitt' : kerzen() ? 'Schnitt' : 'Schnitt ' + IV[iv][0]}: ${kurs(a * E.COINS[sel].base)}`, b = 18 + g.measureText(t).width, geht = v => v > 13 && v < h - 4 && belegt.every(([l, u]) => l > b || Math.abs(u - v) > 16), v = [y - 7, y + 17].find(geht) ?? (y > 24 ? y - 7 : y + 17); g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, 12, v); g.fillText(t, 12, v); g.restore();
+    const t = `${alles() ? 'Gesamtschnitt' : kerzen() ? 'Schnitt' : 'Schnitt ' + IV[iv][0]}: ${kurs(a * E.COINS[sel].base)}`, b = 18 + g.measureText(t).width, geht = v => v > 13 && v < h - 4 && belegt.every(([l, u]) => l > b || Math.abs(u - v) > 16), v = [-7, 17, -23, 33, -39, 49].map(q => y + q).find(geht) ?? (y > 24 ? y - 7 : y + 17); g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, 12, v); g.fillText(t, 12, v); g.restore();
   }
   // Gesamtansicht: vom echten Starttag der Währung bis heute, das letzte Jahr wie in 1J, davor erfunden
   function drawAll(s) {
