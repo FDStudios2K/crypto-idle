@@ -104,6 +104,7 @@ const E = (() => {
   // yield = Ertragsfaktor beim Schürfen, tag = übliche Schwankung an einem Tag (Standardabweichung, wie in echt), vol = Wildheit des langen Verlaufs vor dem Spiel, up = langfristiger Anstieg (mal B.drift am Tag): was sich auch in echt lange bewährt hat (Bitcoin, Ethereum, Litecoin), steigt auf Dauer, der Rest kaum. Im Spiel wird das nicht verraten.
   // lev = höchster Hebel, mm = Erhaltungsmargin (Anteil der Positionsgröße), wie an echten Börsen bei großen Währungen lockerer
   // born = Starttag der Währung (bei echten der echte), p0 = Kurs damals im Verhältnis zu heute (erfunden, nur für die Gesamtansicht).
+  // spaeter = [Standort, Ertragsfaktor]: ab diesem Standort gilt der höhere Faktor. So gibt es Bitcoin früh, ohne dass er die Währungen danach überflüssig macht
   // fix = Stablecoin: Kurs immer 1, kein Handel, wird sofort zu Geld. Er steht hinten, damit die Plätze in alten Ständen stimmen
   const COINS = [
     { id: 'DOGE', name: 'Dogecoin', sym: 'Ð', color: '#d9a92e', base: .12, tag: 0.062, lev: 75, mm: 0.0065, vol: 1.7, up: 0.15, yield: 1, loc: 0, born: '2013-12-06', p0: 0.003 },
@@ -113,7 +114,7 @@ const E = (() => {
     { id: 'XMR', name: 'Monero', sym: 'ɱ', color: '#ff7a2f', base: 160, tag: 0.04, lev: 50, mm: 0.01, vol: 0.6, up: 0.5, yield: 1.35, loc: 5, born: '2014-04-18', p0: 0.012 },
     { id: 'ZEC', name: 'Zcash', sym: 'Z', color: '#f2c230', base: 45, tag: 0.064, lev: 25, mm: 0.015, vol: 1.15, up: 0.4, yield: 1.5, loc: 6, born: '2016-10-28', p0: 6 },
     { id: 'ETH', name: 'Ethereum', sym: 'Ξ', color: '#7d8cf0', base: 3100, tag: 0.034, lev: 100, mm: 0.005, vol: 0.45, up: 2, yield: 1.7, loc: 8, born: '2015-07-30', p0: 0.0004 },
-    { id: 'BTC', name: 'Bitcoin', sym: '₿', color: '#ff9f1c', base: 92000, tag: 0.026, lev: 125, mm: 0.004, vol: 0.32, up: 2.4, yield: 2, loc: 12, born: '2009-01-03', p0: 1e-07 },
+    { id: 'BTC', name: 'Bitcoin', sym: '₿', color: '#ff9f1c', base: 92000, tag: 0.026, lev: 125, mm: 0.004, vol: 0.32, up: 2.4, yield: 1.6, spaeter: [12, 2], loc: 7, born: '2009-01-03', p0: 1e-07 },
     { id: 'EURC', name: 'Euro Coin', sym: '€', color: '#2fa58e', base: 1, tag: 0, lev: 1, mm: 0, vol: 0, up: 0, yield: 1, loc: 0, fix: 1 },
     // Shitcoins (shit): nur zum Handeln, nicht zum Schürfen. Echte Namen und Starttage (Wunsch vom 29.12.2026), Kurse etwa vom 29.12.2026, ihr Verlauf ist erfunden. Sie werden oft gepumpt und verlieren danach fast alles, sie kehren in 8 statt 45 Tagen zum üblichen Kurs zurück
     { id: 'SHIB', name: 'Shiba Inu', sym: 'S', color: '#f0603a', base: .0000029, tag: .105, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 0, born: '2020-08-01', p0: .0002, shit: 1 },
@@ -386,8 +387,9 @@ const E = (() => {
   const zones = (s, i) => { const a = avg(s, i), w = band(i); return { lo: a * Math.exp(-w), avg: a, hi: a * Math.exp(w) }; }; // Kursfaktoren wie m.p
   const zone = (s, i) => { const x = Math.log(s.market[i].p / avg(s, i)), w = band(i); return x < -w ? -1 : x > w ? 1 : 0; }; // -1 günstig, 0 normal, 1 teuer
   const tradable = (s, i) => coinOpen(s, i) && !COINS[i].fix;                    // an der Börse, in Nachrichten und beim Bot
+  const ertrag = (s, i) => { const c = COINS[i], p = c.spaeter; return p && s.maxLoc >= p[0] ? p[1] : c.yield; }; // Ertragsfaktor beim jetzigen Fortschritt, statt c.yield immer diesen benutzen
   // Ertragsfaktor beim mittleren Kurs, für alle Währungen gleich. Steht eine Währung höher, schürft man entsprechend weniger davon (mehr Schürfer im Netz)
-  const baseRate = (s, i) => trend(s) * (COINS[i].fix ? B.stable * Math.max(...COINS.map((c, j) => tradable(s, j) ? c.yield : 0)) : COINS[i].yield);
+  const baseRate = (s, i) => trend(s) * (COINS[i].fix ? B.stable * Math.max(...COINS.map((c, j) => tradable(s, j) ? ertrag(s, j) : 0)) : ertrag(s, i));
   const mineRate = (s, i) => baseRate(s, i) * (s.market[i].p / s.market[i].a) ** B.damp; // dasselbe beim jetzigen Kurs
   const holds = s => !s.auto && !COINS[s.coin].fix;                              // geschürfte Coins landen im Wallet statt sofort Geld zu werden
   const wild = (v, k) => Math.min(3, Math.max(.45, Math.exp(.55 * v + .45 * k)));
@@ -432,7 +434,7 @@ const E = (() => {
     d.coolCap = (SITES[d.top].slots * SITES[d.top].watt * .5 * (1 + .28 * s.sites[d.top].cool) + d.halls * HALLE * 900) * d.cool;
     d.eff = d.watt * d.heatM > d.coolCap ? Math.max(.4, Math.sqrt(d.coolCap / (d.watt * d.heatM))) : 1;
     d.sites = d.raw * d.eff * (s.fault > 0 ? .85 : 1);               // Bruttoertrag bei Normalkurs, ohne Boosts
-    const coin = COINS[s.coin]; d.price = mineRate(s, s.coin) / coin.yield; d.cps = d.sites * coin.yield; d.gross = d.cps * d.price * d.sell; // €/s bei Auto-Verkauf
+    const y = ertrag(s, s.coin); d.price = mineRate(s, s.coin) / y; d.cps = d.sites * y; d.gross = d.cps * d.price * d.sell; // €/s bei Auto-Verkauf
     d.norm = d.sites * baseRate(s, s.coin) * d.sell;                      // dasselbe beim mittleren Kurs: Maß für Limits und Preise, damit man sie nicht im Crash drücken kann
     d.gen = sum(PLANTS.map((q, i) => q.watt * s.plants[i] * (q.inf ? 1 : d.plantW[i]))); d.grid = Math.max(0, d.watt - d.gen); d.autark = d.watt > 0 ? Math.min(1, d.gen / d.watt) : 0;
     d.rent = d.owned ? 0 : SITES[d.top].rent || SITES[d.top].cost * B.rent; d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
@@ -445,7 +447,7 @@ const E = (() => {
   const turboMult = (s, d) => 1 + (d.turbo - 1) * s.turbo;            // aktueller Multiplikator des Mine-Buttons
   const handMult = (s, d) => 1 + d.hand * s.own;                     // Eigenklick-Boost: nur durch eigenes Klicken
   const boost = (s, d) => turboMult(s, d) * handMult(s, d) * (s.fever > 0 ? B.fever : 1) * (s.bull > 0 ? 3 : 1);
-  const unit = (s, d, i) => CARDS[i].rate * d.card[i] * d.mult * COINS[s.coin].yield * d.price * d.sell; // €/s einer Karte
+  const unit = (s, d, i) => CARDS[i].rate * d.card[i] * d.mult * ertrag(s, s.coin) * d.price * d.sell; // €/s einer Karte
   const tapVal = (s, d) => (1 + s.genAll * .5 + d.gross * .03) * d.tap;
 
   // Alle laufenden Einnahmen und Ausgaben in €/s, so wie tick sie bucht: cards + boost − lent + ki + bot + riv − power − rent − debt − hold = net.
@@ -677,14 +679,14 @@ const E = (() => {
   // Abwesenheit: aus der Uhrzeit berechnet. Gibt {sec, t, capped, e} zurück und schreibt gut.
   function offline(s, now = Date.now()) {
     if (!isFinite(now)) now = Date.now(); s.fault = 0; const sec = Math.max(0, (now - s.t) / 1000) || 0, d = derive(s), t = Math.min(sec, d.offH * 3600); s.t = now; if (sec < 1) return { sec, t, capped: false, e: 0 };
-    const G = trend(s), mk = s.market[s.coin], p0 = mk.p, Y = COINS[s.coin].fix ? mineRate(s, s.coin) : COINS[s.coin].yield * G; mk.p = mk.a; let e = 0; // abwesend zählt für den Ertrag der mittlere Kurs
+    const G = trend(s), mk = s.market[s.coin], p0 = mk.p, Y = COINS[s.coin].fix ? mineRate(s, s.coin) : ertrag(s, s.coin) * G; mk.p = mk.a; let e = 0; // abwesend zählt für den Ertrag der mittlere Kurs
     const N = 40; for (let i = 0; i < N; i++) { const q = derive(s), g = (q.sites * Y * q.sell * q.off - (q.cost - q.botE) * Math.min(1, q.off)) * t / N; e += g > 0 ? cash(s, g) : 0; } // in Schritten, damit die Schwierigkeit mitwächst
     mk.p = p0; s.mk.t += t; const trades = nachholen(s, d, sec, now); ext.vergiss?.(s);
     hook('offline', s, d, sec); s.fault = 0; s.own = s.turbo = s.combo = s.fever = s.bull = 0; return { sec, t, capped: sec > t, e, trades };
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, ext, zufall, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+  return { B, MAX, ext, zufall, inUse, cardMax, fmt, watt, clampP, trend, ertrag, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
     fresh, load, derive, topSite, turboMult, handMult, internRate, boost, flow, unit, tapVal, cash, mine, price, kurs, jetzt, nachholen, markt: market, schritt, holdVal, past, history, coinOpen, minable, setCoin, starte, buyRoom, buyCoin, sellCoin, tap, passt, umzugVerkauf, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
     open, upCost, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, forkNeed, forkOk, forkRun, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
