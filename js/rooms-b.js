@@ -219,81 +219,85 @@
     }
   });
 
-  // ================= 9 Serverhalle: weißer Doppelboden, Ultramarin, eisblauer Kaltgang =================
-  const crac = MB.klima();
-  const scanner = ticks => {
-    const hand = live(box(.17, .16, .012, '#34e6ff', 0, -.12, 0, G), range(4, i => box(.032, .13 + (i % 3 ? .04 : 0), .012, '#34e6ff', -.066 + i * .044, .03, 0, G)), box(.032, .13, .012, '#34e6ff', .115, -.09, 0, { ...G, rz: -.7 })), line = live(box(.36, .014, .02, '#ff3fa4', 0, 0, 0, G));
-    const tilt = group(box(.46, .54, .06, '#26307a', 0, -.27, -.04), box(.4, .48, .02, '#0b1238', 0, -.24, -.005, G), hand, line); tilt.position.set(0, 1.02, .02); tilt.rotation.x = -.7; hand.position.z = .015; line.position.z = .03;
-    let p0; ticks.push(t => { p0 = p0 || line.position.clone(); const s = Math.sin(t * 2) * .2; line.position.set(p0.x, p0.y + s * .77, p0.z - s * .64); });
-    return group(cyl(.1, .14, .9, '#f6f8ff'), cyl(.24, .26, .05, '#4b5bff'), tilt);
-  };
-  const airlock = () => group(cyl(.95, .95, .06, '#4b5bff', 0, 0, 0, { seg: 24 }), cyl(.95, .95, .14, '#f6f8ff', 0, 2.3, 0, { seg: 24 }), torus(.96, .03, '#34e6ff', 0, 2.28, 0, { rx: H, ...G }), torus(.96, .03, '#34e6ff', 0, .08, 0, { rx: H, ...G }), cyl(.9, .9, 2.24, '#bfefff', 0, .06, 0, { seg: 24, ...GL }), [-1, 1].map(k => box(.07, 2.24, .07, '#f6f8ff', k * .64, .06, .64)));
-  const tools = MB.wagen;
+  // ---------- Gemeinsame Bauteile für Serverhalle und Alpenbunker: hellgrau, weiß, Anthrazit, kühles Stahlblau als einziger Akzent ----------
+  const B12 = { wand: '#eceff1', fuge: '#c9cfd3', dunkel: '#3b454e', stahl: '#aeb7be', kuehl: '#6d9ab3', anzeige: '#9fd3ea' }, GLATT = { tex: 'glatt' };
+  // Glaswand mit schmalem Rahmen, Länge entlang x
+  const glasfront = (w, h = 2.7) => { const n = Math.max(1, Math.round(w / 1.6)); return group(box(w, h - .1, .03, '#d3e8f0', 0, .05, 0, GL), box(w, .07, .08, B12.dunkel, 0, 0, 0, GLATT), box(w, .08, .09, B12.dunkel, 0, h - .08, 0, GLATT), range(n + 1, i => box(.05, h, .08, B12.dunkel, -w / 2 + i * w / n, 0, 0, GLATT))); };
+  // Schiebetür in einer Glaswand, Länge entlang x, Durchgang frei: der offene Flügel steht neben der Öffnung (seite -1 oder 1)
+  const schiebetuer = (w, seite = -1) => group([-1, 1].map(k => box(.07, 2.5, .1, B12.dunkel, k * w / 2, 0, 0, GLATT)), box(w + .07, .16, .12, B12.dunkel, 0, 2.36, 0, GLATT), box(w * 2 + .1, .05, .05, B12.stahl, seite * w / 2, 2.3, .09, GLATT), box(w - .1, 2.2, .025, '#d3e8f0', seite * w, .08, .1, GL), [.05, 2.28].map(y => box(w - .08, .05, .04, B12.stahl, seite * w, y, .1, GLATT)), box(.03, .36, .05, B12.stahl, seite * (w / 2 + .14), 1, .13, GLATT));
+  // Kühlmittelverteiler am Ende jeder Rackreihe: Pumpenschrank mit Anzeige und Absperrventilen
+  const verteiler = () => group(MB.rund(.7, 2.06, .86, '#e3e7e9', 0, .04, 0, .02, GLATT), box(.66, .06, .8, B12.dunkel, 0, 0, 0, GLATT), box(.6, .86, .012, '#f1f3f4', 0, .18, .432, GLATT), range(6, i => box(.48, .016, .006, '#a3abb4', 0, .3 + i * .1, .44, GLATT)), box(.6, .74, .012, '#2f3942', 0, 1.2, .432, GLATT), box(.42, .24, .006, '#13202c', 0, 1.6, .44, GLATT), box(.36, .03, .004, B12.anzeige, 0, 1.74, .445, G), box(.24, .02, .004, B12.anzeige, -.06, 1.67, .445, G), [-.15, .15].map((k, i) => [disc(.075, .03, i ? '#c3cacf' : B12.kuehl, k, 1.4, .45), box(.02, .12, .02, B12.stahl, k, 1.34, .475, GLATT)]));
+  const schleuse = () => group(cyl(.95, .95, .05, B12.dunkel, 0, 0, 0, { seg: 28 }), cyl(.97, .97, .2, '#f1f3f4', 0, 2.3, 0, { seg: 28 }), torus(.965, .012, '#dff1fa', 0, 2.29, 0, { rx: H, ...G }), cyl(.9, .9, 2.24, '#d3e8f0', 0, .05, 0, { seg: 28, ...GL }), [-1, 1].map(k => [-1, 1].map(q => box(.06, 2.26, .06, B12.stahl, k * .64, .05, q * .64, GLATT))), box(.12, .22, .04, '#1d252c', -.86, 1.15, .86, GLATT));
+  const sitzecke = () => group(at(sofa('#8b969e', 1.9, { kissen: '#c9d1d6' })(), 0, 0, -.9), at(sofa('#8b969e', 1.4, { kissen: '#c9d1d6' })(), -1.6, 0, .25, H), at(MB.couchtisch(), 0, 0, .35));
+  const batterien = n => { const m = (n - 1) / 2; return () => group(range(n, i => [MB.rund(.97, 1.9, .8, '#e9ebee', i - m, .06, 0, .025, GLATT), box(.74, 1.1, .012, '#2f3942', i - m, .56, .4, GLATT), range(6, k => [box(.6, .11, .006, '#414d58', i - m, .62 + k * .17, .407, GLATT), box(.05, .02, .004, '#86d6a8', i - m - .22, .665 + k * .17, .412, G)]), box(.02, .16, .03, '#7d868e', i - m + .42, 1, .41, GLATT), range(4, k => box(.5, .012, .006, '#a3abb4', i - m, .22 + k * .05, .402, GLATT))]), box(n - .04, .06, .74, '#2d3238', 0, 0, 0)); };
+  // gerades Rohr entlang x oder z, y = Mitte
+  const rohrX = (a, b, y, q, r, c, o = {}) => cyl(r, r, Math.abs(b - a), c, (a + b) / 2, y - Math.abs(b - a) / 2, q, { rz: H, seg: 10, ...o }), rohrZ = (a, b, y, q, r, c, o = {}) => cyl(r, r, Math.abs(b - a), c, q, y - Math.abs(b - a) / 2, (a + b) / 2, { rx: H, seg: 10, ...o });
+  // Glatte Hallenwand entlang x mit Sockel, Fugen und schmaler Lichtlinie, w = Höhe
+  const hallenwand = (len, w, a, b, ry) => at(group(box(len, w, .3, B12.wand, 0, 0, 0), box(len, .3, .02, B12.dunkel, 0, 0, .16), box(len, .16, .4, B12.dunkel, 0, w, 0), box(len, .035, .03, '#e8f5fb', 0, w - .12, .17, G), box(len, .02, .02, B12.fuge, 0, 2.3, .152), range(Math.floor(len / 2.4), i => box(.025, w - .3, .02, B12.fuge, -len / 2 + (len % 2.4) / 2 + 1.2 + i * 2.4, .3, .152))), a, 0, b, ry);
+  // Doppelboden aus 1-m-Platten, art(x, z) = [Farbe, gelocht]. Bis .8 m Kantenlänge gibt js/mapart.js kein Lochmuster, es bleibt also den gelochten Platten vorbehalten
+  const plattenboden = (W, d, art) => { const tc = new T.Color(), feld = [[], []]; for (let i = 0; i < W; i++) for (let k = 0; k < d; k++) { const a = i + .5 - W / 2, b = k + .5 - d / 2, [c, loch] = art(a, b, i, k); feld[loch ? 1 : 0].push([a, b, c]); }
+    return feld.map((L, q) => { if (!L.length) return null; const g = q ? .97 : .8, m = new T.InstancedMesh(new T.PlaneGeometry(g, g).rotateX(-H), new T.MeshLambertMaterial(), L.length); m.userData.live = m.userData.boden = true; m.receiveShadow = true; L.forEach(([a, b, c], i) => { D.position.set(a, 0, b); D.rotation.set(0, 0, 0); D.scale.setScalar(.975 / g); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.setColorAt(i, tc.set(c)); }); return m; }).filter(Boolean); };
+
+  // ================= 9 Serverhalle: heller Doppelboden, eingehauste Kaltgänge, geordnete Trassen =================
+  const REIHEN9 = range(6, i => -7 + i * 2.1), KALT9 = [0, 2, 4].map(i => REIHEN9[i] + 1.05), KLIMA9 = [-5.65, -3.05, -.45, 2.15]; // Rackreihen, Kaltgänge, Klimaschränke mittig zu den Reihen
   const reception = MB.tresen();
-  const lounge = () => group(at(sofa('#4a5a9c', 1.9, { kissen: '#aeb6c4' })(), 0, 0, -.9), at(sofa('#7d8797', 1.4, { kissen: '#4a5a9c' })(), -1.6, 0, .25, H), at(MB.couchtisch(), 0, 0, .35));
-  const spare9 = () => group(pallet(0, 0, 0, 0), range(2, i => [box(.5, 1.3, .8, '#26307a', -.29 + i * .58, .14, 0), box(.42, 1.16, .02, '#34e6ff', -.29 + i * .58, .2, .405, GL), range(6, k => box(.36, .05, .02, '#4b5bff', -.29 + i * .58, .28 + k * .18, .41))]));
+  const leser = () => group(box(.3, .03, .3, B12.dunkel, 0, 0, 0, GLATT), box(.09, 1.05, .07, '#c3cacf', 0, .03, 0, GLATT), box(.2, .28, .05, B12.dunkel, 0, .92, .05, GLATT), box(.14, .09, .004, B12.anzeige, 0, 1.06, .078, G)); // Kartenleser vor der Schleuse
+  const loeschanlage = () => group(range(3, i => [cyl(.16, .16, 1.3, '#c9ced2', -.42 + i * .42, 0, 0), ball(.16, '#a8433a', -.42 + i * .42, 1.14, 0), cyl(.04, .04, .16, B12.dunkel, -.42 + i * .42, 1.46, 0, { seg: 8 })]), box(1.35, .06, .08, B12.dunkel, 0, .85, .16, GLATT), rohrX(-.42, .42, 1.6, 0, .025, B12.stahl), cyl(.025, .025, 1, B12.stahl, .42, 1.6, 0, { seg: 8 }));
+  const lager = (n, q) => () => group(pallet(0, 0, 0, 0), range(n, i => [-.29, .29].map(k => crate(.54, .3, .8, (i + (k > 0)) % 2 ? '#7d8991' : q, k, .14 + i * .31, 0))));
+  const technik9 = seed => desk({ top: '#eef0f1', leg: B12.dunkel, acc: '#8b9ca7', scr: B12.anzeige, n: 3, w: 2.2, seed });
   room(9, {
-    size: [26, 20], bg: '#3246c8', sky: '#f3f6ff', ground: '#8f9bff', hemi: .62, sun: { color: '#ffffff', int: .48, pos: [7, 13, 7] }, rackType: 'cabinet',
-    racks: range(6, i => -7 + i * 2.1).flatMap(z => row(16, -7.875, z, 1.05, 0)),
+    size: [26, 20], bg: '#b4c0c9', sky: '#f8fafc', ground: '#adb7bf', hemi: .64, sun: { color: '#ffffff', int: .48, pos: [7, 13, 7] }, rackType: 'cabinet',
+    racks: REIHEN9.flatMap(z => row(16, -7.875, z, 1.05, 0)),
     items: [
-      [crac, -12.4, -7.4, H, 1.8, .85], [crac, -12.4, -4.8, H, 1.8, .85], [crac, -12.4, -2.2, H, 1.8, .85], [crac, -12.4, .4, H, 1.8, .85],
-      [airlock, 10.6, -8.2, 0, 1.95, 1.95], [scanner, 8.7, -7.4, 0, .5, .5], [reception, 9.8, 7.4, 0, 2.5, .95], [tools, -3.4, 5.6, .3, .9, .6], [tools, 9.3, -1.4, H, .9, .6],
-      ...[-3.4, 0, 3.4].map((k, i) => [desk({ top: '#f1f2f4', leg: '#3a4152', acc: '#5566ad', scr: ['#34e6ff', '#ffd23c', '#5cff9d'][i], n: 3, w: 2.2, seed: 50 + i * 7 }), k, -9.4, 0, 2.2, .8]),
-      [() => group(range(3, i => [cyl(.17, .17, 1.35, '#ff4d4d', -.42 + i * .42, 0, 0), ball(.17, '#ff4d4d', -.42 + i * .42, 1.18, 0), cyl(.05, .05, .16, '#ffd23c', -.42 + i * .42, 1.5, 0, { seg: 8 })]), box(1.35, .08, .1, '#26307a', 0, .85, .16)), -12.5, 2.4, H, 1.4, .5],
-      [() => group(range(4, i => [MB.rund(.82, .78, .68, '#e9ebee', -1.28 + i * .853, .04, 0, .02, { tex: 'glatt' }), box(.74, .3, .012, '#f4f5f6', -1.28 + i * .853, .1, .342, { tex: 'glatt' }), box(.74, .3, .012, '#f4f5f6', -1.28 + i * .853, .43, .342, { tex: 'glatt' }), [.34, .67].map(y => box(.22, .014, .02, '#8d959c', -1.28 + i * .853, y, .352, { tex: 'glatt' }))]), box(3.38, .05, .6, '#2d3238', 0, 0, 0), MB.platte(3.45, .75, .035, MB.EICHE, 0, .82, 0, .02, { tex: 'moebel' }), MB.laptop(-.9, .855, .02, .2), MB.buch(.22, .3, .02, '#4a5a9c', .25, .855, .05, .3), MB.tasse('#ebe7df', .6, .855, .12), K.at(MB.pflanze({ s: .55 })(), 1.35, .855, -.1)), -12.4, 5.4, H, 3.45, .8],
-      [() => group(pallet(0, 0, 0, 0), range(4, i => crate(1, .24, .75, i % 2 ? '#6f7dff' : '#4b5bff', 0, .14 + i * .25, 0, (i % 3) * .05))), -10.4, 8.8, 0, 1.25, 1], [() => group(pallet(0, 0, 0, 0), range(2, i => crate(1, .24, .75, i % 2 ? '#ff3fa4' : '#4b5bff', 0, .14 + i * .25, 0, i * .08))), -8.7, 9, 0, 1.25, 1],
-      [spare9, 11.9, -4.4, -H, 1.25, 1], [spare9, 11.9, -2.7, -H, 1.25, 1], [lounge, 3.9, 7.6, 0, 3.8, 2.8],
-      [plant({ s: 1, pot: '#4b5fae' }), 12.4, 9.4, 0, .5, .5], [plant({ s: 1.2, pot: '#4b5fae' }), 7, -9.4, 0, .5, .5], [plant({ s: 1.1, pot: '#ebe7df' }), -5.4, -9.4, 0, .5, .5], [plant({ s: 1, pot: '#ebe7df' }), 6.6, 8.6, 0, .5, .5],
-      [() => group(box(1.02, .03, 1.02, '#1a2258', 0, 0, 0), tube('#34e6ff', [[-.5, .05, -.3], [0, .06, -.1], [.5, .05, -.25]], .035), tube('#ff3fa4', [[-.5, .05, 0], [.1, .06, .1], [.5, .05, .1]], .035), tube('#ffd23c', [[-.5, .05, .3], [.5, .05, .32]], .035), at(box(.96, .06, .96, '#ffffff', 0, 0, 0), .75, .28, 0, 0).rotateZ(1.05)), -2.5, 8.5, 0, 1.6, 1.1],
+      ...KLIMA9.map(k => [MB.klima(B12.kuehl), -12.4, k, H, 1.8, .85]), [batterien(4), -9.7, -9.4, 0, 4, .9],
+      [schleuse, 10.6, -8.2, 0, 1.95, 1.95], [leser, 9, -7.5, 0, .5, .5], [reception, 9.8, 7.4, 0, 2.5, .95], [MB.wagen, 9.7, -1.75, H, .9, .6],
+      ...[-3.4, 0, 3.4].map((k, i) => [technik9(50 + i * 7), k, -9.4, 0, 2.2, .8]), ...[-5.6, -2.8].map((k, i) => [technik9(74 + i * 5), k, 7.7, 0, 2.2, .8]),
+      [loeschanlage, -12.5, 4.1, H, 1.4, .5],
+      [() => group(range(4, i => [MB.rund(.82, .78, .68, '#e9ebee', -1.28 + i * .853, .04, 0, .02, GLATT), box(.74, .3, .012, '#f4f5f6', -1.28 + i * .853, .1, .342, GLATT), box(.74, .3, .012, '#f4f5f6', -1.28 + i * .853, .43, .342, GLATT), [.34, .67].map(y => box(.22, .014, .02, '#8d959c', -1.28 + i * .853, y, .352, GLATT))]), box(3.38, .05, .6, '#2d3238', 0, 0, 0), MB.platte(3.45, .75, .035, '#d9dee1', 0, .82, 0, .02, GLATT), MB.laptop(-.9, .855, .02, .2), MB.buch(.22, .3, .02, '#6d8797', .25, .855, .05, .3), MB.tasse('#ebe7df', .6, .855, .12), K.at(MB.pflanze({ s: .55 })(), 1.35, .855, -.1)), -12.4, 6.9, H, 3.45, .8],
+      [lager(3, '#aab4bb'), -10, 9.1, 0, 1.25, 1], [lager(2, '#aab4bb'), -8.5, 9.1, 0, 1.25, 1], [sitzecke, 3.9, 7.6, 0, 3.8, 2.8],
+      ...[[12.4, 9.4, 1], [7, -9.4, 1.2], [-5.6, -9.4, 1.1], [6.6, 8.6, 1]].map(([a, b, k]) => [plant({ s: k, pot: '#f1f3f4' }), a, b, 0, .5, .5]),
     ],
-    stations: [{ x: -3.4, z: -8.55, ry: PI, act: 'type' }, { x: 0, z: -8.55, ry: PI, act: 'type' }, { x: 3.4, z: -8.55, ry: PI, act: 'type' }, { x: 8.7, z: -6.6, ry: PI, act: 'inspect' }, { x: 9.6, z: 6.5, ry: 0, act: 'type' }, { x: -11.4, z: -4.8, ry: -H, act: 'inspect' }, { x: -11.3, z: 5.4, ry: -H, act: 'inspect' }, { x: 0, z: -1.7, ry: .8, act: 'phone' }, { x: -2.6, z: 7.4, ry: 0, act: 'inspect' }, { x: -4.4, z: 4.75, ry: .8, act: 'carry' }, { x: 7.4, z: 2.4, ry: -1, act: 'sweep' }, { x: 5.2, z: 5.6, ry: -.6, act: 'drink' }],
-    cat: { x: -12.4, y: .87, z: 4.6 },
+    stations: [{ x: -3.4, z: -8.55, ry: PI, act: 'type' }, { x: 0, z: -8.55, ry: PI, act: 'type' }, { x: 3.4, z: -8.55, ry: PI, act: 'type' }, { x: 9, z: -6.7, ry: PI, act: 'inspect' }, { x: 9.6, z: 6.5, ry: 0, act: 'type' }, { x: -11.4, z: KLIMA9[1], ry: -H, act: 'inspect' }, { x: -11.3, z: 6.9, ry: -H, act: 'inspect' }, { x: 0, z: -1.7, ry: .8, act: 'phone' }, { x: -5.6, z: 8.55, ry: PI, act: 'type' }, { x: -4.4, z: 5.4, ry: .8, act: 'carry' }, { x: -9.7, z: -8.4, ry: PI, act: 'inspect' }, { x: 5.2, z: 5.6, ry: -.6, act: 'drink' }],
+    cat: { x: -12.4, y: .87, z: 6.1 },
     make(ticks) {
-      const W = 26, d = 20, z = -d / 2, x = -W / 2, h = 4.3, o = -.8, r = rng(6);
-      const cable = ['#34e6ff', '#ff3fa4', '#ffd23c', '#5cff9d', '#ffffff'];
-      const bot = live(box(.5, .3, .6, '#ffffff', 0, .1, 0), box(.52, .08, .62, '#4b5bff', 0, .1, 0), cyl(.05, .07, .5, '#dfe5ff', 0, .4, -.1), box(.34, .22, .2, '#ffffff', 0, .88, -.06), box(.27, .13, .02, '#101a4d', 0, .93, .045, G), [-1, 1].map(k => box(.05, .06, .02, '#34e6ff', k * .07, .965, .055, G)), ball(.035, '#ff3fa4', 0, 1.12, -.06, G));
-      ticks.push(t => { const p = (t * .045) % 1, u = p < .5 ? p * 2 : 2 - p * 2; bot.position.set(-5.6 + u * 11.2, 0, 2.5); bot.rotation.y = p < .5 ? H : -H; });
-      const tiles = new T.InstancedMesh(new T.PlaneGeometry(.96, .96).rotateX(-H), new T.MeshLambertMaterial(), W * d); let n = 0; tiles.userData.live = true; tiles.receiveShadow = true;
-      for (let i = 0; i < W; i++) for (let k = 0; k < d; k++) { D.position.set(x + .5 + i, 0, z + .5 + k); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1); D.updateMatrix(); tiles.setMatrixAt(n, D.matrix); const cx = Math.abs(D.position.x) < 9, zz = Math.floor((D.position.z + 7) / 2.1), cold = cx && (zz == 0 || zz == 2 || zz == 4); tiles.setColorAt(n++, new T.Color(cold ? '#4fb8ff' : cx && zz == 5 ? '#b4ddff' : r() > .85 ? '#dbe2fb' : '#eef2ff')); }
-      const gang = [-5.95, -1.75, 2.45], slots = gang.map(q => range(16, i => box(.75, .012, .06, '#d6fbff', -7.875 + i * 1.05, .002, q, G))); // Kaltgänge
-      const tray = (zz, y) => [[-.24, .24].map(k => box(21.1, .09, .03, '#c7d0f2', -2.25, y, zz + k)), range(21, i => box(.05, .025, .48, '#c7d0f2', -12.6 + i * 1.045, y, zz)), range(5, i => cyl(.036, .036, 21, KABEL[i], -2.25, y - 10.45, zz - .16 + i * .08, { rz: H, seg: 6 })), range(6, i => box(.05, .3, .05, '#c7d0f2', -7.875 + i * 3.15, y - .28, zz))];
-      const map = (c, w, q) => { c.fillStyle = '#0b1238'; c.fillRect(0, 0, w, q); const a = rng(3); c.fillStyle = '#3246c8'; for (const [cx, cy, rx, ry] of [[.17, .35, .1, .2], [.24, .7, .05, .2], [.5, .3, .07, .14], [.52, .62, .07, .2], [.7, .34, .15, .2], [.83, .72, .06, .1]]) for (let i = 0; i < 130; i++) { const u = a() * 6.28, v = Math.sqrt(a()); c.fillRect(Math.round((cx + Math.cos(u) * v * rx) * w / 7) * 7, Math.round((cy + Math.sin(u) * v * ry) * q / 7) * 7, 5, 5); } c.lineWidth = 3;[[.17, .35], [.5, .3], [.72, .35], [.83, .72], [.24, .7]].forEach(([u, v], i, l) => { c.strokeStyle = '#34e6ff'; const [e, f] = l[(i + 1) % 5]; c.beginPath(); c.moveTo(u * w, v * q); c.quadraticCurveTo((u + e) / 2 * w, Math.min(v, f) * q - q * .22, e * w, f * q); c.stroke(); c.fillStyle = '#ff3fa4'; c.beginPath(); c.arc(u * w, v * q, 8, 0, 7); c.fill(); }); text(c, 'Alle Standorte online', w * .06, q * .91, q * .1, '#5cff9d', { a: 'left' }); };
+      const W = 26, d = 20, z = -d / 2, x = -W / 2, h = 4.3, ST = B12.stahl, DU = B12.dunkel, KU = B12.kuehl, KB = ['#59646d', '#7f98a8', '#3f4a53', '#8f9aa2'];
+      // Kabeltrasse je Reihe über dem hinteren Teil der Racks, alle laufen auf eine Sammeltrasse zur Rückwand
+      const tray = q => [[-.2, .2].map(k => box(17.9, .09, .03, ST, -.6, 2.72, q + k)), range(18, i => box(.04, .025, .4, ST, -9.1 + i * 1, 2.72, q)), range(3, i => rohrX(-9.55, 8.35, 2.77, q - .1 + i * .1, .03, KB[i], { seg: 6 })), range(6, i => [-.2, .2].map(k => box(.04, .54, .04, ST, -7.875 + i * 3.15, 2.2, q + k)))];
+      // Einhausung der Kaltgänge: Rahmen über dem Gang (ohne Dachscheiben, damit die Karten gut zu sehen bleiben), an beiden Enden Glasschiebetüren, der Flügel steht offen
+      const einhausung = (q, i) => [box(16.8, .1, .06, DU, 0, 2.22, q - .6, GLATT), box(16.8, .1, .06, DU, 0, 2.22, q + .6, GLATT), range(9, k => box(.05, .06, 1.16, DU, -8.4 + k * 2.1, 2.25, q, GLATT)), [-1, 1].map(s => at(schiebetuer(1.2, s), s * 8.5, 0, q, s * H)), sign(.72, .13, DU, '#eef2f4', 'Kaltgang ' + (i + 1), 8.64, 2.4, q, { ry: H, f: .72 })];
+      const map = (c, w, q) => { c.fillStyle = '#121a21'; c.fillRect(0, 0, w, q); const a = rng(3); c.fillStyle = '#4f7488'; for (const [cx, cy, rx, ry] of [[.17, .35, .1, .2], [.24, .7, .05, .2], [.5, .3, .07, .14], [.52, .62, .07, .2], [.7, .34, .15, .2], [.83, .72, .06, .1]]) for (let i = 0; i < 130; i++) { const u = a() * 6.28, v = Math.sqrt(a()); c.fillRect(Math.round((cx + Math.cos(u) * v * rx) * w / 7) * 7, Math.round((cy + Math.sin(u) * v * ry) * q / 7) * 7, 5, 5); } c.lineWidth = 2;[[.17, .35], [.5, .3], [.72, .35], [.83, .72], [.24, .7]].forEach(([u, v], i, l) => { c.strokeStyle = '#9fd3ea'; const [e, f] = l[(i + 1) % 5]; c.beginPath(); c.moveTo(u * w, v * q); c.quadraticCurveTo((u + e) / 2 * w, Math.min(v, f) * q - q * .22, e * w, f * q); c.stroke(); c.fillStyle = '#eef5f8'; c.beginPath(); c.arc(u * w, v * q, 6, 0, 7); c.fill(); }); text(c, 'Alle Standorte online', w * .06, q * .91, q * .08, '#86d6a8', { a: 'left', w: 600 }); };
       return [
-        // Wände
-        box(W + .2, h, .2, '#eef1ff', -.1, 0, z - .1), box(.2, h, d, '#e2e7ff', x - .1, 0, 0), box(W + .3, .12, .3, '#4b5bff', -.1, h, z - .1), box(.3, .12, d + .1, '#4b5bff', x - .1, h, 0), box(W, .5, .03, '#4b5bff', 0, .75, z + .01), box(.03, .5, d, '#4b5bff', x + .01, .75, 0), box(W, .07, .04, '#ff3fa4', 0, 1.27, z + .02), box(.04, .07, d, '#ff3fa4', x + .02, 1.27, 0), box(W, .06, .06, '#8df3ff', 0, h - .12, z + .04, G), box(.06, .06, d, '#8df3ff', x + .04, h - .12, 0, G),
-        range(12, i => box(.03, h, .03, '#cbd3f7', x + 1 + i * 2.1, 0, z + .01)), box(5.7, 2.4, .1, '#26307a', 0, 1.55, z + .06), panel(5.5, 2.2, map, 0, 1.65, z + .125, { px: 110 }), sign(3.6, .7, null, '#4b5bff', 'LEITSTAND', 5.95, 2.3, z + .04, { alpha: true, f: .8 }), sign(3.6, .7, null, '#4b5bff', 'KÜHLUNG', x + .04, 2.9, 5.4, { ry: H, alpha: true, f: .8 }),
-        // Doppelboden mit offener Schnittkante
-        tiles, box(W, .03, d, '#aab6ea', 0, -.045, 0), box(W + .2, .2, d + .2, '#26307a', -.1, -1.05, -.1), box(W - .6, .7, d - .6, '#18205c', -.3, -.85, -.3), range(27, i => box(.1, .75, .1, '#dfe5ff', x + .05 + i * (W - .1) / 26, -.85, d / 2 - .06)), range(21, i => box(.1, .75, .1, '#dfe5ff', W / 2 - .06, -.85, z + .1 + i * (d - .2) / 20)),
-        range(5, i => [box(W - .1, .06, .06, cable[i], 0, -.8 + i * .1, d / 2 - .22, i < 2 ? G : {}), box(.06, .06, d - .1, cable[(i + 2) % 5], W / 2 - .22, -.8 + i * .1, 0, i < 2 ? G : {})]), box(W, .05, .03, '#34e6ff', 0, -.1, d / 2 + .02, G), box(.03, .05, d, '#34e6ff', W / 2 + .02, -.1, 0, G),
-        slots, [4.35, 5.05].map(q => box(16.8, .014, .06, '#1fd0ff', 0, .002, q, G)),
-        [[0, 5.3, 17.6, .1], [8.8, -1.225, .1, 13.15], [0, -7.75, 17.6, .1]].map(([a, b, w, q]) => box(w, .008, q, '#4b5bff', a, 0, b)), [-5.6, 4].map(k => K.shape([[0, 0], [-.35, .2], [-.35, -.2]], .008, '#4b5bff', k, .002, 5.6, { rx: -H })),
-        // Kaltgänge: Glastüren links
-        gang.map(q => [box(.06, 2.2, 1.15, '#a8f0ff', -8.95, 0, q, GL), [-.58, .58].map(k => box(.09, 2.3, .09, '#4b5bff', -8.95, 0, q + k)), box(.1, .1, 1.25, '#4b5bff', -8.95, 2.25, q)]),
-        range(3, i => tray(-7.2 + i * 4.2, 2.55)), tube('#4b5bff', [[-12.7, 2.6, -8.6], [-12.7, 2.6, 1.6]], .11, {}), tube('#34e6ff', [[-12.5, 2.35, -8.6], [-12.5, 2.35, 1.6]], .06),
-        fans(ticks, [[-11.94, 1.2, -7.8, H], [-11.94, 1.2, -6.95, H], [-11.94, 1.2, -5.2, H], [-11.94, 1.2, -4.35, H], [-11.94, 1.2, -2.6, H], [-11.94, 1.2, -1.75, H]], .33, '#4b5bff', '#34e6ff'),
-        [-6.4, 8.2].map(k => [box(.14, .5, .1, '#ffffff', k, 2.7, z + .06), box(.1, .3, .02, '#ff4d4d', k, 2.8, z + .12, G)]), bot,
-        pools([[0, .02, -4, 19, 7, '#1f8dff', .5], [0, .02, 2.4, 19, 5, '#1f8dff', .4], [10.6, .08, -7.8, 3.6, 3.6, '#28d6ff', .4], [0, 2.6, z + .2, 9, 5, '#5b7bff', .3, 'z'], [-11.4, .02, -3.5, 3.4, 11, '#1f8dff', .3], [3.8, .02, 7.8, 6, 4, '#ff7ac4', .12]]),
-      ];
+        // Glatte Hallenwände
+        hallenwand(W, h, 0, z - .1, 0), hallenwand(d, h, x - .1, 0, H), box(.5, h + .16, .5, B12.wand, x - .1, 0, z - .1), box(5.7, 2.4, .1, '#1d252c', 0, 1.55, z + .12, GLATT), panel(5.5, 2.2, map, 0, 1.65, z + .185, { px: 110 }), box(5.7, .04, .12, KU, 0, 1.51, z + .12, GLATT),
+        [['Leitstand', 4.6, 0], ['Notstrom', -9.7, 0]].map(([t, a]) => sign(2.2, .34, null, '#5d6a73', t, a, 2.75, z + .07, { alpha: true, f: .8 })), sign(2.2, .34, null, '#5d6a73', 'Kühlung', x + .07, 3.3, -1.75, { ry: H, alpha: true, f: .8 }),
+        // Doppelboden mit offener Schnittkante, gelochte Platten nur in den Kaltgängen
+        ...plattenboden(W, d, (a, b, i, k) => { const g = Math.abs(a) < 8.4 && KALT9.some(q => Math.abs(b - q) < .62); return [g ? '#d3e0e7' : (i + k) % 2 ? '#e6eaec' : '#e9edef', g]; }),
+        box(W, .03, d, '#b9c1c7', 0, -.045, 0), box(W + .2, .2, d + .2, '#59646d', -.1, -1.05, -.1), box(W - .6, .7, d - .6, '#2a3239', -.3, -.85, -.3), range(27, i => box(.08, .75, .08, '#c9cfd3', x + .05 + i * (W - .1) / 26, -.85, d / 2 - .06)), range(21, i => box(.08, .75, .08, '#c9cfd3', W / 2 - .06, -.85, z + .1 + i * (d - .2) / 20)),
+        range(3, i => [box(W - .1, .07, .07, KB[i], 0, -.75 + i * .16, d / 2 - .24), box(.07, .07, d - .1, KB[i], W / 2 - .24, -.75 + i * .16, 0)]),
+        KALT9.map(einhausung), REIHEN9.map(q => tray(q - .28)),
+        [-.24, .24].map(k => box(.03, .09, 13.4, ST, -9.75 + k, 2.72, -3.3)), range(17, i => box(.48, .025, .04, ST, -9.75, 2.72, -9.8 + i * .8)), range(4, i => rohrZ(-10, 3.35, 2.77, -9.9 + i * .1, .03, KB[i], { seg: 6 })), [-8.2, -3.85, .35].map(q => box(.04, .7, .04, ST, -9.75, 2.72, q)),
+        // Kaltwasser: Vor- und Rücklauf an der Wand, Anschluss je Klimaschrank
+        rohrZ(z, 2.55, 2.75, -12.72, .085, KU), rohrZ(z, 2.55, 2.75, -12.48, .085, '#c3cacf'), KLIMA9.map(q => [[-12.72, KU, -.4], [-12.48, '#c3cacf', .4]].map(([a, c, k]) => cyl(.055, .055, .75, c, a, 2, q + k, { seg: 10 }))),
+        fans(ticks, KLIMA9.slice(0, 3).flatMap(q => [-.41, .41].map(k => [-11.94, 1.2, q + k, H])), .33, DU, '#c9d1d6'),
+        // Laufweg vor den Racks
+        [5.1, 6.05].map(q => box(20.6, .01, .06, '#9fb2bd', -.6, .001, q)),
+        pools([[0, .02, -1.75, 20, 14, '#cfe6f2', .14], [10.6, .02, -7.8, 4, 4, '#cfe6f2', .16], [0, 2.7, z + .3, 9, 5, '#cfe6f2', .16, 'z'], [3.8, .02, 7.8, 6, 4, '#fff3de', .14], [9.6, .02, 7.4, 5, 4, '#fff3de', .14]]),
+      ].flat(9);
     }
   });
 
-  // ================= 12 Alpenbunker, ENDZIEL: Hochsicherheits-Rechenzentrum im Berg =================
-  // Streng spiegelbildlich um x = 0: Reaktor in der Mitte, links und rechts je ein Rackblock, dahinter Leitstand zwischen zwei verglasten Technikräumen
-  const B12 = { wand: '#eceff1', fuge: '#c9cfd3', dunkel: '#3b454e', stahl: '#aeb7be', kuehl: '#6d9ab3', anzeige: '#9fd3ea' }, GLATT = { tex: 'glatt' };
-  // Zugang zum Bunker: schlichte Stahltür mit Handrad, passend zum versteckten Eingang draußen (SH[12] in js/mapart.js)
+  // ================= 13 Alpenbunker, ENDZIEL: Hochsicherheits-Rechenzentrum im Berg =================
+  // Streng spiegelbildlich um x = 0: Reaktor in der Mitte, links und rechts je ein verglaster, flüssig gekühlter Rackblock, dahinter Leitstand zwischen zwei verglasten Technikräumen
+  // Zugang zum Bunker: schlichte Stahltür mit Handrad, passend zum versteckten Eingang draußen (SH[13] in js/mapart.js)
   const stahltuer = () => group(box(1.8, 2.6, .16, B12.dunkel, 0, 0, .06, GLATT), box(1.4, 2.34, .1, '#9aa5ac', 0, .04, .12, GLATT), [.22, 1.32].map(y => box(1.14, .86, .03, '#8b979f', 0, y, .18, GLATT)), torus(.17, .022, '#e3e7ea', 0, 1.24, .27), range(3, i => { const m = box(.32, .03, .03, '#e3e7ea', 0, -.015, 0); m.position.set(0, 1.24, .25); m.rotation.z = i * PI / 3; return m; }), [.4, 1.2, 2].map(y => cyl(.045, .045, .24, B12.dunkel, -.72, y, .19)), box(.34, .07, .06, '#dff1fa', 0, 2.68, .1, G), box(1.8, .02, .5, '#59646d', 0, 0, .4, GLATT));
-  // Glaswand mit schmalem Rahmen, Länge entlang x
-  const glasfront = (w, h = 2.7) => { const n = Math.max(1, Math.round(w / 1.6)); return group(box(w, h - .1, .03, '#d3e8f0', 0, .05, 0, GL), box(w, .07, .08, B12.dunkel, 0, 0, 0, GLATT), box(w, .08, .09, B12.dunkel, 0, h - .08, 0, GLATT), range(n + 1, i => box(.05, h, .08, B12.dunkel, -w / 2 + i * w / n, 0, 0, GLATT))); };
-  // Portal am Ende eines Kaltgangs, die Schiebetür steht offen vor dem Rack
-  const portal = q => group([-.56, .56].map(k => box(.07, 2.36, .08, B12.dunkel, 0, 0, q + k, GLATT)), box(.09, .16, 1.2, B12.dunkel, 0, 2.3, q, GLATT), box(.03, 2.2, .9, '#d3e8f0', 0, .06, q - 1.0, GL), box(.04, .05, .92, B12.stahl, 0, 2.24, q - 1.0, GLATT));
-  const schleuse = () => group(cyl(.95, .95, .05, B12.dunkel, 0, 0, 0, { seg: 28 }), cyl(.97, .97, .2, '#f1f3f4', 0, 2.3, 0, { seg: 28 }), torus(.965, .012, '#dff1fa', 0, 2.29, 0, { rx: H, ...G }), cyl(.9, .9, 2.24, '#d3e8f0', 0, .05, 0, { seg: 28, ...GL }), [-1, 1].map(k => [-1, 1].map(q => box(.06, 2.26, .06, B12.stahl, k * .64, .05, q * .64, GLATT))), box(.12, .22, .04, '#1d252c', -.86, 1.15, .86, GLATT));
   const tank = () => group(cyl(.8, .8, 1.7, '#e3e7e9', 0, .5, 0, { seg: 24 }), ball(.8, '#e3e7e9', 0, 1.88, 0, { s: [1, .4, 1] }), ball(.8, '#d3d8db', 0, .18, 0, { s: [1, .4, 1] }), [.72, 1.9].map(y => torus(.81, .02, B12.stahl, 0, y, 0, { rx: H, seg: 28 })), range(4, i => cyl(.04, .04, .6, B12.dunkel, Math.sin(i * H + .78) * .62, 0, Math.cos(i * H + .78) * .62, { seg: 8 })), cyl(.1, .1, .28, B12.stahl, 0, 2.48, 0), box(.3, .22, .02, '#1d252c', 0, 1.25, .81, GLATT), box(.24, .03, .01, B12.anzeige, 0, 1.36, .822, G));
   const pumpe = () => group(box(1.5, .1, .9, B12.dunkel, 0, 0, 0, GLATT), [-.38, .38].map(k => [disc(.24, .6, B12.kuehl, k, .42, 0), disc(.12, .84, B12.stahl, k, .42, 0), cyl(.07, .07, .8, B12.stahl, k, .6, -.1)]), box(.36, .7, .24, '#e3e7e9', 0, .1, -.3, GLATT));
-  const sitzecke = () => group(at(sofa('#8b969e', 1.9, { kissen: '#c9d1d6' })(), 0, 0, -.9), at(sofa('#8b969e', 1.4, { kissen: '#c9d1d6' })(), -1.6, 0, .25, H), at(MB.couchtisch(), 0, 0, .35));
-  const batterien = () => group(range(4, i => [MB.rund(.97, 1.9, .8, '#e9ebee', -1.5 + i, .06, 0, .025, GLATT), box(.74, 1.1, .012, '#2f3942', -1.5 + i, .56, .4, GLATT), range(6, k => [box(.6, .11, .006, '#414d58', -1.5 + i, .62 + k * .17, .407, GLATT), box(.05, .02, .004, '#86d6a8', -1.72 + i, .665 + k * .17, .412, G)]), box(.02, .16, .03, '#7d868e', -1.08 + i, 1, .41, GLATT), range(4, k => box(.5, .012, .006, '#a3abb4', -1.5 + i, .22 + k * .05, .402, GLATT))]), box(3.96, .06, .74, '#2d3238', 0, 0, 0));
 
   // ---------- Fusionskraftwerk: Bauplatz (info.fusion 0) und Torus-Reaktor (1), Umschalten ohne Neubau ----------
-  const FUS = { x: 0, z: -.4 }, ROWS = range(8, i => -7.4 + i * 2), NX = 9, RI = 5.7, RA = RI + (NX - 1) * 1.05, RM = (RI + RA) / 2, RL = NX * 1.05, SEITEN = [-1, 1], TRASSE = ROWS.filter((z, i) => i % 2 == 0); // Reaktormitte, Rackreihen, Racks je Reihe und Block, innerstes und äußerstes Rack (rechts, links gespiegelt), Mitte und Länge eines Blocks, Reihen mit Kabeltrasse
+  // Reaktormitte, vier Rackreihen, Racks je Reihe und Block, innerstes und äußerstes Rack (rechts, links gespiegelt), Mitte und Länge eines Blocks, Kabeltrasse über dem hinteren Rackteil
+  const FUS = { x: 0, z: .4 }, ROWS = range(4, i => FUS.z - 3.75 + i * 2.5), NX = 6, RI = 5.9, RA = RI + (NX - 1) * 1.05, RM = (RI + RA) / 2, RL = NX * 1.05, SEITEN = [-1, 1], TRASSE = ROWS.map(z => z - .28);
+  // Einhausung: innere und äußere Glaswand, hinten, vorn, Mitte der Schiebetüren vorn. Kühlmittelverteiler bei KX, Gänge zwischen den Reihen bei GANG
+  const HI = 4.85, HA = 13.7, HV = FUS.z + 5.6, HH = FUS.z - 5.6, HT = 13.05, HM = (HI + HA) / 2, KX = RA + .9, GANG = ROWS.slice(1).map(z => z - 1.25);
   const TY = 2.05, TR = 1.75; // Höhe und Radius des Plasmarings
   let fusSeen = null; // zuletzt gesehener Zustand: der Aufstart läuft auch, wenn das Kraftwerk von der Karte aus gebaut wurde
   const c01 = v => Math.min(1, Math.max(0, v)), soft = v => (v = c01(v), v * v * (3 - 2 * v)), pop = v => { v = c01(v); return v <= 0 ? .0001 : 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2; };
@@ -311,7 +315,7 @@
   }
 
   // Energieleitung vom Reaktor über die Trasse zu jeder Reihe
-  const lineY = 3.05, busX = 4.55, paths = SEITEN.flatMap(s => TRASSE.map(z => [[s * 1.9, lineY, FUS.z], [s * busX, lineY, FUS.z], [s * busX, lineY, z], [s * (RA + .5), lineY, z]]));
+  const lineY = 3.05, busX = 4.2, paths = SEITEN.flatMap(s => TRASSE.map(z => [[s * 1.9, lineY, FUS.z], [s * busX, lineY, FUS.z], [s * busX, lineY, z], [s * (RA + .5), lineY, z]]));
   const along = (pts, s, d) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (s <= l && l) { d.position.set(a[0] + (b[0] - a[0]) * s / l, a[1], a[2] + (b[2] - a[2]) * s / l); d.rotation.y = Math.abs(b[0] - a[0]) > .01 ? 0 : H; return true; } s -= l; } return false; };
   const lenOf = pts => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[2] - pts[i][2]), 0);
 
@@ -345,7 +349,7 @@
 
     // --- Bedienpult (bleibt immer stehen) ---
     const pult = live(K.shape([[0, 0], [.6, 0], [.6, .75], [.12, 1.02], [0, 1.02]], 1.5, '#e9ecee', .75, .1, -.3, { ry: -H }), box(1.52, .1, .62, '#3b454e', 0, .1, 0), box(1.52, .03, .02, '#6d9ab3', 0, .72, .31)); pult.position.set(2.55, 0, 2.75); root.add(pult);
-    const face = panel(1.36, .46, () => { }, 0, 0, 0), big = panel(8, 2.5, () => { }, 0, 1.75, -13.62, { px: 100 }); big.userData.anzeige = true; // bleibt in js/ultra/raum-b.js stehen
+    const face = panel(1.36, .46, () => { }, 0, 0, 0), big = panel(8, 2.5, () => { }, 0, 1.75, -12.62, { px: 100 }); big.userData.anzeige = true; // bleibt in js/ultra/raum-b.js stehen
     face.position.set(0, 1.012, .072); face.rotation.x = -1.06; pult.add(face);
     let shown = '';
     const draw = k => { // 0 Bauplatz, 1 fährt hoch, 2 läuft
@@ -353,7 +357,7 @@
       let c = face.userData.canvas, g = c.getContext('2d'), w = c.width, h = c.height; g.fillStyle = BG; g.fillRect(0, 0, w, h); text(g, ['NICHT GEBAUT', 'REAKTOR STARTET', 'REAKTOR LÄUFT'][k], w * .5, h * .3, h * .28, col, { max: w * .88 }); range(9, i => { g.fillStyle = i < [0, 5, 9][k] ? col : LI; g.fillRect(w * (.07 + i * .098), h * .62, w * .07, h * .18); }); face.userData.tex.needsUpdate = true;
       // Große Anzeige: Rackblöcke links und rechts, Reaktor in der Mitte, wie die Halle von oben
       c = big.userData.canvas; g = c.getContext('2d'); w = c.width; h = c.height; g.fillStyle = BG; g.fillRect(0, 0, w, h);
-      for (const s of SEITEN) { const X = w * (.5 + s * .335), L = w * .26; text(g, s < 0 ? 'Kühlung' : 'Stromnetz', X, h * .12, h * .085, '#dbe4e9', { w: 600 }); for (let i = 0; i < 8; i++) for (let j = 0; j < 9; j++) { g.fillStyle = (i * 7 + j * 5) % 11 ? '#4f7488' : '#7fb0c6'; g.fillRect(X - L / 2 + j * L / 9, h * (.23 + i * .058), L / 9 - 5, h * .04); }
+      for (const s of SEITEN) { const X = w * (.5 + s * .335), L = w * .26; text(g, s < 0 ? 'Kühlung' : 'Stromnetz', X, h * .12, h * .085, '#dbe4e9', { w: 600 }); for (let i = 0; i < ROWS.length; i++) for (let j = 0; j < NX; j++) { g.fillStyle = (i * 7 + j * 5) % 11 ? '#4f7488' : '#7fb0c6'; g.fillRect(X - L / 2 + j * L / NX, h * (.235 + i * .114), L / NX - 7, h * .075); }
         g.strokeStyle = LI; g.lineWidth = 2; g.strokeRect(X - L / 2 - 8, h * .2, L + 11, h * .49); g.beginPath(); for (let i = 0; i <= 30; i++) g.lineTo(X - L / 2 + i * L / 30, h * (.84 + .035 * Math.sin(i * .55 + s) + .02 * Math.sin(i * 1.7))); g.strokeStyle = '#9fd3ea'; g.lineWidth = 4; g.stroke(); }
       const X = w * .5, Y = h * .42, R = h * .21; g.lineWidth = h * .05; g.strokeStyle = LI; g.beginPath(); g.arc(X, Y, R, 0, 7); g.stroke(); g.strokeStyle = col; if (k) { g.beginPath(); g.arc(X, Y, R, -H, -H + [0, 3.8, 6.3][k]); g.stroke(); }
       text(g, 'Fusionskraftwerk', X, h * .78, h * .085, '#dbe4e9', { w: 600, max: w * .3 }); text(g, ['noch nicht gebaut', 'startet gerade', 'in Betrieb'][k], X, h * .9, h * .07, col, { w: 600, max: w * .3 }); big.userData.tex.needsUpdate = true;
@@ -361,7 +365,7 @@
     draw(0);
 
     // --- Leitungen ---
-    const wire = (c, dz) => SEITEN.map(s => [tube(c, [[s * 1.6, 3.3, FUS.z + dz], [s * 2.6, lineY, FUS.z + dz], [s * busX + dz, lineY, FUS.z + dz]], .05), tube(c, [[s * busX + dz, lineY, ROWS[0]], [s * busX + dz, lineY, TRASSE[3]]], .05), TRASSE.map(z => tube(c, [[s * busX, lineY, z + dz], [s * (RA + .5), lineY, z + dz]], .05))]);
+    const wire = (c, dz) => SEITEN.map(s => [tube(c, [[s * 1.6, 3.3, FUS.z + dz], [s * 2.6, lineY, FUS.z + dz], [s * busX + dz, lineY, FUS.z + dz]], .05), tube(c, [[s * busX + dz, lineY, TRASSE[0]], [s * busX + dz, lineY, TRASSE[3]]], .05), TRASSE.map(z => tube(c, [[s * busX, lineY, z + dz], [s * (RA + .5), lineY, z + dz]], .05))]);
     const wm = new T.MeshBasicMaterial({ vertexColors: true }), wires = new T.Mesh(geo(wire('#8fc6de', -.12), wire('#dfe9ee', .12)), wm); wires.userData.live = true; wm.color.setScalar(.25);
     const drops = new T.Mesh(geo(SEITEN.map(s => TRASSE.map(z => range(NX, i => cyl(.02, .02, .8, '#8fc6de', s * (RI + i * 1.05), 2.22, z, { seg: 6, ...G }))))), wm); drops.userData.live = true;
     const M = 64, lens = paths.map(lenOf), pulses = swarm(ticks, M, new T.SphereGeometry(.035, 8, 6), add({ color: '#9fd8e6' }), (i, t, d) => { const k = i % 8, n = M / 8, L = lens[k], s = ((i >> 3) / n * L + t * 4.2) % L, reach = S.line === undefined ? 0 : S.line * L; const ok = s <= reach && along(paths[k], s, d); d.position.z += d.rotation.y ? 0 : (i & 8 ? .12 : -.12); d.scale.set(3.4, 1, 1).multiplyScalar(ok ? 1 : .0001); });
@@ -386,53 +390,62 @@
 
   const platz12 = seed => desk({ top: '#eef0f1', leg: B12.dunkel, acc: '#8b9ca7', scr: B12.anzeige, n: 3, w: 2.3, seed });
   room(13, {
-    size: [36, 28], bg: '#c3ccd3', sky: '#f8fafc', ground: '#b4bcc3', hemi: .66, sun: { color: '#fffaf2', int: .46, pos: [8, 14, 8] }, rackType: 'cabinet', fusion: FUS,
+    size: [32, 26], bg: '#c3ccd3', sky: '#f8fafc', ground: '#b4bcc3', hemi: .66, sun: { color: '#fffaf2', int: .46, pos: [8, 14, 8] }, rackType: 'cabinet', fusion: FUS,
     racks: ROWS.flatMap(z => [...row(NX, -RA, z, 1.05, 0), ...row(NX, RI, z, 1.05, 0)]),
     items: [
       [null, FUS.x, FUS.z, 0, 7, 7],
+      // Einhausung der Rackblöcke: Glas ringsum, innen eine Öffnung je Gang, vorn eine Tür zum Bediengang
+      ...SEITEN.flatMap(s => [[() => glasfront(HA - HI, 2.5), s * HM, HH, 0, HA - HI, .16], [() => glasfront(HV - HH, 2.5), s * HA, FUS.z, H, HV - HH, .16], [() => glasfront(HT - .63 - HI, 2.5), s * (HI + HT - .63) / 2, HV, 0, HT - .63 - HI, .16],
+        ...[[HH, GANG[0] - .6], [GANG[0] + .6, GANG[1] - .6], [GANG[1] + .6, GANG[2] - .6], [GANG[2] + .6, HV]].map(([a, b]) => [() => glasfront(b - a, 2.5), s * HI, (a + b) / 2, H, b - a, .16]),
+        ...ROWS.map(z => [verteiler, s * KX, z, 0, .7, .9])]),
       // Leitstand: sechs gleiche Arbeitsplätze vor der großen Anzeige
-      ...[-3.2, 0, 3.2].flatMap((k, i) => [[platz12(61 + i * 7), k, -12.2, 0, 2.3, .8], [platz12(64 + i * 7), k, -9.7, 0, 2.3, .8]]),
+      ...[-3.2, 0, 3.2].flatMap((k, i) => [[platz12(61 + i * 7), k, -11.2, 0, 2.3, .8], [platz12(64 + i * 7), k, -8.9, 0, 2.3, .8]]),
       // Technikräume hinter Glas: links Batterien, rechts Kältetechnik
-      ...[-1, 1].flatMap(s => [[() => glasfront(9), s * 13.3, -10.2, 0, 9, .16], [() => glasfront(3.6), s * 8.8, -12.05, H, 3.6, .16]]),
-      [batterien, -15.4, -13.1, 0, 4, .9], [batterien, -11.2, -13.1, 0, 4, .9], [tank, 10.6, -12.6, 0, 1.7, 1.7], [tank, 12.6, -12.6, 0, 1.7, 1.7], [tank, 14.6, -12.6, 0, 1.7, 1.7], [pumpe, 16.7, -12.4, H, 1.5, .9],
-      // Klimaschränke an der linken Wand, mittig zu den Rackreihen
-      ...[-6.4, -2.4, 1.6, 5.6].map(k => [MB.klima(B12.kuehl), -17.4, k, H, 1.8, .85]),
+      ...SEITEN.flatMap(s => [[() => glasfront(7.1), s * 12.4, -9.2, 0, 7.1, .16], [() => glasfront(3.7), s * 8.8, -11.1, H, 3.7, .16]]),
+      [batterien(6), -12.4, -12.1, 0, 6, .9], [tank, 10.2, -11.6, 0, 1.7, 1.7], [tank, 12.05, -11.6, 0, 1.7, 1.7], [tank, 13.9, -11.6, 0, 1.7, 1.7], [pumpe, 15.3, -11.4, H, 1.5, .9],
+      // Klimaschränke für die Raumluft an der linken Wand
+      ...[-3, 0, 3].map(k => [MB.klima(B12.kuehl), -15.4, FUS.z + k, H, 1.8, .85]),
       // Eingang mit Personenschleuse und Empfang
-      [stahltuer, -17.9, 10.6, H, 2, 1.4], [schleuse, -13.6, 10.6, H, 1.95, 1.95], [() => glasfront(1.5), -13.6, 8.85, H, 1.5, .16], [() => glasfront(2.3), -13.6, 12.75, H, 2.3, .16], [reception, -10.6, 10.6, -H, 2.6, 1.2],
-      [sitzecke, 13.4, 11, 0, 3.8, 2.8],
-      ...[[-7.6, -13.2], [7.6, -13.2], [-10.6, 13.2], [10.6, 13.2]].map(([a, b]) => [plant({ s: 1.1, pot: '#f1f3f4' }), a, b, 0, .5, .5]),
+      [stahltuer, -15.9, 9.4, H, 2, 1.4], [schleuse, -11.6, 9.4, H, 1.95, 1.95], [() => glasfront(1.1), -11.6, 7.86, H, 1.1, .16], [() => glasfront(2.6), -11.6, 11.68, H, 2.6, .16], [reception, -8.4, 9.4, -H, 2.6, 1.2],
+      [sitzecke, 10.6, 10, 0, 3.8, 2.8],
+      ...[[-6.6, -12.3], [6.6, -12.3], [-7.6, 12.3], [7.6, 12.3]].map(([a, b]) => [plant({ s: 1.1, pot: '#f1f3f4' }), a, b, 0, .5, .5]),
     ],
-    stations: [{ x: FUS.x + 2.5, z: FUS.z + 4, ry: PI, act: 'type' }, { x: FUS.x - 1.4, z: FUS.z + 3.95, ry: PI, act: 'inspect' }, { x: FUS.x - 4, z: FUS.z + .4, ry: H, act: 'inspect' }, { x: -3.2, z: -11.3, ry: PI, act: 'type' }, { x: 0, z: -11.3, ry: PI, act: 'type' }, { x: 3.2, z: -11.3, ry: PI, act: 'type' }, { x: 0, z: -8.8, ry: PI, act: 'type' }, { x: -13, z: -9.5, ry: PI, act: 'inspect' }, { x: 13, z: -9.5, ry: PI, act: 'inspect' }, { x: -16.4, z: 1.6, ry: -H, act: 'inspect' }, { x: -9.6, z: 10.6, ry: -H, act: 'type' }, { x: 11.2, z: 9.4, ry: .8, act: 'drink' }, { x: 5, z: 9.6, ry: -.6, act: 'phone' }, { x: -4.4, z: 9.4, ry: .8, act: 'carry' }],
-    cat: { x: 4, y: .77, z: -9.75 },
+    stations: [{ x: FUS.x + 2.5, z: FUS.z + 4, ry: PI, act: 'type' }, { x: FUS.x - 1.4, z: FUS.z + 3.95, ry: PI, act: 'inspect' }, { x: FUS.x - 4, z: FUS.z + .4, ry: H, act: 'inspect' }, { x: -3.2, z: -10.3, ry: PI, act: 'type' }, { x: 0, z: -10.3, ry: PI, act: 'type' }, { x: 3.2, z: -10.3, ry: PI, act: 'type' }, { x: 0, z: -8, ry: PI, act: 'type' }, { x: -12.4, z: -8.5, ry: PI, act: 'inspect' }, { x: 12.4, z: -8.5, ry: PI, act: 'inspect' }, { x: -KX, z: ROWS[1] + .95, ry: PI, act: 'inspect' }, { x: KX, z: ROWS[2] + .95, ry: PI, act: 'inspect' }, { x: -7.4, z: 9.4, ry: -H, act: 'type' }, { x: 8.6, z: 8.5, ry: .8, act: 'drink' }, { x: 3.6, z: 8.6, ry: -.6, act: 'phone' }, { x: -4.4, z: 8.4, ry: .8, act: 'carry' }],
+    cat: { x: 4, y: .77, z: -8.95 },
     make(ticks) {
-      const W = 36, d = 28, z = -d / 2, x = -W / 2, h = 5.4, hw = 4.4, rock = ['#8f9093', '#97989b', '#8a8b8f', '#939497'], ST = B12.stahl, DU = B12.dunkel;
-      const bump = (u, v, q) => .1 + q() * .45, wz = facet(W + 1.6, h, 24, 5, rock, bump, 9), wx = facet(d + 1.6, h, 19, 5, rock, bump, 21); wz.position.set(-.8, h / 2, z - .75); wx.position.set(x - .75, h / 2, 0); wx.rotation.y = H;
-      const kz = facet(W + 3.4, 2.6, 26, 3, rock, (u, v, q) => q() * .35, 5), kx = facet(2.6, d + .6, 3, 20, rock, (u, v, q) => q() * .35, 7); kz.rotation.x = kx.rotation.x = -H; kz.position.set(-1.6, h, z - 1.9); kx.position.set(x - 1.9, h, .1);
-      // Doppelboden: Kaltgänge etwas dunkler, heller Umgang, dunklere Zone um den Reaktor
-      const tc = new T.Color(), feld = [[], []]; for (let i = 0; i < W; i++) for (let k = 0; k < d; k++) { const a = x + .5 + i, b = z + .5 + k, gang = Math.floor((b - ROWS[0]) / 2), kalt = Math.abs(a) > 5 && Math.abs(a) < 15 && gang >= 0 && gang < 7 && gang % 2 == 0, um = Math.abs(a) < 4 && Math.abs(b - FUS.z) < 4.2; feld[+kalt].push([a, b, kalt ? '#d3e0e7' : um ? '#ced5d9' : (i + k) % 2 ? '#e6eaec' : '#e9edef']); }
-      const tiles = feld.map((L, q) => { const g = q ? .97 : .8, m = new T.InstancedMesh(new T.PlaneGeometry(g, g).rotateX(-H), new T.MeshLambertMaterial(), L.length); m.userData.live = m.userData.boden = true; m.receiveShadow = true; L.forEach(([a, b, c], i) => { D.position.set(a, 0, b); D.rotation.set(0, 0, 0); D.scale.setScalar(.975 / g); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.setColorAt(i, tc.set(c)); }); return m; }); // bis .8 m Kantenlänge gibt js/mapart.js kein Lochmuster, es bleibt also den Kaltgängen vorbehalten
-      const tl = RL + .8, tray = q => SEITEN.map(s => [[-.27, .27].map(k => box(tl, .09, .03, ST, s * (RM - .1), 2.6, q + k)), range(10, i => box(.04, .025, .54, ST, s * (RI - .5 + i * 1.09), 2.6, q)), range(3, i => cyl(.034, .034, tl, ['#59646d', '#7f98a8', '#3f4a53'][i], s * (RM - .1), 2.65 - tl / 2, q - .12 + i * .12, { rz: H, seg: 6 })), [0, 4.2, 8.4].map(k => [box(.05, .75, .05, ST, s * (RI + k), 2.2, q + .27), box(.07, .05, .5, DU, s * (RI + k), 2.94, q)])]);
+      const W = 32, d = 26, z = -d / 2, x = -W / 2, h = 5.4, hw = 4.4, rock = ['#8f9093', '#97989b', '#8a8b8f', '#939497'], ST = B12.stahl, DU = B12.dunkel, KU = B12.kuehl, RUECK = '#c3cacf';
+      const bump = (u, v, q) => .1 + q() * .45, wz = facet(W + 1.6, h, 21, 5, rock, bump, 9), wx = facet(d + 1.6, h, 18, 5, rock, bump, 21); wz.position.set(-.8, h / 2, z - .75); wx.position.set(x - .75, h / 2, 0); wx.rotation.y = H;
+      const kz = facet(W + 3.4, 2.6, 23, 3, rock, (u, v, q) => q() * .35, 5), kx = facet(2.6, d + .6, 3, 19, rock, (u, v, q) => q() * .35, 7); kz.rotation.x = kx.rotation.x = -H; kz.position.set(-1.6, h, z - 1.9); kx.position.set(x - 1.9, h, .1);
+      // Doppelboden: heller Umgang, etwas dunkler in den Einhausungen und um den Reaktor, ohne Lochplatten, denn gekühlt wird hier mit Flüssigkeit
+      const boden = plattenboden(W, d, (a, b, i, k) => [Math.abs(a) > HI && Math.abs(a) < HA && b > HH && b < HV ? '#d3dbe0' : Math.abs(a) < 4 && Math.abs(b - FUS.z) < 4.2 ? '#ced5d9' : (i + k) % 2 ? '#e6eaec' : '#e9edef']);
+      // Kabeltrasse je Reihe, über dem hinteren Teil der Racks, die Lüfter bleiben frei
+      const tl = RL + 1.1, tray = q => SEITEN.map(s => [[-.2, .2].map(k => box(tl, .09, .03, ST, s * (RM - .35), 2.72, q + k)), range(8, i => box(.04, .025, .4, ST, s * (RI - .95 + i * 1), 2.72, q)), range(3, i => rohrX(s * (RM - .35 - tl / 2), s * (RM - .35 + tl / 2), 2.77, q - .1 + i * .1, .03, ['#59646d', '#7f98a8', '#3f4a53'][i], { seg: 6 })), [.52, 2.62, 4.72].map(k => [-.2, .2].map(e => box(.04, .54, .04, ST, s * (RI + k), 2.2, q + e)))]);
+      // Flüssigkühlung: Vor- und Rücklauf aus der Wand über die Verteiler, von dort zwei Rohre über jede Reihe mit Anschluss je Rack
+      const kreis = s => [[-.17, KU, .05], [.17, RUECK, -.2]].map(([k, c, q]) => [rohrZ(z, ROWS[3] + q, 2.98, s * KX + k, .085, c), ball(.085, c, s * KX + k, 2.98, ROWS[3] + q), ROWS.map(b => [cyl(.06, .06, .88, c, s * KX + k, 2.1, b + q, { seg: 10 }), cyl(.09, .09, .05, ST, s * KX + k, 2.1, b + q, { seg: 12 })])]).concat(
+        ROWS.map(b => [[.26, KU], [.39, RUECK]].map(([q, c]) => [rohrX(s * (KX - .1), s * (RI - .4), 2.36, b + q, .042, c), cyl(.042, .042, .26, c, s * (KX - .1), 2.1, b + q, { seg: 10 }), ball(.044, c, s * (KX - .1), 2.36, b + q), range(NX, i => cyl(.022, .022, .16, c, s * (RI + i * 1.05) + (q > .3 ? .09 : -.09), 2.2, b + q, { seg: 6 })), range(NX, i => cyl(.034, .034, .03, ST, s * (RI + i * 1.05) + (q > .3 ? .09 : -.09), 2.2, b + q, { seg: 8 }))])),
+        [[-9.2, 2.7], [HH, 2.5]].map(([q, y]) => [box(.5, .05, .06, DU, s * KX, 2.86, q, GLATT), [-.22, .22].map(k => box(.04, 2.88 - y, .05, DU, s * KX + k, y, q, GLATT))]));
       const rib = (a, b, ry) => at(group(box(.42, h - .3, .26, DU, 0, 0, 0), box(.6, .28, .4, '#59646d', 0, 0, .05)), a, 0, b, ry);
-      const wall = (len, a, b, ry) => at(group(box(len, hw, .3, B12.wand, 0, 0, 0), box(len, .3, .02, DU, 0, 0, .16), box(len, .16, .4, DU, 0, hw, 0), box(len, .035, .03, '#e8f5fb', 0, hw - .12, .17, G), box(len, .02, .02, B12.fuge, 0, 2.3, .152), range(Math.floor(len / 2.4), i => box(.025, hw - .3, .02, B12.fuge, -len / 2 + (len % 2.4) / 2 + 1.2 + i * 2.4, .3, .152))), a, 0, b, ry);
       return [
         // Fels: nur ein schmaler Streifen über den Paneelen
         wz, wx, box(W + 3.2, h, 2.4, '#85868a', -1.5, 0, z - 1.95), box(2.4, h, d + .4, '#85868a', x - 1.95, 0, 0), kz, kx, box(W + 1.2, .8, d + 1.2, '#7c7e82', -.4, -1.9, -.4),
         // Doppelboden mit offener Schnittkante
-        ...tiles, box(W, .03, d, '#b9c1c7', 0, -.05, 0), box(W - .6, .7, d - .6, '#2a3239', -.3, -.8, -.3), box(W + .1, .2, d + .1, '#59646d', 0, -1.05, 0), range(25, i => box(.08, .8, .08, '#c9cfd3', x + .06 + i * (W - .12) / 24, -.85, d / 2 - .07)), range(20, i => box(.08, .8, .08, '#c9cfd3', W / 2 - .07, -.85, z + .1 + i * (d - .2) / 19)),
+        ...boden, box(W, .03, d, '#b9c1c7', 0, -.05, 0), box(W - .6, .7, d - .6, '#2a3239', -.3, -.8, -.3), box(W + .1, .2, d + .1, '#59646d', 0, -1.05, 0), range(23, i => box(.08, .8, .08, '#c9cfd3', x + .06 + i * (W - .12) / 22, -.85, d / 2 - .07)), range(19, i => box(.08, .8, .08, '#c9cfd3', W / 2 - .07, -.85, z + .1 + i * (d - .2) / 18)),
         range(3, i => [box(W - .1, .07, .07, ['#7f98a8', '#59646d', '#aeb7be'][i], 0, -.75 + i * .16, d / 2 - .24), box(.07, .07, d - .1, ['#7f98a8', '#59646d', '#aeb7be'][i], W / 2 - .24, -.75 + i * .16, 0)]),
         // Glatte Hallenwände mit schmalen Stützen
-        wall(W, 0, z - .1, 0), wall(d, x - .1, 0, H), [-17.7, -8.8, 8.8, 17.7].map(k => rib(k, z + .1, 0)), [-8.4, 7.6].map(k => rib(x + .1, k, H)),
-        box(8.3, 2.8, .14, '#1d252c', 0, 1.6, z + .22, GLATT), box(8.3, .04, .16, B12.kuehl, 0, 1.56, z + .22, GLATT),
-        SEITEN.map(s => sign(2.2, .34, null, '#5d6a73', s < 0 ? 'Notstrom' : 'Kälteanlage', s * 13.3, 3.1, z + .07, { alpha: true, f: .8 })),
-        // Kaltgänge: Portale an beiden Enden jedes Blocks
-        [0, 2, 4, 6].map(k => ROWS[k] + 1).map(q => SEITEN.map(s => [s * (RI - .62), s * (RA + .62)].map(a => portal(q).translateX(a)))),
-        TRASSE.map(tray), SEITEN.map(s => [[-.28, .28].map(k => box(.04, .1, 15.4, ST, s * busX + k, 2.9, -.4)), range(19, i => box(.6, .03, .05, ST, s * busX, 2.9, -7.9 + i * .83)), [-.28, .28].map(k => box(1.9, .1, .04, ST, s * 3.35, 2.9, FUS.z + k)), range(2, i => box(.05, .03, .6, ST, s * (2.9 + i * .7), 2.9, FUS.z)), [-8.3, 7.5].map(b => [cyl(.06, .06, 2.9, DU, s * busX, 0, b, { seg: 10 }), cyl(.17, .17, .04, DU, s * busX, 0, b, { seg: 16 })])]),
+        hallenwand(W, hw, 0, z - .1, 0), hallenwand(d, hw, x - .1, 0, H), [-15.7, -8.8, 8.8, 15.7].map(k => rib(k, z + .1, 0)), [-6.8, 6.8].map(k => rib(x + .1, k, H)),
+        box(8.3, 2.8, .14, '#1d252c', 0, 1.6, z + .22, GLATT), box(8.3, .04, .16, KU, 0, 1.56, z + .22, GLATT),
+        SEITEN.map(s => sign(2.2, .34, null, '#5d6a73', s < 0 ? 'Notstrom' : 'Kälteanlage', s * 10.4, 3.45, z + .07, { alpha: true, f: .8 })),
+        // Schiebetüren der Einhausung
+        SEITEN.map(s => [GANG.map(q => at(schiebetuer(1.2, s), s * HI, 0, q, s * -H)), at(schiebetuer(1.26, -s), s * HT, 0, HV, 0)]),
+        SEITEN.map(kreis), TRASSE.map(tray),
+        // Sammeltrasse vom Reaktor zu den Blöcken, getragen von der Einhausung
+        SEITEN.map(s => [[-.28, .28].map(k => box(.04, .1, 8.3, ST, s * busX + k, 2.9, FUS.z - .28)), range(11, i => box(.6, .03, .05, ST, s * busX, 2.9, FUS.z - 4.28 + i * .8)), [-.28, .28].map(k => box(1.6, .1, .04, ST, s * 3.15, 2.9, FUS.z + k)), range(2, i => box(.05, .03, .6, ST, s * (2.7 + i * .7), 2.9, FUS.z)), TRASSE.map(q => [box(.05, .38, .05, DU, s * HI, 2.5, q, GLATT), box(1, .05, .05, DU, s * (HI - .45), 2.85, q, GLATT)])]),
         // Fundament der Fusion: ein ruhiger Ring als Grenze
         cyl(3.42, 3.46, .1, '#c3cacf', FUS.x, 0, FUS.z, { seg: 56 }), range(72, i => { const a = i * PI / 36; return box(.292, .01, .1, '#d9b23c', FUS.x + Math.sin(a) * 3.3, .098, FUS.z + Math.cos(a) * 3.3, { ry: a }); }),
         // Laufweg vom Eingang durch die Halle
-        [7.75, 8.85].map(q => box(29.2, .01, .07, '#9fb2bd', 1, .001, q)),
-        fans(ticks, [-7.4, -4.4, -1.4, 1.6, 4.6, 7].map(k => [x + .3, 3.2, k, H]).sort((a, b) => Math.abs(a[2]) - Math.abs(b[2])), .4, '#59646d', '#c9d1d6'), fusion(ticks),
-        pools(SEITEN.flatMap(s => [[s * RM, .02, -.4, 13, 17, '#cfe6f2', .12], [s * 13.3, .02, -12, 9, 4, '#cfe6f2', .16]]).concat([[0, 3, z + .3, 12, 5, '#cfe6f2', .16, 'z'], [0, .02, -10.8, 11, 6, '#fff3de', .14], [-14, .02, 10.6, 8, 6, '#fff3de', .16], [13.4, .02, 11, 6, 5, '#fff3de', .16]])),
+        [6.75, 7.95].map(q => box(25.4, .01, .07, '#9fb2bd', 2.4, .001, q)),
+        fans(ticks, [-5, -3, -1, 1, 3, 5].map(k => [x + .3, 3.2, FUS.z + k, H]).sort((a, b) => Math.abs(a[2] - FUS.z) - Math.abs(b[2] - FUS.z)), .4, '#59646d', '#c9d1d6'), fusion(ticks),
+        pools(SEITEN.flatMap(s => [[s * HM, .02, FUS.z, 12, 14, '#cfe6f2', .12], [s * 12.4, .02, -11, 8, 4, '#cfe6f2', .16]]).concat([[0, 3, z + .3, 12, 5, '#cfe6f2', .16, 'z'], [0, .02, -10, 11, 6, '#fff3de', .14], [-12, .02, 9.4, 8, 6, '#fff3de', .16], [10.6, .02, 10, 6, 5, '#fff3de', .16]])),
       ].flat(9);
     }
   });
