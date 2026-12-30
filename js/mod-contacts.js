@@ -3,7 +3,7 @@
    Insider-Infos stimmen immer, ein Umschlag kann aber leer sein. Jede Chance, die angezeigt wird, ist die echte.
    Jeder Deal und auffälliges Handeln (sehr hoher Einsatz über dem Handelslimit, viele schnelle Geschäfte, Rugpull) steigern den Verdacht h (0 bis 100). Er senkt die Chancen in den Spielen und ruft die Finanzaufsicht. Wer sauber spielt, hat 0 und bekommt höchstens Post vom Netzbetreiber, weil der große Stromanschluss nicht angemeldet ist.
    Zustand s.x.contacts = { h, p:{Person: {t Vertrauenspunkte, cd Pause, off abgetaucht (s)}}, play: laufendes Spiel | null (siehe START), due:[geplante Folgen {in,id,p,F}], mal:[Auflagen {id,left}],
-   case: offener Fall {id,p,F,left} | null, calm (s bis zur nächsten Prüfung), debt, tid/tn/rugs (zuletzt gesehene Geschäfte), churn, post:{site, in} (Post zum Stromanschluss, einmal je Standort), st, wall, back, backD, backU, backT, backH (erstattete Insider-Upgrades, Deko, entfernte Upgrades, billigere Mitarbeiter, ausgezahlte Hebel-Trades, €), backO (1 = Hebel-Orders gestrichen), gut (Erstattung für die acht alten Kontakte in Sekunden Ertrag), neu }.
+   case: offener Fall {id,p,F,left} | null, calm (s bis zur nächsten Prüfung), debt, tid/tn/rugs (zuletzt gesehene Geschäfte), churn, post:{site, in} (Post zum Stromanschluss, einmal je Standort), st, wall, back, backD, backU, backT, backH (erstattete Insider-Upgrades, Deko, entfernte Upgrades, billigere Mitarbeiter, ausgezahlte Hebel-Trades, €), backO (1 = Hebel-Orders gestrichen), backS (ausgezahlte Shitcoins, €), gut (Erstattung für die acht alten Kontakte in Sekunden Ertrag), neu }.
    Beträge hängen an d.norm (Ertrag je Sekunde beim mittleren Kurs), am Handelslimit oder am Bargeld, damit sie in jede Spielphase passen. Abwesend steht alles still, nur der Verdacht sinkt. */
 const Contacts = (() => {
   // ---------- Zahlen ----------
@@ -104,7 +104,7 @@ const Contacts = (() => {
 
   // ---------- Hilfen ----------
   const X = s => s.x.contacts, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, base = d => Math.max(d.norm, .5);
-  const fresh = () => ({ h: 0, p: {}, play: null, due: [], mal: [], case: null, calm: 0, debt: 0, tid: 0, tn: 0, rugs: -1, churn: 0, post: { site: -1, in: -1 }, st: { n: 0, bust: 0, fine: 0, ride: 0, goal: 0, top: 0, plus: 0 }, wall: 0, back: 0, backD: 0, backU: 0, backT: 0, backH: 0, backO: 0, boerse: 0, gut: 0, neu: 0 });
+  const fresh = () => ({ h: 0, p: {}, play: null, due: [], mal: [], case: null, calm: 0, debt: 0, tid: 0, tn: 0, rugs: -1, churn: 0, post: { site: -1, in: -1 }, st: { n: 0, bust: 0, fine: 0, ride: 0, goal: 0, top: 0, plus: 0 }, wall: 0, back: 0, backD: 0, backU: 0, backT: 0, backH: 0, backO: 0, backS: 0, boerse: 0, gut: 0, neu: 0 });
   const person = (s, id) => X(s).p[id] || (X(s).p[id] = { t: 0, cd: 0, off: 0 }), level = t => Z.lvl.filter(n => t >= n).length, trust = (s, id) => level(X(s).p[id]?.t || 0);
   const live = s => { const x = X(s); return !!x && Date.now() - x.wall < Z.wall; }, isOpen = (s, id) => s.maxLoc >= BY[id].loc, perk = (s, id, l) => trust(s, id) >= l && isOpen(s, id) && !(X(s).p[id].off > 0);
   // alle Faktoren, die gerade wirken: Vorteile der Kontakte (immer) und Auflagen (nur, solange man da ist)
@@ -215,7 +215,7 @@ const Contacts = (() => {
   const ALT = { import: 45, presse: 30, strom: 40, polizei: 60, bank: 60, chip: 60, fonds: 80, amt: 60 }; // bis Version 51 gab es acht Kontakte mit Verträgen und Gefälligkeiten: Preis der Verträge in Sekunden Ertrag, wird erstattet, offene Kredite sind erlassen
   function load(o) {
     const f = fresh(), P = v => BY[v] ? v : null, arr = v => Array.isArray(v) ? v.filter(q => q && typeof q == 'object') : [], big = v => num(v, 0, E.MAX), int = (v, lo, hi, z) => Math.floor(num(v, lo, hi, z));
-    f.h = num(o.h, 0, 100); f.calm = num(o.calm, 0, 600); f.churn = num(o.churn, 0, 99); for (const k of ['debt', 'back', 'backD', 'backU', 'backT', 'backH', 'backO', 'boerse', 'neu']) f[k] = big(o[k]); f.gut = num(o.gut, 0, 1e3); f.tid = int(o.tid, 0, 1e12); f.tn = int(o.tn, 0, 1e12); f.rugs = int(o.rugs, -1, 1e9, -1); f.post = { site: int(o.post?.site, -1, 99, -1), in: num(o.post?.in, -1, 1200, -1) }; f.wall = num(o.wall, 0, Date.now());
+    f.h = num(o.h, 0, 100); f.calm = num(o.calm, 0, 600); f.churn = num(o.churn, 0, 99); for (const k of ['debt', 'back', 'backD', 'backU', 'backT', 'backH', 'backO', 'backS', 'boerse', 'neu']) f[k] = big(o[k]); f.gut = num(o.gut, 0, 1e3); f.tid = int(o.tid, 0, 1e12); f.tn = int(o.tn, 0, 1e12); f.rugs = int(o.rugs, -1, 1e9, -1); f.post = { site: int(o.post?.site, -1, 99, -1), in: num(o.post?.in, -1, 1200, -1) }; f.wall = num(o.wall, 0, Date.now());
     for (const k in f.st) f.st[k] = num(o.st?.[k], k == 'plus' ? -E.MAX : 0, E.MAX);
     for (const p of LIST) { const q = o.p?.[p.id]; if (q) f.p[p.id] = { t: int(q.t, 0, 1e6), cd: num(q.cd, 0, 3600), off: num(q.off, 0, 3600) }; }
     if (o.act || o.con) { f.gut = arr(o.con).slice(0, 2).reduce((a, c) => a + (ALT[c.p] || 0), 0) + arr(o.act).slice(0, 8).reduce((a, c) => a + 45 * num(c.left / c.dur, 0, 1), 0); if (Object.keys(o.p || {}).length) f.neu = 1; for (const id in f.p) f.p[id].cd = 0; }
