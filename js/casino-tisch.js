@@ -161,13 +161,32 @@ const CasinoTisch = (() => {
     const dolly = new T.Group(); { const g = drehe([[0, 0], [.17, 0], [.17, .05], [.09, .1], [.07, .2], [.13, .24], [.12, .3], [.05, .38], [.05, .46], [.08, .54], [.05, .61], [0, .62]], 28), m = new T.Mesh(g, stoff('#ffd98a', { me: .8, gl: 1.3 })); dolly.add(m); const s = schatten(.34, .34, .17); s.position.y = .03; s.f(.1); dolly.add(s); dolly.visible = false; sc.add(dolly); } const schein = licht(S, '#ffd23f'); sc.add(schein);
     // ----- Kugel -----
     let wR = -.35, w0 = 0, ball = null; S.jeden((dt, d0) => { w0 += wR * d0; rotor.rotation.y = -w0; if (ball) ball(d0); ks.position.set(kugel.position.x, kugel.position.y - .075, kugel.position.z); ks.f(.02); ks.visible = kugel.visible; }); const yR = r => r > 2.36 ? .53 + (r - 2.44) * .5 : r > 1.96 ? mix(.29, .455, (r - 1.98) / .38) + .085 : r > 1.6 ? mix(.15, .27, (r - 1.62) / .32) + .085 : .125, leg = (a, r, y) => kugel.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-    const ruhig = n => { const i = C.RAD.indexOf(n); kugel.visible = true; ball = () => leg(i * A1 + w0, 1.38, .125); };
-    async function rolle(n, turbo) { // Winkel im Kessel; der Läufer dreht gegen die Kugel. Am Ende hüpft sie über ein paar Fächer in das gezogene
-      const i = C.RAD.indexOf(n), T1 = turbo ? 1.9 : 4.3, ur = turbo ? 5 : 9.5; S.tw(.6, k => { wR = mix(-.35, -1.15, k); }); kugel.visible = true; const hop = turbo ? [[5, .3, .2], [-1, .22, .1], [0, .16, .05]] : [[pick([9, 11, -8]), .42, .34], [pick([4, 5, -3]), .34, .24], [pick([2, -2, 1]), .27, .14], [0, .2, .06]], ab = turbo ? .5 : .95; let t = 0, tick = 0, fertig; let phase = 0, a = rnd(7), v = ur * 2 * PI * 2 / T1 * .92, r = 2.46, y = .53, ht = 0, h = 0, rel = 0, relV = 0, schlag = 0; sfx('kugelstart'); return new Promise(ok => { fertig = ok; ball = d => {
-        t += d; if (phase == 0) { const k = clamp(t / T1, 0, 1), vv = v * (1 - k * .80); a += vv * d; r = 2.47 - .1 * k * k; y = yR(r) + .01 * Math.sin(a * 9) * k; if ((tick -= d * vv) < 0) { tick = .95; sfx('kugelroll', 1 - k); } if (k >= 1) { phase = 1; t = 0; rel = vv; } }
-        else if (phase == 1) { const k = clamp(t / ab, 0, 1); a += rel * (1 - k * .55) * d; const b = r; r = mix(2.37, 1.82, k * k); y = yR(r) + Math.abs(Math.sin(k * PI * 2.5)) * .1 * (1 - k * .5); if (!schlag && k > .35) { schlag = 1; sfx('kugelschlag', 1); rel *= .72; const p = kugel.getWorldPosition(new T.Vector3()), q = S.scrV(p); S.funk(q[0], q[1], 8, '#ffe28a', 150); } if (k >= 1) { phase = 2; ht = 0; h = 0; relV = (((a - w0 - i * A1) % (2 * PI)) + 3 * PI) % (2 * PI) - PI; hop.unshift([Math.round(relV / A1), 0, 0]); hop[1][0] = Math.round(relV / A1 * .55) + pick([3, 4, 5]); } }
-        else if (phase == 2) { if (h + 1 >= hop.length) { phase = 3; t = 0; leg(i * A1 + w0, 1.38, .125); sfx('kugelfach'); buzz(25); return; } const [n0] = hop[h], [n1, du, ho] = hop[h + 1]; ht += d; const k = clamp(ht / du, 0, 1), f0 = h ? n0 * A1 : relV; a = i * A1 + w0 + mix(f0, n1 * A1, k); r = mix(h ? 1.4 : 1.82, 1.38 + (h + 2 < hop.length ? Math.sin(h * 2.1) * .06 : 0), k); y = .125 + Math.sin(k * PI) * ho + (h ? 0 : (1 - k) * .12); if (k >= 1) { h++; ht = 0; sfx('kugelschlag', 1 / (h + 1)); } }
-        else { leg(i * A1 + w0, 1.38, .125 + Math.max(0, Math.sin(t * 26) * .02 * Math.exp(-t * 9))); if (t > .55 && fertig) { const f = fertig; fertig = null; f(); } return; } leg(a, r, y); }; }).then(() => { ruhig(n); S.tw(2, k => { wR = mix(-1.15, -.35, k); }); });
+    const ruhig = n => { const i = C.RAD.indexOf(n); kugel.visible = true; kugel.scale.setScalar(1); ball = () => leg(i * A1 + w0, 1.38, .125); };
+    /* Der Lauf steht vor dem Abwurf fest und wird vom gezogenen Fach aus rückwärts gerechnet: q ist der Winkel der Kugel im Läufer, 0 = Fach. Das Zufällige ist der Abwurfpunkt, deshalb muss unterwegs nichts korrigiert werden.
+       Tempo nur abnehmend und ohne Sprung: Bahn (ua bis ub), Abstieg (ub bis uc), dann kurze Hüpfer von Fach zu Fach. Prüfung: tools/casino/pruefung-kugel.js */
+    async function rolle(n, turbo) {
+      const i = C.RAD.indexOf(n), T1 = turbo ? 1.7 : 4.3, ab = turbo ? .55 : 1.05, ua = turbo ? 13 : 13.5, ub = turbo ? 6.4 : 5.4, F = turbo ? pick([[-7, -3, -1, 0], [-6, -2, 0, 0], [-7, -3, 1, 0]]) : pick([[-11, -5, -2, -1, 0], [-10, -5, -2, 1, 0], [-12, -6, -3, -1, 0], [-10, -4, -1, 0, 0], [-11, -5, -1, 1, 0]]), D = turbo ? [.22, .16, .12] : [.36, .28, .21, .15], H = turbo ? [.2, .1, .04] : [.32, .19, .1, .05];
+      const uc = (F[1] - F[0]) * A1 / D[0], q1 = F[0] * A1 - ab * (ub + uc) / 2, q0 = q1 - T1 * (ua + ub) / 2, R1 = 2.37, R2 = 1.72, Y2 = yR(R2), setz = (q, r, y) => leg(i * A1 + w0 + q, r, y);
+      if (kugel.visible) await S.tw(.16, k => kugel.scale.setScalar(1 - k)); // die alte Kugel nimmt der Croupier heraus
+      S.tw(.6, k => { wR = mix(-.35, -1.15, k); }); kugel.visible = true; S.tw(.16, k => kugel.scale.setScalar(k)); sfx('kugelstart');
+      let t = 0, ph = 0, h = 0, tick = 0, schlag = 0, fertig;
+      await new Promise(ok => {
+        fertig = ok; ball = d => {
+          t += d;
+          if (ph == 0) { if (t < T1) { const k = t / T1, u = mix(ua, ub, k), r = 2.47 - .1 * k * k; if ((tick -= d * u) < 0) { tick = .95; sfx('kugelroll', 1 - k); } return setz(q0 + T1 * (ua * k + (ub - ua) * k * k / 2), r, yR(r) + .01 * Math.sin(k * 60) * k * (1 - k)); } t -= T1; ph = 1; }
+          if (ph == 1) {
+            if (t < ab) { const k = t / ab, r = mix(R1, R2, k * k), hub = k > .35 ? Math.sin((k - .35) / .65 * PI) * .13 : 0; setz(q1 + ab * (ub * k + (uc - ub) * k * k / 2), r, yR(r) + hub); if (!schlag && k > .35) { schlag = 1; sfx('kugelschlag', 1); const q = S.scrV(kugel.getWorldPosition(new T.Vector3())); S.funk(q[0], q[1], 8, '#ffe28a', 150); } return; }
+            t -= ab; ph = 2; sfx('kugelschlag', .8);
+          }
+          if (ph == 2) {
+            while (h < D.length && t >= D[h]) { t -= D[h]; h++; if (h < D.length) sfx('kugelschlag', 1 / (h + 1)); }
+            if (h < D.length) { const k = t / D[h]; return setz(mix(F[h], F[h + 1], k) * A1, mix(h ? 1.38 : R2, 1.38, h ? 1 : k), (h ? .125 : mix(Y2, .125, k)) + Math.sin(k * PI) * H[h]); }
+            ph = 3; t = 0; sfx('kugelfach'); buzz(25);
+          }
+          setz(0, 1.38, .125 + Math.max(0, Math.sin(t * 26) * .02 * Math.exp(-t * 9))); if (t > .55 && fertig) { const f = fertig; fertig = null; f(); }
+        };
+      });
+      ruhig(n); S.tw(2, k => { wR = mix(-1.15, -.35, k); });
     }
     const me = {
       S, jetons(w, still) { W0 = { ...w }; jetz(still); if (dolly.visible) { dolly.visible = false; schein.material.uniforms.uK.value = 0; } }, treffer, zeigFeld, get zahl() { return null; }, ruhig(n) { ruhig(n); },
