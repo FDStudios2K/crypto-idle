@@ -1320,35 +1320,32 @@ const World = (() => {
     return VG[k] = new T.CanvasTexture(c);
   }
   const sprite = k => { const s = new T.Sprite(new T.SpriteMaterial({ map: markTex(k), transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 10; s.frustumCulled = false; scene.add(s); return s; };
-  function lane(i) { // Haltepunkt an einer offenen Seite, Anfahrt auf der längsten freien Geraden
-    const [w, d] = sizeOf(i), [X, Z] = SITES[i]; let best = null, bs = -1; const bl = land && Array.isArray(land.blocked) ? land.blocked : [];
-    const hitAt = (x, z) => { for (const k in items) { const o = items[k]; if (Math.abs(x - o.x) < o.w + 1.1 && Math.abs(z - o.z) < o.d + 1.1) return true; } return bl.some(q => { const [a, c, u, v] = Array.isArray(q) ? q : [q.x, q.z, q.w, q.d]; return Math.abs(x - a) < 1.1 + (u || 0) / 2 && Math.abs(z - c) < 1.1 + (v || u || 0) / 2; }); };
-    for (const S of [{ x: X + w * .12, z: Z + d / 2 + 2.7 + (OVER[i] || 0), nx: 0, nz: -1, b: 3 }, { x: X + w / 2 + 2.7, z: Z + d * .15, nx: -1, nz: 0, b: 0 }]) for (const s of [1, -1]) { const dx = S.nz ? s : 0, dz = S.nx ? s : 0, len = e => { let l = 0; while (l < 20 && !hitAt(S.x + dx * e * (l + 2), S.z + dz * e * (l + 2))) l += 1; return l; }, a = len(-1), b = len(1), q = Math.min(a, 14) + Math.min(b, 14) + S.b + (s > 0 ? .5 : 0); if (q > bs) { bs = q; best = { x: S.x, z: S.z, nx: S.nx, nz: S.nz, dx, dz, a: Math.max(3, a), b: Math.max(3, b) }; } } return best;
-  }
-  function visitor(o = {}) {
-    if (!ready || !SITES[o.site]) return { leave() { } }; const L = lane(o.site), g = van(), v = { ...o, L, van: g, t: 0, k: 'in', x: L.x, z: L.z, mark: true, mx: -99, my: -99, a: 0, b: 0, bub: sprite('paket'), arr: sprite('pfeil') };
-    g.rotation.y = Math.atan2(L.dx, L.dz); g.scale.setScalar(.01); mapG.add(g); visitors.push(v); return { leave() { v.bye = true; } };
+  function visitor(o = {}) { // Der Wagen kommt über die Straßen der Karte (bote in js/mapart.js), hält am Bordstein, der Bote trägt das Paket zum Haus
+    if (!ready || !SITES[o.site] || !land || !land.bote) return null; const F = land.bote(o.site, OVER[o.site] || 0); if (!F) return null; const g = van(), v = { ...o, F, van: g, t: 0, k: 'in', x: F.x, z: F.z, mark: true, mx: -99, my: -99, a: 0, b: 0, bub: sprite('paket'), arr: sprite('pfeil') };
+    g.scale.setScalar(.01); mapG.add(g); visitors.push(v); return { leave() { v.bye = true; v.mark = false; } };
   }
   function bote(v) {
-    const L = v.L, q = -(L.dx + L.dz), at = (a, n) => [L.x + L.dx * a + L.nx * n, L.z + L.dz * a + L.nz * n], p = at(q * .6, 1.05), Q = PEOPLE().make({ role: 10, seed: 1, lod: farFig() ? 1 : 0, still }), f = v.f = { type: 10, seed: 1, P: Q, x: p[0], z: p[1], v: 0, w: 0, ry: Math.atan2(L.nx, L.nz), path: [at(q * 2.2, 1.1), at(q * 2.55, .1)], haul: 1, act: 'walk', t: 0, pop: .05 };
-    v.home = [at(q * 2.2, 1.1), p]; v.put = at(q * 3.25, .1); mapG.add(Q.group);
+    const [p, ...W2] = v.F.fuss, H = W2[W2.length - 1], u = W2.length > 1 ? W2[W2.length - 2] : p, l = Math.hypot(H[0] - u[0], H[1] - u[1]) || 1, vor = [H[0] - (H[0] - u[0]) / l * .75, H[1] - (H[1] - u[1]) / l * .75], Q = PEOPLE().make({ role: 10, seed: 1, lod: farFig() ? 1 : 0, still }), f = v.f = { type: 10, seed: 1, P: Q, x: p[0], z: p[1], v: 0, w: 0, ry: v.F.blick, path: [...W2.slice(0, -1), vor], haul: 1, act: 'walk', t: 0, pop: .05 };
+    v.home = [...W2.slice(0, -1).reverse(), p]; v.put = H; let L = 0; [p, ...f.path].forEach((q, i, A) => { if (i) L += Math.hypot(q[0] - A[i - 1][0], q[1] - A[i - 1][1]); }); f.top = clamp(L / 5, 1.25, 1.9); mapG.add(Q.group); // weite Wege geht er zügiger
   }
-  function endVisit(v) { mapG.remove(v.van); HOF.push(v.van); if (v.f) v.f.P.dispose(); if (v.box) mapG.remove(v.box); for (const s of [v.bub, v.arr]) { scene.remove(s); s.material.dispose(); } visitors.splice(visitors.indexOf(v), 1); }
+  function endVisit(v) { v.F.ende(); mapG.remove(v.van); HOF.push(v.van); if (v.f) v.f.P.dispose(); if (v.box) mapG.remove(v.box); for (const s of [v.bub, v.arr]) { scene.remove(s); s.material.dispose(); } visitors.splice(visitors.indexOf(v), 1); }
+  const jubel = (x, z) => { for (let i = 0; i < 10; i++) part(x - org.x, .4, z - org.z, { k: STAR, c: i % 2 ? '#ffd23f' : '#fff', s: .35, l: rnd(.4, .8), vx: rnd(-1.5, 1.5), vy: rnd(.5, 2.5), vz: rnd(-1.5, 1.5), g: 3 }); };
   function visitTick(dt) {
     for (const v of [...visitors]) {
-      const L = v.L, f = v.f; v.t += dt; let off = 0, sc = 1;
-      if (v.k == 'in') { const q = clamp(v.t / 2.4, 0, 1); off = -L.a * (1 - q) ** 2.2; sc = Math.min(1, v.t / .35); if (q >= 1) { v.k = 'stop'; v.t = 0; } }
+      const F = v.F, f = v.f; v.t += dt; F.step(dt);
+      if (v.k == 'in') { if (v.bye) F.los(); if (F.halt) { v.k = 'stop'; v.t = 0; } else if (F.fertig) { endVisit(v); continue; } }
       else if (v.k == 'stop') { if (v.bye || !PEOPLE()) { v.k = 'out'; v.t = 0; } else if (v.t > .25) { bote(v); v.k = 'walk'; v.t = 0; } }
       else if (v.k == 'walk' || v.k == 'back') {
-        const p = f.path[0]; if (p) { const dx = p[0] - f.x, dz = p[1] - f.z, l = Math.hypot(dx, dz) || 1e-6, e = turn(f, Math.atan2(dx, dz), dt), top = Math.min(1.25 * clamp(1.3 - Math.abs(e), 0, 1), Math.sqrt(2.4 * l) + .06); f.v += clamp(top - f.v, -4 * dt, 2.4 * dt); const s = Math.min(l, f.v * dt); f.x += Math.sin(f.ry) * s; f.z += Math.cos(f.ry) * s; if (l < .07 || f.path.length > 1 && l < .3 || l < .2 && Math.abs(e) > .9) f.path.shift(); }
+        if (v.bye && v.k == 'walk') { v.k = 'back'; f.haul = 0; f.path = v.home.slice(Math.max(0, v.home.length - 1 - (v.F.fuss.length - 1 - f.path.length))); jubel(f.x, f.z); } // Paket schon unterwegs angenommen
+        const p = f.path[0]; if (p) { const dx = p[0] - f.x, dz = p[1] - f.z, l = Math.hypot(dx, dz) || 1e-6, e = turn(f, Math.atan2(dx, dz), dt), top = Math.min(f.top * clamp(1.3 - Math.abs(e), 0, 1), Math.sqrt(2.4 * l) + .06); f.v += clamp(top - f.v, -4 * dt, 2.4 * dt); const s = Math.min(l, f.v * dt); f.x += Math.sin(f.ry) * s; f.z += Math.cos(f.ry) * s; if (l < .07 || f.path.length > 1 && l < .3 || l < .2 && Math.abs(e) > .9) f.path.shift(); }
         else if (v.k == 'walk') { f.haul = 0; const b = v.box = new T.Mesh(VG.box || (VG.box = boxGeo()), VMAT); b.castShadow = true; b.position.set(v.put[0], 0, v.put[1]); mapG.add(b); v.bt = 0; f.act = 'wave'; f.t = 0; v.k = 'wait'; v.t = 0; if (!v.told) { v.told = 1; safe('ankunft', () => v.onArrive && v.onArrive(v.site)); } }
         else { f.die = 1; if (f.pop <= .05) { f.P.dispose(); v.f = null; v.k = 'out'; v.t = 0; } }
       } else if (v.k == 'wait') {
         turn(f, cur.yaw, dt); f.v = 0; if (f.act == 'wave' ? f.t > 2.6 : f.t > 3.2) { f.act = f.act == 'wave' ? 'inspect' : 'wave'; f.t = 0; }
-        if (v.bye) { v.k = 'back'; f.act = 'walk'; f.path = [...v.home]; for (let i = 0; i < 10; i++) part(v.put[0] - org.x, .4, v.put[1] - org.z, { k: STAR, c: i % 2 ? '#ffd23f' : '#fff', s: .35, l: rnd(.4, .8), vx: rnd(-1.5, 1.5), vy: rnd(.5, 2.5), vz: rnd(-1.5, 1.5), g: 3 }); if (v.box) { mapG.remove(v.box); v.box = null; } v.mark = false; }
-      } else if (v.k == 'out') { v.mark = false; off = L.b * Math.min(1, v.t / 2.2) ** 2; sc = 1 - smooth((v.t - 1.9) / .3); if (v.t > 2.2) { endVisit(v); continue; } }
-      v.van.position.set(L.x + L.dx * off, .07, L.z + L.dz * off); { const F = v.van.userData.fleet, d = v.off === undefined ? 0 : off - v.off; v.off = off; F.uB[0].x = (F.uB[0].x + d / .33) % (2 * PI); F.uB[0].z = v.k == 'in' ? .03 * smooth((v.t - 1.2) / .5) * smooth((2.4 - v.t) / .5) : 0; F.uBr.value[0] = v.k == 'out' || v.k == 'in' && v.t < 1 ? 0 : v.k == 'in' ? .8 : .25; } v.van.scale.setScalar(Math.max(.01, sc)); if (f && v.f) { f.t += dt; f.P.setLod(farFig()); show(f, dt, org.x, org.z); }
-      if (v.box) { v.bt += dt; const e = Math.min(1, v.bt * 3), h = still ? 0 : Math.max(0, Math.sin(now * 2.2)) ** 6 * .12; v.box.scale.set(e * (1 - h * .5), e * (1 + h), e * (1 - h * .5)); v.x = v.put[0]; v.z = v.put[1]; } else { v.x = v.van.position.x; v.z = v.van.position.z; }
+        if (v.bye) { v.k = 'back'; f.act = 'walk'; f.path = [...v.home]; jubel(...v.put); if (v.box) { mapG.remove(v.box); v.box = null; } }
+      } else if (v.k == 'out') { v.mark = false; F.los(); if (F.fertig) { endVisit(v); continue; } }
+      v.van.position.set(F.x, .09, F.z); v.van.rotation.y = F.h; { const U = v.van.userData.fleet; U.uB[0].set(F.spin, F.st, F.nick, 0); U.uBr.value[0] = F.br; } v.van.scale.setScalar(Math.max(.01, F.sc)); if (f && v.f) { f.t += dt; f.P.setLod(farFig()); show(f, dt, org.x, org.z); }
+      if (v.box) { v.bt += dt; const e = Math.min(1, v.bt * 3), h = still ? 0 : Math.max(0, Math.sin(now * 2.2)) ** 6 * .12; v.box.scale.set(e * (1 - h * .5), e * (1 + h), e * (1 - h * .5)); v.x = v.put[0]; v.z = v.put[1]; } else if (v.k == 'walk' && v.f) { v.x = f.x; v.z = f.z; } else { v.x = F.x; v.z = F.z; }
       // Marke über dem Paket; liegt es außerhalb, wandert sie mit Pfeil an den freien Bildrand
       v.a += ((v.mark ? 1 : 0) - v.a) * damp(9, dt); v.b = Math.max(0, v.b - dt * 3); const up = Math.min(2.3, 1.1 + cur.d * .01), p = px2(v.x, v.box ? up : 2.2, v.z), m = 30, tx = p.x, ty = p.y - 26, x = clamp(tx, ins.l + m, cw - ins.r - m), y = clamp(ty, ins.t + m + 8, ch - ins.b - m - 8), far = Math.hypot(tx - x, ty - y), away = far > 6; v.mx = x; v.my = y; v.away = away;
       const z = cur.d * .5, u = 2 * TANF * z / ch, size = 46 * (1 + (away && !still ? Math.sin(now * 5) * .06 : 0) + Math.sin(v.b * PI) * .25) * Math.max(.01, v.a); const put = (s, k) => { V1.set(x / cw * 2 - 1, 1 - y / ch * 2, .5).unproject(cam).sub(cam.position); s.position.copy(cam.position).addScaledVector(V1, z / -V1.dot(DIR)); s.scale.setScalar(u * k); s.visible = v.a > .03; };
