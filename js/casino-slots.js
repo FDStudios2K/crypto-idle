@@ -1,19 +1,24 @@
-/* Bühne der beiden Slots: „Goldader“ mit echten Walzen und „Bullrun“ mit nachrutschenden Symbolen, beide 5 Walzen mal 3 Reihen. Die Runde ist schon ausgerechnet (mod-casino.js), hier wird sie nur gezeigt.
+/* Bühne der Slots, alle 5 Walzen mal 3 Reihen: „Goldader“ mit echten Walzen und „Bullrun“ mit nachrutschenden Symbolen, dazu Buch der Krypta, Falkenauge und Mondfahrt mit Walzen (deren Aussehen und Besonderheiten: casino-slots-neu.js). Die Runde ist schon ausgerechnet (mod-casino.js), hier wird sie nur gezeigt.
    Symbole sind Reliefs: Bild plus Höhenkarte, mit Dicke, Glanz und Schatten je nach Drehung. Gemeinsame Bühne: casino3d.js, Knöpfe und Anzeigen: ui-casino.js (hud)
    const g = await CasinoSlots.start(host, { id, low, hud, sfx, buzz }) oder null; await g.zeig(runde, { turbo }); g.schnell(); g.stop() */
 const CasinoSlots = (() => {
   const K = window.Casino3D, C = window.Casino; if (!K || !C) return null;
   const { T, PI, rnd, clamp, mix, pick, rgb, vec, EASE, HELL, NOISE, RAUM, ADD, sm, stoff, geo, rahmen, bogen, text, TXM, flach } = K;
   // Farben für Splitter und Schein je Symbol
-  const FARB = { gold: ['#ffd23f', '#ff5a3c', '#ffc83a', '#ffb45a', '#ffae3a', '#4ff0c8', '#ffb347', '#ffd76a', '#ff4a5c', '#3fe07a', '#4a90ff', '#b06bff'], bull: ['#ff4fd0', '#ff5a4a', '#ffc83a', '#b46bff', '#8fe08a', '#ff9a3c', '#5aa8ff', '#4fe07a', '#b06bff', '#ff5a4a', '#5fd8ff', '#ff8a3c'] };
+  // Aussehen je Slot: farb je Symbol; walzen echte Walzen statt Nachrutschen; sc Freispielsymbol, selten = Symbole, die nie nur zur Zierde über dem Feld liegen; w, fw Gewichte der vorbeilaufenden Symbole; bg, licht Hintergrund;
+  // rand, kante Metall, lack mit Leuchten; feld, linie Walzenfeld; birnen oder neon [normal, Freispiele]; neu(ctx) = Zusätze eines Slots, siehe casino-slots-neu.js
+  const ART = {
+    gold: { farb: ['#ffd23f', '#ff5a3c', '#ffc83a', '#ffb45a', '#ffae3a', '#4ff0c8', '#ffb347', '#ffd76a', '#ff4a5c', '#3fe07a', '#4a90ff', '#b06bff'], walzen: 1, sc: 1, selten: [1, 2], w: () => C.G.w[1], fw: () => C.G.fw, joker: '#ffb03a', bg: '#ff9a2e', licht: [.52, .44, .46], rand: '#f0a92a', kante: '#ffc548', lack: ['#4a1f4f', '#1c0a1e'], feld: '#54325c', linie: '#ffb84a', birnen: ['#ffcf7a', '#ffb84a'], start: [[9, 2, 0], [8, 7, 3], [11, 1, 4], [6, 2, 5], [10, 0, 7]], swert: [[0, 5, 0], [0, 0, 0], [0, 0, 0], [0, 10, 0], [0, 0, 0]] },
+    bull: { farb: ['#ff4fd0', '#ff5a4a', '#ffc83a', '#b46bff', '#8fe08a', '#ff9a3c', '#5aa8ff', '#4fe07a', '#b06bff', '#ff5a4a', '#5fd8ff', '#ff8a3c'], walzen: 0, sc: 0, selten: [0], w: () => C.B.w, fw: () => C.B.fw, joker: '#ff4fd0', bg: '#ff3fb0', licht: [.5, .42, .62], rand: '#f0a92a', kante: '#ffc548', lack: ['#1f1a4a', '#120c2c'], feld: '#3a2a6a', linie: '#ff5fd0', neon: ['#ff58cf', '#4ff0c8'], start: [[1, 8, 5], [6, 0, 3], [9, 2, 10], [7, 4, 6], [11, 1, 8]], swert: [[0, 0, 0], [0, 0, 0], [0, 0, 5], [0, 0, 0], [100, 0, 0]] },
+  };
   const LFARB = ['#ffd23f', '#ff6b9a', '#5fd8ff', '#7ee07a', '#c58bff', '#ff9a4a', '#4ff0c8', '#ff5a5a'];
 
   // ---------- Symbol als Relief ----------
-  const SV = `attribute float aL;uniform float uZ,uBl,uTh,uRel;uniform sampler2D uH;varying vec2 vQ;varying float vL;varying vec3 vP;varying mat3 vM;
-    vec2 cell(vec2 q){q=clamp(q,.004,.996);return vec2((mod(uZ,4.)+q.x)/4.,1.-(floor(uZ/4.)+1.-q.y)/3.);}
+  const SV = `attribute float aL;uniform float uZ,uBl,uTh,uRel;uniform vec2 uG;uniform sampler2D uH;varying vec2 vQ;varying float vL;varying vec3 vP;varying mat3 vM;
+    vec2 cell(vec2 q){q=clamp(q,.004,.996);return vec2((mod(uZ,uG.x)+q.x)/uG.x,1.-(floor(uZ/uG.x)+1.-q.y)/uG.y);}
     void main(){vec3 p=position;p.y*=1.+2.*uBl;vQ=vec2(uv.x,(uv.y-.5)*(1.+2.*uBl)+.5);vL=aL;p.z=aL>.99?texture2D(uH,cell(vQ)).r*uRel:(aL-1.)*uTh;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vM=mat3(modelMatrix);gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const SF = HELL + RAUM + `varying vec2 vQ;varying float vL;varying vec3 vP;varying mat3 vM;uniform sampler2D uA,uH;uniform vec3 uCam,uC;uniform float uZ,uBl,uRel,uSw,uHell,uGrau,uO,uKl,uTrom;
-    vec2 cell(vec2 q){return vec2((mod(uZ,4.)+q.x)/4.,1.-(floor(uZ/4.)+1.-q.y)/3.);}
+  const SF = HELL + RAUM + `varying vec2 vQ;varying float vL;varying vec3 vP;varying mat3 vM;uniform sampler2D uA,uH;uniform vec3 uCam,uC;uniform vec2 uG;uniform float uZ,uBl,uRel,uSw,uHell,uGrau,uO,uKl,uTrom;
+    vec2 cell(vec2 q){return vec2((mod(uZ,uG.x)+q.x)/uG.x,1.-(floor(uZ/uG.x)+1.-q.y)/uG.y);}
     vec4 tex(vec2 q){vec2 s=step(vec2(.004),q)*step(q,vec2(.996));return texture2D(uA,cell(q))*s.x*s.y;}
     float H(vec2 q){return texture2D(uH,cell(clamp(q,.004,.996))).r;}
     void main(){vec4 t=vec4(0.);if(uBl>.01){float z=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);for(int i=0;i<12;i++)t+=tex(vQ+vec2(0.,((float(i)+z)/12.-.5)*2.*uBl));t/=12.;t*=1.25;}else t=tex(vQ);
@@ -43,28 +48,29 @@ const CasinoSlots = (() => {
   const LOGO = `varying vec2 vU;varying vec3 vP;uniform sampler2D uA;uniform float uT,uO;void main(){vec2 u=vU*.5+.5;vec4 t=texture2D(uA,u);float b=u.x+u.y*.25-fract(uT*.16)*3.2+.6;t.rgb+=t.a*(t.rgb*.6+.3)*exp(-b*b*70.);gl_FragColor=t*uO;}`;
 
   async function start(host, o) {
-    const id = o.id, gold = id == 'gold', low = !!o.low, hoch = () => host.clientHeight > host.clientWidth; let bilder; const S = K.start(host, { low, verloren: o.verloren }); if (!S) return null;
-    try { bilder = await Promise.all([`${id}-symbole`, `${id}-hoehe`, `${id}-logo`, hoch() ? `${id}-hoch` : `${id}-quer`].map(K.lade)); } catch (e) { S.stop(); return null; } if (S.weg) return null;
-    const [atlas, hoehe, logo, bg] = bilder; for (const t of [atlas, logo]) if (!t.premultiplyAlpha) { t.premultiplyAlpha = true; t.needsUpdate = true; }
-    const hud = o.hud, sfx = o.sfx || (() => { }), buzz = o.buzz || (() => { }), F = FARB[id], wild = gold ? '#ffb03a' : '#ff4fd0', FO = formen(low), W = gold ? C.G.w[1] : C.B.w; let CH = hoch() ? 1.2 : 1, turbo = false, akt = 0, idle = null, quer = !hoch();
-    S.bg.uC.value.copy(vec(gold ? '#ff9a2e' : '#ff3fb0')); S.hinter(bg); K.amb.value.set(...(gold ? [.52, .44, .46] : [.5, .42, .62]));
+    const id = o.id, A = ART[id], gold = id == 'gold', roll = !!A.walzen, low = !!o.low, hoch = () => host.clientHeight > host.clientWidth; let bilder; const S = K.start(host, { low, verloren: o.verloren }); if (!S) return null;
+    try { bilder = await Promise.all([`${id}-symbole`, `${id}-hoehe`, `${id}-logo`, hoch() ? `${id}-hoch` : `${id}-quer`, ...(A.bilder || [])].map(K.lade)); } catch (e) { S.stop(); return null; } if (S.weg) return null;
+    const [atlas, hoehe, logo, bg, saeuleB, saeuleH] = bilder; for (const t of [atlas, logo, saeuleB].filter(Boolean)) if (!t.premultiplyAlpha) { t.premultiplyAlpha = true; t.needsUpdate = true; }
+    const hud = o.hud, sfx = o.sfx || (() => { }), buzz = o.buzz || (() => { }), F = A.farb, wild = A.joker, FO = formen(low), W = A.w(); let CH = hoch() ? 1.2 : 1, turbo = false, akt = 0, idle = null, quer = !hoch();
+    S.bg.uC.value.copy(vec(A.bg)); S.hinter(bg); K.amb.value.set(...A.licht);
     const M = new T.Group(), innen = new T.Group(); S.sc.add(M); M.add(innen);
 
     // ----- Gehäuse -----
-    const gm = stoff('#f0a92a', { me: .9, gl: 1.15 }), gm2 = stoff('#ffc548', { me: .9, gl: 1.25 }), em = stoff(gold ? '#4a1f4f' : '#1f1a4a', { me: .15, gl: .9, e: gold ? '#1c0a1e' : '#120c2c' }), neon = stoff('#ff4fd0', { gl: .2, e: '#ff58cf' }), haus = new T.Group(); M.add(haus); let birnen = null, BN = [], logoM, feld, felder = [];
+    const gm = stoff(A.rand, { me: .9, gl: 1.15, ...A.randO }), gm2 = stoff(A.kante, { me: .9, gl: 1.25 }), em = stoff(A.lack[0], { me: .15, gl: .9, e: A.lack[1], ...A.lackO }), neon = stoff(A.neon ? A.neon[0] : '#ff4fd0', { gl: .2, e: A.neon ? A.neon[0] : '#ff58cf' }), haus = new T.Group(); M.add(haus); let birnen = null, BN = [], logoM, feld, extra = null;
     function gehaeuse() {
       for (const c of haus.children.slice()) { haus.remove(c); if (!c.geometry.bleibt && c.geometry != flach) c.geometry.dispose(); } const w = 2.56, h = 1.5 * CH + .05, A = (g, m) => { const q = new T.Mesh(g, m); haus.add(q); return q; };
       feld = A(flach, feld?.material || sm({ vertexShader: LV, fragmentShader: HELL + NOISE + `varying vec2 vU;varying vec3 vP;uniform vec3 uC,uD;uniform float uT,uFrei,uTrom,uTres,uCH;void main(){vec2 p=vec2(vP.x+2.5,vP.y+1.5*uCH);vec2 q=vec2(fract(p.x),fract(p.y/uCH));float y=abs(vP.y)/(1.5*uCH);vec3 c=mix(uC,uC*.42,y*y*mix(.6,1.,uTrom));
           float s=min(q.x,1.-q.x);c*=mix(.55,1.,smoothstep(0.,.13,s));c+=uD*exp(-s*60.)*.22;c=mix(c,c*1.2+uD*.10*(1.-y),uFrei);
           vec2 b=abs(q-.5)*vec2(1.,uCH)-vec2(.43,uCH*.5-.07)+.12;float d=length(max(b,0.))+min(max(b.x,b.y),0.)-.12;vec3 t=mix(vec3(.10,.055,.10),vec3(.21,.12,.20),q.y)*smoothstep(.02,-.02,d)+uD*.5*exp(-abs(d)*42.);c=mix(c,t,uTres);
-          c+=(h1(gl_FragCoord.xy)-.5)/140.;gl_FragColor=vec4(hell(c),1.);}`, uniforms: { uC: { value: vec(gold ? '#54325c' : '#3a2a6a') }, uD: { value: vec(gold ? '#ffb84a' : '#ff5fd0') }, uT: S.uT, uFrei: S.bg.uFrei, uTrom: { value: gold ? 1 : 0 }, uTres: { value: 0 }, uCH: { value: CH } } })); feld.material.uniforms.uCH.value = CH; feld.scale.set(w * 2 + .1, h * 2 + .1, 1); feld.position.z = -.5; feld.renderOrder = -10;
+          c+=(h1(gl_FragCoord.xy)-.5)/140.;gl_FragColor=vec4(hell(c),1.);}`, uniforms: { uC: { value: vec(ART[id].feld) }, uD: { value: vec(ART[id].linie) }, uT: S.uT, uFrei: S.bg.uFrei, uTrom: { value: roll ? 1 : 0 }, uTres: { value: 0 }, uCH: { value: CH } } })); feld.material.uniforms.uCH.value = CH; feld.scale.set(w * 2 + .1, h * 2 + .1, 1); feld.position.z = -.5; feld.renderOrder = -10;
       A(rahmen([[0, -.5, -1, 0], [0, .02, -1, 0], ...bogen(.07, .02, .07, 180, 0, 8)], w, h, .16), gm2);
-      A(rahmen([[.12, .04, 0, 1], [.36, .04, 0, 1]], w, h, .16), em); A(rahmen([[.34, .04, -1, 0], ...bogen(.44, .05, .1, 180, 0, 10), [.54, -.5, 1, 0]], w, h, .16), gm); if (!gold) A(rahmen(bogen(.24, .07, .035, 200, -20, 8), w, h, .16), neon);
+      A(rahmen([[.12, .04, 0, 1], [.36, .04, 0, 1]], w, h, .16), em); A(rahmen([[.34, .04, -1, 0], ...bogen(.44, .05, .1, 180, 0, 10), [.54, -.5, 1, 0]], w, h, .16), gm); if (ART[id].neon) A(rahmen(bogen(.24, .07, .035, 200, -20, 8), w, h, .16), neon);
       // Glühbirnen laufen rundherum
       const pw = w + .24, ph = h + .24, n = low ? 34 : 52, um = 2 * (pw + ph) * 2; BN = []; for (let i = 0; i < n; i++) { let s = i / n * um; const q = s < 2 * pw ? [-pw + s, ph] : (s -= 2 * pw) < 2 * ph ? [pw, ph - s] : (s -= 2 * ph) < 2 * pw ? [pw - s, -ph] : [-pw, -ph + s - 2 * pw]; const r = .4, cx = clamp(q[0], -pw + r, pw - r), cy = clamp(q[1], -ph + r, ph - r), dx = q[0] - cx, dy = q[1] - cy, l = Math.hypot(dx, dy); if (l > r) { q[0] = cx + dx / l * r; q[1] = cy + dy / l * r; } BN.push(q); }
-      if (gold) { birnen = new T.InstancedMesh(new T.SphereGeometry(.062, 12, 8), stoff('#ffcf7a', { gl: .3, e: '#ffb84a', k: .35 }), n); const m = new T.Matrix4(); BN.forEach(([x, y], i) => { m.makeTranslation(x, y, .07); birnen.setMatrixAt(i, m); birnen.setColorAt(i, new T.Color(1, 1, 1)); }); haus.add(birnen); } else birnen = null;
+      if (ART[id].birnen) { birnen = new T.InstancedMesh(new T.SphereGeometry(.062, 12, 8), stoff(ART[id].birnen[0], { gl: .3, e: ART[id].birnen[1], k: .35 }), n); const m = new T.Matrix4(); BN.forEach(([x, y], i) => { m.makeTranslation(x, y, .07); birnen.setMatrixAt(i, m); birnen.setColorAt(i, new T.Color(1, 1, 1)); }); haus.add(birnen); } else birnen = null;
       // Stege zwischen den Walzen
-      for (let c = 1; c < 5; c++) { const q = A(new T.CylinderGeometry(.022, .022, h * 2, 8), gm); q.position.set(c - 2.5, 0, gold ? .06 : -.3); q.renderOrder = -5; }
+      for (let c = 1; c < 5; c++) { const q = A(new T.CylinderGeometry(.022, .022, h * 2, 8), gm); q.position.set(c - 2.5, 0, roll ? .06 : -.3); q.renderOrder = -5; }
+      extra && extra.haus && extra.haus(haus, w, h);
     }
     logoM = new T.Mesh(flach, sm({ ...ADD, vertexShader: LV, fragmentShader: LOGO, uniforms: { uA: { value: logo }, uT: S.uT, uO: { value: 1 } }, depthTest: false })); logoM.renderOrder = 50; M.add(logoM);
     const la = logo.image.width / logo.image.height, B0 = { x: 0, y: 0 };
@@ -77,44 +83,44 @@ const CasinoSlots = (() => {
 
     // ----- Symbole -----
     const alle = []; let nr = 0;
-    function neu() { // Symbol: s Nummer, x, y, z Platz, rx, ry Drehung, gr Größe
-      const U = { uA: { value: atlas }, uH: { value: hoehe }, uZ: { value: 0 }, uBl: { value: 0 }, uTh: { value: .16 }, uRel: { value: .26 }, uCam: K.kam, uC: { value: vec('#ffffff') }, uSw: { value: -1 }, uHell: { value: 0 }, uGrau: { value: 0 }, uO: { value: 1 }, uKl: { value: 1.5 * CH }, uTrom: { value: gold ? 1 : 0 } };
+    function neu(lang) { // lang: das hohe Bild über eine ganze Walze. Symbol: s Nummer, x, y, z Platz, rx, ry Drehung, gr Größe
+      const U = { uA: { value: lang ? saeuleB : atlas }, uH: { value: lang ? saeuleH : hoehe }, uG: { value: lang ? new T.Vector2(1, 1) : new T.Vector2(4, 3) }, uZ: { value: 0 }, uBl: { value: 0 }, uTh: { value: .16 }, uRel: { value: .26 }, uCam: K.kam, uC: { value: vec('#ffffff') }, uSw: { value: -1 }, uHell: { value: 0 }, uGrau: { value: 0 }, uO: { value: 1 }, uKl: { value: 1.5 * CH }, uTrom: { value: roll ? 1 : 0 } };
       const m = new T.Mesh(FO.nur, sm({ ...ADD, side: T.DoubleSide, vertexShader: SV, fragmentShader: SF, uniforms: U, depthTest: false })), g = new T.Group(), sch = licht(0, '#ffffff', S), t = new T.Mesh(flach, TXM()); t.visible = false; g.add(sch, m, t); innen.add(g); m.frustumCulled = false;
-      const q = { g, m, t, U, sch, s: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, gr: 1, ord: 0, ph: rnd(7), puls: 0, v: 0, da: true };
-      q.setz = (s, v = 0, jp = 0) => { q.s = s; U.uZ.value = s; U.uC.value.copy(vec(F[s])); sch.material.uniforms.uC.value.copy(vec(F[s])); q.v = v; q.jp = jp; const l = v ? jp ? jp.toUpperCase() : (gold ? '' : '×') + String(v).replace('.', ',') + (gold ? '×' : '') : ''; if (l != q.l) { q.l = l; if (l) { const x = text(l, gold ? jp ? { f: '#ffffff', g: '#ffe28a', r: { mini: '#1f6a3a', minor: '#1f4a9a', major: '#8a1fa0', grand: '#a01f2a' }[jp] } : { f: '#fffbe6', g: '#ffe28a', r: '#5a2a04' } : { f: '#ffffff', g: v > 24 ? '#ffd23f' : '#c8f4ff', r: v > 24 ? '#7a1408' : '#0a2a5a' }); t.material.uniforms.uMap.value = x; const h = Math.min(jp ? .36 : .44, .8 / x.asp); t.scale.set(h * x.asp, h, 1); } t.visible = !!l; } return q; };
-      q.auf = () => { q.s = 0; q.x = q.y = q.z = q.rx = q.ry = q.rz = q.puls = 0; q.gr = 1; q.da = true; U.uBl.value = U.uHell.value = U.uGrau.value = 0; U.uO.value = 1; U.uSw.value = -1; U.uKl.value = 1.5 * CH; sch.material.uniforms.uK.value = 0; return q; };
-      q.weg = () => { q.da = false; g.visible = false; const i = alle.indexOf(q); if (i >= 0) alle.splice(i, 1); lager.push(q); };
+      const q = { g, m, t, U, sch, s: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, gr: 1, ord: 0, ph: rnd(7), puls: 0, v: 0, da: true, sk: null };
+      q.setz = (s, v = 0, jp = 0) => { q.s = s; U.uZ.value = lang ? 0 : s; U.uC.value.copy(vec(F[s])); sch.material.uniforms.uC.value.copy(vec(F[s])); q.v = v; q.jp = jp; const l = v ? jp ? jp.toUpperCase() : (gold ? '' : '×') + String(v).replace('.', ',') + (gold ? '×' : '') : ''; if (l != q.l) { q.l = l; if (l) { const x = text(l, gold ? jp ? { f: '#ffffff', g: '#ffe28a', r: { mini: '#1f6a3a', minor: '#1f4a9a', major: '#8a1fa0', grand: '#a01f2a' }[jp] } : { f: '#fffbe6', g: '#ffe28a', r: '#5a2a04' } : { f: '#ffffff', g: v > 24 ? '#ffd23f' : '#c8f4ff', r: v > 24 ? '#7a1408' : '#0a2a5a' }); t.material.uniforms.uMap.value = x; const h = Math.min(jp ? .36 : .44, .8 / x.asp); t.scale.set(h * x.asp, h, 1); } t.visible = !!l; } return q; };
+      q.auf = () => { q.s = 0; q.los = 0; q.ord = 0; q.x = q.y = q.z = q.rx = q.ry = q.rz = q.puls = 0; q.gr = 1; q.da = true; U.uBl.value = U.uHell.value = U.uGrau.value = 0; U.uO.value = 1; U.uSw.value = -1; U.uKl.value = 1.5 * CH; sch.material.uniforms.uK.value = 0; return q; };
+      q.weg = () => { q.da = false; g.visible = false; const i = alle.indexOf(q); if (i >= 0) alle.splice(i, 1); (lang ? lagerL : lager).push(q); };
       return q;
     }
-    const lager = [], hol = (s, v, jp) => { const q = (lager.pop() || neu()).auf(); alle.push(q); return q.setz(s, v, jp); };
+    const lager = [], lagerL = [], hol = (s, v, jp, lang) => { const q = ((lang ? lagerL : lager).pop() || neu(lang)).auf(); alle.push(q); return q.setz(s, v, jp); };
     const yv = r => (1 - r) * CH, xv = c => c - 2, R = 3.4; // R Radius der Walze
     function stelle(q) { // auf der Walze gebogen
-      const g = q.g, U = q.U, gr = q.gr * (1 + q.puls * .16) * (gold && q.s == 2 ? .93 : .98); let y = q.y, z = q.z, rx = q.rx; if (gold && !q.los) { const a = clamp(q.y / (R * CH), -1, 1); y = Math.sin(a) * R * CH; z += (Math.cos(a) - 1) * R; rx -= a * .55; } g.visible = q.da && U.uO.value > .01; g.position.set(q.x, y, z); const ry = q.ry - PI * Math.round(q.ry / PI); g.rotation.set(rx, ry, q.rz); g.scale.setScalar(gr);
+      const g = q.g, U = q.U, gr = q.gr * (1 + q.puls * .16) * (gold && q.s == 2 ? .93 : .98); let y = q.y, z = q.z, rx = q.rx; if (roll && !q.los && !q.sk) { const a = clamp(q.y / (R * CH), -1, 1); y = Math.sin(a) * R * CH; z += (Math.cos(a) - 1) * R; rx -= a * .55; } g.visible = q.da && U.uO.value > .01; g.position.set(q.x, y, z); const ry = q.ry - PI * Math.round(q.ry / PI); g.rotation.set(rx, ry, q.rz); if (q.sk) g.scale.set(gr * q.sk[0], gr * q.sk[1], gr); else g.scale.setScalar(gr);
       const c = Math.cos(ry), dreh = Math.abs(ry) + Math.abs(rx) > .12, bl = U.uBl.value > .02; q.m.geometry = dreh && !bl ? FO.voll : FO.nur; U.uRel.value = bl ? .02 : .26; const ro = q.ord + (q.los ? 20 : 0); q.sch.renderOrder = ro - .2; q.m.renderOrder = ro; q.t.renderOrder = ro + .3; q.sch.visible = q.sch.material.uniforms.uK.value > .01; q.sch.scale.setScalar(2.1); q.sch.position.z = -.25; if (q.t.visible = !!q.l && c > 0 && U.uBl.value < .1) { q.t.material.uniforms.uO.value = U.uO.value * (1 - U.uGrau.value * .6) * (U.uKl.value > 90 ? 1 : clamp((1.5 * CH + .1 - Math.abs(y)) * 4, 0, 1)); q.t.position.set(0, gold ? 0 : -.02, .34); }
     }
     const drehung = (q, d, n = 1, e = 'io') => S.tw(d, k => { q.ry = k * 2 * PI * n; if (k >= 1) q.ry = 0; }, e), glanz = (q, d = .7) => S.tw(d, k => { q.U.uSw.value = k >= 1 ? -1 : -.3 + k * 1.9; }, 'lin'), schein = (q, k, d = .25) => { const a = q.sch.material.uniforms.uK, v = a.value; return S.tw(d, t => { a.value = mix(v, k, t); }); }, grau = (q, k, d = .2) => { const a = q.U.uGrau, v = a.value; return S.tw(d, t => { a.value = mix(v, k, t); }); };
     const ort = q => { const v = new T.Vector3(q.x, q.y, q.z); M.localToWorld(v); return S.scrV(v); };
     // Gewinnrahmen, werden wiederverwendet
     const rahm = Array.from({ length: 15 }, () => { const m = licht(1, '#ffd23f', S); innen.add(m); m.renderOrder = 15; return m; }), rahmenAn = (l, farbe) => { rahm.forEach((m, i) => { const z = l[i]; m.visible = !!z; if (z) { m.position.set(xv(z[0]), yv(z[1]), .12); m.scale.set(1.0, CH, 1); m.material.uniforms.uAsp.value = CH; m.material.uniforms.uC.value.copy(vec(farbe)); m.material.uniforms.uK.value = 1; } }); }, rahmenAus = () => rahm.forEach(m => { m.visible = false; });
-    const saeule = licht(2, gold ? '#ffb03a' : '#ff5fd0', S); innen.add(saeule); saeule.renderOrder = 14;
+    const saeule = licht(2, roll ? wild : '#ff5fd0', S); innen.add(saeule); saeule.renderOrder = 14;
 
     // ----- Walzen (Goldader) -----
-    const zufall = w => { let s = 0; for (const v of w) s += v; let r = Math.random() * s, i = 0; while (i < w.length - 1 && (r -= w[i]) >= 0) i++; return i; }, rwert = s => gold ? s == 2 ? pick([.5, 1, 1, 2, 2, 3, 5]) : 0 : s == 10 ? pick([2, 2, 3, 4, 5]) : s == 11 ? 25 : 0;
+    const zufall = w => { let s = 0; for (const v of w) s += v; let r = Math.random() * s, i = 0; while (i < w.length - 1 && (r -= w[i]) >= 0) i++; return i; }, rwert = s => gold ? s == 2 ? pick([.5, 1, 1, 2, 2, 3, 5]) : 0 : !roll && s == 10 ? pick([2, 2, 3, 4, 5]) : !roll && s == 11 ? 25 : 0;
     let gew = W; const walzen = Array.from({ length: 5 }, (_, c) => ({ c, o: 0, v: 0, l: [], plan: [], an: false }));
     const wz = (w, s, v) => { const q = hol(s, v); q.x = xv(w.c); return q; };
     function walzenStell(w) { w.l.forEach((q, i) => { q.y = yv(i - 1 + w.o); q.U.uBl.value = clamp((w.v - 7) / 60, 0, .34); q.ord = i; }); }
     function vor(w, d) { w.o += d; while (w.o >= 1 && !w.fest) { w.o -= 1; const q = w.l.pop(), n = w.plan.shift() || (() => { const s = zufall(gew); return [s, rwert(s)]; })(); q.auf(); q.x = xv(w.c); q.setz(n[0], n[1]); w.l.unshift(q); if (w.plan.zahl && !w.plan.length) w.fest = 1; } }
     S.jeden(dt => { for (const w of walzen) if (w.an) { vor(w, w.v * dt); walzenStell(w); } });
     function fuelle(f, m) { for (const w of walzen) { w.l.forEach(q => q.weg()); w.l = [0, 1, 2, 3, 4].map(i => { const r = i - 1, s = f && r >= 0 && r < 3 ? f[w.c][r] : zufall(gew); return wz(w, s, f && r >= 0 && r < 3 ? m[w.c][r] : rwert(s)); }); w.o = 0; walzenStell(w); } }
-    const sy = (c, r) => gold ? walzen[c].l[r + 1] : netz[c][r];
+    const ersatz = new Map(), sy = (c, r) => ersatz.get(c * 3 + r) || (roll ? walzen[c].l[r + 1] : netz[c][r]); // ersatz: Figuren, die über den Walzen stehen (Falke, Rakete)
     async function drehStart() { sfx('walze'); for (const w of walzen) { (async () => { await S.wait(w.c * .045); w.fest = 0; w.plan = []; await S.tw(.13, k => { w.o = -.22 * Math.sin(k * PI / 2); walzenStell(w); }, 'lin'); w.an = true; w.v = 6; S.tw(.22, k => { w.v = mix(6, 24, k); }, 'in'); })(); } await S.wait(.45); }
     async function drehStop(w, col, m) { // die drei Symbole von unten nach oben einreihen und ausrollen lassen
-      await S.wait(0.01); w.plan = [[col[2], m[2]], [col[1], m[1]], [col[0], m[0]], [(s => s == 1 || s == 2 ? 9 : s)(zufall(gew)), 0]]; w.an = false; if (w.o < 0) w.o = 0; let weg = 0; const D = 4 - w.o; w.fest = 0; w.plan.zahl = 1; const v0 = 24;
+      await S.wait(0.01); w.plan = [[col[2], m[2]], [col[1], m[1]], [col[0], m[0]], [(s => A.selten.includes(s) ? 9 : s)(zufall(gew)), 0]]; w.an = false; if (w.o < 0) w.o = 0; let weg = 0; const D = 4 - w.o; w.fest = 0; w.plan.zahl = 1; const v0 = 24;
       await S.tw(D / v0 * 1.35, k => { const s = D * k; vor(w, s - weg); weg = s; w.v = v0 * (1 - k * .6); walzenStell(w); }, 'lin'); while (w.plan.length) { w.o = 1; vor(w, 0); } /* fehlt durch Rundung das letzte Symbol, nachholen */ w.o = 0; w.fest = 1; w.v = 0; sfx('stopp', w.c); S.beben(.05); const wuchs = S.tw(.34, k => { w.o = .2 * Math.sin(k * PI) * (1 - k * .55) * (k < 1 ? 1 : 0); walzenStell(w); }, 'lin'); landung(w.c); await wuchs; w.o = 0; walzenStell(w);
     }
     let sca = 0; const SCN = 2;
     function landung(c) { // Besonderes meldet sich beim Einrasten
-      for (let r = 0; r < 3; r++) { const q = sy(c, r), s = q.s; if (gold ? s == 1 : s == 0) { sca++; sfx('scatter', sca); buzz(18); schein(q, .9, .15); S.tw(.5, k => { q.puls = Math.sin(k * PI) * 1.6; }, 'lin'); glanz(q, .5); const [x, y] = ort(q); S.funk(x, y, 16, F[s], 330); S.ring(x, y, F[s], 170); } else if (gold ? s == 2 || s == 3 && frei : s > 9) { S.tw(.36, k => { q.puls = Math.sin(k * PI) * .8; }, 'lin'); glanz(q, .6); sfx(s == 3 || s == 11 ? 'berg' : 'muenze', c); if (s == 3 || s == 11) { schein(q, .8, .15); const [x, y] = ort(q); S.funk(x, y, 12, F[s], 280); } } }
+      for (let r = 0; r < 3; r++) { const q = sy(c, r), s = q.s; if (extra && extra.landung && extra.landung(q, s, c, r)) continue; if (s == A.sc) { sca++; sfx(A.scTon || 'scatter', sca); buzz(18); schein(q, .9, .15); S.tw(.5, k => { q.puls = Math.sin(k * PI) * 1.6; }, 'lin'); glanz(q, .5); const [x, y] = ort(q); S.funk(x, y, 16, F[s], 330); S.ring(x, y, F[s], 170); } else if (gold ? s == 2 || s == 3 && frei : !roll && s > 9) { S.tw(.36, k => { q.puls = Math.sin(k * PI) * .8; }, 'lin'); glanz(q, .6); sfx(s == 3 || s == 11 ? 'berg' : 'muenze', c); if (s == 3 || s == 11) { schein(q, .8, .15); const [x, y] = ort(q); S.funk(x, y, 12, F[s], 280); } } }
     }
     async function goldDreh(f, m) {
       sca = 0; await drehStart(); const t0 = turbo ? .02 : .28, gap = turbo ? .05 : .2; await S.wait(t0); const ende = [];
@@ -127,9 +133,9 @@ const CasinoSlots = (() => {
     function bandWeg(l) { const p = [[-2.62, yv(l[0])], ...l.map((r, c) => [xv(c), yv(r)]), [2.62, yv(l[4])]], P = [], N = [], U = [], I = [], w = .17; p.forEach(([x, y], i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], n = (u, v) => { const l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return [-(v[1] - u[1]) / l, (v[0] - u[0]) / l]; }, n1 = i ? n(a, p[i]) : n(p[i], b), n2 = i < p.length - 1 ? n(p[i], b) : n1; let mx = n1[0] + n2[0], my = n1[1] + n2[1], ml = Math.hypot(mx, my); mx /= ml; my /= ml; const s = w / Math.max(.45, mx * n1[0] + my * n1[1]); for (const e of [-1, 1]) { P.push(x + mx * s * e, y + my * s * e, .3); N.push(0, 0, 1); U.push(i / (p.length - 1), e); } if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); const g = geo(P, N, U, I); band.geometry.dispose(); band.geometry = g; }
     const zellen = l => C.G.lines[l.i].slice(0, l.n).map((r, c) => [c, r]);
     function feiern(z, farbe, gross) { for (const [c, r] of z) { const q = sy(c, r); q.los = 1; S.tw(.7, k => { q.puls = Math.sin(Math.min(1, k * 1.4) * PI * .5) * (k < .75 ? 1 : (1 - k) * 4); q.z = q.puls * .35; if (k >= 1) { q.los = 0; q.puls = q.z = 0; } }, 'lin'); schein(q, .75, .15); glanz(q, .7); if (gross) drehung(q, .8); else S.tw(.7, k => { q.ry = Math.sin(k * PI * 2) * .5 * (1 - k); }, 'lin'); } }
-    async function linien(l, fakt = 0) {
-      if (!l.length) return; const an = new Set(), z = []; l.forEach(q => zellen(q).forEach(([c, r]) => { if (!an.has(c * 3 + r)) { an.add(c * 3 + r); z.push([c, r]); } })); const best = Math.max(...l.map(q => q.w)), summe = l.reduce((a, q) => a + q.w, 0);
-      for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (!an.has(c * 3 + r)) grau(sy(c, r), 1); feiern(z, '#ffd23f', best >= 4); rahmenAn(z, '#ffd23f'); sfx('linie', Math.min(3, Math.floor(Math.log2(1 + summe)))); for (const [c, r] of z) { const [x, y] = ort(sy(c, r)); S.funk(x, y, 5, F[sy(c, r).s], 230); } lampen = 1.2;
+    async function linien(l, fakt = 0, mal = 1) {
+      if (!l.length) return; const an = new Set(), z = []; l.forEach(q => zellen(q).forEach(([c, r]) => { if (!an.has(c * 3 + r)) { an.add(c * 3 + r); z.push([c, r]); } })); const best = Math.max(...l.map(q => q.w)) * mal, summe = l.reduce((a, q) => a + q.w, 0) * mal, dabei = new Set(z.map(([c, r]) => sy(c, r)));
+      for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (!dabei.has(sy(c, r))) grau(sy(c, r), 1); feiern(z, '#ffd23f', best >= 4); rahmenAn(z, '#ffd23f'); sfx('linie', Math.min(3, Math.floor(Math.log2(1 + summe)))); for (const [c, r] of z) { const [x, y] = ort(sy(c, r)); S.funk(x, y, 5, F[sy(c, r).s], 230); } lampen = 1.2;
       const b = l.slice().sort((a, q) => q.w - a.w)[0]; zeigBand(b, 0); hud.win(summe + fakt, turbo ? .25 : .6); await S.wait(turbo ? .45 : .95);
       if (!frei && !turbo && l.length > 1) return; // der Rest läuft im Leerlauf weiter
     }
@@ -137,10 +143,10 @@ const CasinoSlots = (() => {
     function aufraeumen(d = .15) { idle = null; band.visible = false; rahmenAus(); for (const q of alle) { if (q.U.uGrau.value) grau(q, 0, d); if (q.sch.material.uniforms.uK.value) schein(q, 0, d); } }
     // Leerlauf: Gewinnlinien nacheinander, ab und zu blitzt ein Symbol
     let lampen = 0, idleT = 2; S.jeden((dt, d0) => {
-      if (birnen) { const t = S.uT.value, c = new T.Color(); lampen = Math.max(0, lampen - d0); const F2 = S.bg.uFrei.value; for (let i = 0; i < BN.length; i++) { const k = lampen ? (Math.floor(t * 12) + i) % 2 ? 1.5 : .15 : .3 + 1.1 * Math.pow(.5 + .5 * Math.sin(i * PI / 4 - t * (frei ? 7 : 3)), 4); c.setRGB(k, k * mix(1, .8, F2), k * mix(1, .55, F2)); birnen.setColorAt(i, c); } birnen.instanceColor.needsUpdate = true; } else { lampen = Math.max(0, lampen - d0); const t = S.uT.value; neon.uniforms.uE.value.copy(vec('#ff58cf')).multiplyScalar(lampen ? .5 + (Math.floor(t * 12) % 2) * .9 : .75 + .2 * Math.sin(t * 2.2)); if (frei) neon.uniforms.uE.value.lerp(vec('#4ff0c8'), .5 + .5 * Math.sin(t * 5)); }
-      if ((idleT -= dt) < 0) { idleT = idle ? 1.1 : rnd(1.6, 3); if (idle && idle.length) { const q = idle[idle.i = ((idle.i ?? -1) + 1) % idle.length], z = zellen(q); for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) { const an = z.some(p => p[0] == c && p[1] == r), y = sy(c, r); grau(y, an ? 0 : 1); schein(y, an ? .6 : 0); } feiern(z, '', 0); rahmenAn(z, LFARB[(idle.i + q.i) % LFARB.length]); zeigBand(q, idle.i); hud.klein(q); } else if (!laeuft) { const v = alle.filter(q => Math.abs(q.y) < 1.4 * CH); if (v.length) { const q = pick(v); glanz(q, .9); S.tw(1.1, k => { q.ry = Math.sin(k * PI * 2) * .22 * (1 - k); if (k >= 1) q.ry = 0; }, 'lin'); } } }
+      if (birnen) { const t = S.uT.value, c = new T.Color(); lampen = Math.max(0, lampen - d0); const F2 = S.bg.uFrei.value; for (let i = 0; i < BN.length; i++) { const k = lampen ? (Math.floor(t * 12) + i) % 2 ? 1.5 : .15 : .3 + 1.1 * Math.pow(.5 + .5 * Math.sin(i * PI / 4 - t * (frei ? 7 : 3)), 4); c.setRGB(k, k * mix(1, .8, F2), k * mix(1, .55, F2)); birnen.setColorAt(i, c); } birnen.instanceColor.needsUpdate = true; } else { lampen = Math.max(0, lampen - d0); const t = S.uT.value, [n0, n1] = A.neon || ['#ff58cf', '#4ff0c8']; neon.uniforms.uE.value.copy(vec(n0)).multiplyScalar(lampen ? .5 + (Math.floor(t * 12) % 2) * .9 : .75 + .2 * Math.sin(t * 2.2)); if (frei) neon.uniforms.uE.value.lerp(vec(n1), .5 + .5 * Math.sin(t * 5)); }
+      if ((idleT -= dt) < 0) { idleT = idle ? 1.1 : rnd(1.6, 3); if (idle && idle.length) { const q = idle[idle.i = ((idle.i ?? -1) + 1) % idle.length], z = zellen(q); for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) { const y = sy(c, r), an = z.some(p => sy(p[0], p[1]) == y); grau(y, an ? 0 : 1); schein(y, an ? .6 : 0); } feiern(z, '', 0); rahmenAn(z, LFARB[(idle.i + q.i) % LFARB.length]); zeigBand(q, idle.i); hud.klein(q); } else if (!laeuft) { const v = alle.filter(q => Math.abs(q.y) < 1.4 * CH); if (v.length) { const q = pick(v); glanz(q, .9); S.tw(1.1, k => { q.ry = Math.sin(k * PI * 2) * .22 * (1 - k); if (k >= 1) q.ry = 0; }, 'lin'); } } }
       M.rotation.y += ((S.mx || 0) * .055 + Math.sin(S.uT.value * .4) * .012 - M.rotation.y) * Math.min(1, d0 * 5); M.rotation.x += ((S.my || 0) * .035 - M.rotation.x) * Math.min(1, d0 * 5); S.bg.uV.value.set((S.mx || 0) * .012 + Math.sin(S.uT.value * .13) * .008, -(S.my || 0) * .008 + Math.cos(S.uT.value * .11) * .005);
-      logoM.position.z = .5 + Math.sin(S.uT.value * 1.3) * .06; logoM.rotation.y = Math.sin(S.uT.value * .7) * .06; for (const q of alle) stelle(q);
+      logoM.position.z = .5 + Math.sin(S.uT.value * 1.3) * .06; logoM.rotation.y = Math.sin(S.uT.value * .7) * .06; const lo = logoM.material.uniforms.uO, eng = S.kasten && (o.pz ? o.pz() : 0) > S.kasten.oben + logoM.scale.y * S.ppu * .3; lo.value += ((eng ? 0 : 1) - lo.value) * Math.min(1, d0 * 7); logoM.visible = lo.value > .01; for (const q of alle) stelle(q); // auf kleinen iPhones weicht der Schriftzug den Anzeigen
     });
 
     // ----- Text fliegt von einem Platz zum anderen -----
@@ -149,8 +155,8 @@ const CasinoSlots = (() => {
 
     // ----- Freispiele -----
     let frei = null, laeuft = false; const stimmung = (k, d = 1) => { const a = S.bg.uFrei.value, r = S.bg.uRay.value; return S.tw(d, t => { S.bg.uFrei.value = mix(a, k, t); S.bg.uRay.value = mix(r, k * .16, t); }, 'lin', 1); };
-    async function einstieg(z, titel, sub) { // die Auslöser drehen sich, laden sich auf und platzen
-      aufraeumen(); await S.wait(.15); for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (!z.some(q => q[0] == c && q[1] == r)) grau(sy(c, r), 1); sfx('frei'); buzz(40); lampen = 2.4; rahmenAn(z, wild); await Promise.all(z.map(([c, r], i) => { const q = sy(c, r); q.los = 1; q.U.uKl.value = 99; schein(q, 1.3, .3); glanz(q, .8); return S.tw(1.3, k => { q.z = Math.sin(k * PI * .5) * .5; q.puls = k * 2.2; q.ry = k * k * PI * 4; q.rz = Math.sin(k * 60 + i) * .05 * k; q.U.uHell.value = k > .85 ? (k - .85) * 5 : 0; }, 'lin'); }));
+    async function einstieg(z, titel, sub, ton = 'frei') { // die Auslöser drehen sich, laden sich auf und platzen
+      aufraeumen(); await S.wait(.15); for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (!z.some(q => q[0] == c && q[1] == r)) grau(sy(c, r), 1); sfx(ton); buzz(40); lampen = 2.4; rahmenAn(z, wild); await Promise.all(z.map(([c, r], i) => { const q = sy(c, r); q.los = 1; q.U.uKl.value = 99; schein(q, 1.3, .3); glanz(q, .8); return S.tw(1.3, k => { q.z = Math.sin(k * PI * .5) * .5; q.puls = k * 2.2; q.ry = k * k * PI * 4; q.rz = Math.sin(k * 60 + i) * .05 * k; q.U.uHell.value = k > .85 ? (k - .85) * 5 : 0; }, 'lin'); }));
       sfx('knall'); S.blitz(.9); S.beben(1.4); buzz(60); for (const [c, r] of z) { const [x, y] = ort(sy(c, r)); S.split(x, y, 30, ['#ffd23f', '#ff7a3c', '#fff1b8', F[sy(c, r).s]], 720); S.funk(x, y, 40, ['#ffd23f', '#ff9a3c'], 700); S.rauch(x, y, 6); S.ring(x, y, '#fff1b8', 460, .7); } stimmung(1); rahmenAus(); z.forEach(([c, r]) => { const q = sy(c, r); q.U.uHell.value = 0; schein(q, .4, .3); S.tw(.4, k => { q.puls = 2.2 * (1 - k); q.z = .5 * (1 - k); if (k >= 1) { q.los = 0; q.ry = q.rz = 0; q.U.uKl.value = 1.5 * CH; } }); }); S.konf(S.W / 2, S.H * .5, 70, ['#ffd23f', '#fff1b8', '#c58bff', '#ff7ad1'], 1000); await S.wait(.35); await hud.banner(titel, sub, 2.2); aufraeumen(.3);
     }
     async function goldFrei(r, vor) {
@@ -218,16 +224,19 @@ const CasinoSlots = (() => {
     async function zeig(r, p = {}) {
       laeuft = true; turbo = !!p.turbo; S.tempo = turbo ? 1.35 : 1; aufraeumen(); hud.win(0, 0); let w = 0; const n = ++akt;
       if (gold) { await goldDreh(r.f, r.m); w = r.l.reduce((a, l) => a + l.w, 0); if (r.l.length) await linien(r.l); if (r.halt) w = await goldHalt(r, w); if (r.frei) w = await goldFrei(r, w); }
+      else if (extra) w = await extra.runde(r);
       else { await bullFall(r.f, r.m); const e = await bullKette(r, 0); w = e; if (e && r.x) { await kugeln(r, 0, e); w = e * r.x; } if (r.scw) { w += r.scw; hud.win(w, .4); await S.wait(.4); } if (r.frei) w = await bullFrei(r, w); }
       if (n != akt) return; S.tempo = 1; if (r.w != w) hud.win(r.w, .2); const stufe = r.w >= 100 ? 3 : r.w >= 40 ? 2 : r.w >= 12 ? 1 : 0;
       if (stufe) { const [x, y] = [S.kasten.x, S.kasten.y]; S.blitz(.6 + stufe * .4); S.beben(.5 + stufe * .3); lampen = 6; S.fontaene(x, S.H, 24 + stufe * 26, 1 + stufe * .12); S.regen([0, 2.5, 4.5, 8][stufe], [0, 12, 22, 38][stufe]); S.konf(x, y, 40 + stufe * 40, ['#ffd23f', '#fff1b8', '#ff7ad1', '#c58bff', '#7ee07a'], 1000); sfx('gross', stufe); await hud.gross(stufe, r.w); S.regenAus(); }
-      if (gold && r.l.length && !p.auto) { idle = r.l; idleT = 1.3; } else if (!p.auto) aufraeumen(.4); laeuft = false; hud.fakt(null);
+      const ruhe = gold ? r.l : extra && extra.ruhe ? extra.ruhe(r) : []; if (ruhe.length && !p.auto) { idle = ruhe; idleT = 1.3; } else if (!p.auto) aufraeumen(.4); laeuft = false; hud.fakt(null);
     }
-    gehaeuse(); function setzeAlle() { for (const w of walzen) if (w.l.length) walzenStell(w); netz.forEach(c => c.forEach((q, r) => { if (q) q.y = yv(r); })); for (const q of alle) q.U.uKl.value = 1.5 * CH; }
-    if (gold) fuelle([[9, 2, 0], [8, 7, 3], [11, 1, 4], [6, 2, 5], [10, 0, 7]], [[0, 5, 0], [0, 0, 0], [0, 0, 0], [0, 10, 0], [0, 0, 0]]); else [[1, 8, 5], [6, 0, 3], [9, 2, 10], [7, 4, 6], [11, 1, 8]].forEach((c, i) => c.forEach((s, r) => lege(i, r, s, s == 10 ? 5 : s == 11 ? 100 : 0)));
+    gehaeuse(); function setzeAlle() { for (const w of walzen) if (w.l.length) walzenStell(w); netz.forEach(c => c.forEach((q, r) => { if (q) q.y = yv(r); })); for (const q of alle) if (q.U.uKl.value < 90) q.U.uKl.value = 1.5 * CH; extra && extra.platz && extra.platz(); }
+    const ctx = { S, hud, sfx, buzz, T, K, C, A, M, innen, hol, alle, sy, ersatz, walzen, walzenStell, ort, xv, yv, licht, dreh: goldDreh, linien, feiern, grau, schein, glanz, drehung, rahmenAn, rahmenAus, aufraeumen, zeigBand, band, flug, lochA, stimmung, einstieg, fuelle, get CH() { return CH; }, get turbo() { return turbo; }, get frei() { return frei; }, set frei(v) { frei = v; }, set gew(v) { gew = v || W; }, set lampen(v) { lampen = v; } };
+    if (A.neu) { extra = A.neu(ctx); if (extra.haus) gehaeuse(); }
+    if (roll) fuelle(A.start, A.swert || A.start.map(() => [0, 0, 0])); else A.start.forEach((c, i) => c.forEach((s, r) => lege(i, r, s, A.swert[i][r])));
     S.W && S.layout(S.W, S.H); S.los();
     return { S, zeig, bild: () => [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(r => [sy(c, r).s, sy(c, r).v])), get laeuft() { return laeuft; }, neig(x, y) { S.mx = x; S.my = y; }, schnell() { if (laeuft) S.tempo = 3; }, ruhe() { aufraeumen(); }, stop() { akt++; S.stop(); } };
   }
-  return { start, FARB };
+  return { start, ART };
 })();
 window.CasinoSlots = CasinoSlots;
