@@ -27,7 +27,7 @@ const Bot = (() => {
     const dist = i => { const z = E.zones(s, i); return Math.log(s.market[i].p / z.avg) / Math.log(z.hi / z.avg); };
     for (const p of [...x.pos]) if (dist(p.c) * p.dir > Z.out || worth(s, p) < p.m * (1 - Z.stop)) emit('bot', shut(s, d, p));
     if (!canBig(s) || !s.autoTrade || x.pos.length >= Z.slots || x.cash < 1) return;
-    let b = -1, best = Z.in; for (let i = 0; i < N; i++) if (E.tradable(s, i) && !E.COINS[i].shit && !x.pos.some(p => p.c == i)) { const q = dist(i), a = s.staff[T] >= Z.short ? Math.abs(q) : -q; if (a > best) { best = a; b = i; } }
+    let b = -1, best = Z.in; for (let i = 0; i < N; i++) if (E.tradable(s, i) && !x.pos.some(p => p.c == i)) { const q = dist(i), a = s.staff[T] >= Z.short ? Math.abs(q) : -q; if (a > best) { best = a; b = i; } }
     if (b < 0) return; const m = Math.min(x.cash, Math.max(budget(s) * Z.part, 1)), p = { c: b, dir: dist(b) < 0 ? 1 : -1, m, en: s.market[b].p }; x.cash -= m; x.pos.push(p); emit('bot', { c: b, dir: p.dir, open: m });
   }
   E.use({

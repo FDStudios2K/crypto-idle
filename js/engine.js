@@ -47,8 +47,8 @@ const E = (() => {
     // hk/hs = Trägheit und Stärke der wechselnden Unruhe (ruhige und wilde Stunden), jump/jumpAll = Chance je Schritt auf einen Sprung einer Währung, des ganzen Markts
     sig: .53, all: .65, pull: 1944e3, drift: .0006, hk: .0004, hs: .0167, qk: .00005, qs: .0026, jump: 1 / 7000, jumpAll: 1 / 30000, avgT: 300, run: 1 / 400, runF: .05, // avgT = Trägheit des gleitenden Mittels (Schritte zu 2 s)
     // run = Chance je Schritt auf eine Strecke in eine Richtung (3 bis 12 Minuten), runF = Stärke gemessen am üblichen Schritt
-    // Pump and Dump, [kleine Währungen ab pumpMin Tagesschwankung, Shitcoins]: pump = Chance je Schritt (im Schnitt alle 20 Tage, alle 3 Tage), pumpT = mittlere Dauer in Schritten (von, bis), pumpX = so viel ist beim Absturz schlagartig weg (von, bis). Der Anstieg ist gerade so steil, dass Mitlaufen im Schnitt nichts einbringt: gewinnen kann nur, wer Glück hat oder früh genug aussteigt
-    pumpMin: .055, pump: [1 / 864000, 1 / 130000], pumpT: [3600, 14400], pumpX: [[.2, .45], [.3, .85]], pullS: 346e3,
+    // Pump and Dump bei kleinen Währungen ab pumpMin Tagesschwankung: pump = Chance je Schritt (im Schnitt alle 20 Tage), pumpT = mittlere Dauer in Schritten (von, bis), pumpX = so viel ist beim Absturz schlagartig weg (von, bis). Der Anstieg ist gerade so steil, dass Mitlaufen im Schnitt nichts einbringt: gewinnen kann nur, wer Glück hat oder früh genug aussteigt
+    pumpMin: .055, pump: 1 / 864000, pumpT: [3600, 14400], pumpX: [.2, .45],
     whale: 2700, shockP: .012, shock: [.3, .6], news: [.03, .08], // whale = Großanleger: im Schnitt so viele Sekunden zwischen zwei Absprachen, shockP = Anteil der Schocknachrichten, shock und news = Mindestbewegung und Zufall dazu in Tagesschwankungen
     stable: .85,         // Ertrag des Stablecoins gemessen am besten offenen Coin bei dessen Normalkurs
     damp: .6,            // steigt ein Kurs über sein Mittel, schürfen alle mit: der Ertrag wächst nur mit dieser Potenz
@@ -116,12 +116,6 @@ const E = (() => {
     { id: 'ETH', name: 'Ethereum', sym: 'Ξ', color: '#7d8cf0', base: 3100, tag: 0.034, lev: 100, mm: 0.005, vol: 0.45, up: 2, yield: 1.7, loc: 8, born: '2015-07-30', p0: 0.0004 },
     { id: 'BTC', name: 'Bitcoin', sym: '₿', color: '#ff9f1c', base: 92000, tag: 0.026, lev: 125, mm: 0.004, vol: 0.32, up: 2.4, yield: 1.6, spaeter: [12, 2], loc: 7, born: '2009-01-03', p0: 1e-07 },
     { id: 'EURC', name: 'Euro Coin', sym: '€', color: '#2fa58e', base: 1, tag: 0, lev: 1, mm: 0, vol: 0, up: 0, yield: 1, loc: 0, fix: 1 },
-    // Shitcoins (shit): nur zum Handeln, nicht zum Schürfen. Echte Namen und Starttage (Wunsch vom 29.12.2026), Kurse etwa vom 29.12.2026, ihr Verlauf ist erfunden. Sie werden oft gepumpt und verlieren danach fast alles, sie kehren in 8 statt 45 Tagen zum üblichen Kurs zurück
-    { id: 'SHIB', name: 'Shiba Inu', sym: 'S', color: '#f0603a', base: .0000029, tag: .105, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 0, born: '2020-08-01', p0: .0002, shit: 1 },
-    { id: 'BONK', name: 'Bonk', sym: 'B', color: '#f3b23c', base: .0000017, tag: .095, lev: 20, mm: .025, vol: 2, up: 0, yield: 0, loc: 1, born: '2022-12-25', p0: .05, shit: 1 },
-    { id: 'PEPE', name: 'Pepe', sym: 'P', color: '#6fbf4a', base: .0000033, tag: .11, lev: 20, mm: .025, vol: 2.2, up: 0, yield: 0, loc: 2, born: '2023-04-17', p0: .01, shit: 1 },
-    { id: 'WIF', name: 'dogwifhat', sym: 'W', color: '#c9a07a', base: .1, tag: .12, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 4, born: '2023-11-20', p0: .05, shit: 1 },
-    { id: 'FARTCOIN', name: 'Fartcoin', sym: 'F', color: '#a9b45c', base: .062, tag: .13, lev: 20, mm: .025, vol: 2.4, up: 0, yield: 0, loc: 6, born: '2024-10-18', p0: .3, shit: 1 },
   ];
   const NEWS = [ // dir +1/-1, {c} = Name der Währung
     [1, 'Bäckereikette nimmt jetzt {c}'], [1, 'Promi postet nur ein Wort: {c}'], [1, 'Großbank kauft heimlich {c}'], [1, '{c} halbiert die Belohnung'], [1, 'Rentnerclub investiert Kegelkasse in {c}'],
@@ -271,13 +265,13 @@ const E = (() => {
   // ---------- Spielstand ----------
   // p = Kurs relativ zum Startkurs, h = Verlauf (1 Punkt je 2 s, 4 Minuten), g = langfristiger Kurs (logarithmisch), v und q = Unruhe über Stunden und Tage (0 = üblich), f = Strecke in eine Richtung (Schritte), pu, pt, sag = laufender Pump (Bewegung je Schritt, Chance auf den Absturz, schon in den Nachrichten),
   // tr = Schub von außen (Ereignisse), a = gleitendes Mittel, ath = Allzeithoch. Der Markt läuft über Neustarts hinweg weiter. s.mk: v für den Gesamtmarkt, t = Zeit für die Netzreife in s
-  const athAb = i => COINS[i].fix ? 1 : COINS[i].shit ? 4 : 1.35; // früheres Hoch, damit nicht jeder kleine Anstieg gleich ein Allzeithoch ist
+  const athAb = i => COINS[i].fix ? 1 : 1.35; // früheres Hoch, damit nicht jeder kleine Anstieg gleich ein Allzeithoch ist
   const newMarket = () => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, q: 0, f: 0, pu: 0, pt: 0, sag: 0, tr: 0, h: [], a: 1, ath: athAb(i) })), newMk = () => ({ t: 0, v: 0 });
   const fresh = () => ({
     v: 4, eco: 3, orte: 14, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
     sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
     cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), pack: PACK, cardB: 1, ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
-    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), teamV: 1, shitV: 1, autoBuy: false, autoTrade: true,
+    staff: STAFF.map(() => 0), train: STAFF.map(() => 0), teamV: 1, shitV: 2, autoBuy: false, autoTrade: true,
     ach: {}, gen: 0, genAll: 0, perks: {}, run: 0, free: 0, life: 0, taps: 0, buys: 0, swaps: 0, blocks: 0, legs: 0, golds: 0, fevers: 0, wins: 0, tradeSum: 0,
     forks: 0, cat: 0, tops: -1, minEff: 1, upsN: 0, maxLoc: 0, autark: 0, block: 0, bull: 0, turbo: 0, hold: 0, own: 0, ownH: 0, combo: 0, fever: 0,
     goldIn: 45, fault: 0, faultIn: 120, fixes: 0, play: 0, t: Date.now(), won: 0, seen: {}, x: freshX(),
@@ -341,6 +335,13 @@ const E = (() => {
     const t = topSite(s), nur = SITES[t].nur; if (!nur) return; const d = derive(s), z = CARDS.map(() => 0); let k = Math.min(1, d.slots / Math.max(1, d.used)), frei = d.slots;
     const ziel = i => nur.includes(i) ? i : i > nur[1] ? nur[1] : nur[0]; for (let i = CARDS.length - 1; i >= 0; i--) { const n = Math.min(frei, Math.ceil(s.cards[i] * k)); z[ziel(i)] += n; frei -= n; } s.cards = z;
   }
+  // Version 68 bis 93 hatte auf den Plätzen 9 bis 13 fünf Shitcoins, die ersten zwei Versionen mit anderen Kursen. Auf Franks Wunsch vom 30.12.2026 sind sie weg: Bestand, Positionen und Orders zum letzten Kurs auszahlen, ohne Gebühr. Rückgabe: { e ausgezahlt, win Gewinn oder Verlust }
+  function shitGeld(o) {
+    const z = (v, lo = 0, hi = MAX) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : 0, base = o.shitV >= 1 ? [.0000029, .0000017, .0000033, .1, .062] : [.00042, .068, .0031, .000019, .27], r = { e: 0, win: 0 }, da = c => c >= 9 && c < 14, arr = v => Array.isArray(v) ? v.filter(q => q && da(q.c)) : [], P = c => z(o.market?.[c]?.p, 0, 400);
+    base.forEach((b, k) => { const e = z(z(o.wallet?.[9 + k], 0, 1e24) * b * P(9 + k)); if (e > 0) { r.e += e; r.win += e - z(o.paid?.[9 + k]); } });
+    for (const p of arr(o.x?.trade?.pos)) { const m = z(p.m); if (!(m > 0 && p.en > 0)) continue; const e = Math.max(0, m - z(p.f, -MAX) + (p.dir < 0 ? -1 : 1) * m * Math.max(1, z(p.lev, 1, 20)) * (P(p.c) / p.en - 1)); r.e += e; r.win += e - m - z(p.fee); }
+    for (const q of arr(o.x?.trade?.ord)) if (q.k != 'sell') r.e += z(q.e); const y = o.x?.contacts?.play; if (y?.g == 'kurs' && da(y.c)) r.e += z(y.e); return r;
+  }
   // Lädt auch unvollständige Stände: Fehlendes kommt aus fresh(). Andere Fassungen (v) ergeben einen frischen Stand
   function load(o) {
     const f = fresh(); if (!o || typeof o != 'object' || o.v !== f.v) return f;
@@ -361,8 +362,8 @@ const E = (() => {
     // Unsinnige Werte aus beschädigten Ständen begrenzen
     const lim = (x, lo, hi, ganz = true) => { x = Number(x); return isFinite(x) ? Math.min(hi, Math.max(lo, ganz ? Math.floor(x) : x)) : lo; }, BIG = MAX, sign = Math.sign(+r.tradeSum) || 1, ts = lim(Math.abs(r.tradeSum), 0, BIG, false) * sign;
     for (const k in f) if (typeof f[k] == 'number' && k != 'tops') r[k] = lim(r[k], 0, BIG, false); r.v = f.v; r.tradeSum = ts; r.free = Math.min(r.run, o.free === undefined && !r.forks ? Math.max(0, ts) : r.free); r.tops = lim(r.tops, -1, CARDS.length - 1);
-    r.coin = lim(r.coin, 0, COINS.length - 1); if (COINS[r.coin].shit) r.coin = 0; r.turbo = Math.min(1, r.turbo); r.own = Math.min(1, r.own); r.ownH = Math.min(10, r.ownH); r.block = Math.min(20, r.block); r.combo = Math.min(99, r.combo); for (const k of ['fever', 'bull', 'hold', 'fault']) r[k] = Math.min(600, r[k]); for (const k of ['goldIn', 'faultIn', 'newsIn']) r[k] = Math.min(300, r[k]);
-    r.wallet = r.wallet.map(x => lim(x, 0, 1e24, false)); /* Shitcoins kosten Bruchteile eines Cents, die Stückzahl darf über MAX liegen */ r.paid = r.paid.map(x => lim(x, 0, BIG, false));
+    r.coin = lim(r.coin, 0, COINS.length - 1); r.turbo = Math.min(1, r.turbo); r.own = Math.min(1, r.own); r.ownH = Math.min(10, r.ownH); r.block = Math.min(20, r.block); r.combo = Math.min(99, r.combo); for (const k of ['fever', 'bull', 'hold', 'fault']) r[k] = Math.min(600, r[k]); for (const k of ['goldIn', 'faultIn', 'newsIn']) r[k] = Math.min(300, r[k]);
+    r.wallet = r.wallet.map(x => lim(x, 0, 1e24, false)); /* bei Kursen unter einem Euro darf die Stückzahl über MAX liegen */ r.paid = r.paid.map(x => lim(x, 0, BIG, false));
     r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5) })); { // Stände aus der Zeit, als man mehrere Gebäude nutzen konnte: frühere werden verkauft, alle Karten ziehen um und bleiben erhalten
       const t = topSite(r), paid = o.x?.immo?.paid, was = i => lim(paid?.[i], 0, BIG, false) || (SITES[i].cost || 400) * B.buy; r.homes = Math.max(r.homes, r.sites.filter(x => x.own == 2).length); if (r.sites[t].own == 2) r.home = r.home || was(t); else r.home = 0;
       r.sites.forEach((x, i) => { if (i < t) { if (x.own == 2) r.eur = Math.min(BIG, r.eur + was(i) * B.back); x.own = Math.min(1, x.own); x.cool = 0; } }); }
@@ -375,7 +376,7 @@ const E = (() => {
     for (const [liste, feld] of [[OLD_UPS, 'back'], [OLD_DEKO, 'backD']]) { const v = Object.entries(liste).reduce((a, [k, c]) => a + (o.ups?.[k] ? c : 0), 0); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts[feld] = v; } }
     { const v = wegGeld(o.ups); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backU = v; } }
     if (!alt && !(o.teamV >= 1)) { const v = Math.max(0, teamGeld(r)); if (v) { r.eur = Math.min(MAX, r.eur + v); if (r.x.contacts) r.x.contacts.backT = v; } } r.teamV = 1;
-    if (!(o.shitV >= 1)) for (const [k, b] of [.00042, .068, .0031, .000019, .27].entries()) { const i = 9 + k, q = b / COINS[i].base; r.wallet[i] *= q; for (const a of r.x.trade?.ord || []) if (a.c == i) a.q *= q; } r.shitV = 1; // Version 68 und 69 hatten erfundene Shitcoins mit anderen Kursen: Stückzahl umrechnen, der Wert bleibt gleich
+    if (!(o.shitV >= 2) && o.wallet?.length > 9) { const g = shitGeld(o); for (const k of ['eur', ...(g.win > 0 ? ['free', 'run', 'life'] : [])]) r[k] = Math.min(MAX, r[k] + (k == 'eur' ? g.e : g.win)); r.tradeSum += g.win; if (r.x.contacts) r.x.contacts.backS = g.e; } r.shitV = 2;
     if (alt) rebalance(r, r.cardB); if (altOrte) verdichten(r); r.eco = 3; for (const m of MODS) m.nach?.(r); return r; // nach: letzte Umstellungen einer Erweiterung am fertigen Stand
   }
 
@@ -439,7 +440,7 @@ const E = (() => {
     d.gen = sum(PLANTS.map((q, i) => q.watt * s.plants[i] * (q.inf ? 1 : d.plantW[i]))); d.grid = Math.max(0, d.watt - d.gen); d.autark = d.watt > 0 ? Math.min(1, d.gen / d.watt) : 0;
     d.rent = d.owned ? 0 : SITES[d.top].rent || SITES[d.top].cost * B.rent; d.rent = Math.min(d.rent, d.sites * B.rentMax) * d.rentM;
     [d.stromCost, d.rent] = running(d, d.grid, d.rent0 = d.rent); d.cost = d.stromCost + d.rent; d.botE = 0; d.net = d.gross - d.cost;         // €/s nach laufenden Kosten, ohne Boosts
-    d.fee = B.fee * d.feeM; d.tradeCap = B.capX * Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((c, i) => !c.shit && tradable(s, i)).length) ** B.spread) * d.cap; // Positionslimit: höchstens so viel Margin je Währung in Futures (mod-trade.js). capX = Grundlimit mal 5 (Wunsch vom 29.12.2026), Upgrades (d.cap) kommen danach wie immer dazu
+    d.fee = B.fee * d.feeM; d.tradeCap = B.capX * Math.max(B.capMin, d.norm * B.tradeCap / Math.max(1, COINS.filter((c, i) => tradable(s, i)).length) ** B.spread) * d.cap; // Positionslimit: höchstens so viel Margin je Währung in Futures (mod-trade.js). capX = Grundlimit mal 5 (Wunsch vom 29.12.2026), Upgrades (d.cap) kommen danach wie immer dazu
     hook('derive', s, d); return d;
   }
   const running = (d, grid, rent) => { const x = d.sites * B.strom[d.top] * d.strom * (d.watt ? grid / d.watt : 0), k = Math.min(1, d.gross * B.costMax / (x + rent || 1)); return [x * k, rent * k]; }; // Strom und Miete in €/s, gedeckelt
@@ -471,7 +472,7 @@ const E = (() => {
   const kurs = p => p.toLocaleString('de-DE', p < .0001 ? { minimumFractionDigits: 10, maximumFractionDigits: 10 } : p < .001 ? { minimumFractionDigits: 8, maximumFractionDigits: 8 } : p < .1 ? { minimumFractionDigits: 6, maximumFractionDigits: 6 } : p < 1 ? { minimumFractionDigits: 5, maximumFractionDigits: 5 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; // mit so vielen Stellen wie an echten Börsen
   const holdVal = (s, i) => s.wallet[i] * price(s, i);
   const coinOpen = (s, i) => s.maxLoc >= COINS[i].loc;
-  const minable = (s, i) => coinOpen(s, i) && !COINS[i].shit, setCoin = (s, i) => minable(s, i) && (s.coin = i, true);
+  const minable = (s, i) => coinOpen(s, i), setCoin = (s, i) => minable(s, i) && (s.coin = i, true);
   // Spotmarkt: für e Euro kaufen / Anteil f (0..1) verkaufen. at = Kursfaktor der Ausführung (ohne Angabe der jetzige Kurs), fee = Gebühr. Rückgabe: tatsächlicher Betrag bzw. {e, win}. Begrenzt ist der Kauf nur durch das Guthaben
   const buyRoom = s => Math.max(0, s.eur);
   function buyCoin(s, d, i, e, at = s.market[i].p, fee = d.fee) { e = Math.min(e, buyRoom(s)); if (!(e > 0) || !tradable(s, i)) return 0; s.eur -= e; s.wallet[i] += e * (1 - fee) / (COINS[i].base * at); s.paid[i] += e; return e; }
@@ -564,11 +565,11 @@ const E = (() => {
     const all = gauss(rnd) * B.all, own = Math.sqrt(1 - B.all ** 2), T = whale(s, d, rnd, emit);
     COINS.forEach((c, i) => {
       if (c.fix) return; const m = s.market[i], p0 = clampP(m.p); m.g += c.up * B.drift * n / TAG; m.v = wander(m.v, B.hk, B.hs, n, 1.8, rnd); m.q = wander(m.q, B.qk, B.qs, n, .5, rnd); m.tr = Math.min(.5, Math.max(-.5, m.tr * .93)); // q: wie lebhaft die Währung über Tage ist. Schübe von außen bleiben im Kurs
-      const q = schritt(i) * unrest(s, i) * (m.pt ? c.shit ? 2.5 : 2 : 1) * (n == 1 && rnd() < .03 ? 2.6 : 1); // einzelne große Orders
+      const q = schritt(i) * unrest(s, i) * (m.pt ? 2 : 1) * (n == 1 && rnd() < .03 ? 2.6 : 1); // einzelne große Orders
       if (m.f) { m.f = n > 1 ? 0 : m.f - Math.sign(m.f); if (rnd() < B.run / 2) m.f = 0; } else if (n == 1 && rnd() < B.run) m.f = (rnd() < .5 ? 1 : -1) * Math.round(90 + rnd() * 270);
       const z = q * W * (all + gauss(rnd) * own); let r = z + q * Math.sign(m.f) * B.runF - q * q * n / 2;
       if (rnd() < B.jump * n) { r += (rnd() < .5 ? -1 : 1) * (.04 + .14 * rnd()) * c.tag; m.v = Math.min(1.8, m.v + .7); }
-      const pu = pumpen(s, i, n, rnd, d, emit), top = spitze; r += boom * c.tag + pu - (Math.log(p0) - m.g) * Math.min(1, n / (c.shit ? B.pullS : B.pull));
+      const pu = pumpen(s, i, n, rnd, d, emit), top = spitze; r += boom * c.tag + pu - (Math.log(p0) - m.g) * Math.min(1, n / B.pull);
       if (T && T.i == i) r = T.r + r * T.n; else r += m.tr;
       m.p = clampP(p0 * Math.exp(r)); m.a += (m.p - m.a) * (n > 1 ? 1 - (1 - 1 / B.avgT) ** n : 1 / B.avgT);
       if (HL) { const x = Math.log(m.p / p0), v = 2 * q * q * n, e = () => Math.sqrt(x * x - v * Math.log(1 - rnd())); HL.h[i] = clampP(p0 * Math.exp(Math.max((x + e()) / 2, top))); HL.l[i] = clampP(p0 * Math.exp((x - e()) / 2)); HL.x[i] = top ? m.p : 0; } // Hoch und Tief eines Zufallswegs zwischen Anfang und Ende
@@ -580,16 +581,16 @@ const E = (() => {
     if (d.alarm) COINS.forEach((c, i) => { if (!tradable(s, i)) return; const r = s.market[i].p / avg(s, i) - 1, x = r / band(i), a = x < -3.2 ? -1 : x > 3.2 ? 1 : 0; if (a && s.alarmed[i] != a) emit('alarm', { c: i, dir: a, r }); s.alarmed[i] = Math.abs(x) < .8 ? 0 : a || s.alarmed[i] || 0; });
     hook('market', s, d, rnd, emit, n, HL); return HL;
   }
-  // Pump and Dump: über Stunden steil nach oben, manchmal bis zum Zehnfachen, dann bricht alles in Sekunden zusammen. Wann, weiß niemand: jeder Schritt hat dieselbe Chance pt darauf. pu = Bewegung je Schritt, pt negativ = Schritte des Absturzes, die noch fehlen
+  // Pump and Dump: über Stunden steil nach oben, dann bricht alles in Sekunden zusammen. Wann, weiß niemand: jeder Schritt hat dieselbe Chance pt darauf. pu = Bewegung je Schritt, pt negativ = Schritte des Absturzes, die noch fehlen
   // Rückgabe: Bewegung in n Schritten. spitze = höchster Stand davor, für die Kerze
   let spitze = 0; const erwartet = ([a, b]) => { const g = x => Math.log(1 - x) * .6; return 1 - (Math.exp(g(a)) + 2 * Math.exp(g((a + b) / 2)) + Math.exp(g(b))) / 4; }; // mittlerer Verlust im ersten Augenblick des Absturzes
   function pumpen(s, i, n, rnd, d, emit) {
-    const m = s.market[i], c = COINS[i], k = c.shit ? 1 : 0; spitze = 0; if (s.tip?.lvl && s.tip.c == i) return 0; /* bezahlte Insider-Infos stimmen immer */ if (!m.pt) { if (c.tag < B.pumpMin || !tradable(s, i) || !(rnd() < B.pump[k] * n)) return 0; starte(s, i, rnd); return 0; }
+    const m = s.market[i], c = COINS[i]; spitze = 0; if (s.tip?.lvl && s.tip.c == i) return 0; /* bezahlte Insider-Infos stimmen immer */ if (!m.pt) { if (c.tag < B.pumpMin || !tradable(s, i) || !(rnd() < B.pump * n)) return 0; starte(s, i, rnd); return 0; }
     if (m.pt < 0) { const w = Math.min(n, -m.pt), r = m.pu * w; m.pt += w; if (!m.pt) m.pu = 0; return r; }
     const w = Math.log(1 - rnd()) / Math.log(1 - m.pt); if (w > n) { if (!m.sag && !d.quiet && n == 1 && rnd() < .004) { m.sag = 1; melde(s, i, 1, emit); } return m.pu * n; }
-    const [a, b] = B.pumpX[k], L = Math.log(1 - a - (b - a) * rnd()), T = n > 1 ? 0 : Math.round(8 + 40 * rnd()), auf = m.pu * Math.min(n, w); spitze = auf; m.v = 1.8; m.sag = 0; m.pt = -T; m.pu = T ? L * .4 / T : 0; if (!d.quiet) melde(s, i, -1, emit); return auf + L * (T ? .6 : 1);
+    const [a, b] = B.pumpX, L = Math.log(1 - a - (b - a) * rnd()), T = n > 1 ? 0 : Math.round(8 + 40 * rnd()), auf = m.pu * Math.min(n, w); spitze = auf; m.v = 1.8; m.sag = 0; m.pt = -T; m.pu = T ? L * .4 / T : 0; if (!d.quiet) melde(s, i, -1, emit); return auf + L * (T ? .6 : 1);
   }
-  function starte(s, i, rnd = E.zufall) { const m = s.market[i], T = B.pumpT[0] + (B.pumpT[1] - B.pumpT[0]) * rnd(); m.pt = 1 / T; m.pu = erwartet(B.pumpX[COINS[i].shit ? 1 : 0]) / T; m.sag = 0; }
+  function starte(s, i, rnd = E.zufall) { const m = s.market[i], T = B.pumpT[0] + (B.pumpT[1] - B.pumpT[0]) * rnd(); m.pt = 1 / T; m.pu = erwartet(B.pumpX) / T; m.sag = 0; }
   const PUMP = { 1: ['{c} hebt ab. In den Foren reden alle nur noch davon', 'Kleine Währung, große Augen: {c} wird gepumpt'], '-1': ['Die Ersten verkaufen: {c} stürzt ab', 'Der Hype um {c} ist vorbei, alle wollen gleichzeitig raus'] };
   function melde(s, c, dir, emit) { s.news = { c, dir, text: PUMP[dir][s.t % 2 ? 1 : 0].replace('{c}', COINS[c].name), in: 25, hit: 1 }; emit('news', s.news); }
   // Nachricht auslösen. o = { sh: Schock ja/nein, dir: Richtung, n: bestimmte Meldung }. Meldungen und ihre Wirkung: mod-news.js
@@ -631,8 +632,8 @@ const E = (() => {
   function past(s, end, rnd = E.zufall) {
     const own = Math.sqrt(1 - B.all ** 2), t = [0], M = COINS.map((c, i) => ({ p: [end[i]], l: Math.log(end[i]), v: 0, w: 0 })); let a = 0, kv = 0;
     for (const [dt, to] of GRID) while (a < to) { a += dt; t.push(a); const n = dt / 2, w = Math.sqrt(dt / 86400), all = gauss(rnd) * B.all; kv = wander(kv, B.hk, B.hs, n, 1.8, rnd);
-      COINS.forEach((c, i) => { if (c.fix) return; const m = M[i], z = -c.up * B.drift * a / 86400 + s.market[i].g; m.v = wander(m.v, B.hk, B.hs, n, 1.8, rnd); const q = .85 * c.tag * w * wild(m.v, kv); m.l += q * (all + gauss(rnd) * own) + (rnd() < dt / 86400 * 1.5 ? (rnd() - .5) * .7 * c.tag : 0) - (m.l - z) * Math.min(1, dt / 2 / (c.shit ? B.pullS : B.pull));
-        if (c.tag >= B.pumpMin) { const X = B.pumpX[c.shit ? 1 : 0]; if (m.w) { m.l -= m.u * Math.min(n, m.w); m.w = Math.max(0, m.w - n); } else if (rnd() < B.pump[c.shit ? 1 : 0] * n) { const T = B.pumpT[0] + (B.pumpT[1] - B.pumpT[0]) * rnd(); m.u = erwartet(X) / T; m.w = -T * Math.log(1 - rnd()); m.l -= Math.log(1 - X[0] - (X[1] - X[0]) * rnd()); } } // rückwärts: erst der Absturz, dann der Anstieg
+      COINS.forEach((c, i) => { if (c.fix) return; const m = M[i], z = -c.up * B.drift * a / 86400 + s.market[i].g; m.v = wander(m.v, B.hk, B.hs, n, 1.8, rnd); const q = .85 * c.tag * w * wild(m.v, kv); m.l += q * (all + gauss(rnd) * own) + (rnd() < dt / 86400 * 1.5 ? (rnd() - .5) * .7 * c.tag : 0) - (m.l - z) * Math.min(1, dt / 2 / B.pull);
+        if (c.tag >= B.pumpMin) { const X = B.pumpX; if (m.w) { m.l -= m.u * Math.min(n, m.w); m.w = Math.max(0, m.w - n); } else if (rnd() < B.pump * n) { const T = B.pumpT[0] + (B.pumpT[1] - B.pumpT[0]) * rnd(); m.u = erwartet(X) / T; m.w = -T * Math.log(1 - rnd()); m.l -= Math.log(1 - X[0] - (X[1] - X[0]) * rnd()); } } // rückwärts: erst der Absturz, dann der Anstieg
         m.p.push(clampP(Math.exp(m.l))); }); }
     return { t, p: M.map(m => m.p) };
   }
