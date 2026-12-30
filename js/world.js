@@ -1166,7 +1166,7 @@ const World = (() => {
       if (t < .28 || f.fertig || !f.P.mesh) return; const s = f.beute.length < q.k && naechste(f); if (!s) { f.fertig = 1; return; }
       const zeit = q.t + (q.z ? 0 : q.T[1]) - .5; f.pt = 0; greife(f, s); f.karte.zeit = q.z > 1 ? .15 : clamp(zeit / (q.k - f.beute.length) - 1.5, .15, 9); return; // die Zeit reicht für alle, darum wird bei wenigen länger gerüttelt
     }
-    const h = k.zeit, u = t - h, p = t % .8; amRack(k); k.weg = .3; k.an = smooth(t / .24); if (u > 0) { k.k = smooth(u / .42); k.sack = smooth((u - .44) / .42); } else if (t > .3) { const z = p < .3 ? smooth(p / .3) : 1 - smooth((p - .3) / .12); k.k = z * .1; k.ort.multiply(SM.makeTranslation(Math.sin(t * 60) * .007 * z, 0, 0)); if (p > .3 && f.ru != Math.floor(t / .8)) { f.ru = Math.floor(t / .8); if (!still) W.racks[k.s.r].v += .4; klang('co_ruetteln'); } }
+    const h = k.zeit, u = t - h, p = t % .8; amRack(k); k.weg = .3; k.an = smooth(t / .24); if (u > 0) { k.k = smooth(u / .42); k.sack = smooth((u - .44) / .42); } else if (t > .3) { const z = p < .3 ? smooth(p / .3) : 1 - smooth((p - .3) / .12); k.k = z * .1; k.ort.multiply(SM.makeTranslation(Math.sin(t * 60) * .007 * z, 0, 0)); if (p > .3 && f.ru != Math.floor(t / .8)) { f.ru = Math.floor(t / .8); if (!still) W.racks[k.s.r].v += .4; } }
     if (u > .04 && !k.los) { k.los = 1; klang('co_reissen'); if (!still) W.racks[k.s.r].v += .8; for (let i = 0; i < 4; i++) part(f.x + Math.sin(f.ry) * .5, k.y, f.z + Math.cos(f.ry) * .5, { k: STAR, c: '#9fe4ff', s: .1 * big(), l: .3, vx: rnd(-1, 1), vy: rnd(.2, 1), vz: rnd(-1, 1), g: 3 }); }
     if (u > .9) { karteWeg(f, 1); f.pt = 0; klang('co_stopfen'); }
   }
