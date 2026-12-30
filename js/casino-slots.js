@@ -123,8 +123,8 @@ const CasinoSlots = (() => {
     const scVor = (f, c) => { let n = 0; for (let i = 0; i < c; i++) for (const s of f[i]) if (s == A.sc) n++; return n; }, NAH = ['#ffc83a', '#ff8a2e', '#ff4a6a'];
     function sctreffer(q, i = 0) { const n = ++sca, los = () => { sfx('scatter', 0, tonH(n), 1.15); if (A.scTon) sfx(A.scTon, 3, tonH(n)); buzz(12 + n * 8); schein(q, .8 + n * .15, .15); S.tw(.5, k => { q.puls = Math.sin(k * PI) * (1.3 + n * .2); }, 'lin'); glanz(q, .5); const [x, y] = ort(q); S.funk(x, y, 10 + n * 6, F[q.s], 280 + n * 50); S.ring(x, y, F[q.s], 130 + n * 40); if (n > 2) { S.blitz(.35 + n * .08); S.beben(.3 + n * .1); lampen = 1.2; } }; i ? S.wait(i * .16).then(los) : los(); }
     let ruck = 0; const naeher = z => { const a = ruck; ruck = z; S.tw(.5, k => { M.scale.setScalar(1 + .03 * mix(a, z, k)); }, 'io'); };
-    function spannAn(c, n, dauer) { // Walze c anleuchten, alles andere abdunkeln, Trommelwirbel bis zum Stillstand
-      n = Math.min(n, 2); saeule.visible = true; saeule.position.set(xv(c), 0, .1); saeule.scale.set(1, 3 * CH, 1); const u = saeule.material.uniforms; u.uC.value.copy(vec(NAH[n])); S.tw(dauer, (_, l) => { u.uK.value = .75 + l * .6 + Math.sin(l * l * dauer * 16) * .3 * (.4 + l); }, 'lin'); sfx('spannung', dauer / S.tempo, 1 + n * .12); naeher(1 + n * .5); buzz(15);
+    function spannAn(c, n, dauer) { // Walze c anleuchten, alles andere abdunkeln; zu hören ist nur ein leises Klicken je Symbol (Trommelwirbel hat Frank gestört)
+      n = Math.min(n, 2); saeule.visible = true; saeule.position.set(xv(c), 0, .1); saeule.scale.set(1, 3 * CH, 1); const u = saeule.material.uniforms; u.uC.value.copy(vec(NAH[n])); S.tw(dauer, (_, l) => { u.uK.value = .75 + l * .6 + Math.sin(l * l * dauer * 16) * .3 * (.4 + l); }, 'lin'); naeher(1 + n * .5); buzz(15);
       for (let i = 0; i < c; i++) for (let r = 0; r < 3; r++) { const q = sy(i, r); if (q.s == A.sc) { schein(q, 1.1, .3); q.warte = 1; S.tw(dauer, k => { if (q.warte) q.puls = .35 + Math.sin(k * dauer * 9) * .35; }, 'lin').then(() => { q.warte = 0; q.puls = 0; }); } else grau(q, .85, .3); }
     }
     const spannAus = f => { saeule.visible = false; saeule.material.uniforms.uC.value.copy(vec(roll ? wild : '#ff5fd0')); naeher(0); for (let i = 0; i < 5; i++) for (let r = 0; r < 3; r++) { const q = sy(i, r); if (!q) continue; q.warte = 0; grau(q, 0, .2); if (q.s == A.sc) schein(q, scVor(f, 5) > 2 ? .9 : 0, .3); } };
@@ -135,7 +135,7 @@ const CasinoSlots = (() => {
       sca = 0; await drehStart(); const t0 = turbo ? .02 : .28, gap = turbo ? .05 : .2; await S.wait(t0); const ende = [];
       let nah = 0; for (let c = 0; c < 5; c++) {
         const w = walzen[c]; if (scVor(f, c) < 2) { ende.push(drehStop(w, f[c], m[c])); await S.wait(gap); continue; }
-        await Promise.all(ende); await S.wait(turbo ? .05 : .22); const n = Math.min(nah++, 2), v1 = turbo ? 9 : 7 - n * .9, t1 = turbo ? .4 : 1 + n * .25, aus = 4 / v1 * 1.7, v2 = w.v; spannAn(c, n, t1 + aus); w.tick = () => sfx('stopp', 0, .8 + n * .14 + (24 - w.v) * .006, .3 + (24 - Math.min(24, w.v)) * .012);
+        await Promise.all(ende); await S.wait(turbo ? .05 : .22); const n = Math.min(nah++, 2), v1 = turbo ? 9 : 7 - n * .9, t1 = turbo ? .4 : 1 + n * .25, aus = 4 / v1 * 1.7, v2 = w.v; spannAn(c, n, t1 + aus); w.tick = () => { if (w.v < 13) sfx('kugelschlag', .3, .72, .5); };
         await S.tw(t1, k => { w.v = mix(v2, v1, 1 - (1 - k) ** 2); }, 'lin'); await drehStop(w, f[c], m[c], v1, 1.7);
       }
       await Promise.all(ende); if (nah) { await S.wait(turbo ? .05 : .2); spannAus(f); }
@@ -168,13 +168,13 @@ const CasinoSlots = (() => {
 
     // ----- Freispiele -----
     let frei = null, laeuft = false; const stimmung = (k, d = 1) => { const a = S.bg.uFrei.value, r = S.bg.uRay.value; return S.tw(d, t => { S.bg.uFrei.value = mix(a, k, t); S.bg.uRay.value = mix(r, k * .16, t); }, 'lin', 1); };
-    async function einstieg(z, titel, sub, ton = 'frei') { // die Auslöser drehen sich, laden sich auf und platzen
+    async function einstieg(z, titel, sub, ton = 'frei') { normal(); // die Auslöser drehen sich, laden sich auf und platzen
       aufraeumen(); await S.wait(.15); for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (!z.some(q => q[0] == c && q[1] == r)) grau(sy(c, r), 1); sfx(ton); buzz(40); lampen = 2.4; rahmenAn(z, wild); await Promise.all(z.map(([c, r], i) => { const q = sy(c, r); q.los = 1; q.U.uKl.value = 99; schein(q, 1.3, .3); glanz(q, .8); return S.tw(1.3, k => { q.z = Math.sin(k * PI * .5) * .5; q.puls = k * 2.2; q.ry = k * k * PI * 4; q.rz = Math.sin(k * 60 + i) * .05 * k; q.U.uHell.value = k > .85 ? (k - .85) * 5 : 0; }, 'lin'); }));
       sfx('knall'); S.blitz(.9); S.beben(1.4); buzz(60); for (const [c, r] of z) { const [x, y] = ort(sy(c, r)); S.split(x, y, 30, ['#ffd23f', '#ff7a3c', '#fff1b8', F[sy(c, r).s]], 720); S.funk(x, y, 40, ['#ffd23f', '#ff9a3c'], 700); S.rauch(x, y, 6); S.ring(x, y, '#fff1b8', 460, .7); } stimmung(1); rahmenAus(); z.forEach(([c, r]) => { const q = sy(c, r); q.U.uHell.value = 0; schein(q, .4, .3); S.tw(.4, k => { q.puls = 2.2 * (1 - k); q.z = .5 * (1 - k); if (k >= 1) { q.los = 0; q.ry = q.rz = 0; q.U.uKl.value = 1.5 * CH; } }); }); S.konf(S.W / 2, S.H * .5, 70, ['#ffd23f', '#fff1b8', '#c58bff', '#ff7ad1'], 1000); await S.wait(.35); await hud.banner(titel, sub, 2.2); aufraeumen(.3);
     }
     async function goldFrei(r, vor) {
       const z = []; for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) if (sy(c, k).s == 1) z.push([c, k]); await einstieg(z, `${r.frei.n} Freispiele`, 'Der Bergmann sammelt alle Münzen ein'); frei = r.frei; gew = C.G.fw; let ges = vor, tot = frei.n; hud.berg(0, 1);
-      for (let i = 0; i < frei.d.length; i++) {
+      for (let i = 0; i < frei.d.length; i++) { normal();
         const q = frei.d[i]; hud.frei(i + 1, tot); aufraeumen(.1); await goldDreh(q.f, q.m); if (q.l.length) { await linien(q.l, ges); ges += q.l.reduce((a, l) => a + l.w, 0); }
         if (q.k) { band.visible = false; rahmenAus(); const M1 = [], B1 = []; for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) { const y = sy(c, k); if (y.s == 2) M1.push(y); if (y.s == 3) B1.push(y); if (y.s != 2 && y.s != 3) grau(y, 1); else grau(y, 0); }
           for (const b of B1) { b.los = 1; schein(b, 1.1); S.tw(.4, k => { b.puls = k * 1.3; b.z = k * .4; }); if (M1.length) { let v = 0; const lab = new T.Mesh(flach, TXM()); lab.renderOrder = 95; innen.add(lab); const zeig = t => { const x = text(t, { f: '#fffbe6', g: '#ffd23f', r: '#5a2a04' }), h = Math.min(.55, 1.5 / x.asp); lab.material.uniforms.uMap.value = x; lab.scale.set(h * x.asp, h, 1); lab.position.set(b.x, b.y - .28, 1); }; await S.wait(.2);
@@ -184,7 +184,7 @@ const CasinoSlots = (() => {
           if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); S.blitz(.8); S.konf(S.W / 2, S.H * .55, 60, ['#ffd23f', '#fff1b8', '#ff9d2e'], 900); sfx('gluecksdreh'); await hud.banner(`+${q.plus} Freispiele`, `Münzen zählen jetzt ×${C.G.mult[Math.min(3, Math.floor(q.berg / 4))]}`, 1.5); } }
         await S.wait(turbo ? .12 : .3);
       }
-      hud.frei(null); hud.berg(null); aufraeumen(); frei = null; gew = W; sfx('bilanz'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
+      normal(); hud.frei(null); hud.berg(null); aufraeumen(); frei = null; gew = W; sfx('bilanz'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
     }
 
     // ----- Tresorrunde -----
@@ -193,7 +193,7 @@ const CasinoSlots = (() => {
       for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) { const q = sy(c, k); if (q.s == 2) { da.push(q); F1[c * 3 + k] = q; schein(q, .9); drehung(q, .9); S.tw(.9, t => { q.puls = Math.sin(t * PI) * 1.4; }, 'lin'); } else grau(q, 1); } await S.wait(1); S.blitz(1.1); S.beben(1); sfx('knall');
       for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) { const q = sy(c, k); if (q.s != 2) { q.los = 1; const d = rnd(.14), sw = rnd(-3, 3); S.wait(d).then(() => S.tw(.6, t => { q.y = yv(k) - t * t * 5; q.rz = sw * t; q.U.uO.value = 1 - t; if (t >= 1) { q.los = 0; } }, 'lin')); } } S.tw(.6, t => { T1.value = t; }, 'lin'); walzen.forEach(w => { w.l[0].U.uO.value = w.l[4].U.uO.value = 0; }); stimmung(1); await hud.banner('Tresorrunde', 'Jede neue Münze setzt die Drehs auf 3 zurück', 2.1); let left = 3; hud.halt(left);
       const gast = [], stand = () => 15 - Object.keys(F1).length; await S.wait(.2);
-      for (const nn of h.d) { // alle leeren Felder drehen für sich
+      for (const nn of h.d) { normal(); // alle leeren Felder drehen für sich
         hud.halt(--left); sfx('walze'); const frei1 = []; for (let i = 0; i < 15; i++) if (!F1[i]) { const q = hol(2); q.s = 2; q.los = 1; q.x = xv(Math.floor(i / 3)); q.y = yv(i % 3); q.U.uO.value = 0; q.U.uKl.value = 99; q.ord = 3; q.zelle = i; q.setz(2, 0); frei1.push(q); }
         let lauf = true; const ab = S.jeden(() => { if (!lauf) return; for (const q of frei1) if (!q.ruh) { const t = (S.uT.value * 7 + q.ph) % 1; q.y = yv(q.zelle % 3) + (.5 - t) * CH * .5; q.U.uBl.value = .2; q.U.uO.value = Math.sin(t * PI) * (Math.floor(S.uT.value * 7 + q.ph) % 3 ? .16 : .5); } }); await S.wait(turbo ? .25 : stand() < 4 ? 1.1 : .55);
         for (const q of frei1) { const t = nn.find(p => p[0] * 3 + p[1] == q.zelle); q.ruh = 1; q.U.uBl.value = 0; q.y = yv(q.zelle % 3); if (!t) { q.weg(); if (stand() < 7) await S.wait(turbo ? .02 : .05); continue; }
@@ -213,7 +213,7 @@ const CasinoSlots = (() => {
       sca = 0; const alt = netz.flat(); sfx('walze'); alt.forEach(q => { const y0 = q.y, d = (q.x + 2) * .04 + (1 - (q.y / CH + 1) / 2) * -.0 + (q.y / CH + 1) * .03; S.wait(d).then(() => S.tw(.3, (_, k) => { q.y = y0 - k * k * 4.6; q.U.uBl.value = k * .14; }, 'lin')).then(() => q.weg()); }); await S.wait(turbo ? .18 : .32); const alleF = [];
       let nah = 0; for (let c = 0; c < 5; c++) {
         const spann = scVor(f, c) >= 2 && !frei, n = Math.min(nah, 2), t1 = turbo ? .25 : .8 + n * .2, je = turbo ? .16 : .42 + n * .08; if (spann) { nah++; await Promise.all(alleF); await S.wait(turbo ? .05 : .2); spannAn(c, n, t1 + je * 3); await S.wait(t1); }
-        netz[c] = []; const p = []; for (let r = 2; r >= 0; r--) { const q = lege(c, r, f[c][r], m[c][r]); q.y = yv(r) + 3.4 * CH + (2 - r) * .25; const y0 = q.y, y1 = yv(r); p.push(spann ? S.wait((2 - r) * je).then(() => S.tw(je * 1.5, k => { q.y = mix(y0, y1, k); }, 'io')).then(() => { sfx('stopp', 0, .8 + n * .14 + (2 - r) * .1, .8); S.beben(.05); }) : fall(q, y1, (2 - r) * (turbo ? .02 : .05))); }
+        netz[c] = []; const p = []; for (let r = 2; r >= 0; r--) { const q = lege(c, r, f[c][r], m[c][r]); q.y = yv(r) + 3.4 * CH + (2 - r) * .25; const y0 = q.y, y1 = yv(r); p.push(spann ? S.wait((2 - r) * je).then(() => S.tw(je * 1.5, k => { q.y = mix(y0, y1, k); }, 'io')).then(() => { sfx('stopp', 0, 1, .5); S.beben(.05); }) : fall(q, y1, (2 - r) * (turbo ? .02 : .05))); }
         const w = Promise.all(p).then(() => { if (!spann) { sfx('stopp', c); S.beben(.06); } landung(c); }); alleF.push(w); if (spann) await w; else await S.wait(turbo ? .04 : .1);
       }
       await Promise.all(alleF); if (nah) { await S.wait(turbo ? .05 : .2); spannAus(f); } await S.wait(turbo ? .05 : .15);
@@ -233,13 +233,14 @@ const CasinoSlots = (() => {
     }
     async function bullFrei(r, vor) {
       const z = []; for (let c = 0; c < 5; c++) for (let k = 0; k < 3; k++) if (sy(c, k).s == 0) z.push([c, k]); await einstieg(z, `${r.frei.n} Freispiele`, 'Alle Faktoren bleiben und wachsen weiter'); frei = r.frei; gew = C.B.fw; let ges = vor, tot = frei.n, g0 = 0; hud.fakt(null, 1);
-      for (let i = 0; i < frei.d.length; i++) { const q = frei.d[i]; hud.frei(i + 1, tot); aufraeumen(.1); await bullFall(q.f, q.m); const w = await bullKette(q, ges); if (w && q.x) await kugeln(q, ges, w, g0); g0 = q.ges; hud.fakt(g0 || null, 1); ges += q.w; hud.win(ges, .3); if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); for (const y of netz.flat()) if (y.s == 0) { schein(y, 1.2); drehung(y, .8, 2); } sfx('gluecksdreh'); S.blitz(.8); await hud.banner(`+${q.plus} Freispiele`, null, 1.3); } await S.wait(turbo ? .1 : .28); }
-      hud.frei(null); hud.fakt(null); aufraeumen(); frei = null; gew = W; sfx('bilanz'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
+      for (let i = 0; i < frei.d.length; i++) { normal(); const q = frei.d[i]; hud.frei(i + 1, tot); aufraeumen(.1); await bullFall(q.f, q.m); const w = await bullKette(q, ges); if (w && q.x) await kugeln(q, ges, w, g0); g0 = q.ges; hud.fakt(g0 || null, 1); ges += q.w; hud.win(ges, .3); if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); for (const y of netz.flat()) if (y.s == 0) { schein(y, 1.2); drehung(y, .8, 2); } sfx('gluecksdreh'); S.blitz(.8); await hud.banner(`+${q.plus} Freispiele`, null, 1.3); } await S.wait(turbo ? .1 : .28); }
+      normal(); hud.frei(null); hud.fakt(null); aufraeumen(); frei = null; gew = W; sfx('bilanz'); await hud.banner('Freispiele beendet', null, 1.4, r.frei.w); stimmung(0); return ges;
     }
 
     // ----- Runde zeigen -----
+    function normal() { S.tempo = turbo ? 1.35 : 1; } // Tippen beschleunigt nur den laufenden Dreh, jeder Freispieldreh und jeder Dreh der Tresorrunde beginnt wieder normal
     async function zeig(r, p = {}) {
-      laeuft = true; turbo = !!p.turbo; S.tempo = turbo ? 1.35 : 1; aufraeumen(); hud.win(0, 0); let w = 0; const n = ++akt;
+      laeuft = true; turbo = !!p.turbo; normal(); aufraeumen(); hud.win(0, 0); let w = 0; const n = ++akt;
       if (gold) { await goldDreh(r.f, r.m); w = r.l.reduce((a, l) => a + l.w, 0); if (r.l.length) await linien(r.l); if (r.halt) w = await goldHalt(r, w); if (r.frei) w = await goldFrei(r, w); }
       else if (extra) w = await extra.runde(r);
       else { await bullFall(r.f, r.m); const e = await bullKette(r, 0); w = e; if (e && r.x) { await kugeln(r, 0, e); w = e * r.x; } if (r.scw) { w += r.scw; hud.win(w, .4); await S.wait(.4); } if (r.frei) w = await bullFrei(r, w); }
@@ -248,7 +249,7 @@ const CasinoSlots = (() => {
       const ruhe = gold ? r.l : extra && extra.ruhe ? extra.ruhe(r) : []; if (ruhe.length && !p.auto) { idle = ruhe; idleT = 1.3; } else if (!p.auto) aufraeumen(.4); laeuft = false; hud.fakt(null);
     }
     gehaeuse(); function setzeAlle() { for (const w of walzen) if (w.l.length) walzenStell(w); netz.forEach(c => c.forEach((q, r) => { if (q) q.y = yv(r); })); for (const q of alle) if (q.U.uKl.value < 90) q.U.uKl.value = 1.5 * CH; extra && extra.platz && extra.platz(); }
-    const ctx = { S, hud, sfx, buzz, T, K, C, A, M, innen, hol, alle, sy, ersatz, walzen, walzenStell, ort, xv, yv, licht, dreh: goldDreh, linien, feiern, grau, schein, glanz, drehung, rahmenAn, rahmenAus, aufraeumen, zeigBand, band, flug, lochA, stimmung, einstieg, fuelle, get CH() { return CH; }, get turbo() { return turbo; }, get frei() { return frei; }, set frei(v) { frei = v; }, set gew(v) { gew = v || W; }, set lampen(v) { lampen = v; } };
+    const ctx = { S, hud, sfx, buzz, T, K, C, A, M, innen, hol, alle, sy, ersatz, walzen, walzenStell, ort, xv, yv, licht, dreh: goldDreh, normal, linien, feiern, grau, schein, glanz, drehung, rahmenAn, rahmenAus, aufraeumen, zeigBand, band, flug, lochA, stimmung, einstieg, fuelle, get CH() { return CH; }, get turbo() { return turbo; }, get frei() { return frei; }, set frei(v) { frei = v; }, set gew(v) { gew = v || W; }, set lampen(v) { lampen = v; } };
     if (A.neu) { extra = A.neu(ctx); if (extra.haus) gehaeuse(); }
     if (roll) fuelle(A.start, A.swert || A.start.map(() => [0, 0, 0])); else A.start.forEach((c, i) => c.forEach((s, r) => lege(i, r, s, A.swert[i][r])));
     S.W && S.layout(S.W, S.H); S.los();

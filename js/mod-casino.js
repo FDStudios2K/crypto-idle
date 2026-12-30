@@ -13,14 +13,14 @@ const Casino = (() => {
     teil: 20000,                                         // base ist mindestens s.run durch diese Zahl: größter Sloteinsatz 0,5 % von allem Verdienten, Blackjack und Roulettetisch 6 %, mit Treuestufe bis zum Doppelten
     neben: .25,                                          // Nebenwetten beim Blackjack: höchstens dieser Anteil des Limits
     tisch: 1200,                                         // Roulette: höchster Einsatz am ganzen Tisch in Sekunden
-    platz: 3, teilen: 4,                                 // Blackjack: Plätze in einer Runde, so oft lässt sich je Platz teilen
+    platz: 3, teilen: 4, bj: 1.2,                            // Blackjack: Plätze in einer Runde, so oft lässt sich je Platz teilen, Gewinn bei Blackjack mal Einsatz
     risiko: 5,                                           // so oft hintereinander lässt sich ein Gewinn verdoppeln
     max: 2500,                                           // höchster Gewinn einer Slotrunde, mal Einsatz
     pkt: 20, pktTisch: 240,                              // so viele Treuepunkte bringt ein Einsatz höchstens (beim Kauf von Freispielen je Dreh gerechnet)
     vip: [0, 300, 1500, 6000, 20000, 60000], lim: [1, 1.2, 1.4, 1.6, 1.8, 2], gratis: [0, 5, 10, 15, 20, 30], gsec: 5, // Treuestufen: Punkte, Faktor auf die Limits, geschenkte Drehs und ihr Einsatz in Sekunden
   };
   const VIP = ['Gast', 'Bronze', 'Silber', 'Gold', 'Platin', 'Diamant'];
-  const RTP = { gold: .959, bull: .967, buch: .958, falke: .972, mond: .954, bj: .998, ro: .973, pp: .939, tp: .954 };
+  const RTP = { gold: .96, bull: .96, buch: .96, falke: .96, mond: .96, bj: .989, ro: .986, zahl: .973, pp: .939, tp: .954 }; // ro: einfache Chancen, zahl: alles andere am Roulettetisch
   const base = (s, d) => Math.max(d.norm, .5, s.run / Z.teil), X = s => s.x.casino, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z;
   const sum = a => a.reduce((x, y) => x + y, 0), cents = v => Math.round(v * 100) / 100;
   const ziehe = (w, rnd) => { let r = rnd() * sum(w), i = 0; while (i < w.length - 1 && (r -= w[i]) >= 0) i++; return i; }; // Nummer nach Gewicht
@@ -51,12 +51,12 @@ const Casino = (() => {
     pay: { 0: [3, 12, 60], 7: [2, 8, 40], 3: [1.5, 6, 25], 4: [1.2, 5, 18], 5: [1, 4, 14], 6: [1, 3, 10], 8: [.7, 2, 6], 9: [.6, 1.6, 5], 10: [.4, 1.3, 4], 11: [.4, 1.2, 4] }, // 3, 4, 5 gleiche, mal Einsatz
     //       W   D   M   Berg Lore GPU Lat Kro Rub Sma Sap Ame
     w: [[0, 4.6, 16.6, 5, 6, 8, 9, 4, 13, 14, 15, 16], [10, 4.6, 16.6, 5, 6, 8, 9, 4, 13, 14, 15, 16], [11, 4.6, 16.6, 5, 6, 8, 9, 4, 13, 14, 15, 16], [11, 4.6, 16.6, 5, 6, 8, 9, 4, 13, 14, 15, 16], [10, 4.6, 16.6, 5, 6, 8, 9, 4, 13, 14, 15, 16]],
-    fw: [0, 0, 9, 2.4, 6, 8, 9, 4, 13, 14, 15, 16],        // Freispiele: viele Münzen, der Bergmann sammelt sie ein
+    fw: [0, 0, 9, 2.409, 6, 8, 9, 4, 13, 14, 15, 16],        // Freispiele: viele Münzen, der Bergmann sammelt sie ein
     frei: { 3: 10, 4: 12, 5: 15 }, mult: [1, 2, 3, 5],     // Freispiele je Dynamit; jeder vierte Bergmann bringt zehn weitere Drehs und den nächsten Faktor
     val: [[.5, 30], [1, 34], [2, 20], [3, 9], [5, 5], [10, 1.6], [25, .3]], // Werte der Münzen, mal Einsatz, mit Gewicht
     jack: { mini: 10, minor: 25, major: 100, grand: 1000 }, jw: { mini: 5, minor: 2, major: .35 }, // Jackpots in der Tresorrunde, Grand nur bei vollem Feld
     halt: 6, hp: .065,                                      // ab so vielen Münzen Tresorrunde; Chance je leerem Feld und Dreh
-    kauf: 43,                                               // Freispiele kaufen, mal Einsatz
+    kauf: 44,                                               // Freispiele kaufen, mal Einsatz
   };
   const wert = rnd => G.val[ziehe(G.val.map(v => v[1]), rnd)][0];
   function goldFeld(w, rnd) { // Feld als 5 Spalten zu 3 Symbolen, höchstens ein Dynamit je Walze
@@ -94,11 +94,11 @@ const Casino = (() => {
   // 0 Bulle (Freispiele), 1 Rakete, 2 Sportwagen, 3 Uhr, 4 Champagner, 5 Stern, 6 Blitz, 7 Klee, 8 Mond, 9 Flamme, 10 kleine Kugel, 11 große Kugel (Faktor)
   const B = {
     pay: { 2: [1, 4, 15], 1: [.8, 2.5, 10], 3: [.6, 2, 7], 4: [.5, 1.5, 5], 5: [.3, .8, 2.5], 6: [.25, .7, 2], 7: [.2, .5, 1.5], 8: [.15, .4, 1.2], 9: [.1, .3, 1] }, // 3, 4, 5 Walzen von links, je Gewinnweg, mal Einsatz
-    sc: { 3: 2, 4: 10, 5: 100 }, frei: 10, plus: 5,       // Bullen: Gewinn mal Einsatz; Freispiele; ab zwei Bullen in den Freispielen fünf dazu
+    sc: { 3: 1, 4: 10, 5: 100 }, frei: 10, plus: 5,       // Bullen: Gewinn mal Einsatz; Freispiele; ab zwei Bullen in den Freispielen fünf dazu
     //  Bul Rak Aut Uhr Cha Ste Bli Kle Mon Fla Kug Kug
-    w: [4.1, 9, 7, 11, 12, 15, 17, 19, 21, 23, 2, .12], fw: [2.4, 9, 7, 11, 12, 15, 17, 19, 21, 23, 7, .6],
+    w: [4.1, 9, 7, 11, 12, 15, 17, 19, 21, 23, 1.97, .12], fw: [2.4, 9, 7, 11, 12, 15, 17, 19, 21, 23, 7, .6],
     ku: [[2, 40], [3, 26], [4, 14], [5, 12], [6, 7], [8, 5], [10, 4], [12, 2], [15, 1.4]], kg: [[25, 60], [50, 26], [100, 10], [250, 3], [500, 1]],
-    kauf: 40,
+    kauf: 39,
   };
   const kugel = (v, rnd) => { const l = v == 11 ? B.kg : B.ku; return l[ziehe(l.map(q => q[1]), rnd)][0]; };
   // Gewinne eines Felds: jedes Symbol, das von links auf mindestens drei Walzen nebeneinander liegt; Wege = Anzahlen miteinander malgenommen
@@ -141,8 +141,8 @@ const Casino = (() => {
     lines: G.lines.slice(0, 10),
     pay: { 1: [1, 10, 100, 500], 2: [.5, 4, 40, 200], 3: [.5, 3, 10, 75], 4: [.5, 3, 10, 75], 5: [0, .5, 4, 15], 6: [0, .5, 4, 15], 7: [0, .5, 2.5, 10], 8: [0, .5, 2.5, 10], 9: [0, .5, 2.5, 10] }, // 2, 3, 4, 5 gleiche, mal Einsatz
     //  Buch For Mas Sch Ska  A   K   Q   J   10
-    w: [[3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6], [3.8, 3.5, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.6]],
-    fw: [3.8, 5.6, 7.4, 11, 11, 12, 12, 12, 12, 12],
+    w: [[3.8, 3.65, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.45], [3.8, 3.65, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.45], [3.8, 3.65, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.45], [3.8, 3.65, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.45], [3.8, 3.65, 4.7, 7.8, 7.8, 14, 14, 14.6, 14.6, 14.45]],
+    fw: [3.8, 5.55, 7.4, 11, 11, 12, 12, 12, 12, 12],
     sc: { 3: 2, 4: 20, 5: 200 }, frei: 10, kauf: 53,
   };
   /* Rückgabe { g, f, m, l, sc Bücher, scw Gewinn der Bücher, w, frei: { n, s: Sondersymbol, w, d: [{ f, l, sc, scw, wa: [Walzen, auf denen es wächst], ww: Gewinn daraus, plus, w }] } } */
@@ -162,10 +162,10 @@ const Casino = (() => {
     lines: G.lines.slice(0, 10),
     pay: { 2: [.5, 5, 20, 60], 3: [.4, 4, 14, 40], 4: [.3, 3, 10, 30], 5: [.2, 2, 8, 20], 6: [.2, 1.5, 6, 15], 7: [0, .7, 2.2, 8], 8: [0, .7, 2.2, 8], 9: [0, .5, 1.6, 6], 10: [0, .5, 1.6, 6], 11: [0, .5, 1.6, 6] },
     //        Fal Tor Aug Kob Ank Lot Kru  A   K   Q   J  10
-    w: [[0, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.4, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.4, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.4, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [0, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13]],
+    w: [[0, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.31, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.31, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [3.31, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13], [0, 3.7, 4.5, 5.5, 6.5, 7.5, 8.5, 12, 12, 13, 13, 13]],
     ff: 4, // Gewicht des Falken in den Freispielen
     leiter: [6, 5, 4, 3, 2], // Tafeln von unten nach oben, jeder Falke in den Freispielen macht die unterste zur nächsthöheren
-    sc: { 3: 2, 4: 20, 5: 100 }, frei: 12, plus: [0, 1, 3, 5], kauf: 79,
+    sc: { 3: 2, 4: 20, 5: 100 }, frei: 12, plus: [0, 1, 3, 5], kauf: 78,
   };
   const FAF = FA.w.map((g, c) => g.map((v, i) => i == 0 && c > 0 && c < 4 ? FA.ff : v));
   // Ein Dreh: st Stufe der Leiter vorher. Rückgabe { f gezogenes Feld, vo Walzen mit Falke, l, sc, scw, w }
@@ -183,11 +183,11 @@ const Casino = (() => {
     lines: G.lines,
     pay: { 2: [0, 1.5, 6, 30], 3: [0, 1, 4, 18], 4: [0, .8, 3, 12], 5: [0, .6, 2, 8], 6: [0, .5, 1.6, 6], 7: [0, .3, .9, 3], 8: [0, .3, .8, 2.5], 9: [0, .25, .7, 2.2], 10: [0, .2, .6, 2], 11: [0, .2, .6, 2] },
     //        Rak Mon Hun Ali UFO Sat Mün Rin Erd Mar Eis Gas
-    w: [[0, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.1, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16]],
+    w: [[0, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.127, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.127, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.127, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16], [1.127, 3.9, 5, 6, 7, 8, 9, 12, 13, 15, 16, 16]],
     fr: 5.65, nr: .83,             // Gewicht der Rakete in den Freiflügen und in den Weiterdrehs
     sc: { 3: 2, 4: 10, 5: 50 }, frei: 8, plus: 3, // so viele Freiflüge dazu je neuer Höhe
     hoch: 3, stufen: 4,          // je drei Raketen eine Höhe weiter, neue Raketen starten dort mit einem Faktor mehr
-    kauf: 71,
+    kauf: 70,
   };
   const moW = (rak, mond = 1) => MO.w.map((g, c) => g.map((v, i) => i == 0 ? c ? rak : 0 : i == 1 ? v * mond : v)), MOW = [moW(MO.w[1][0]), moW(MO.fr), moW(MO.nr, 0)];
   // Ein Dreh samt Weiterdrehs: s: [{ f, rk: [[Walze, Reihe, Faktor, neu]], x Faktor zusammen, l, r ohne Faktor, w }]
@@ -215,7 +215,7 @@ const Casino = (() => {
   function risiko(s, d, farbe, rnd = E.zufall) { const x = X(s), q = x.ri; kasse(s); if (!q || s.eur < q.v) return null; s.eur -= q.v; const k = Math.floor(rnd() * 52), gut = (farbe == 'rot') == rot(k), v = gut ? q.v * 2 : 0; x.off = { g: 'ri', v, e: q.v }; x.ri = gut && q.n > 1 ? { v, n: q.n - 1 } : null; return { k, gut, v }; }
 
   // ================= Blackjack =================
-  // 6 Decks, jede Runde frisch gemischt. Der Dealer zieht bis 16 und steht auf jeder 17. Blackjack zahlt 3:2, Versicherung 2:1. Bis zu drei Plätze (Z.platz), je Platz bis zu viermal teilen (Z.teilen), auch Asse, danach wird jede Hand ganz normal gespielt und darf verdoppelt werden
+  // 6 Decks, jede Runde frisch gemischt. Der Dealer zieht bis 16 und steht auf jeder 17. Blackjack zahlt 6:5 (Z.bj) und gewinnt auch gegen einen Blackjack des Dealers, Versicherung 2:1. Bis zu drei Plätze (Z.platz), je Platz bis zu viermal teilen (Z.teilen), auch Asse, danach wird jede Hand ganz normal gespielt und darf verdoppelt werden
   // Runde y = { p: Plätze [{ i 0 bis 2, e, pp, tp, s: {pp, tp} Treffer, sw deren Auszahlung }], h: Hände [{ c Karten, e Einsatz, p Platz in y.p, sp geteilt, dp verdoppelt, zu, r Ergebnis, w Auszahlung }], a Hand am Zug, d Dealer, ins Versicherung, set Einsatz zusammen, win Auszahlung, ph 'vers' | 'spiel' | 'ende' }
   // Karte k = 0 bis 311, k % 52: Farbe (0 Pik, 1 Herz, 2 Karo, 3 Kreuz) mal 13 plus Wert (0 Ass bis 12 König)
   const farbe = k => Math.floor(k % 52 / 13), rang = k => k % 13, punkte = k => rang(k) == 0 ? 11 : Math.min(10, rang(k) + 1), rot = k => farbe(k) == 1 || farbe(k) == 2;
@@ -250,7 +250,7 @@ const Casino = (() => {
   }
   function ende(s, y) { // abrechnen; das Geld liegt in x.off, bis die Karten auf dem Tisch liegen
     const D = zahl(y.d).t, db = isBJ(y.d); y.ph = 'ende'; let v = sum(y.p.map(q => q.sw)) + (y.ins && db ? y.ins * 3 : 0);
-    for (const h of y.h) { const t = zahl(h.c).t, bj = isBJ(h.c) && !h.sp; h.r = t > 21 ? 'zuviel' : db ? bj ? 'gleich' : 'weg' : bj ? 'bj' : D > 21 || t > D ? 'gut' : t == D ? 'gleich' : 'weg'; h.w = { bj: h.e * 2.5, gut: h.e * 2, gleich: h.e }[h.r] || 0; v += h.w; if (h.r == 'bj') X(s).st.bj++; }
+    for (const h of y.h) { const t = zahl(h.c).t, bj = isBJ(h.c) && !h.sp; h.r = t > 21 ? 'zuviel' : bj ? 'bj' : db ? 'weg' : D > 21 || t > D ? 'gut' : t == D ? 'gleich' : 'weg'; h.w = { bj: h.e * (1 + Z.bj), gut: h.e * 2, gleich: h.e }[h.r] || 0; v += h.w; if (h.r == 'bj') X(s).st.bj++; }
     y.win = cents(v); X(s).off = { g: 'bj', v: y.win, e: y.set };
   }
 
@@ -260,10 +260,10 @@ const Casino = (() => {
   // Feld als Text: 'rot', 'd2' … oder Zahlen 'n17', 'n17,20', 'n16,17,19,20' …. Rückgabe die Zahlen darin
   const felder = {}; const feld = k => felder[k] || (felder[k] = AUSSEN[k] ? Array.from({ length: 37 }, (_, n) => n).filter(AUSSEN[k]) : /^n\d+(,\d+)*$/.test(k) ? k.slice(1).split(',').map(Number).filter(n => n < 37) : []);
   const quote = k => { const n = feld(k).length; return n ? 36 / n - 1 : 0; }, grenze = (s, d, k) => { const m = Z.tisch * base(s, d) * Z.lim[stufe(s)]; return AUSSEN[k] ? m : m * Math.min(1, 6 / (quote(k) + 1)); }; // auf einzelne Zahlen darf man weniger setzen, wie an echten Tischen
-  // Drehen mit den Einsätzen w = { Feld: Betrag }. Rückgabe { n Zahl, v Auszahlung, e Einsatz, l: [gewonnene Felder] }
+  // Drehen mit den Einsätzen w = { Feld: Betrag }. Bei der Null kommt auf einfache Chancen (1 zu 1) der halbe Einsatz zurück (La Partage). Rückgabe { n Zahl, v Auszahlung, e Einsatz, l: [gewonnene Felder], h: [Felder mit halbem Einsatz zurück] }
   function dreh(s, d, w, rnd = E.zufall, fest) {
     const l = Object.entries(w).filter(([k, v]) => v > 0 && feld(k).length), e = sum(l.map(q => q[1])); if (!l.length || s.eur < e || e > Z.tisch * base(s, d) * Z.lim[stufe(s)] * 1.001) return null; const x = X(s); kasse(s); setze(s, d, e);
-    const n = fest ?? Math.floor(rnd() * 37), g = l.filter(([k]) => feld(k).includes(n)), v = sum(g.map(([k, q]) => q * (quote(k) + 1))); x.off = { g: 'ro', v: cents(v), e }; x.zahl = [n, ...x.zahl].slice(0, 20); if (g.some(([k]) => feld(k).length == 1)) x.st.plein++; return { n, v: cents(v), e, l: g.map(q => q[0]) };
+    const n = fest ?? Math.floor(rnd() * 37), g = l.filter(([k]) => feld(k).includes(n)), hb = n ? [] : l.filter(([k]) => quote(k) == 1 && AUSSEN[k]), v = sum(g.map(([k, q]) => q * (quote(k) + 1))) + sum(hb.map(q => q[1])) / 2; x.off = { g: 'ro', v: cents(v), e }; x.zahl = [n, ...x.zahl].slice(0, 20); if (g.some(([k]) => feld(k).length == 1)) x.st.plein++; return { n, v: cents(v), e, l: g.map(q => q[0]), h: hb.map(q => q[0]) };
   }
 
   // ---------- Spielstand ----------

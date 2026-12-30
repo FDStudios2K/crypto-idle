@@ -96,7 +96,8 @@ window.Sfx = (() => {
   }
   // ton: Tempo und damit Tonhöhe der Aufnahme (2 = eine Oktave höher), laut: Faktor auf die Lautstärke
   function play(name, x = 0, ton = 1, laut = 1) {
-    const T = TON[name]; if (!on || !T) return; if (!live()) return wake(); x = +x || 0;
+    const T = TON[name]; if (!on || !T || ort == 'casino' && !name.startsWith('ca_')) return; // im Casino schweigt das übrige Spiel
+    if (!live()) return wake(); x = +x || 0;
     const t = ctx.currentTime; if (t - (lastAt[name] ?? -9) < (T.g ?? .03)) return; if (voices > (T.g < .06 ? MAXV : MAXV * 2)) return; lastAt[name] = t;
     const i = wahl(T, name, x), q = lade(name, i); if (q.b) return los(T, i, q, x, t, 0, ton, laut);
     const c = ctx, spaet = T.p == 'stadt' ? 3 : Math.max(.25, T.t[i][3] * .4); q.then(b => { if (c !== ctx || !on || !live()) return; const w = ctx.currentTime - t; if (w < spaet) los(T, i, b, x, ctx.currentTime, w, ton, laut); }, () => { }); // zu spät geladen: lieber still als hinterher

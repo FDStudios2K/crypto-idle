@@ -9,7 +9,7 @@
   const lauter = q => { q.los = 1; q.U.uKl.value = 99; return q; };
   // Freispielsymbole zahlen auch selbst
   async function streu(X, s, w, bis) { if (!w) return; const z = zellenMit(X, s); for (const [c, r] of z) { const q = X.sy(c, r); X.schein(q, 1.1, .15); X.glanz(q, .6); X.S.tw(.6, k => { q.puls = Math.sin(k * PI) * 1.2; }, 'lin'); } X.sfx('muenze', 2); X.hud.win(bis, .4); await X.S.wait(X.turbo ? .3 : .6); }
-  async function ende(X, w, titel = 'Freispiele beendet') { X.hud.frei(null); X.aufraeumen(); X.frei = null; X.gew = null; X.sfx('bilanz'); await X.hud.banner(titel, null, 1.4, w); X.stimmung(0); }
+  async function ende(X, w, titel = 'Freispiele beendet') { X.normal(); X.hud.frei(null); X.aufraeumen(); X.frei = null; X.gew = null; X.sfx('bilanz'); await X.hud.banner(titel, null, 1.4, w); X.stimmung(0); }
   // Dunkler Schleier vor den Walzen, damit davor etwas wirken kann
   const schleier = X => { const m = new T.Mesh(flach, sm({ ...ADD, depthTest: false, vertexShader: 'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vU;uniform float uO;uniform vec3 uC;void main(){float d=length(vU);gl_FragColor=vec4(uC*exp(-d*d*2.2)*.5*uO,.80*uO);}', uniforms: { uO: { value: 0 }, uC: { value: vec(X.A.bg) } } })); m.renderOrder = 55; m.visible = false; X.innen.add(m); return { zu(k, d = .3) { const a = m.material.uniforms.uO, v = a.value; m.visible = true; m.scale.set(5.12, 3 * X.CH + .1, 1); m.position.z = .2; return X.S.tw(d, t => { a.value = mix(v, k, t); m.visible = a.value > .01; }); } }; };
   const lichter = (X, farbe) => [0, 1, 2, 3, 4].map(c => { const m = X.licht(2, farbe, X.S); m.renderOrder = 5; X.innen.add(m); return { m, an(k = 1) { const u = m.material.uniforms.uK, v = u.value; m.visible = true; m.position.set(X.xv(c), 0, -.1); m.scale.set(1, 3 * X.CH, 1); return X.S.tw(.25, t => { u.value = mix(v, k, t); m.visible = u.value > .01; }); } }; });
@@ -38,7 +38,7 @@
     }
     async function frei(r, vor) {
       await X.einstieg(zellenMit(X, 0), `${r.frei.n} Freispiele`, 'Das Buch sucht dein Sondersymbol aus'); X.frei = r.frei; X.gew = C.BU.fw; await auswahl(r.frei.s); let ges = vor, tot = r.frei.n;
-      for (let i = 0; i < r.frei.d.length; i++) {
+      for (let i = 0; i < r.frei.d.length; i++) { X.normal();
         const q = r.frei.d[i]; hud.frei(i + 1, tot); X.aufraeumen(.1); await X.dreh(q.f, NULLEN); if (q.l.length) { await X.linien(q.l, ges); ges += wS(q.l); } if (q.scw) { ges += q.scw; await streu(X, 0, q.scw, ges); } if (q.wa) { await wachsen(q, r.frei.s, ges); ges += q.ww; }
         if (q.plus) { tot += q.plus; hud.frei(i + 1, tot); S.blitz(.8); S.konf(S.W / 2, S.H * .55, 60, GOLD, 900); sfx('frei'); await hud.banner(`+${q.plus} Freispiele`, 'Drei Bücher', 1.5); } await S.wait(X.turbo ? .1 : .28);
       } hud.sonder(null); await ende(X, r.frei.w); return ges;
@@ -64,7 +64,7 @@
     }
     async function frei(r, vor) {
       await X.einstieg(zellenMit(X, 1), `${r.frei.n} Freispiele`, 'Jeder Falke wertet deine Tafeln auf', 'tor'); X.frei = r.frei; let ges = vor, tot = r.frei.n; hud.leiter(0); X.gew = gewichte(0);
-      for (let i = 0; i < r.frei.d.length; i++) {
+      for (let i = 0; i < r.frei.d.length; i++) { X.normal();
         const q = r.frei.d[i]; hud.frei(i + 1, tot); X.aufraeumen(.1); await dreh(q); if (q.l.length) { await X.linien(q.l, ges); ges += wS(q.l); } if (q.scw) { ges += q.scw; await streu(X, 1, q.scw, ges); }
         if (q.nach > q.st) await aufwerten(q); const p = C.FA.plus[q.vo.length]; if (p) { const t = text(`+${p}`, { f: '#ffffff', g: '#8ff0e4', r: '#0a3a4a' }); await Promise.all(L.map(s => X.flug(t, s, { x: -2, y: 1.5 * X.CH + .5 }, .4, .6))); tot += p; hud.frei(i + 1, tot); sfx('sammel', p); }
         if (q.sc > 2) { tot += C.FA.frei; hud.frei(i + 1, tot); S.blitz(.8); S.konf(S.W / 2, S.H * .55, 60, GOLD, 900); sfx('tor'); await hud.banner(`+${C.FA.frei} Freispiele`, 'Die Tore stehen offen', 1.5); } await S.wait(X.turbo ? .1 : .28);
@@ -99,7 +99,7 @@
     }
     async function frei(r, vor) {
       await X.einstieg(zellenMit(X, 1), `${r.frei.n} Freiflüge`, `Je ${C.MO.hoch} Raketen geht es eine Höhe weiter`); X.frei = r.frei; hoehe = 0; let ges = vor, tot = r.frei.n; hud.hoehe(HOEHE[0], 0); X.gew = C.MO.w[2].map((v, i) => i ? v : C.MO.fr); const farbe = S.bg.uC.value;
-      for (let i = 0; i < r.frei.d.length; i++) {
+      for (let i = 0; i < r.frei.d.length; i++) { X.normal();
         const q = r.frei.d[i]; hud.frei(i + 1, tot); X.aufraeumen(.1); ges = await fahrt(q, ges); if (q.scw) { ges += q.scw; await streu(X, 1, q.scw, ges); } hud.hoehe(HOEHE[q.h], q.nach >= C.MO.stufen ? C.MO.hoch : q.nach > q.h ? C.MO.hoch : q.rak % C.MO.hoch);
         if (q.nach > q.h) { hoehe = q.nach; tot += (q.nach - q.h) * C.MO.plus; hud.frei(i + 1, tot); hud.hoehe(HOEHE[hoehe], hoehe >= C.MO.stufen ? C.MO.hoch : q.rak % C.MO.hoch); sfx('hoehe', hoehe); S.blitz(.9); S.beben(.8); X.buzz(40); const a = farbe.clone(), b = vec(HF[hoehe]); S.tw(1.2, k => { farbe.lerpVectors(a, b, k); }); for (let j = 0; j < (S.low ? 14 : 34); j++) S.add({ x: rnd(S.W), y: rnd(-S.H * .4, 0), vy: rnd(900, 1700) * S.u(), z: rnd(8, 18) * S.u(), l: 1.3, k: 2, c: S.F(pick(['#ffffff', HF[hoehe]])) }); X.aufraeumen(.1); await hud.banner(`Höhe: ${HOEHE[hoehe]}`, `+${(q.nach - q.h) * C.MO.plus} Freiflüge, neue Raketen starten mit ×${hoehe + 1}`, X.turbo ? 1.4 : 2); }
         if (q.sc > 2) { tot += C.MO.frei; hud.frei(i + 1, tot); sfx('frei'); S.blitz(.8); await hud.banner(`+${C.MO.frei} Freiflüge`, 'Drei Monde', 1.5); } await S.wait(X.turbo ? .1 : .28);
