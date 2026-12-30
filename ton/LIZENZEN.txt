@@ -9,7 +9,7 @@ Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library 
    11088, 113552, 127160, 348923, 352493, 415074, 521933, 59194, 610703, 709623, 770032
 
 2. SoundKit von Soundza, https://github.com/soundza/soundkit (Ton: CC0 1.0, LICENSE-AUDIO)
-   achievement-sparkle, affirmative-decision-chime, bah-dum-tss-sting, bamboo-swoosh-3, book-page-flip, brass-fanfare-stinger, bright-bell-chime,
+   achievement-sparkle, affirmative-decision-chime, bah-dum-tss-sting, bamboo-swoosh-3, brass-fanfare-stinger, bright-bell-chime,
    bright-notification-chime, camera-flash-clicks, camera-shutter-snap, cartoon-balloon-pop, cash-register-closing, champagne-cork-pop,
    chime-notification, confirm-ui-beep, confirm-ui-chime, cover-paper-tear-1, crowd-clapping, crystal-shimmer, crystalline-shimmer-sting,
    distant-star-sparkle, dslr-camera-shots, error-notification-tone, error-wrong-action, fail-party-horn-wah-wah, fairy-dust-shimmer,
@@ -17,9 +17,9 @@ Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library 
    level-complete-stinger, light-switch-click-off, light-switch-click, long-crash-cymbal, magical-sparkle-shimmer, mechanical-keyboard-keystroke,
    melodic-shimmer-sting, microwave-ding, money-bag-jingle, paper-3, paper-crumple, paper-rip, party-popper-pop-with-air-rush,
    phone-notification-chime, pizzicato-jingle-6, popping-squeak, power-down-sweep, power-up-apply-chime, quick-air-whoosh, reverse-cymbal-crash,
-   sci-fi-success-chime, shimmering-harp-arpeggio, short-crash-cymbal, small-padlock-opening, snare-drumroll, soft-light-switch-click, sparkle-1,
+   sci-fi-success-chime, shimmering-harp-arpeggio, short-crash-cymbal, snare-drumroll, soft-light-switch-click, sparkle-1,
    sparkle-shimmer, stadium-crowd-applause, success-fanfare, switch-1, tight-snare-drumroll, toggle-switch, two-tone-hint-chime, typewriter-ding,
-   ui-chime, ui-submit-click, vhs-glitch, vibraphone-sting, victory-fanfare-sting, vinyl-rewind, warm-crash-cymbal, wrong-answer-buzzer-long
+   ui-chime, ui-submit-click, vhs-glitch, vibraphone-sting, vinyl-rewind, warm-crash-cymbal, wrong-answer-buzzer-long
 
 3. Fugue State Audio, found sounds, aus dem Stargate Sample Pack (CC0 1.0)
    coinshake1, coinshake2, lid-swirl
@@ -31,9 +31,9 @@ Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library 
    chipsStack6, diceThrow2, dieShuffle1
 
 5. Kenney, RPG Audio, https://kenney.nl (CC0 1.0)
-   bookClose, bookFlip1, bookFlip2, bookFlip3, bookPlace1, bookPlace2, cloth1, cloth2, cloth3, cloth4, clothBelt, creak1, creak2, doorClose_1,
-   doorClose_2, doorClose_3, doorClose_4, doorOpen_1, doorOpen_2, dropLeather, footstep00, footstep01, footstep02, footstep03, footstep04, footstep05,
-   footstep06, footstep08, handleCoins, handleCoins2, handleSmallLeather, handleSmallLeather2, metalClick, metalLatch
+   bookClose, bookFlip1, bookFlip2, bookFlip3, bookPlace1, bookPlace2, cloth2, cloth3, cloth4, clothBelt, creak1, creak2, doorClose_1,
+   doorClose_2, doorClose_3, doorClose_4, doorOpen_1, doorOpen_2, dropLeather, footstep01, footstep03,
+   handleCoins, handleCoins2, handleSmallLeather, metalClick, metalLatch
 
 6. Kenney, Impact Sounds, https://kenney.nl (CC0 1.0)
    impactMetal_heavy_001, impactMetal_heavy_003, impactMining_000, impactMining_003
@@ -67,23 +67,23 @@ Die Sammlungen lagen gebündelt in https://github.com/Robj1925/free-sfx-library 
    wood_slam_01, wood_squeak_01, wood_squeak_02, sfx100v2_air_02, sfx100v2_door_03, sfx100v2_footstep_01, sfx100v2_footstep_02,
    sfx100v2_footstep_wood_02, sfx100v2_footstep_wood_03, sfx100v2_footstep_wood_04, sfx100v2_glass_01, sfx100v2_glass_02, sfx100v2_glass_05,
    sfx100v2_items_01, sfx100v2_items_02, sfx100v2_lock_open_01, sfx100v2_loop_machine_02, sfx100v2_loop_water_02, sfx100v2_metal_05,
-   sfx100v2_switch_01, sfx100v2_switch_02, sfx100v2_thunder_01, bang_10, cannon_02, cannon_05, fw_01, fw_03, fw_04, fw_06, alarm_02, alarm_03,
+   sfx100v2_switch_01, sfx100v2_switch_02, sfx100v2_thunder_01, bang_10, cannon_02, cannon_05, fw_01, fw_03, fw_04, fw_06, alarm_02,
    machine_01, machine_04, machine_05, bfh1_falling_04, bfh1_glass_breaking_01, bfh1_glass_breaking_04, bfh1_glass_falling_02, bfh1_metal_falling_01,
    bfh1_metal_falling_02, bfh1_rock_falling_01, bfh1_rock_falling_02, bfh1_rock_falling_03, bfh1_rock_falling_05, bfh1_rock_falling_09,
    bfh1_wood_breaking_03, blade_01, blade_03, book_01, book_02, book_04, chain_01, chain_02, item_coins_01, item_coins_02, item_coins_03,
-   item_coins_04, item_gem_04, item_misc_02, item_misc_03, item_misc_04, item_misc_05, item_misc_06, item_stone_01, lock_02, stones_01, stones_03,
+   item_coins_04, item_gem_04, item_misc_02, item_misc_03, item_misc_04, item_misc_05, item_stone_01, lock_02, stones_01, stones_03,
    stones_04, wood_03
 
 10. OpenGameArt, verschiedene Urheber, über das npm-Paket game-sound-effects (CC0 1.0)
-   applause-1, arrow-1, bell-1, bell-2, bell-3, bell-4, bell-5, bicycle_horn-1, bubbles-1, camera-2, camera-3, campfire-2, car_horn-1, car_start-1,
-   cash-1, chain-1, chain-3, chime-1, chime-2, chime-3, chime-4, clang-4, crickets-1, crowd-1, ding-1, ding-2, ding-3, ding-4, dishes-1, dog-1, dog-2,
+   applause-1, arrow-1, bell-1, bell-2, bell-3, bell-4, bell-5, bicycle_horn-1, bubbles-1, campfire-2, car_horn-1, car_start-1,
+   cash-1, chain-3, chime-1, chime-2, chime-3, chime-4, clang-4, crickets-1, crowd-1, ding-1, ding-2, ding-3, ding-4, dishes-1, dog-1, dog-2,
    dog-3, doorbell-1, drill-2, drink-2, drum-4, drumroll-1, eat-1, electric-1, forest-2, ground_slam-2, ice-1, ice-2, ice-3, ice-4, laugh-1, laugh-2,
    lever-1, magic-1, magic-2, magic-3, magic-4, magic-5, ocean_wave-1, page_turn-1, page_turn-2, page_turn-4, page_turn-5, paper-1, paper-2, pencil-1,
    phone_ring-2, phone_ring-3, plastic-1, plastic-2, pop-1, pop-2, pop-3, pop-4, pour-1, rain-1, scream-1, siren-1, splash-1, splash-3, splash-5,
    spray-2, squish-2, squish-4, steam_whistle-1, typing-1, unlock-2, whoosh-1, wind-1, wind-2, wind-3, wind-4, wing_flap-1, zipper-1
 
 11. Freesound, verschiedene Urheber (CC0-Teil von FSD50K), über das npm-Paket game-sound-effects (CC0 1.0)
-   firework-1, firework-4, gavel-1, lighter-3, owl-2, tambourine-1, tambourine-2, tire_skid-2, tire_skid-3, trumpet-1, trumpet-3
+   firework-1, firework-4, gavel-1, lighter-3, owl-2, tambourine-1, tambourine-2, tire_skid-3, trumpet-1, trumpet-3
 
 12. Kenney, Sci-fi Sounds, Impact Sounds, RPG Audio, https://kenney.nl (CC0 1.0)
    computerNoise_000, explosionCrunch_002, explosionCrunch_004, thrusterFire_001, thrusterFire_002, thrusterFire_004
