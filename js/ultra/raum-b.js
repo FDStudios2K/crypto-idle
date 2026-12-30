@@ -1,4 +1,4 @@
-/* Räume 7, 8, 11 und 12 in der Grafikstufe Ultra. Bausteine: js/ultra/raum.js und raum-a.js (U.B), Racks, Laufwege und Sperrflächen: js/rooms-b.js. Einheit: 1 = 1 Meter. */
+/* Räume 6, 7, 9 und 13 in der Grafikstufe Ultra. Bausteine: js/ultra/raum.js und raum-a.js (U.B), Racks, Laufwege und Sperrflächen: js/rooms-b.js. Einheit: 1 = 1 Meter. */
 (() => {
   const T = THREE, U = Ultra, PI = Math.PI, ph = PI / 2, { modell, viele, flaeche, farbe, leucht, setz, quader, rund, rohr, walze, gruppe, an, schirm, monitor, tastatur, buecher, becher, kurse, konsole, leitung, glas, huelle, licht, druck, wort, laptop, karton, rng, platz, kicker, chrom, stahl, schwarz, weiss, gummi, messing, scheibe, ring, platte, eiche, tisch, kueche, drucker, palette, wand } = U.B;
   const reihe = (n, f) => Array.from({ length: n }, (_, i) => f(i)), sammel = g => (...m) => m.flat(9).forEach(k => k && g.add(k)), kante = farbe('#23262b', .5, .3), gelb = farbe('#d0a52c', .6);
@@ -19,8 +19,8 @@
   let lochbild; const lochboden = () => lochbild || (lochbild = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#b9c0c6'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#23282e'; for (let i = 0; i < 14; i++) for (let k = 0; k < 14; k++) { x.beginPath(); x.arc(24 + i * 16, 24 + k * 16, 5, 0, 7); x.fill(); } x.fillStyle = '#5d646c'; x.fillRect(0, 0, 256, 3); x.fillRect(0, 0, 3, 256); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.encoding = T.sRGBEncoding; return new T.MeshStandardMaterial({ map: t, roughness: .4, metalness: .1 }); })());
   const paneele = (len, h, mat, fuge, breite = 1.2) => gruppe(quader(len, h, .16, mat, 0, 0, -.08, { kachel: 2 }), reihe(Math.floor(len / breite), i => quader(.012, h, .004, fuge, -len / 2 + (i + .5) * breite, 0, .002)));
 
-  // ---------- 7 Loft-Büro ----------
-  U.NEU[7] = {
+  // ---------- 6 Loft-Büro ----------
+  U.NEU[6] = {
     licht: { sky: '#eef0f0', ground: '#a09586', hemi: .66, sun: { color: '#fff1da', int: .66, pos: [6, 11, 7] } },
     bau() {
       const W = 19, D = 15, H = 3.2, g = new T.Group(), add = sammel(g), hinten = an(new T.Group(), 0, 0, -D / 2), links = an(new T.Group(), -W / 2, 0, 0, ph), hin = sammel(hinten), li = sammel(links), bet = flaeche('betonwand', { hell: 1.5, ton: '#f4f1ec', relief: .8 });
@@ -42,7 +42,7 @@
     },
   };
 
-  // ---------- 8 Halle 7 ----------
+  // ---------- 7 Halle 7 ----------
   const hochregal = seed => { const R = rng(seed * 991), blau = farbe('#1f4a80', .45, .2), oran = farbe('#c8601e', .45, .2), g = gruppe([-1.4, 1.4].map(x => [[-.45, .45].map(z => quader(.09, 3.5, .08, blau, x, 0, z)), reihe(5, i => leitung([[x, .15 + i * .66, i % 2 ? .45 : -.45], [x, .81 + i * .66, i % 2 ? -.45 : .45]], .016, stahl))]), [.12, 1.2, 2.28].map(y => [[-.45, .45].map(z => quader(2.72, .11, .05, oran, 0, y, z)), quader(2.72, .02, .85, stahl, 0, y + .09, 0)])); let n = seed;
     [.12, 1.2, 2.28].forEach(y => [-.9, 0, .9].forEach(x => { const k = R(), p = flaeche('sperrholz', { ton: '#d8c6a4' }); g.add(gruppe(reihe(4, i => quader(.82, .02, .15, p, x, y + .19, -.33 + i * .22)), [-.33, 0, .33].map(q => quader(.08, .08, .8, p, x + q, y + .11, 0)))); const P = (w, h, d, a, b) => g.add(karton(w, h, d, x + a, y + .21 + b, 0, 0, n++)); if (k < .12) return; if (k < .3) { g.add(viele('euro-box', [[x - .2, y + .21, 0, 0, .8], [x + .2, y + .21, 0, 0, .8], [x - .2, y + .545, 0, 0, .8]])); return; } if (k < .6) { P(.38, .3, .72, -.2, 0); P(.38, .3, .72, .2, 0); P(.38, .3, .72, -.2, .305); if (R() > .4) P(.38, .3, .72, .2, .305); } else { P(.78, .34, .74, 0, 0); P(.5, .24, .6, -.1, .345); } })); return g; };
   // Förderband: die Pakete darauf bewegt js/rooms-b.js (y = .64, x von -3.95 bis 2.75)
@@ -52,7 +52,7 @@
   const spind = n => gruppe(reihe(n, i => { const x = (i - (n - 1) / 2) * .37, m = farbe(i % 2 ? '#4f6472' : '#5b7180', .4, .25); return [rund(.36, 1.85, .48, .008, m, x, .06, 0), quader(.32, 1.78, .008, m, x, .09, .242), reihe(4, k => quader(.18, .008, .004, kante, x, 1.62 + k * .035, .247)), quader(.018, .1, .02, stahl, x + .12, .98, .25)]; }), quader(n * .37, .06, .42, schwarz));
   const hubwagen = () => { const r = farbe('#a8301f', .4, .2); return gruppe([-1, 1].map(k => rund(.16, .06, 1.15, .015, r, k * .2, .05, .1)), rund(.5, .3, .2, .03, r, 0, .06, -.52), leitung([[0, .3, -.58], [0, 1.15, -.88]], .022, schwarz), ring(.1, .016, schwarz, 0, 1.24, -.91, { rx: -.35 }), [-1, 1].map(k => scheibe(.08, .05, schwarz, k * .06, .08, -.56, { rz: ph })), quader(.02, .001, .02, r)); };
   const tor = (w, h, offen, blech) => gruppe([-1, 1].map(k => quader(.14, h + .1, .2, kante, k * (w / 2 + .07), 0, .06)), rund(w + .4, .42, .4, .03, farbe('#3a3e44', .45, .3), 0, h, .12), reihe(Math.round((1 - offen) * h / .22), i => rund(w, .212, .035, .008, blech, 0, h - .22 * (i + 1), .02)), quader(w, .07, .05, schwarz, 0, h * offen - .07, .02));
-  U.NEU[8] = {
+  U.NEU[7] = {
     licht: { sky: '#eceae6', ground: '#8c867e', hemi: .62, sun: { color: '#ffe9c8', int: .7, pos: [8, 10, 5] } },
     bau() {
       const W = 24, D = 18, H = 5, blech = flaeche('wellblech', { hell: 1.7, ton: '#eef2f3' }), stahlt = farbe('#3b4148', .45, .35);
@@ -78,12 +78,12 @@
 
   const schnee = () => flaeche('schnee', { hell: 1.05, relief: .8 });
 
-  // ---------- 11 Serverhalle ----------
+  // ---------- 9 Serverhalle ----------
   const schleuse = () => gruppe(walze(.95, .95, .06, kante, 0, 0, 0, { seg: 48 }), walze(.97, .97, .16, farbe('#e3e6e8', .35), 0, 2.28, 0, { seg: 48 }), ring(.96, .012, leucht('#7fd0ff', 2), 0, 2.27, 0, { rx: ph }), setz(new T.Mesh(new T.CylinderGeometry(.9, .9, 2.22, 48, 1, true), farbe('#c4dbe4', .04, .1, { transparent: true, opacity: .22, side: T.DoubleSide, depthWrite: false })), 0, 1.17, 0, { schatten: false }), [-1, 1].map(k => quader(.06, 2.24, .06, stahl, k * .64, .06, .64)), scheibe(.8, .01, gummi, 0, .065, 0));
   const tresen = w => gruppe(rund(w, 1.05, .16, .02, eiche(), 0, 0, .34), platte(w + .1, .4, farbe('#e8e8e6', .3), 0, 1.05, .28, .04), platte(w - .1, .6, farbe('#e8e8e6', .4), 0, .72, -.1), [-1, 1].map(s => rund(.08, 1.05, .8, .01, eiche(), s * (w / 2 - .02), 0, .02)), quader(w - .1, .02, .01, leucht('#ffe0b0', 1.4), 0, .06, .425), an(monitor(.52, .3, konsole), -.4, .72, -.05, PI), an(tastatur(), -.4, .72, -.28), modell('topfpflanze', w / 2 - .3, 1.09, .28, { s: 1.1 }));
   const weltkarte = (c, w, h) => { const R = rng(8); c.fillStyle = '#081018'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(90,150,190,.16)'; c.lineWidth = 1; for (let i = 1; i < 18; i++) { c.beginPath(); c.moveTo(w * i / 18, 0); c.lineTo(w * i / 18, h); c.stroke(); } for (let i = 1; i < 9; i++) { c.beginPath(); c.moveTo(0, h * i / 9); c.lineTo(w, h * i / 9); c.stroke(); } const L = [[.2, .3, .11, .15], [.25, .42, .05, .08], [.31, .66, .055, .17], [.36, .16, .04, .07], [.5, .28, .05, .09], [.53, .55, .065, .19], [.62, .26, .09, .12], [.73, .3, .11, .15], [.7, .46, .035, .09], [.8, .5, .05, .06], [.86, .72, .06, .08]]; const inland = (x, y) => L.some(([a, b, r, s]) => ((x - a) / r) ** 2 + ((y - b) / s) ** 2 < 1 + .35 * Math.sin(x * 60) * Math.cos(y * 47)); c.fillStyle = '#3f8fb4'; const s = w / 170; for (let i = 0; i < 170; i++) for (let k = 0; k < 74; k++) if (inland(i / 170, k / 74)) { c.globalAlpha = .5 + R() * .5; c.beginPath(); c.arc((i + .5) * s, (k + .5) * h / 74, s * .34, 0, 7); c.fill(); } c.globalAlpha = 1; const P = [[.2, .34], [.5, .3], [.75, .33], [.31, .68], [.86, .7], [.53, .6], [.64, .3]]; c.strokeStyle = 'rgba(255,190,90,.75)'; c.lineWidth = s * .5; P.forEach((a, i) => { const b = P[(i * 3 + 1) % P.length]; c.beginPath(); c.moveTo(a[0] * w, a[1] * h); c.quadraticCurveTo((a[0] + b[0]) / 2 * w, (Math.min(a[1], b[1]) - .2) * h, b[0] * w, b[1] * h); c.stroke(); }); c.fillStyle = '#ffd48a'; P.forEach(a => { c.beginPath(); c.arc(a[0] * w, a[1] * h, s * 1.1, 0, 7); c.fill(); }); };
   const lounge = (x, z) => an(gruppe(modell('sofa-alt', 0, 0, -.9, { s: 1.08 }), modell('sessel-lounge', -1.6, 0, .25, { ry: ph, s: .9 }), modell('couchtisch-rund', 0, 0, .35, { s: .75 }), modell('notizblock', .1, .48, .3, { s: .9 }), modell('teppich', 0, .003, .1, { s: 1.25 })), x, 0, z);
-  U.NEU[11] = {
+  U.NEU[9] = {
     licht: { sky: '#eef2f6', ground: '#9aa2aa', hemi: .66, sun: { color: '#ffffff', int: .58, pos: [7, 13, 7] } },
     bau() {
       const W = 26, D = 20, H = 3.6, z = -D / 2, x = -W / 2, g = new T.Group(), add = sammel(g), wa = flaeche('putz', { ton: '#e4e7ea', relief: .3, hell: 1.1 }), dunkel = farbe('#2c343d', .5, .1), f = farbe('#a9b1b8', .6), hinten = an(paneele(W, H, wa, f), 0, 0, z), links = an(paneele(D, H, wa, f), x, 0, 0, ph), hin = sammel(hinten), li = sammel(links);
@@ -106,7 +106,7 @@
   };
   const gelbe = (w, d, x, z) => quader(w, .004, d, gelb, x, .001, z);
 
-  // ---------- 12 Alpenbunker: Hochsicherheits-Rechenzentrum im Berg ----------
+  // ---------- 13 Alpenbunker: Hochsicherheits-Rechenzentrum im Berg ----------
   // Maße wie in js/rooms-b.js: spiegelbildlich um x = 0, Reaktor in der Mitte, links und rechts ein Block aus 8 Reihen zu 9 Schränken
   const FX = 0, FZ = -.4, ZR = reihe(8, i => -7.4 + i * 2), RI = 5.7, RA = RI + 8 * 1.05, RM = (RI + RA) / 2, RL = 9 * 1.05, BX = 4.55, SEITEN = [-1, 1];
   const anthrazit = farbe('#3b444c', .45, .35), hellgrau = farbe('#dfe3e5', .4, .05), kuehl = farbe('#6d93a8', .42, .2), anzeige = '#a9d6ea';
@@ -121,7 +121,7 @@
   const arbeitsplatz = (x, z, seed) => { const w = 2.3, t = farbe('#e6e8e9', .4); return an(gruppe(quader(w, .035, .82, t, 0, .705, 0), [-1, 1].map(s => [quader(.05, .68, .62, anthrazit, s * 1.05, .02, 0), quader(.07, .03, .76, anthrazit, s * 1.05, 0, 0)]), quader(w - .2, .34, .02, anthrazit, 0, .34, -.3), [[-.68, .2], [0, 0], [.68, -.2]].map(([a, r], i) => an(monitor(.64, .37, i == 1 ? konsole : kurse(seed + i, '#7fb6cf')), a, .74, i == 1 ? -.24 : -.17, r)), an(tastatur(), 0, .74, .14), rund(.42, .55, .5, .01, hellgrau, .74, .08, 0)), x, 0, z); };
   const empfang = w => gruppe(rund(w, 1.08, .14, .02, hellgrau, 0, 0, .34), quader(w + .06, .035, .34, anthrazit, 0, 1.08, .28), quader(w - .1, .035, .62, farbe('#e6e8e9', .4), 0, .705, -.1), [-1, 1].map(s => quader(.05, 1.08, .8, hellgrau, s * (w / 2 - .02), 0, .01)), quader(w, .03, .012, kuehl, 0, .1, .412), an(monitor(.52, .3, konsole), -.4, .74, -.05, PI), an(tastatur(), -.4, .74, -.28), modell('topfpflanze', w / 2 - .3, 1.115, .28, { s: 1.1 }));
   const sofa = w => { const st = farbe('#8d979e', .95), n = Math.round(w / .8); return gruppe(rund(w, .2, .8, .04, st, 0, .16, 0), rund(w, .5, .2, .06, st, 0, .3, -.32), [-1, 1].map(s => rund(.16, .44, .8, .05, st, s * (w / 2 - .08), .16, 0)), reihe(n, i => rund((w - .34) / n - .01, .16, .6, .05, farbe('#9aa4ab', .95), (i - (n - 1) / 2) * (w - .34) / n, .34, .08)), [-1, 1].map(s => [-.32, .32].map(q => quader(.04, .16, .04, anthrazit, s * (w / 2 - .1), 0, q)))); };
-  U.NEU[12] = {
+  U.NEU[13] = {
     licht: { sky: '#f1f4f6', ground: '#a2a9af', hemi: .7, sun: { color: '#fffaf3', int: .5, pos: [8, 14, 8] } },
     behalte: c => c.userData.anzeige || !c.isMesh && !c.isPoints && Math.abs(c.position.x - FX) < .01 && Math.abs(c.position.z - FZ) < .01, // große Anzeige und Fusionsreaktor mit seinen Bewegungen
     bau(def, alt) {

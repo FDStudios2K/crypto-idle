@@ -10,8 +10,8 @@ const Coups = (() => {
   const Z = {
     // Überfälle
     loc: 1, first: 420, gap: [1500, 2700],        // ab diesem Standort; der erste kommt nach so vielen Sekunden dort, danach in diesem Abstand
-    n: [[1, 2], [4, 3], [8, 4]],                  // ab Standort: so viele Diebe
-    t: [11, 8, 8], late: 4, fast: .033, profi: [5, .35],            // rein, packen, raus (s); jeder weitere kommt später; je Standort so viel schneller. profi: ab diesem Standort mit dieser Chance eine Profibande, die vorher die Notrufleitung kappt
+    n: [[1, 2], [4, 3], [7, 4]],                  // ab Standort: so viele Diebe
+    t: [11, 8, 8], late: 4, fast: .04, profi: [5, .35],            // rein, packen, raus (s); jeder weitere kommt später; je Standort so viel schneller. profi: ab diesem Standort mit dieser Chance eine Profibande, die vorher die Notrufleitung kappt
     hit: .7, hitMax: .96, zug: 6.5,              // Zugriff: Chance, höchstens, Pause danach (s)
     secu: [.045, .12, .45, 15, 7],                // Security: Wirkung je Stufe (höchstens 1), dadurch mehr Chance, kürzere Pause, eigener Zugriff alle ... bis ... s
     part: .012, voll: .1, bounty: 30,             // jeder Dieb nimmt diesen Anteil der Karten mit, zusammen liegt höchstens dieser Anteil im Versteck (danach trägt jeder nur noch eine Karte weg); Finderlohn je gefasstem Dieb (Sekunden Ertrag)
@@ -22,17 +22,17 @@ const Coups = (() => {
   };
   // Ausrüstung: add = Wirkung je Stufe, sec = Preis in Sekunden Ertrag, loc = nötiger Standort je Stufe
   const GEAR = [
-    { id: 'cam', name: 'Kameras', text: 'Sehen Diebe schon im Treppenhaus.', add: 4, hit: .04, sec: [150, 420, 1100], loc: [1, 3, 7], info: l => `Diebe ${l * 4} s früher bemerkt, Zugriff +${l * 4} %` },
-    { id: 'tuer', name: 'Stahltür', text: 'Geht schwer auf. Vor allem von innen.', add: 4, sec: [150, 420, 1100], loc: [1, 3, 7], info: l => `Diebe brauchen ${l * 4} s länger nach draußen` },
-    { id: 'ruf', name: 'Notrufleitung', text: 'Direkt auf den Schreibtisch der Wache.', at: [33, 29, 26], sec: [200, 540, 1400], loc: [2, 4, 8], info: l => `Polizei nach ${[33, 29, 26][l - 1]} s da und fasst alle, die noch im Haus sind` },
+    { id: 'cam', name: 'Kameras', text: 'Sehen Diebe schon im Treppenhaus.', add: 4, hit: .04, sec: [150, 420, 1100], loc: [1, 3, 6], info: l => `Diebe ${l * 4} s früher bemerkt, Zugriff +${l * 4} %` },
+    { id: 'tuer', name: 'Stahltür', text: 'Geht schwer auf. Vor allem von innen.', add: 4, sec: [150, 420, 1100], loc: [1, 3, 6], info: l => `Diebe brauchen ${l * 4} s länger nach draußen` },
+    { id: 'ruf', name: 'Notrufleitung', text: 'Direkt auf den Schreibtisch der Wache.', at: [33, 29, 26], sec: [200, 540, 1400], loc: [2, 4, 7], info: l => `Polizei nach ${[33, 29, 26][l - 1]} s da und fasst alle, die noch im Haus sind` },
   ], GB = Object.fromEntries(GEAR.map(g => [g.id, g]));
   // Ziele: sec = Einsatz in Sekunden Ertrag, heat = Verdacht, gift = Zugabe, wenn der letzte Raum klappt, m = Beute dafür etwas kleiner
   const LIST = [
     { id: 'lager', name: 'Versteck der Bande', loc: 1, sec: 30, heat: 0, lager: 1, text: 'Hier stapeln die Diebe deine Karten. Die Polizei rufen sie eher nicht.', rooms: ['Hoftor', 'Werkstatt', 'Wachhund', 'Büro der Bande', 'Lagerraum'] },
     { id: 'hafen', name: 'Lagerhalle am Hafen', loc: 2, sec: 180, heat: 4, m: 1, text: 'Zollfreie Ware, müde Wachleute und sehr viele Möwen.', rooms: ['Zaun', 'Laderampe', 'Wachstube', 'Kamerahalle', 'Kühlcontainer'] },
     { id: 'auktion', name: 'Auktionshaus', loc: 4, sec: 360, heat: 6, m: .96, gift: 'box', giftText: 'Dazu ein Paket', text: 'Zum Ersten, zum Zweiten, und weg.', rooms: ['Lieferanteneingang', 'Garderobe', 'Saalwache', 'Lichtschranken', 'Schmucklager'] },
-    { id: 'labor', name: 'Konzernlabor', loc: 7, sec: 600, heat: 8, m: .98, gift: 'punkte', giftText: 'Dazu 4 Forschungspunkte', text: 'Baupläne, die es offiziell gar nicht gibt.', rooms: ['Tiefgarage', 'Personalschleuse', 'Nachtwache', 'Serverraum', 'Reinraum'] },
-    { id: 'bank', name: 'Privatbank', loc: 9, sec: 1200, heat: 11, m: 1, text: 'Der Tresor ist älter als der Direktor. Und schwerer.', rooms: ['Seiteneingang', 'Schalterhalle', 'Wachraum', 'Lasergang', 'Tresor'] },
+    { id: 'labor', name: 'Konzernlabor', loc: 6, sec: 600, heat: 8, m: .98, gift: 'punkte', giftText: 'Dazu 4 Forschungspunkte', text: 'Baupläne, die es offiziell gar nicht gibt.', rooms: ['Tiefgarage', 'Personalschleuse', 'Nachtwache', 'Serverraum', 'Reinraum'] },
+    { id: 'bank', name: 'Privatbank', loc: 8, sec: 1200, heat: 11, m: 1, text: 'Der Tresor ist älter als der Direktor. Und schwerer.', rooms: ['Seiteneingang', 'Schalterhalle', 'Wachraum', 'Lasergang', 'Tresor'] },
   ], BY = Object.fromEntries(LIST.map(t => [t.id, t])), ROOMS = Z.W.length;
   // Leute: fee = Anteil am Einsatz
   const CREW = [
@@ -128,7 +128,7 @@ const Coups = (() => {
   }
   function zurueck(s, d, f) { // Karten aus dem Versteck: auf freie Plätze, der Rest wird verkauft
     const x = X(s); let left = Math.ceil(lostN(s) * f), frei = Math.max(0, d.slots - d.used); const r = { n: 0, sold: 0, e: 0 };
-    for (let i = x.lost.length - 1; i >= 0 && left > 0; i--) { const n = Math.min(left, x.lost[i]); if (!n) continue; x.lost[i] -= n; left -= n; const a = Math.min(n, frei), b = n - a; s.cards[i] += a; frei -= a; r.n += n; r.sold += b; r.e += b * E.CARDS[i].cost * E.B.used; } if (r.e) gain(s, r.e, r.e); x.st.zur += r.n; return r;
+    for (let i = x.lost.length - 1; i >= 0 && left > 0; i--) { const n = Math.min(left, x.lost[i]); if (!n) continue; x.lost[i] -= n; left -= n; const a = E.passt(s, i) ? Math.min(n, frei) : 0, b = n - a; s.cards[i] += a; frei -= a; r.n += n; r.sold += b; r.e += b * E.CARDS[i].cost * E.B.used; } if (r.e) gain(s, r.e, r.e); x.st.zur += r.n; return r;
   }
 
   function tick(s, d, dt, emit, rnd) {

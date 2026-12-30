@@ -1,4 +1,4 @@
-/* Räume 7, 8, 11 und 12: Büroetage, Lagerhalle, Serverhalle, Alpenbunker (mit Fusionskraftwerk). Hallenbad und Bohrinsel stehen in rooms-c.js, der U-Bahnhof in rooms-d.js.
+/* Räume 6, 7, 9 und 13: Büroetage, Lagerhalle, Serverhalle, Alpenbunker (mit Fusionskraftwerk). Die übrigen Rechenzentren (8, 10, 11, 12) stehen in rooms-c.js und rooms-d.js.
    Möbel stehen in `items` als [Bauteil, x, z, Drehung, Breite, Tiefe]; daraus entstehen Bild UND Sperrfläche (blocks),
    beides passt also immer zusammen. Breite 0 = nur Zierde, keine Sperrfläche. */
 (() => {
@@ -104,7 +104,7 @@
   // ================= 6 Büroetage: Vormittagslicht, Eiche, Koralle, Türkis =================
   const waterCooler = MB.wasser, highTable = MB.stehtisch, bean = MB.sack, kitchen = MB.kueche(), printer = MB.drucker, meeting = MB.konferenz(), coffee = MB.couchtisch, kicker = MB.kicker, pingpong = MB.tennis;
   const glassWall = () => group(box(3.4, 2.2, .04, '#bff0ee', 0, .06, 0, GL), box(3.4, .06, .08, '#ffffff', 0, 0, 0), box(3.4, .07, .08, '#ffffff', 0, 2.26, 0), range(4, i => box(.06, 2.3, .08, '#ffffff', -1.67 + i * 1.113, 0, 0)), range(3, i => box(1.05, .16, .045, '#f3f6f4', -1.113 + i * 1.113, 1.12, 0, GL)));
-  room(7, {
+  room(6, {
     size: [19, 15], bg: '#a8dcec', sky: '#ffffff', ground: '#e8c9a0', hemi: 0.62, sun: { color: '#fff0d2', int: 0.6, pos: [6, 11, 7] }, rackType: 'cabinet',
     racks: range(5, i => -4.4 + i * 1.9).flatMap(z => row(6, -2.625, z, 1.05, 0)), per: 16,
     items: [
@@ -179,7 +179,7 @@
   };
   const vending = MB.automat;
   const benches = MB.bankgruppe;
-  room(8, {
+  room(7, {
     size: [24, 18], bg: '#efb064', sky: '#fff1d6', ground: '#c98f55', hemi: 0.6, sun: { color: '#ffd296', int: 0.66, pos: [8, 10, 5] }, rackType: 'cabinet',
     racks: range(5, i => -5.4 + i * 2).flatMap(z => row(9, -4.2, z, 1.05, 0)), per: 16,
     items: [
@@ -232,7 +232,7 @@
   const reception = MB.tresen();
   const lounge = () => group(at(sofa('#4a5a9c', 1.9, { kissen: '#aeb6c4' })(), 0, 0, -.9), at(sofa('#7d8797', 1.4, { kissen: '#4a5a9c' })(), -1.6, 0, .25, H), at(MB.couchtisch(), 0, 0, .35));
   const spare9 = () => group(pallet(0, 0, 0, 0), range(2, i => [box(.5, 1.3, .8, '#26307a', -.29 + i * .58, .14, 0), box(.42, 1.16, .02, '#34e6ff', -.29 + i * .58, .2, .405, GL), range(6, k => box(.36, .05, .02, '#4b5bff', -.29 + i * .58, .28 + k * .18, .41))]));
-  room(11, {
+  room(9, {
     size: [26, 20], bg: '#3246c8', sky: '#f3f6ff', ground: '#8f9bff', hemi: .62, sun: { color: '#ffffff', int: .48, pos: [7, 13, 7] }, rackType: 'cabinet',
     racks: range(6, i => -7 + i * 2.1).flatMap(z => row(16, -7.875, z, 1.05, 0)),
     items: [
@@ -369,7 +369,7 @@
     ticks.unshift((t, dt, q) => { // läuft vor den Schwärmen
       const f = q.fusion ? 1 : 0;
       if (q.fusion !== undefined || on === null) { if (on !== f) { const start = f && (on === 0 || fusSeen === 0) && !calm(); clock = f ? (start ? 0 : 99) : -1; on = f; if (q.fusion !== undefined) fusSeen = f; } }
-      if (f && FUS.ignite) { on = fusSeen = 1; clock = calm() ? 99 : 0; FUS.ignite = false; } // von außen: ROOMS[12].fusion.ignite = true spielt den Aufstart (erneut) ab
+      if (f && FUS.ignite) { on = fusSeen = 1; clock = calm() ? 99 : 0; FUS.ignite = false; } // von außen: ROOMS[13].fusion.ignite = true spielt den Aufstart (erneut) ab
       if (on) clock += dt;
       const c = clock, ign = soft((c - 4.2) / 1.3), run = on && ign > 0;
       S.coil = i => on ? pop((c - 1.1 - i * .15) / .7) : 0; S.col = on ? soft((c - 3) / 1) : 0; S.ign = on ? ign : 0; S.line = on ? soft((c - 5) / 2.2) : 0;
@@ -385,7 +385,7 @@
   }
 
   const platz12 = seed => desk({ top: '#eef0f1', leg: B12.dunkel, acc: '#8b9ca7', scr: B12.anzeige, n: 3, w: 2.3, seed });
-  room(12, {
+  room(13, {
     size: [36, 28], bg: '#c3ccd3', sky: '#f8fafc', ground: '#b4bcc3', hemi: .66, sun: { color: '#fffaf2', int: .46, pos: [8, 14, 8] }, rackType: 'cabinet', fusion: FUS,
     racks: ROWS.flatMap(z => [...row(NX, -RA, z, 1.05, 0), ...row(NX, RI, z, 1.05, 0)]),
     items: [
