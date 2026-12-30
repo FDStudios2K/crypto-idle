@@ -1,9 +1,9 @@
 /* Überfälle und eigene Coups (kein DOM). Oberfläche: ui-coups.js, Diebe im Raum: world.js (diebe).
-   Überfall: Ab und zu kommen Diebe an den aktuellen Standort, gehen zu den Racks, packen Karten ein und laufen hinaus. Jeder Dieb hat drei Abschnitte (rein, packt, raus), in denen man ihn mit einem Zugriff (grab) erwischen kann. Die angezeigte Chance ist die echte.
+   Überfall: Ab und zu brechen Diebe am aktuellen Standort die Tür auf (tor), schleichen zu den Racks, packen Karten ein und rennen hinaus. Jeder Dieb hat drei Abschnitte (rein, packt, raus), in denen man ihn mit einem Zugriff (grab) erwischen kann. Die angezeigte Chance ist die echte.
    Kameras melden früher und machen Zugriffe sicherer, die Stahltür hält die Diebe länger auf, die Notrufleitung holt die Polizei, die alle fasst, die noch da sind. Security greift von allein zu und macht eigene Zugriffe schneller und sicherer.
    Wer entkommt, nimmt ein paar Karten mit. Sie liegen dann im Versteck der Bande und lassen sich mit einem Coup zurückholen.
    Coup: fünf Räume, in jedem zwei Wege (leise, schnell). Klappt es, kommt Beute dazu. Geht es schief, geht Alarm an: leise eine Lampe, schnell zwei. Bei drei Lampen ist alles weg. Nach jedem Raum kann man flüchten, je mehr Lampen brennen, desto riskanter. Leute und Beobachten verbessern die Chancen, Verdacht (Contacts) verschlechtert sie.
-   Zustand s.x.coups = { lv:{cam,tuer,ruf} Stufen, in: s bis zum nächsten Überfall, raid: {t, cd, auto, pol, pro Profibande, k gestohlen, n, th:[{z Abschnitt, t Rest, T Dauer, i Karte, k Anzahl}]} | null, lost: [Anzahl je Karte im Versteck], cd: Pause bis zum nächsten Coup,
+   Zustand s.x.coups = { lv:{cam,tuer,ruf} Stufen, in: s bis zum nächsten Überfall, raid: {tor Sekunden, bis die Tür nachgibt, t, cd, auto, pol, pro Profibande, k gestohlen, n, th:[{z Abschnitt, t Rest, T Dauer, w wartet so lange vor der Tür, i Karte, k Anzahl}]} | null, lost: [Anzahl je Karte im Versteck], cd: Pause bis zum nächsten Coup,
    look: {id, left} Beobachten | null, play: laufender Coup {id, e Einsatz, v Beute (Anteil des Einsatzes), n Raum, a Lampen, kn Bonus, crew:[…], w:[{t,p,g} leise, schnell]} | null, st, wall }. Überfälle gibt es nur, solange man da ist. */
 const Coups = (() => {
   // ---------- Zahlen ----------
@@ -11,7 +11,7 @@ const Coups = (() => {
     // Überfälle
     loc: 1, first: 420, gap: [1500, 2700],        // ab diesem Standort; der erste kommt nach so vielen Sekunden dort, danach in diesem Abstand
     n: [[1, 2], [4, 3], [7, 4]],                  // ab Standort: so viele Diebe
-    t: [11, 8, 8], late: 4, fast: .04, profi: [5, .35],            // rein, packen, raus (s); jeder weitere kommt später; je Standort so viel schneller. profi: ab diesem Standort mit dieser Chance eine Profibande, die vorher die Notrufleitung kappt
+    tor: 7, t: [11, 8, 8], late: 4, fast: .04, profi: [5, .35],            // tor: so lange brechen sie an der Tür, vorher läuft keine Uhr; dann rein, packen, raus (s); jeder weitere kommt später; je Standort so viel schneller. profi: ab diesem Standort mit dieser Chance eine Profibande, die vorher die Notrufleitung kappt
     hit: .7, hitMax: .96, zug: 6.5,              // Zugriff: Chance, höchstens, Pause danach (s)
     secu: [.045, .12, .45, 15, 7],                // Security: Wirkung je Stufe (höchstens 1), dadurch mehr Chance, kürzere Pause, eigener Zugriff alle ... bis ... s
     part: .012, voll: .1, bounty: 30,             // jeder Dieb nimmt diesen Anteil der Karten mit, zusammen liegt höchstens dieser Anteil im Versteck (danach trägt jeder nur noch eine Karte weg); Finderlohn je gefasstem Dieb (Sekunden Ertrag)
@@ -75,20 +75,20 @@ const Coups = (() => {
   const beste = s => { let r = -1; s.cards.forEach((n, i) => { if (n > 0 && (r < 0 || E.CARDS[i].rate > E.CARDS[r].rate)) r = i; }); return r; };
   function starte(s, d, emit = () => {}, rnd = E.zufall, pro) {
     const x = X(s), i = beste(s); if (x.raid || i < 0) return null; const n = anzahl(d.top), f = 1 - Z.fast * d.top, k = Math.max(1, Math.min(Math.round(d.used * Z.part), Math.floor((d.used * Z.voll - lostN(s)) / n))), ruf = lvl(s, 'ruf'); pro = pro ?? (d.top >= Z.profi[0] && rnd() < Z.profi[1]);
-    x.raid = { t: 0, cd: 0, auto: secu(d) ? 6 : -1, pol: ruf && !pro ? GB.ruf.at[ruf - 1] : -1, pro: +pro, n, k: 0, got: 0, th: Array.from({ length: n }, (_, j) => { const T = [Z.t[0] * f + GB.cam.add * lvl(s, 'cam') + j * Z.late, Z.t[1] * f, Z.t[2] * f + GB.tuer.add * lvl(s, 'tuer')]; return { z: 0, t: T[0], T, i, k }; }) };
+    x.raid = { tor: Z.tor, t: 0, cd: 0, auto: secu(d) ? 6 : -1, pol: ruf && !pro ? GB.ruf.at[ruf - 1] : -1, pro: +pro, n, k: 0, got: 0, th: Array.from({ length: n }, (_, j) => { const T = [Z.t[0] * f + GB.cam.add * lvl(s, 'cam') + j * Z.late, Z.t[1] * f, Z.t[2] * f + GB.tuer.add * lvl(s, 'tuer')]; return { z: 0, t: T[0], T, i, k, w: j * Z.late }; }) };
     x.st.raid++; emit('coups:raid', { n, pro: +pro }); return x.raid;
   }
   const da = r => r.th.filter(q => q.z < 3).length;
   function fasse(s, r, q) { q.z = 4; r.got++; X(s).st.dieb++; }
   // Zugriff auf Dieb j. Rückgabe { ok } oder null, wenn es gerade nicht geht
   function grab(s, d, j, emit = () => {}, rnd = E.zufall, auto) {
-    const r = X(s).raid, q = r?.th[j]; if (!q || q.z > 2 || !auto && r.cd > 0) return null; const ok = rnd() < hit(s, d); if (auto) r.auto = Z.secu[3] - (Z.secu[3] - Z.secu[4]) * secu(d); else r.cd = pause(d);
+    const r = X(s).raid, q = r?.th[j]; if (!q || q.z > 2 || r.tor > 0 || !auto && r.cd > 0) return null; const ok = rnd() < hit(s, d); if (auto) r.auto = Z.secu[3] - (Z.secu[3] - Z.secu[4]) * secu(d); else r.cd = pause(d);
     if (ok) fasse(s, r, q); emit('coups:grab', { j, ok, auto: !!auto }); if (!da(r)) schluss(s, d, emit); return { ok };
   }
   function stehle(s, r, q) { let k = q.k, got = 0; for (const i of [q.i, ...E.CARDS.map((_, i) => i).sort((a, b) => E.CARDS[b].rate - E.CARDS[a].rate)]) { const n = Math.min(k, s.cards[i]); if (n > 0) { s.cards[i] -= n; X(s).lost[i] += n; k -= n; got += n; } if (!k) break; } q.z = 3; r.k += got; X(s).st.weg++; X(s).st.karten += got; }
   function schluss(s, d, emit, pol) { const x = X(s), r = x.raid; x.raid = null; const v = r.got * Z.bounty * base(d); if (v) gain(s, v, 0); if (!r.k && r.got) x.st.sauber++; emit('coups:end', { n: r.n, got: r.got, k: r.k, v, pol: !!pol }); }
   function raidTick(s, d, dt, emit, rnd) {
-    const r = X(s).raid; r.t += dt; r.cd = Math.max(0, r.cd - dt);
+    const r = X(s).raid; if (r.tor > 0) { if ((r.tor -= dt) > 0) return; dt = -r.tor; r.tor = 0; emit('coups:auf', { n: r.n }); } r.t += dt; r.cd = Math.max(0, r.cd - dt);
     for (const q of r.th) if (q.z < 3 && (q.t -= dt) <= 0) { if (q.z == 2) { stehle(s, r, q); emit('coups:weg', { k: q.k }); } else { q.z++; q.t += q.T[q.z]; } }
     if (!da(r)) return schluss(s, d, emit); if (r.pol > 0 && (r.pol -= dt) <= 0) { for (const q of r.th) if (q.z < 3) fasse(s, r, q); return schluss(s, d, emit, true); }
     if (r.auto > 0 && (r.auto -= dt) <= 0) { const l = r.th.map((q, j) => j).filter(j => r.th[j].z < 3).sort((a, b) => rest(r.th[a]) - rest(r.th[b])); grab(s, d, l[0], emit, rnd, true); } // die Wache nimmt sich den vor, der am weitesten ist

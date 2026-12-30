@@ -680,7 +680,7 @@ const World = (() => {
   function indoor() { // kleine Deko an freien Wandplätzen im Raum
     for (const o of W.deco || []) { root.remove(o.g); trash(o.g); } W.deco = []; W.more = []; if (W.loc != (st.site | 0) || !BART().deco) return; const [w, d] = W.size, rk = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: (s ? W.R.d + 2 : W.R.w + .4), d: (s ? W.R.w + .4 : W.R.d + 2) }; });
     for (const id of st.deco || []) {
-      if (!IN.includes(id)) continue; const q = BART().deco(id); if (!q || !q.group) continue; BX.setFromObject(q.group); const a = clamp(BX.max.x - BX.min.x, .3, 2) / 2, b = clamp(BX.max.z - BX.min.z, .3, 2) / 2, bl = [...(W.def.blocks || []), ...rk, ...W.more, ...W.plaetze.map(p => WORK().rechteck(p.p, -p.A.w / 2, p.A.w / 2, -p.A.v, p.A.t)), ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : [])], c = W.cat, S = W.def.stations || [];
+      if (!IN.includes(id)) continue; const q = BART().deco(id); if (!q || !q.group) continue; BX.setFromObject(q.group); const a = clamp(BX.max.x - BX.min.x, .3, 2) / 2, b = clamp(BX.max.z - BX.min.z, .3, 2) / 2, bl = [...(W.def.blocks || []), ...rk, ...tuerFrei(), ...W.more, ...W.plaetze.map(p => WORK().rechteck(p.p, -p.A.w / 2, p.A.w / 2, -p.A.v, p.A.t)), ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : [])], c = W.cat, S = W.def.stations || [];
       const ok = (x, z) => !bl.some(o => Math.abs(x - o.x) < a + o.w / 2 + .04 && Math.abs(z - o.z) < b + o.d / 2 + .04) && !S.some(s => Math.abs(x - s.x) < a + .4 && Math.abs(z - s.z) < b + .4) && !(c && Math.abs(x - c.x) < a + .4 && Math.abs(z - c.z) < b + .4);
       let p = null, bs = 1e9; for (let x = -w / 2 + a + .12; x <= w / 2 - a - .12; x += .2) for (let z = -d / 2 + b + .12; z <= d / 2 - b - .12; z += .2) { const e = Math.min(x - a + w / 2, z - b + d / 2, (w / 2 - x - a) * 1.5 + 2, (d / 2 - z - b) * 1.5 + 2); if (e < bs && ok(x, z)) { bs = e; p = [x, z]; } }
       if (!p) { trash(q.group); continue; } const g = new T.Group(); g.add(q.group); g.position.set(p[0], 0, p[1]); g.traverse(m => { if (m.isLight) m.visible = false; }); root.add(g); W.more.push({ x: p[0], z: p[1], w: a * 2, d: b * 2 }); W.deco.push({ g, tick: q.tick });
@@ -769,7 +769,8 @@ const World = (() => {
       setRL('rSky', LC.copy(L.sky).lerp(MAPL.sky, .14 + air * .4 * n).lerp(COZY, n * .3 * (1 - air)), L.hemi * (1 - n * (.22 + air * .12))); setRL('rGr', LC.copy(L.gr).lerp(MAPL.gr, .12), L.hemi * (1 - n * (.2 + air * .1)));
       setRL('rSun', LC.copy(L.sun).lerp(MAPL.sun, (1 - n) * .3 + air * .5 * n).lerp(COZY, n * .5 * (1 - air)), L.int * (.72 + .28 * day) * (1 - n * (.22 + air * .12))); setRL('rGlow', GLOWC, (.62 - air * .3) * k); RL.rK.y = smooth(n * 1.3);
     }
-    lamps.forEach((l, m) => { const q = W && W.lamps && W.lamps[m]; if (!q || !k) { l.intensity = 0; return; } l.color.copy(q.color); l.intensity = q.intensity * k * (1 + .3 * n); l.distance = q.distance; l.decay = q.decay; l.position.setFromMatrixPosition(q.matrixWorld); });
+    if (k && W.alarm > .01) { const p = W.alarm * (.5 + .5 * Math.sin(now * 7)); for (const [n, a] of [['rSky', .3], ['rGr', .3], ['rSun', .12]]) { const o = RL[n], g = (o.x + o.y + o.z) * .5 * (1 - .3 * W.alarm), q = a * p; o.x = o.x * (1 - .3 * W.alarm) * (1 - q) + g * q; o.y = o.y * (1 - .3 * W.alarm) * (1 - q) + g * .16 * q; o.z = o.z * (1 - .3 * W.alarm) * (1 - q) + g * .1 * q; } }
+    lamps.forEach((l, m) => { if (m == 2 && k && W.alarm > .01) { const b = BANDE && BANDE.r.pol > 0 && BANDE.r.pol < 5, p = .5 + .5 * Math.sin(now * (b ? 11 : 7)); l.color.set(b ? '#3f7bff' : '#ff2a1a'); l.intensity = (b ? 1.6 : .9) * k * W.alarm * p; l.distance = 8; l.decay = 1.4; l.position.set(W.tx, 2.2, W.tz + (b ? 1.6 : -.6)); return; } const q = W && W.lamps && W.lamps[m]; if (!q || !k) { l.intensity = 0; return; } l.color.copy(q.color); l.intensity = q.intensity * k * (1 + .3 * n); l.distance = q.distance; l.decay = q.decay; l.position.setFromMatrixPosition(q.matrixWorld); });
   }
   function shade() { // ein Schattenlicht folgt dem Blick; weit draußen reicht ein fast stehendes Bild
     const inR = W && W.ready && open > .3, r0 = Math.max(9, cur.d * (window.Ultra ? .85 : .42)), rad = inR ? Math.max(Math.hypot(...W.size) / 2 + 5, r0 > 24 && window.Ultra ? 42 : r0 > 14 ? 24 : 14) : [14, 24, 42, 75, 165].find(v => v > r0) || 165, q = rad > 160 ? 1e6 : rad / 3, x = inR ? org.x : rad > 160 ? 0 : Math.round(cur.x / q) * q, z = inR ? org.z : rad > 160 ? 0 : Math.round(cur.z / q) * q, k = [x, z, rad, org.x, org.z, SUND.x.toFixed(2), SUND.y.toFixed(2), SUND.z.toFixed(2)].join();
@@ -814,7 +815,7 @@ const World = (() => {
   function trash(o) { o.traverse(m => { m.geometry && m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); if (m.isLight && m.dispose) m.dispose(); for (const q of [].concat(m.material || [])) if (!OWN.has(q) && !q.userData.bleibt) { for (const k of ['map', 'alphaMap', 'emissiveMap']) q[k] && q[k].dispose(); q.dispose(); } }); }
   function leave() {
     if (!W) return; for (const f of W.figs) { lass(f); f.P.dispose(); } for (const p of W.plaetze) WORK().weg(p); W.catM && freeSkin(W.catM); for (const m of W.meshes) if (m) { root.remove(m); m.dispose(); } W.rackM && W.rackM.geometry.dispose();
-    if (W.fu && W.fu.g) { root.remove(W.fu.g); trash(W.fu.g); } if (W.glow) { root.remove(W.glow); W.glow.geometry.dispose(); W.glow.dispose(); } for (const o of W.deco || []) { root.remove(o.g); trash(o.g); } root.remove(W.group);
+    if (W.fu && W.fu.g) { root.remove(W.fu.g); trash(W.fu.g); } if (W.glow) { root.remove(W.glow); W.glow.geometry.dispose(); W.glow.dispose(); } for (const o of W.deco || []) { root.remove(o.g); trash(o.g); } if (W.tuer) { root.remove(W.tuer.group); trash(W.tuer.group); } root.remove(W.group);
     for (const p of P.a) p.l = 0; warn.visible = false; pend = []; W = null;
   }
   const coolOf = i => Array.isArray(st.cool) ? st.cool[i] | 0 : st.cool | 0;
@@ -842,11 +843,19 @@ const World = (() => {
     const gp = new T.PlaneGeometry(1, 1); gp.rotateX(-PI / 2); W.glow = new T.InstancedMesh(gp, spill, N); W.glow.frustumCulled = false; W.glow.renderOrder = 1; W.racks.forEach((r, i) => { OB.position.set(r.x + Math.sin(r.ry) * (W.R.d / 2 + .3), .025 + i * .0006, r.z + Math.cos(r.ry) * (W.R.d / 2 + .3)); OB.rotation.set(0, r.ry, 0); OB.scale.set(W.R.w * 1.75, 1, 1.9); OB.updateMatrix(); W.glow.setMatrixAt(i, OB.matrix); W.glow.setColorAt(i, PC.set('#000')); }); root.add(W.glow);
     W.ct = E.CARDS.map(() => [null, null, null]); W.blank = new T.InstancedMesh(blankCache[type] || (blankCache[type] = blankGeo(type != 'cabinet')), rigMat, N * W.R.n); W.blank.frustumCulled = false; W.blank.receiveShadow = false; W.blank.count = 0; W.meshes.push(W.blank); root.add(W.blank); W.slots = []; for (let i = 0; i < N; i++) SLOTS[type].slice(0, W.per).forEach(s => { OB.position.set(s[0], s[1], s[2]); OB.rotation.set(s[3], 0, 0); OB.scale.setScalar(s[4]); OB.updateMatrix(); W.slots.push({ r: i, m: OB.matrix.clone(), t: -1, i: 0, im: null, pop: 1, wait: 0 }); });
     W.dirty = W.racks.map(() => true); W.first = true; yield;
-    safe('katze', () => def.cat && cat(def.cat)); grid(); yield; safe('arbeit', moebel); yield; safe('deko', indoor); grid(); yield; syncRoom(2); yield; while (W.more1) { safe('team', () => crew(2)); yield; } W.ready = true; W.warm = 4; tellSite();
+    safe('tuer', tuerBau); safe('katze', () => def.cat && cat(def.cat)); grid(); yield; safe('arbeit', moebel); yield; safe('deko', indoor); grid(); yield; syncRoom(2); yield; while (W.more1) { safe('team', () => crew(2)); yield; } W.ready = true; W.warm = 4; tellSite();
+  }
+  // Eingangstür (js/tuer.js) an der offenen Vorderseite, dort, wo dahinter Platz ist und möglichst nah an der üblichen Stelle
+  const tuerFrei = () => W.tuer ? [{ x: W.tx, z: W.size[1] / 2 - .75, w: 1.5, d: 1.5 }] : [];
+  function tuerBau() {
+    if (!window.Tuer) return; const [w, d] = W.size, rk = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: (s ? W.R.d : W.R.w) + .5, d: (s ? W.R.w : W.R.d) + .5 }; }), bl = [...(W.def.blocks || []), ...rk, ...(W.def.stations || []).map(q => ({ x: q.x, z: q.z, w: .3, d: .3 })), ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : [])]; let best = 1e9;
+    for (let x = -w / 2 + 1.3; x <= w / 2 - 1.3; x += .1) { let q = Math.abs(x - w * .22) * .12; for (const b of bl) { const a = Math.min(x + .8, b.x + b.w / 2) - Math.max(x - .8, b.x - b.w / 2), c = Math.min(d / 2, b.z + b.d / 2) - Math.max(d / 2 - 1.7, b.z - b.d / 2); if (a > 0 && c > 0) q += 3 + a * c * 9; } if (q < best) { best = q; W.tx = x; } }
+    W.tz = d / 2 + .02; W.tuer = Tuer.build(W.loc, st.schutz); W.tuer.group.position.set(W.tx, 0, W.tz); root.add(W.tuer.group); W.alarm = 0; if (W.loc) setTimeout(() => { FIG.need('einbruch'); for (const n of ['dieb', 'dieb2']) { FIG.need(n); new Image().src = `img/fig/${n}.webp`; } }, 9000); // Diebe schon einmal laden, damit sie beim Überfall sofort da sind
   }
   // Zustand auf den geladenen Raum anwenden
   function syncRoom(few) {
     let c = st.site == W.loc ? st.cards : null; if (!c && cb.cardsOf) c = cb.cardsOf(W.loc); const ck = c ? c.join() : W.cardsKey || ''; if (ck != W.cardsKey) { W.cardsKey = ck; W.cards = c && c.some(n => n > 0) ? c : []; layout(c || []); W.first = !c; }
+    if (W.tuer && st.schutz && W.tuer.set(st.schutz)) shadeDirty = true;
     const sk = (st.staff || []).join(); if (sk != W.staffKey || !W.figs.length) { W.staffKey = sk; if (W.ready && besetzt() != W.moebelKey) safe('arbeit', () => { for (const f of W.figs) frei(f); moebel(); indoor(); grid(); for (const f of W.figs) { f.key = null; } W.keys.clear(); for (const f of W.figs) { f.plan = []; next(f); } }); safe('team', () => crew(few)); }
     const bad = !!st.fault && (st.faultSite === undefined || st.faultSite == W.loc);
     if (bad != !!W.fault) { if (bad) { const c = W.racks.filter(r => r.spot && r.n), a = c.length ? c : W.racks.filter(r => r.spot); W.fault = pick(a.length ? a : W.racks); if (isOpen()) shake = still ? 0 : .7; } else { const r = W.fault; W.fault = null; if (!still) r.v += 1.6; for (let i = 0; i < 16; i++) part(...rackPt(r), { k: STAR, c: i % 2 ? '#7dff9a' : '#fff', s: .22 * big(), l: rnd(.4, .9), vy: rnd(.4, 1.8), vx: rnd(-.8, .8) }); } }
@@ -928,7 +937,7 @@ const World = (() => {
       const A = p.A, z = A.sitz ? -.4 : -.46, q = WORK().welt(p.p, 0, z); let b = -1, be = 1e9; for (const x of A.sitz ? [-.68, .68, -.9, .9] : [0]) { const [c, e] = near(...WORK().welt(p.p, x, z)); if (c >= 0 && e < be - .02) { b = c; be = e; } }
       p.ok = b >= 0 && be < .34; if (!p.spot) p.spot = { key: 'p' + p.art, platz: p, act: p.art, frei: true }; Object.assign(p.spot, { c: b, x: q[0], z: q[1], ry: p.p.ry });
     }
-    { const c = snap(w * .22, d / 2 - .3); W.door = { key: 'door', c, x: cen(c)[0], z: cen(c)[1], ry: PI / 4, act: 'wave' }; } // hier kommt und geht die Belegschaft
+    { const c = snap(W.tx === undefined ? w * .22 : W.tx, d / 2 - (W.tuer ? .5 : .3)); W.door = { key: 'door', c, x: cen(c)[0], z: cen(c)[1], ry: PI / 4, act: 'wave' }; } // hier kommt und geht die Belegschaft
     if (!W.spots.length) { const [c] = near(0, 0); if (c >= 0) W.spots.push({ key: 'x', c, x: cen(c)[0], z: cen(c)[1], ry: PI / 4, act: 'inspect' }); }
   }
   const cen = s => [W.G.ox + (s % W.G.nx + .5) * CELL, W.G.oz + (Math.floor(s / W.G.nx) + .5) * CELL];
@@ -953,7 +962,7 @@ const World = (() => {
   const lagen = {}; // je Standort: einmal gefundene Plätze bleiben, wo sie sind
   function moebel() { // Arbeitsplätze der eingestellten Leute aufstellen, solange Platz ist
     for (const p of W.plaetze) WORK().weg(p); W.plaetze = []; W.moebelKey = besetzt(); const L = lagen[W.loc] = lagen[W.loc] || {}, rk = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: s ? W.R.d : W.R.w, d: s ? W.R.w : W.R.d }; });
-    const vorn = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5, q = W.R.d / 2 + .5; return { x: r.x + Math.sin(r.ry) * q, z: r.z + Math.cos(r.ry) * q, w: s ? 1 : W.R.w, d: s ? W.R.w : 1 }; }), bl = [...(W.def.blocks || []), ...rk, ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : []), ...(W.cat && W.cat.y < .3 ? [{ x: W.cat.x, z: W.cat.z, w: .6, d: .6 }] : [])];
+    const vorn = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5, q = W.R.d / 2 + .5; return { x: r.x + Math.sin(r.ry) * q, z: r.z + Math.cos(r.ry) * q, w: s ? 1 : W.R.w, d: s ? W.R.w : 1 }; }), bl = [...(W.def.blocks || []), ...rk, ...tuerFrei(), ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : []), ...(W.cat && W.cat.y < .3 ? [{ x: W.cat.x, z: W.cat.z, w: .6, d: .6 }] : [])];
     grid(); const da = () => W.spots.filter(s => s.rack).length, n0 = da();
     for (const art of W.moebelKey.split(',').filter(Boolean)) {
       if (W.plaetze.length >= [0, 2, 3, 5, 7][W.loc]) break; // kleine Räume nicht zustellen
@@ -982,8 +991,11 @@ const World = (() => {
   }
   function lass(f) { const k = f.karte; if (!k) return; k.obj.parent && k.obj.parent.remove(k.obj); k.obj.dispose(); k.s.weg = false; if (W && W.racks[k.s.r]) W.dirty[k.s.r] = true; f.karte = null; f.halt && W.keys.delete(f.halt); f.halt = null; }
   const amRack = k => k.ort.multiplyMatrices(W.racks[k.s.r].m, k.s.m);
+  function greife(f, s) { // Karte s in die Hände von f, der Platz im Rack ist danach leer
+    const S = STYLE[s.t] || {}, obj = new T.InstancedMesh(stillGeo(s.t), rigMat, 1); obj.setMatrixAt(0, new T.Matrix4()); obj.instanceColor = new T.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3); obj.frustumCulled = false; obj.castShadow = true; obj.matrixAutoUpdate = false; f.P.mesh.add(obj); s.weg = true; W.dirty[s.r] = true; return f.karte = { s, t: s.t, obj, ort: new T.Matrix4(), k: 0, an: 0, b: (S.w || .6) / 2, y: s.m.elements[13] };
+  }
   function raus(f, s) { // Karte greifen, lösen, herausziehen
-    if (!f.karte) { if (!f.P.mesh || s.t < 0 || s.weg) { f.plan = []; f.dur = 0; return; } const S = STYLE[s.t] || {}, obj = new T.InstancedMesh(stillGeo(s.t), rigMat, 1); obj.setMatrixAt(0, new T.Matrix4()); obj.instanceColor = new T.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3); obj.frustumCulled = false; obj.castShadow = true; obj.matrixAutoUpdate = false; f.P.mesh.add(obj); f.karte = { s, t: s.t, obj, ort: new T.Matrix4(), k: 0, an: 0, b: (S.w || .6) / 2, y: s.m.elements[13] }; s.weg = true; W.dirty[s.r] = true; f.halt = 'r' + s.r; W.keys.add(f.halt); }
+    if (!f.karte) { if (!f.P.mesh || s.t < 0 || s.weg) { f.plan = []; f.dur = 0; return; } greife(f, s); f.halt = 'r' + s.r; W.keys.add(f.halt); }
     const k = f.karte, t = f.t; amRack(k); k.weg = .28; k.an = smooth(t / .7); k.k = smooth((t - 1.3) / 1.5); if (t > .8 && t < 1.3) { k.ort.multiply(SM.makeTranslation(Math.sin(t * 34) * .004, 0, 0)); }
   }
   function rein(f) { const k = f.karte; if (!k) return; amRack(k); k.y = k.s.m.elements[13]; k.weg = .28; k.k = 1 - smooth((f.t - .2) / 1.7); k.an = 1 - smooth((f.t - 2.1) / .5); if (f.t > 2 && k.s.weg) { k.s.weg = false; k.obj.visible = false; const r = W.racks[k.s.r]; W.dirty[k.s.r] = true; if (!still) r.v += .5; } }
@@ -1031,7 +1043,7 @@ const World = (() => {
     f => [[5, () => sitzen(f, platz('chefin'), rnd(28, 45), 1)], [2.5, () => { const x = bei(f, q => q.type, 'rede', rnd(5, 8), 'clip'); return x && [x, { a: 'clip', d: rnd(4, 7), bei: x.bei }]; }], [2, () => amR(f, 'clip', rnd(5, 8), 'clip')], [.8, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(7, 11), hand: 'phone' }]; }], [.5, () => kaffee(f)]],
     f => [[7, () => sitzen(f, platz('makler'), rnd(35, 60), 1)], [2.5, () => { const s = runde(f); return s && [{ s, a: 'phone', d: rnd(9, 15), hand: 'phone' }]; }], [1.5, () => amR(f, 'tablet', rnd(5, 8), 'tablet')], [1.2, () => kaffee(f)]] // KI-Makler: verhandelt am Telefon, schaut nach, wie weit die Karten sind
   ];
-  function neuerPlan(f) { const L = (JOB[f.type] || JOB[0])(f).map(x => [Math.random() ** (1 / x[0]), x[1]]).sort((a, b) => b[0] - a[0]); for (const [, k] of L) { const p = k(); if (p && p.length) return p; } const s = runde(f); return s ? [{ s, a: 'umsehen' }] : [{ a: 'idle', d: 4 }]; }
+  function neuerPlan(f) { if (W.alarm > .3) { const p = gaffen(f); if (p) return p; } const L = (JOB[f.type] || JOB[0])(f).map(x => [Math.random() ** (1 / x[0]), x[1]]).sort((a, b) => b[0] - a[0]); for (const [, k] of L) { const p = k(); if (p && p.length) return p; } const s = runde(f); return s ? [{ s, a: 'umsehen' }] : [{ a: 'idle', d: 4 }]; }
   function crew(few) { // sichtbare Besetzung
     if (!W.cast || !few || W.castKey != W.staffKey) { W.castKey = W.staffKey; casting(); } const out = [0, ...W.cast]; let room = few || 99; W.more1 = false; const have = W.figs.filter(f => !f.dieb).map(f => f.type);
     for (const t of new Set([...out, ...have])) { let a = out.filter(x => x == t).length, b = have.filter(x => x == t).length; while (b < a) { const da = W.figs.filter(f => !f.dieb).length; if (!room-- || da > W.cast.length) { W.more1 = da <= W.cast.length; return; } spawn(t, b++); } while (b > a) { const i = W.figs.map(f => f.type).lastIndexOf(t), f = W.figs[i]; if (f.out) break; drop(f); b--; } }
@@ -1051,7 +1063,7 @@ const World = (() => {
   function spawn(type, seed) {
     const free = W.spots.filter(s => !W.keys.has(s.key)), s = W.t0 && W.door || (type == 0 && free.find(q => q.rack)) || pick(free.length ? free : W.spots); if (!s || !PEOPLE()) return; const few = farFig(), Q = PEOPLE().make({ role: type, seed, lod: few ? 1 : 0, loc: W.loc, still });
     const f = { type, seed, few, P: Q, mesh: Q.group, x: s.x, z: s.z, ry: s.ry, v: 0, w: 0, path: [], act: null, t: 0, dur: 0, sp: rnd(.93, 1.1), pop: W.t0 ? 0 : 1, stuck: 0, ghost: 0 };
-    root.add(Q.group); W.figs.push(f); f.plan = []; if (W.t0) next(f); else { // beim Betreten sind alle schon bei der Arbeit
+    root.add(Q.group); W.figs.push(f); f.plan = []; if (W.t0 && W.tuer) { f.x = W.tx; f.z = W.tz + 1.5; f.ry = PI; f.plan = [{ s: W.door, a: 'umsehen', d: .5 }]; next(f); f.path = [[W.tx, W.tz + .5], [W.tx, W.door.z]]; f.quer = 1; return; } if (W.t0) next(f); else { // beim Betreten sind alle schon bei der Arbeit
       f.spot = s; f.plan = neuerPlan(f); const e = f.plan[0]; if (e.s) { if (e.s != s) { f.x = e.s.x; f.z = e.s.z; } f.spot = e.s; f.ry = e.s.ry; f.key = e.s.key; W.keys.add(f.key); }
       f.plan.shift(); if (e.a == 'setzen') { f.sitzt = e.s.platz; f.sitzt.roll = 1; const q = f.plan.shift(); q.d = rnd(5, q.d); tu(f, q); } else tu(f, e); for (let i = 0; i < 8; i++) show(f, .05); }
     if (W.t0) for (let i = 0; i < 8; i++) part(f.x, .9, f.z, { k: STAR, c: '#fff3b0', s: .2 * big(), l: .7, vx: rnd(-1.4, 1.4), vy: rnd(0, 2), vz: rnd(-1.4, 1.4), g: 2 });
@@ -1061,27 +1073,27 @@ const World = (() => {
   function frei(f) { // alles weglegen, aufstehen, Plan vergessen
     lass(f); if (f.sitzt) { f.sitzt.roll = 0; f.sitzt = null; } if (f.type == 4) for (const p of W.plaetze) p.still = 0; f.hockt = 0; f.plan = []; f.step = null; }
   function next(f) { const e = f.step; f.step = null; if (e && e.ab) e.ab(f); if (!f.plan || !f.plan.length) f.plan = neuerPlan(f); tu(f, f.plan.shift()); }
-  function start(f) { const e = f.step; f.act = f.out ? 'wave' : f.todo || 'screw'; f.t = 0; f.dur = e && e.a == f.act && e.d || PEOPLE().dur(f.type, f.act) || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; if (f.out) f.dur = Math.min(f.dur, 3); if (e && e.an) e.an(f); }
+  function start(f) { const e = f.step; f.act = f.out && !f.quer ? 'wave' : f.todo || 'screw'; f.t = 0; if (f.dieb) { f.dur = 1e9; return; } f.dur = e && e.a == f.act && e.d || PEOPLE().dur(f.type, f.act) || rnd(4.5, 8); if (f.act == 'repair') f.dur = 1e9; if (f.act == 'cheer') f.dur = 2; if (f.out) f.dur = f.quer ? .05 : Math.min(f.dur, 3); if (e && e.an) e.an(f); }
   let dtF = 0;
   function figLod() { // außer Sicht gar nicht, die nächsten sechs fein, alle weiteren einfach
     FR.setFromProjectionMatrix(RM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const L = []; for (const f of W.figs) { SPH.center.set(f.x, .9, f.z); SPH.radius = 1.5; f.mesh.visible = FR.intersectsSphere(SPH); f.far = cam.position.distanceTo(SPH.center); if (f.mesh.visible) L.push(f); }
     L.sort((a, b) => a.far - b.far).forEach((f, i) => { const l = i > ({ niedrig: 1, mittel: 3 }[gfxWant.preset] || 5) || farFig(f.few); if (l != f.few) { f.few = l; f.P.setLod(l); } });
   }
   function figTick(dt) {
-    dtF = dt; safe('plaetze', () => platzTick(dt)); safe('diebe', () => diebTick(dt));
+    dtF = dt; safe('plaetze', () => platzTick(dt)); safe('diebe', () => diebTick(dt)); safe('tuer', () => tuerTick(dt));
     if (frame % 6 == 0) figLod();
     if (W.fault && !W.figs.some(f => f.todo == 'repair' || f.act == 'repair') && W.fault.spot) { // nächste Figur, Technikerin bevorzugt
       const s = W.fault.spot; let b = null, bd = 1e9; for (const f of W.figs) { if (fest(f)) continue; const d = Math.hypot(f.x - s.x, f.z - s.z) * (f.type == 2 ? .4 : 1); if (d < bd) { bd = d; b = f; } } if (!b) { const f = W.figs.find(f => f.sitzt && f.act != 'aufstehen'); if (f) steh(f); } else { for (const f of W.figs) if (f != b && f.spot == s && !fest(f)) next(f); b.bang = 1; frei(b); part(b.x, 2, b.z, { k: STAR, c: '#ff5a3c', s: .4, l: .6 }); go(b, s, 'repair', true); W.keys.add(s.key); }
     }
-    if (W.figs.length > 1 && (W.swap -= dt) < 0) relief();
+    if (W.figs.length > 1 && !BANDE && (W.swap -= dt) < 0) relief();
     for (const f of [...W.figs]) {
       f.t += dt; if (!W.fault && (f.act == 'repair' || f.act == 'walk' && f.todo == 'repair')) { f.todo = 'cheer'; start(f); }
-      if (f.act == 'walk') { if (!f.path.length) start(f); else walk(f, dt); }
+      if (f.quer && !f.dieb && !f.out && f.z < W.tz - .4) f.quer = 0; if (f.act == 'walk') { if (!f.path.length) start(f); else walk(f, dt); }
       else {
         const l = Math.hypot(f.spot.x - f.x, f.spot.z - f.z), m = Math.min(l, .07 * dt); if (l > .001) { f.x += (f.spot.x - f.x) / l * m; f.z += (f.spot.z - f.z) / l * m; } f.v = 0; // den letzten Zentimeter unmerklich
         const e = f.step, dreh = turn(f, f.out ? cur.yaw : e && e.bei && !e.bei.sitzt ? Math.atan2(e.bei.x - f.x, e.bei.z - f.z) : f.spot.ry, dt); if ((f.act == 'setzen' || f.act == 'karte' && !(f.karte && f.karte.k < 1 && f.t > .1) || f.act == 'hocken') && Math.abs(dreh) > .16 && f.t < .3) f.t = 0; // erst ausrichten, dann anfangen
-        if (e && e.bild) e.bild(f); if (e && e.bei && (e.bei.act == 'walk' || e.bei.out)) f.dur = Math.min(f.dur, f.t + .8);
-        if (f.t > f.dur) { if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
+        if (e && e.bild) e.bild(f); if (e && e.bei && !e.bei.dieb && (e.bei.act == 'walk' || e.bei.out)) f.dur = Math.min(f.dur, f.t + .8);
+        if (f.t > f.dur) { if (f.out && !f.quer && W.tuer) { f.quer = 1; f.path = [[W.tx, W.tz - .5], [W.tx, W.tz + 1.9]]; f.spot = { x: W.tx, z: W.tz + 1.9, ry: 0 }; f.todo = 'idle'; f.act = 'walk'; } else if (f.out) { f.die = 1; if (f.pop <= .02) { drop(f); W.more1 = true; continue; } } else next(f); }
       }
       show(f, dt); if (f.mesh.visible) figFx(f);
     }
@@ -1091,22 +1103,22 @@ const World = (() => {
   function turn(f, a, dt, k = 5) { const e = wrapA(a - f.ry), w = clamp(e * k, -3.1, 3.1); f.w += (w - f.w) * damp(12, dt); f.ry += Math.abs(e) < .004 ? 0 : f.w * dt; return e; }
   function walk(f, dt) { // vorwärts in Blickrichtung, weich anlaufen und bremsen, Ecken ausrunden, anderen ausweichen
     const P = f.path; let p = P[0], dx = p[0] - f.x, dz = p[1] - f.z, l = Math.hypot(dx, dz), rem = l; for (let i = 1; i < P.length; i++) rem += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-    if (P.length > 1 && (l < .12 || l < .7 && seen(f.x, f.z, P[1][0], P[1][1]))) { P.shift(); return walk(f, dt); }
+    if (P.length > 1 && (l < (f.quer ? .12 + f.v * .1 : .12) || l < .7 && seen(f.x, f.z, P[1][0], P[1][1]))) { P.shift(); return walk(f, dt); }
     if (P.length > 1 && l < .7) { const n = P[1], m = Math.hypot(n[0] - p[0], n[1] - p[1]) || 1, c = Math.min(.7 - l, m), X = p[0] + (n[0] - p[0]) / m * c, Z = p[1] + (n[1] - p[1]) / m * c; if (seen(f.x, f.z, X, Z)) { dx = X - f.x; dz = Z - f.z; } } // Blick um die Ecke
     let a = Math.atan2(dx, dz), slow = 1; const s = Math.sin(f.ry), c = Math.cos(f.ry); f.ghost -= dt;
     if (f.ghost < 0 && rem > .5) for (const o of W.figs) if (o != f) {
       const ax = o.x - f.x, az = o.z - f.z, ah = ax * s + az * c, sd = ax * c - az * s; if (ah < -.05 || ah > 1.25 || Math.abs(sd) > .55) continue; const q = (sd >= -.06 ? -1 : 1) * (1 - Math.abs(sd) / .62) * (1.25 - ah) * .95, b = a + q; // rechts vorbei, außer der andere steht schon weit rechts
       if (!W.G.g[cellOf(f.x + Math.sin(b) * .45, f.z + Math.cos(b) * .45)]) a = b; else slow = Math.min(slow, .4); if (ah < .55 && Math.abs(sd) < .3) slow = Math.min(slow, o.act == 'walk' && W.figs.indexOf(o) < W.figs.indexOf(f) ? 0 : .5);
     }
-    const e = turn(f, a, dt, f.run ? 8 : 5), top = f.run ? 2.7 : clamp(1.26 * f.sp * (f.karte ? .88 : 1), 1.02, 1.4), v = Math.min(top * slow * clamp(1.35 - Math.abs(e) * 1.2, 0, 1), Math.sqrt(2 * (f.run ? 3 : 1.3) * Math.max(0, rem - .02)) + .06), up = f.run ? 5 : 2.2; f.v += clamp(v - f.v, -up * 1.7 * dt, up * dt);
-    let nx = f.x + Math.sin(f.ry) * f.v * dt, nz = f.z + Math.cos(f.ry) * f.v * dt; if (W.G.g[cellOf(nx, nz)] && !W.G.g[cellOf(f.x, f.z)] && !(P.length == 1 && f.spot && f.spot.frei)) { const q = f.v * dt * .7; if (!W.G.g[cellOf(nx, f.z)]) nz = f.z; else if (!W.G.g[cellOf(f.x, nz)]) nx = f.x; else { nx = f.x + dx / (Math.hypot(dx, dz) || 1) * q; nz = f.z + dz / (Math.hypot(dx, dz) || 1) * q; } }
+    const e = turn(f, a, dt, f.run ? 8 : 5), top = f.tempo || (f.run ? 2.7 : clamp(1.26 * f.sp * (f.karte ? .88 : 1), 1.02, 1.4)), v = Math.min(top * slow * clamp(1.35 - Math.abs(e) * 1.2, 0, 1), Math.sqrt(2 * (f.run ? 3 : 1.3) * Math.max(0, rem - .02)) + .06), up = f.run ? 5 : 2.2; f.v += clamp(v - f.v, -up * 1.7 * dt, up * dt);
+    let nx = f.x + Math.sin(f.ry) * f.v * dt, nz = f.z + Math.cos(f.ry) * f.v * dt; if (!f.quer && W.G.g[cellOf(nx, nz)] && !W.G.g[cellOf(f.x, f.z)] && !(P.length == 1 && f.spot && f.spot.frei)) { const q = f.v * dt * .7; if (!W.G.g[cellOf(nx, f.z)]) nz = f.z; else if (!W.G.g[cellOf(f.x, nz)]) nx = f.x; else { nx = f.x + dx / (Math.hypot(dx, dz) || 1) * q; nz = f.z + dz / (Math.hypot(dx, dz) || 1) * q; } }
     f.stuck = Math.hypot(nx - f.x, nz - f.z) < .15 * dt && Math.abs(e) < .5 ? f.stuck + dt : Math.max(0, f.stuck - dt); f.x = nx; f.z = nz; if (f.stuck > 1.2) { f.stuck = 0; f.ghost = 1.6; }
     if (P.length == 1 && (l < .05 || l < .16 && Math.abs(e) > 1)) P.shift();
   }
-  const inHand = f => f.haul ? 'box' : f.karte || f.dieb ? '' : f.todo == 'repair' ? 'wrench' : f.step && f.step.hand || (f.type == 7 ? 'radio' : f.type == 1 ? 'block' : '');
+  const inHand = f => f.haul ? 'box' : f.dieb ? f.brech ? 'brech1' : '' : f.karte ? '' : f.todo == 'repair' ? 'wrench' : f.step && f.step.hand || (f.type == 7 ? 'radio' : f.type == 1 ? 'block' : '');
   function show(f, dt, ox = 0, oz = 0) {
     if (f.die) f.pop = Math.max(.01, f.pop - dt * 3); else if (f.pop < 1) f.pop = Math.min(1, f.pop + dt * 2.2); const e = f.pop - 1, g = f.P.group; { const q = f.sitzt ? .7 * smooth(f.sitzt.roll) : 0; g.position.set(f.x + Math.sin(f.ry) * q, 0, f.z + Math.cos(f.ry) * q); } g.rotation.y = f.ry; g.scale.setScalar(Math.max(.01, 1 + 2.7 * e ** 3 + 1.7 * e * e));
-    f.P.update(dt, { act: f.act, t: f.act == 'walk' ? undefined : f.t, hold: f.karte ? f.act == 'werk' ? undefined : '' : f.act == 'walk' ? inHand(f) : f.act == 'idle' && f.step ? f.step.hand : undefined, karte: f.karte, breit: f.sitzt ? f.sitzt.A.breit : 0, maus: f.sitzt ? f.sitzt.A.maus : 0, look: f.act == 'wave' ? [cam.position.x + ox, cam.position.y * .4 + 1, cam.position.z + oz] : null });
+    f.P.update(dt, { act: f.act, t: f.act == 'walk' ? undefined : f.t, hold: f.karte ? f.act == 'werk' ? undefined : '' : f.act == 'walk' ? inHand(f) : f.act == 'idle' && f.step ? f.step.hand : undefined, karte: f.karte, leise: f.leise, flucht: f.flucht, hoch: f.hoch, sack: f.dieb && f.sack, breit: f.sitzt ? f.sitzt.A.breit : 0, maus: f.sitzt ? f.sitzt.A.maus : 0, look: f.act == 'wave' ? [cam.position.x + ox, cam.position.y * .4 + 1, cam.position.z + oz] : null });
   }
   function figFx(f) { // Funken, Staub und Glitzer zur Arbeit
     const t = f.t, s = Math.sin, A = f.act, rk = f.spot && f.spot.rack, near = (y, z) => { const r = rk, q = r ? W.R.d / 2 + z : .5; return r ? [f.x * .5 + (r.x + s(r.ry) * q) * .5 + s(r.ry) * .12, y, f.z * .5 + (r.z + Math.cos(r.ry) * q) * .5 + Math.cos(r.ry) * .12] : [f.x + s(f.ry) * .55, y, f.z + Math.cos(f.ry) * .55]; }, beat = q => { const k = Math.floor(f.t / q); if (k != f.k) { f.k = k; return k > 0; } };
@@ -1121,31 +1133,104 @@ const World = (() => {
   }
 
   // ================= Diebe =================
-  // Ein Überfall aus js/mod-coups.js: BANDE = { th: [{ z: 0 kommt herein, 1 packt ein, 2 läuft hinaus, 3 weg, 4 gefasst }], onTap(Nummer, x, y) } oder null. Hier wird nur gezeigt, was dort passiert
-  let BANDE = null, bandT = 0, wacheT = 0; const diebe = (th, onTap, loc) => { if (!th) BANDE = null; else if (!BANDE || BANDE.th != th) { BANDE = { th, onTap, loc }; bandT = 0; } }, bande = () => BANDE && (BANDE.loc == null || BANDE.loc == W.loc) ? BANDE : null; // nur in dem Raum, der gerade überfallen wird
+  // Ein Überfall aus js/mod-coups.js als richtiger Einbruch. BANDE = { r: { tor: Sekunden, bis die Tür nachgibt, th: [{ z: 0 schleicht herein, 1 packt ein, 2 haut ab, 3 weg, 4 gefasst, t: Rest, T: Dauer je Abschnitt, w: so lange steht er Schmiere }], pol }, onTap(Nummer, x, y), ton(Name) }.
+  // Hier wird nur gezeigt, was dort passiert: Einer hebelt die Tür auf, die anderen stehen Schmiere, dann schleichen sie zu den Racks vorn, stopfen Karte um Karte in ihre Taschen und rennen hinaus. f.ph = was der Dieb gerade tut
+  let BANDE = null, wacheT = 0, sicht = null; const HEB = 1.25; // Takt des Brecheisens wie in js/people.js
+  function diebe(r, onTap, loc, ton) { if (!r) { if (BANDE) BANDE = null; return; } if (BANDE && BANDE.r == r) return; BANDE = { r, th: r.th, onTap, loc, ton }; FIG.need('einbruch'); if (W && W.ready && open > .8 && bande() && r.tor > 1) tuerSicht(); }
+  const bande = () => BANDE && W.tuer && (BANDE.loc == null || BANDE.loc == W.loc) ? BANDE : null, klang = n => { if (BANDE && BANDE.ton && open > .5) BANDE.ton(n); }; // nur in dem Raum, der gerade überfallen wird
+  function tuerSicht() { // kurz zur Tür schauen, danach zurück, wenn niemand selbst geschoben hat
+    if (gest || fly) return; const d = clamp(cur.d, 11, 15); sicht = { a: { ...cur }, v: { ...cur, x: org.x + W.tx, z: org.z + W.tz - .6, d } }; flyTo(sicht.v, { site: W.loc, T: 1.1 });
+  }
+  function zurueck() { const s = sicht; sicht = null; if (s && !gest && !fly && Math.hypot(cur.x - s.v.x, cur.z - s.v.z) < 1.5 && Math.abs(cur.d / s.v.d - 1) < .06) flyTo(s.a, { site: W.loc, T: 1.3 }); }
   const RINGE = []; function ring(i) { // roter Kreis am Boden: diesen Dieb kann man antippen
     if (RINGE[i]) return RINGE[i]; const g = new T.PlaneGeometry(1, 1); g.rotateX(-PI / 2); const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: ring.t || (ring.t = K.soft(128, [[0, 255, 60, 50, 40], [.7, 255, 60, 50, 60], [.8, 255, 70, 55, 255], [.93, 255, 70, 55, 255], [1, 255, 60, 50, 0]])), transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 3; scene.add(m); return RINGE[i] = m;
   }
-  function diebSpawn(j) {
-    const s = W.door, Q = PEOPLE().make({ role: DIEB, seed: j, lod: 0, loc: W.loc, still }), f = { type: DIEB, dieb: j + 1, zug: -1, seed: j, few: false, P: Q, mesh: Q.group, x: s.x, z: s.z, ry: s.ry + PI, v: 0, w: 0, path: [], act: null, t: 0, dur: 0, sp: 1.12, pop: .02, stuck: 0, ghost: 0, plan: [] };
-    root.add(Q.group); W.figs.push(f); f.q = kartenplatz(f); const r = f.q ? f.q.spot : pick(freie().filter(s => s.rack)) || W.spots[0]; f.plan = [{ s: r, a: 'umsehen', d: 99 }]; next(f); f.run = false; return f;
+  const platzVorTuer = j => j ? [W.tx + [-1.25, 1.75, -2.2][j - 1], W.tz + [.85, 1, 1.5][j - 1]] : [W.tx + .34, W.tz + .8], drin = () => [W.tx, W.tz - .55], draussen = () => [W.tx, W.tz + .6], fern = j => [W.tx + 2.4 + j * .5, W.tz + 7.5];
+  const laenge = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+  function geh(f, path, ry, todo, tempo, o = {}) { const e = path[path.length - 1]; f.path = path.map(p => [...p]); f.spot = { x: e[0], z: e[1], ry }; f.todo = todo; f.act = 'walk'; f.tempo = tempo; f.stuck = f.ghost = 0; f.quer = 1; f.leise = o.leise || 0; f.flucht = !!o.flucht; }
+  const tue = (f, a) => { f.act = f.todo = a; f.t = 0; f.dur = 1e9; f.path = []; f.leise = 0; f.flucht = false; f.spot = { x: f.x, z: f.z, ry: f.ry }; };
+  function beute(j) { // Rack für Dieb j: möglichst nah an der Tür, jeder ein anderes
+    const L = []; W.racks.forEach((r, i) => {
+      if (!r.spot || !r.n || r == W.fault) return; const S = W.slots.filter(s => s.r == i && s.t >= 0 && !s.weg && s.m.elements[13] > .35 && s.m.elements[13] < 1.7); if (!S.length) return;
+      const m = S.reduce((a, s) => Math.abs(s.m.elements[13] - 1.05) + Math.abs(s.m.elements[12]) * .3 < Math.abs(a.m.elements[13] - 1.05) + Math.abs(a.m.elements[12]) * .3 ? s : a), x = m.m.elements[12], q = W.R.d / 2 + .5, sn = Math.sin(r.ry), cs = Math.cos(r.ry), X = r.x + cs * x + sn * q, Z = r.z - sn * x + cs * q, c = snap(X, Z), p = cen(c); if (Math.hypot(p[0] - X, p[1] - Z) > .3) return;
+      const voll = W.figs.some(f => f.dieb && f.q && Math.hypot(f.q.x - X, f.q.z - Z) < 1.1); L.push({ r: i, c, x: X, z: Z, ry: r.ry + PI, l: Math.hypot(X - W.tx, Z - W.tz) + (voll ? 50 : 0) }); }); if (!L.length) return null;
+    return L.sort((a, b) => a.l - b.l)[Math.min(L.length - 1, j ? 0 : 1)]; // der Erste geht ein Rack weiter
   }
-  const halten = f => { const k = f.karte; if (k) k.k = k.an = 1; };
-  function diebTick(dt) {
-    const B = bande(); if (!B && !W.figs.some(f => f.dieb)) { for (const m of RINGE) m.visible = false; return; } bandT += dt; const th = B ? B.th : [];
-    if (W.door && PEOPLE()) th.forEach((q, j) => { if (q.z < 3 && bandT > j * 1.6 && !W.figs.some(f => f.dieb == j + 1)) diebSpawn(j); });
-    for (const m of RINGE) m.visible = false;
-    for (const f of W.figs.filter(f => f.dieb)) {
-      const q = th[f.dieb - 1], z = q ? q.z : f.zug == 4 ? 4 : 3; if (z != f.zug) {
-        const was = f.zug; f.zug = z; if (z == 1) { f.plan = f.q ? [{ s: f.q.spot, a: 'karte', d: 3, bild: f => raus(f, f.q.slot) }, { a: 'karte', d: 99, bild: halten }] : [{ a: 'screw', d: 99 }]; if (Math.hypot(f.x - f.spot.x, f.z - f.spot.z) < .3) f.plan[0] = { ...f.plan[0], s: null }; f.step = null; next(f); }
-        else if (z == 2) { halten(f); f.plan = [{ a: 'umsehen', d: 99 }]; f.step = null; f.todo = 'umsehen'; go(f, W.door, f.karte ? 'karte' : 'umsehen', true); }
-        else if (z == 4) { lass(f); f.path = []; f.plan = [{ a: 'ergeben', d: 99 }]; f.step = null; next(f); f.gef = 0; if (was >= 0) for (let i = 0; i < 10; i++) part(f.x, 1.2, f.z, { k: STAR, c: i % 2 ? '#ffd23f' : '#fff', s: rnd(.15, .3) * big(), l: rnd(.4, .8), vx: rnd(-1.6, 1.6), vy: rnd(.4, 2.2), vz: rnd(-1.6, 1.6), g: 3 }); }
-      }
-      if (z == 2 && f.act == 'karte') halten(f); if (z == 4 && (f.gef += dt) > 2.4 || z == 3) f.die = 1; if (f.die && f.pop <= .02) { drop(f); continue; }
-      if (z < 3) { const m = ring(f.dieb - 1), k = .95 + (still ? 0 : Math.sin(now * 6 + f.dieb) * .07); m.visible = true; m.position.set(f.x, .025, f.z); m.scale.setScalar(k * Math.min(1.7, big() ** .5)); }
+  function naechste(f) { // nächste Karte im selben Rack, bequem erreichbar
+    if (!f.q) return null; const r = W.racks[f.q.r], sn = Math.sin(r.ry), cs = Math.cos(r.ry), x0 = (f.x - r.x) * cs - (f.z - r.z) * sn; let b = null, bd = 1e9; for (const s of W.slots) { if (s.r != f.q.r || s.t < 0 || s.weg) continue; const e = s.m.elements, d = Math.abs(e[12] - x0) * 1.4 + Math.abs(e[13] - 1.05) * .9; if (e[13] > .3 && e[13] < 1.75 && Math.abs(e[12] - x0) < .65 && d < bd) { bd = d; b = s; } } return b;
+  }
+  const zurueckstecken = f => { for (const s of f.beute || []) { s.weg = false; if (s.t >= 0 && !still) s.pop = 0; W.dirty[s.r] = true; } f.beute = []; };
+  function karteWeg(f, rein) { const k = f.karte; if (!k) return; k.obj.parent && k.obj.parent.remove(k.obj); k.obj.dispose(); f.karte = null; f.beute.push(k.s); if (rein) f.sack.voll = Math.min(1, f.sack.voll + .22); }
+  function packen(f, dt, q) { // Karte packen, daran rütteln, bis sie nachgibt, herausreißen, in die Tasche stopfen. Er nimmt genau so viele, wie nachher fehlen
+    f.sack.boden = Math.min(1, f.sack.boden + dt * 3); f.pt += dt; const t = f.pt, k = f.karte; if (!k) {
+      if (t < .28 || f.fertig || !f.P.mesh) return; const s = f.beute.length < q.k && naechste(f); if (!s) { f.fertig = 1; return; }
+      const zeit = q.t + (q.z ? 0 : q.T[1]) - .5; f.pt = 0; greife(f, s); f.karte.zeit = q.z > 1 ? .15 : clamp(zeit / (q.k - f.beute.length) - 1.5, .15, 9); return; // die Zeit reicht für alle, darum wird bei wenigen länger gerüttelt
     }
-    if (B && (wacheT -= dt) < 0) { // Security läuft zum nächsten Dieb
-      wacheT = 1.5; const g = W.figs.find(f => f.type == 7 && !f.out), L = W.figs.filter(f => f.dieb && f.zug < 3); if (g && L.length) { if (g.sitzt) steh(g); else if (!fest(g)) { const o = L.sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))[0], s = Math.hypot(o.x - g.x, o.z - g.z) > 1.4 && neben(g, o); if (s) { g.plan = []; g.step = null; go(g, s, 'radio', true); } } }
+    const h = k.zeit, u = t - h, p = t % .8; amRack(k); k.weg = .3; k.an = smooth(t / .24); if (u > 0) { k.k = smooth(u / .42); k.sack = smooth((u - .44) / .42); } else if (t > .3) { const z = p < .3 ? smooth(p / .3) : 1 - smooth((p - .3) / .12); k.k = z * .1; k.ort.multiply(SM.makeTranslation(Math.sin(t * 60) * .007 * z, 0, 0)); if (p > .3 && f.ru != Math.floor(t / .8)) { f.ru = Math.floor(t / .8); if (!still) W.racks[k.s.r].v += .4; klang('co_ruetteln'); } }
+    if (u > .04 && !k.los) { k.los = 1; klang('co_reissen'); if (!still) W.racks[k.s.r].v += .8; for (let i = 0; i < 4; i++) part(f.x + Math.sin(f.ry) * .5, k.y, f.z + Math.cos(f.ry) * .5, { k: STAR, c: '#9fe4ff', s: .1 * big(), l: .3, vx: rnd(-1, 1), vy: rnd(.2, 1), vz: rnd(-1, 1), g: 3 }); }
+    if (u > .9) { karteWeg(f, 1); f.pt = 0; klang('co_stopfen'); }
+  }
+  function diebSpawn(j, el) { // el: Sekunden, seit die Tür offen ist (kleiner als 0: noch zu)
+    const q = BANDE.th[j], p = el < q.w ? platzVorTuer(j) : drin(), Q = PEOPLE().make({ role: DIEB, seed: j, lod: 0, loc: W.loc, still }), f = { type: DIEB, dieb: j + 1, zug: 0, seed: j, few: false, P: Q, mesh: Q.group, x: p[0], z: p[1], ry: PI, v: 0, w: 0, path: [], act: 'idle', t: 0, dur: 1e9, sp: 1, pop: el < 0 ? .05 : 1, stuck: 0, ghost: 0, plan: [], sack: { boden: 0, voll: 0 }, beute: [], eile: rnd(.95, 1.1), pt: 0, ph: 'warten', tempo: 2, quer: 1 };
+    root.add(Q.group); W.figs.push(f); f.spot = { x: f.x, z: f.z, ry: PI };
+    if (el < 0) { const a = fern(j); f.x = a[0] - 1; f.z = a[1] - 2.6 + j * .7; f.brech = !j; f.ph = 'an'; geh(f, [[f.x, f.z], p], j ? 0 : PI, j ? 'ducken' : 'hebeln', 2.9, { leise: .7 }); }
+    else if (el >= q.w) { f.q = beute(j); if (f.q && q.z) { f.x = f.q.x; f.z = f.q.z; f.ry = f.q.ry; tue(f, 'karte'); f.ph = 'pack'; f.sack = { boden: 1, voll: q.z == 1 ? 1 - q.t / q.T[1] : 1 }; } else if (f.q) { const w = route(...drin(), f.q.c), k = clamp((el - q.w) / (q.T[0] - q.w), 0, .8), i = Math.min(w.length - 1, Math.floor(k * w.length)); if (w[i]) { f.x = w[i][0]; f.z = w[i][1]; } schleich(f, q); } }
+    else tue(f, 'ducken'); if (f.q) W.keys.add('r' + f.q.r); return f;
+  }
+  const frei2 = (x, z) => W.G.g[cellOf(x, z)] ? [W.tx, W.tz - 1] : [x, z];
+  function schleich(f, q, los) { // durch die Tür und geduckt zum Rack, so schnell, dass es zeitlich passt
+    f.ph = 'rein'; f.brech = 0; f.q = f.q || beute(f.dieb - 1); const vorn = f.z > W.tz - .3 ? [[f.x, f.z], draussen(), drin()] : [[f.x, f.z]], z = f.q || { x: W.tx, z: W.tz - 1.6, c: snap(W.tx, W.tz - 1.6), ry: PI }, w = [...vorn, ...route(...vorn[vorn.length - 1], z.c), [z.x, z.z]], l = laenge(w), v = clamp(l / Math.max(.8, q.t - 1), 1.3, 2.6);
+    if (!los && !q.z && q.t - l / 1.45 > 4.2 && vorn.length > 1) { f.eilt = l / 1.45 + 1.6; f.ph = 'innen'; const a = f.dieb % 2 ? .45 : -.45; geh(f, [...vorn, frei2(W.tx + a, W.tz - 1.25)], PI, 'ducken', 1.4, { leise: 1 }); if (f.q) W.keys.add('r' + f.q.r); return; } if (f.q) W.keys.add('r' + f.q.r); geh(f, w, z.ry, 'karte', v, { leise: v > 2.2 ? .6 : 1 });
+  }
+  const wegRaus = f => f.z > W.tz ? [[f.x, f.z], fern(f.dieb - 1)] : [[f.x, f.z], ...route(f.x, f.z, W.door.c), drin(), draussen(), fern(f.dieb - 1)];
+  function aufbruch(el0) { // die Tür springt auf
+    const U = W.tuer; U.kaputt = true; if (el0 > .6) { U.soll = U.stahl ? 0 : 1; U.auf = U.soll; W.alarm = 1; return; } U.hart = true; U.auf = Math.max(U.auf, .12); U.v = 7; U.soll = 1; U.zuT = .9; shake = still ? 0 : .55; shadeDirty = true; klang(U.stahl ? 'co_stahlauf' : 'co_tuerauf');
+    for (let i = 0; i < 16; i++) part(W.tx + rnd(.25, .5), rnd(.8, 1.3), W.tz - .1, { k: SOFT, c: U.stahl ? (i % 2 ? '#fff2a0' : '#ffb02e') : pick(['#c79a63', '#8a5f38', '#e6c391']), s: rnd(.05, .11) * big(), l: rnd(.4, .9), vx: rnd(-1.6, .6), vy: rnd(.3, 2.4), vz: rnd(-3.2, -.6), g: 7, solid: 1 }); for (let i = 0; i < 6; i++) part(W.tx + rnd(-.4, .4), .1, W.tz + rnd(-.4, .4), { k: PUFF, c: '#d8d0c4', s: .3 * big(), gr: 1.6, l: .8, a: .5, solid: 1, vy: .4 }); aufruhr();
+  }
+  function gaffen(f) { // während des Überfalls arbeitet niemand: hinschauen, einer ruft an
+    const L = W.figs.filter(q => q.dieb && q.zug < 3 && q.z < W.tz); if (!L.length || f.type == 7) return null; const o = L.sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0], ruft = BANDE && BANDE.r.pol > 0 && !W.figs.some(q => q != f && q.ruft); f.ruft = ruft; return [{ a: ruft ? 'phone' : Math.random() < .3 ? 'schreck' : 'idle', d: ruft ? 7 : rnd(1.6, 3), bei: o, ab: f => { f.ruft = 0; } }];
+  }
+  function aufruhr() { // alle fahren herum und schauen zur Tür
+    const o = { x: W.tx, z: W.tz, ry: 0, dieb: 1 }; for (const f of W.figs) { if (f.dieb || f.out || f.type == 7) continue; const e = [{ a: 'schreck', d: 2.5, bei: o }]; if (f.sitzt) { if (f.act != 'aufstehen') { steh(f); f.plan.push(...e); } } else if (!f.hockt && !(f.karte && f.karte.an)) { frei(f); f.path = []; f.spot = { x: f.x, z: f.z, ry: f.ry, c: cellOf(f.x, f.z) }; f.plan = [{ a: 'idle', d: rnd(0, .5) }, ...e]; next(f); } }
+  }
+  function tuerTick(dt) {
+    const U = W.tuer; if (!U) return; const B = bande(), r = B && B.r, L = W.figs.filter(f => f.dieb), an = r && !(r.tor > 0) && r.th.some(q => q.z < 3) ? 1 : 0; W.alarm += clamp(an - W.alarm, -dt * .8, dt * 4); U.alarm = W.alarm; if (W.alarm < .01 && !an) W.alarm = 0;
+    const durch = W.figs.some(f => f.quer && Math.hypot(f.x - W.tx, f.z - W.tz) < 1.3 && f.act == 'walk' && (!f.dieb || U.kaputt && f.ph != 'an')); if (U.zuT > 0) U.zuT -= dt; if (!L.length && !r) U.kaputt = false;
+    const soll = durch || U.zuT > 0 || U.kaputt && !U.stahl && L.length ? 1 : 0; if (soll != U.soll) { U.soll = soll; if (soll) U.hart = L.length > 0; } U.tick(now, dt); if (Math.abs(U.v) > .05) shadeDirty = true;
+  }
+  function diebTick(dt) {
+    const B = bande(), r = B && B.r, th = B ? B.th : []; for (const m of RINGE) m.visible = false; if (!B && !W.figs.some(f => f.dieb)) { if (sicht) zurueck(); return; }
+    const zu = !!r && r.tor > 0, el = j => zu ? -r.tor : th[j].z ? 1e3 : th[j].T[0] - th[j].t; if (B && PEOPLE()) { if (!zu && !W.tuer.kaputt) aufbruch(Math.min(...th.map((q, j) => el(j)))); th.forEach((q, j) => { if (q.z < 3 && !W.figs.some(f => f.dieb == j + 1) && (!zu || r.tor < (B.t0 = B.t0 || r.tor) - j * .35)) diebSpawn(j, el(j)); }); }
+    if (sicht && !zu && (!B || el(0) > 1.1)) zurueck();
+    for (const f of W.figs.filter(f => f.dieb)) {
+      const j = f.dieb - 1, q = th[j], z = q ? q.z : f.zug == 4 ? 4 : 3, war = f.zug; f.zug = z; const geht = f.act == 'walk';
+      if (z == 4) {
+        if (war != 4) { // gefasst: Tasche fällt, Karten springen zurück, Hände hoch
+          karteWeg(f); zurueckstecken(f); f.sack.boden = 1; f.brech = 0; tue(f, 'ergeben'); f.ph = 'gef'; f.gef = 0; for (let i = 0; i < 10; i++) part(f.x, 1.2, f.z, { k: STAR, c: i % 2 ? '#ffd23f' : '#fff', s: rnd(.15, .3) * big(), l: rnd(.4, .8), vx: rnd(-1.6, 1.6), vy: rnd(.4, 2.2), vz: rnd(-1.6, 1.6), g: 3 });
+          const g = W.figs.filter(g => !g.dieb && !g.out && !fest(g) && (g.type == 7 || g.type == 0) && Math.hypot(g.x - f.x, g.z - f.z) < 12).sort((a, b) => b.type - a.type)[0], s = g && f.z < W.tz - .3 && neben(g, f); if (g && s) { frei(g); g.plan = [{ a: 'rede', d: 3, bei: f }]; go(g, s, 'rede', true); g.step = null; }
+        } f.gef += dt; if (f.ph == 'gef' && f.gef > 2.6) { f.ph = 'ab'; f.sack = null; geh(f, f.z > W.tz - .2 ? [[f.x, f.z], fern(j)] : [[f.x, f.z], ...route(f.x, f.z, W.door.c), drin(), draussen(), [W.tx + .5, W.tz + 3]], 0, 'ergeben', 1.35); f.hoch = 1; } // Hände oben, durch die Tür hinaus
+        if (f.ph == 'ab' && (f.z > W.tz + 2.2 || f.gef > 16)) f.die = 1;
+      } else if (z == 3) { if (f.ph != 'raus' && f.ph != 'flucht') { karteWeg(f); f.ph = 'flucht'; geh(f, wegRaus(f), 0, 'idle', 4.6, { flucht: 1 }); } f.ph = 'raus'; f.tempo = 4.6; f.aus = (f.aus || 0) + dt; if (f.z > W.tz + 4.5 || f.aus > 5) f.die = 1; }
+      else if (zu) { // noch draußen
+        if (f.ph == 'an' && !geht) f.ph = 'warten'; if (!j) { if (f.act == 'hebeln' && r.tor < .85) { f.act = f.todo = 'rammen'; f.t = 0; } else if (f.act == 'hebeln') { const n = Math.floor((f.t - .75) / HEB); if (n >= 0 && n != f.n) { f.n = n; W.tuer.ruck(1); klang('co_hebel'); shadeDirty = true; sparks(W.tx + .42, 1.12, W.tz + .12, 6); for (let i = 0; i < 4; i++) part(W.tx + .4, rnd(.9, 1.3), W.tz + .12, { k: SOFT, c: pick(['#c79a63', '#e6c391']), s: .06 * big(), l: rnd(.3, .6), vx: rnd(-.8, .8), vy: rnd(.3, 1.6), vz: rnd(.2, 1.6), g: 7, solid: 1 }); } } }
+        else if (f.act == 'ducken' && f.t > 1.5) { f.act = f.todo = 'lauern'; f.t = 0; }
+      } else if (f.ph == 'an' || f.ph == 'warten') { // die Tür ist offen: einer nach dem anderen hinein
+        if (f.act == 'ducken' && f.t > 1.5) { f.act = f.todo = 'lauern'; f.t = 0; } const e = el(j); if (e > q.w + (j ? -.4 : .3) || z) { if (f.act == 'lauern' || f.act == 'ducken' && f.t > .8) { f.act = f.todo = 'hoch'; f.t = 0; } else if (f.act != 'hoch' || f.t > .55) schleich(f, q); }
+      } else if (f.ph == 'rein') { if (z && geht) f.tempo = Math.max(f.tempo, 2.9); if (!geht) { f.ph = 'pack'; f.pt = -.15; } } else if (f.ph == 'innen' && !geht) { // drinnen kurz hinhocken und umsehen
+        if (f.act == 'ducken' && f.t > 1.1) { f.act = f.todo = 'lauern'; f.t = 0; } if (z || q.t < f.eilt) { if (f.act != 'hoch') { f.act = f.todo = 'hoch'; f.t = 0; } else if (f.t > .55) schleich(f, q, 1); } }
+      if (z < 3 && f.ph == 'pack') {
+        const w = f.weg || (f.weg = wegRaus(f)), l = laenge(w) - 4.5, zerr = W.tuer.stahl ? Math.min(q.T[2] * .55, 3.6 * W.tuer.stahl) : 0; if (z < 2 || q.t > l / 3.3 + zerr + 1.1 && !f.fertig) packen(f, dt, q); // so lange einpacken, bis es höchste Zeit ist
+        else if (!f.zuT) { f.zuT = .01; karteWeg(f, 1); tue(f, 'karte'); f.spot.ry = f.q ? f.q.ry : f.ry; klang('co_zip'); } else if ((f.zuT += dt) > .45) { f.ph = 'flucht'; f.zerr = zerr; const v = clamp(l / Math.max(.8, q.t - zerr - .2), 2.9, 4.8), out = zerr && f.z < W.tz; geh(f, out ? w.slice(0, -2) : w, 0, out ? 'zerren' : 'idle', v, { flucht: 1 }); }
+        if (f.zuT) f.sack.boden = Math.max(0, f.sack.boden - dt * 2.6);
+      } else if (z < 3 && f.ph == 'flucht' && !geht && f.act == 'zerren') { // die Stahltür ist hinter ihnen zugefallen
+        const n = Math.floor(f.t / .67); if (n != f.n) { f.n = n; W.tuer.ruck(.5); klang('co_zerren'); } if (q.t < 1.5) { f.ph = 'raus'; geh(f, [[f.x, f.z], draussen(), fern(j)], 0, 'idle', 4.4, { flucht: 1 }); W.tuer.v = 5; }
+      }
+      if (geht && f.act == 'walk' && !f.leise && !f.hoch && Math.floor(now / .3) != f.sch) { f.sch = Math.floor(now / .3); part(f.x, .05, f.z, { k: PUFF, c: '#fff', s: .16, gr: 1, l: .4, a: .4, solid: 1, vy: .2 }); }
+      if (f.die && f.pop <= .02) { karteWeg(f); zurueckstecken(f); if (f.q) W.keys.delete('r' + f.q.r); drop(f); continue; }
+      if (z < 3 && !zu && !f.die) { const m = ring(j), k = .95 + (still ? 0 : Math.sin(now * 6 + f.dieb) * .07); m.visible = true; m.position.set(f.x, .025, f.z); m.scale.setScalar(k * Math.min(1.7, big() ** .5)); }
+    }
+    if (B && !zu && (wacheT -= dt) < 0) { // Security läuft zum nächsten Dieb
+      wacheT = 1.2; const g = W.figs.find(f => f.type == 7 && !f.out), L = W.figs.filter(f => f.dieb && f.zug < 3 && f.z < W.tz - .3); if (g && L.length) { if (g.sitzt) steh(g); else if (!fest(g)) { const o = L.sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))[0], s = Math.hypot(o.x - g.x, o.z - g.z) > 1.4 && neben(g, o); if (s) { g.plan = []; g.step = null; go(g, s, 'radio', true); } } }
     }
   }
   function diebHit(x, y) { // angetippter Dieb

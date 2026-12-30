@@ -10,7 +10,8 @@ const FIG = (() => { // Lager für Figuren und Bewegungen
     if (D[k]) return f && f(); const l = wait[k]; if (l) { f && l.push && l.push(f); return; } wait[k] = f ? [f] : []; let n = 0;
     const go = () => { const s = document.createElement('script'); s.src = `js/fig/${k}.js`; s.onerror = () => { s.remove(); if (n++ < 6) setTimeout(go, 1500 * n); }; document.head.append(s); }; go();
   }
-  return { D, need, put(k, m, s) { D[k] = { m, b: bytes(s) }; done(k); }, anim(m, s) { D.bewegung = { ...m, d: new Int16Array(bytes(s)) }; done('bewegung'); } };
+  return { D, need, put(k, m, s) { D[k] = { m, b: bytes(s) }; done(k); }, anim(m, s) { D.bewegung = { ...m, d: new Int16Array(bytes(s)) }; done('bewegung'); },
+    mehr(m, s) { const d = new Int16Array(bytes(s)); for (const k in m) m[k].d = d; D.einbruch = m; done('einbruch'); } }; // zusätzliche Bewegungen mit eigenem Datenblock
 })();
 window.FIG = FIG;
 const People = (() => {
@@ -23,38 +24,33 @@ const People = (() => {
   const MASK = { rechts: BONES.map((_, i) => i >= 18 && i <= 25 || i == HEAD) };
 
   // ================= Wer sieht wie aus =================
-  // Rolle 0 = eigene Figur (drei Stufen je Standort), 1..9 = E.STAFF: Praktikant, Technikerin, Testerin, Kältetechniker, Traderin, Elektriker, Security, Managerin, KI-Makler; 10 = Paketbote, 11 = Dieb (Modell der Aushilfe, ganz in Schwarz mit Sturmhaube)
-  const WHO = ['ich', 'aushilfe', 'technik', 'test', 'kaelte', 'trade', 'strom', 'wache', 'chefin', 'makler', 'bote', 'dieb'], FEM = [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0], LEIH = { dieb: 'aushilfe' }, src = k => LEIH[k] || k, WALKERS = ['geh1', 'geh2', 'geh3', 'geh4', 'geh5', 'geh6'], nameOf = (role, loc) => role ? WHO[role] : 'ich' + (loc >= 10 ? 3 : loc >= 6 ? 2 : 1);
+  // Rolle 0 = eigene Figur (drei Stufen je Standort), 1..9 = E.STAFF: Praktikant, Technikerin, Testerin, Kältetechniker, Traderin, Elektriker, Security, Managerin, KI-Makler; 10 = Paketbote, 11 = Dieb mit Sturmhaube, je nach Nummer einer von zweien (js/fig/dieb.js, dieb2.js)
+  const WHO = ['ich', 'aushilfe', 'technik', 'test', 'kaelte', 'trade', 'strom', 'wache', 'chefin', 'makler', 'bote', 'dieb'], FEM = [0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0], WALKERS = ['geh1', 'geh2', 'geh3', 'geh4', 'geh5', 'geh6'], nameOf = (role, loc, seed) => role == 11 && seed % 2 ? 'dieb2' : role ? WHO[role] : 'ich' + (loc >= 10 ? 3 : loc >= 6 ? 2 : 1);
   const LIGHT = new T.Color(1.3, 1.27, 1.24); // etwas heller als die Umgebung, damit sie sich vom Raum abheben
   const models = {};
   function model(k) { // Rohdaten -> Geometrie, Material, Ruhelage
-    if (models[k]) return models[k]; const { m, b } = FIG.D[src(k)], n = m.v; let o = 0; const cut = (A, l) => { const a = new A(b, o, l); o += l * A.BYTES_PER_ELEMENT; return a; }, p = cut(Int16Array, n * 3), uv = cut(Uint16Array, n * 2), i0 = cut(Uint16Array, m.i[0]), i1 = cut(Uint16Array, m.i[1]), no = cut(Int8Array, n * 3), ji = cut(Uint8Array, n * 4), wt = cut(Uint8Array, n * 4);
+    if (models[k]) return models[k]; const { m, b } = FIG.D[k], n = m.v; let o = 0; const cut = (A, l) => { const a = new A(b, o, l); o += l * A.BYTES_PER_ELEMENT; return a; }, p = cut(Int16Array, n * 3), uv = cut(Uint16Array, n * 2), i0 = cut(Uint16Array, m.i[0]), i1 = cut(Uint16Array, m.i[1]), no = cut(Int8Array, n * 3), ji = cut(Uint8Array, n * 4), wt = cut(Uint8Array, n * 4);
     const P = Float32Array.from(p, v => v / 32767 * m.s), N = Float32Array.from(no, v => v / 127), at = { position: new T.BufferAttribute(P, 3), normal: new T.BufferAttribute(N, 3), uv: new T.BufferAttribute(uv, 2, true), skinIndex: new T.BufferAttribute(new Uint16Array(ji), 4), skinWeight: new T.BufferAttribute(wt, 4, true) };
     const geo = ix => { const g = new T.BufferGeometry(); for (const a in at) g.setAttribute(a, at[a]); g.setIndex(new T.BufferAttribute(ix, 1)); return g; };
-    const map = new T.TextureLoader().load(`img/fig/${src(k)}.webp`, () => { M.ready = true; }); map.flipY = false; map.anisotropy = 4;
+    const map = new T.TextureLoader().load(`img/fig/${k}.webp`, () => { M.ready = true; }); map.flipY = false; map.anisotropy = 4;
     const M = models[k] = { t: m.t.map(a => V().set(...a)), W: [], P: [], inv: [], geo: [geo(i0), i1.length ? geo(i1) : null], mat: new T.MeshLambertMaterial({ map, color: LIGHT, alphaTest: .42 }), hip: m.t[0][1], ready: false }; if (!M.geo[1]) M.geo[1] = M.geo[0];
     for (let j = 0; j < NB; j++) { const q = QN().set(...(j ? m.q[j] : m.pq)), a = PAR[j]; if (a < 0) { M.W[j] = q; M.P[j] = M.t[j].clone(); } else { M.W[j] = M.W[a].clone().multiply(q); M.P[j] = M.t[j].clone().applyQuaternion(M.W[a]).add(M.P[a]); } M.inv[j] = new T.Matrix4().compose(M.P[j], M.W[j], ONE).invert(); }
-    M.la = LEG.map(j => [M.t[j + 1].length(), M.t[j + 2].length()]); M.toe = LEG.map(j => M.P[j + 3].y); M.k = M.hip / .9; if (k == 'dieb') M.mat = maske(M); return M;
+    M.la = LEG.map(j => [M.t[j + 1].length(), M.t[j + 2].length()]); M.toe = LEG.map(j => M.P[j + 3].y); M.k = M.hip / .9; return M;
   }
-
-  // Sturmhaube: alles dunkel, nur ein Schlitz um die Augen behält die echten Farben
-  function maske(M) {
-    const m = M.mat, h = M.P[HEAD]; m.onBeforeCompile = s => { s.uniforms.uK = { value: h }; s.vertexShader = 'varying vec3 vR;uniform vec3 uK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vR=position-uK;');
-      s.fragmentShader = 'varying vec3 vR;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float g=dot(diffuseColor.rgb,vec3(.3,.59,.11)); float e=smoothstep(.026,.019,abs(vR.y-AUGE_Y))*step(.03,vR.z)*smoothstep(.066,.056,abs(vR.x)); diffuseColor.rgb=mix(vec3(.75,.8,1.)*(.018+g*.13),diffuseColor.rgb,e); }'.replace('AUGE_Y', AUGE.toFixed(4))); }; m.customProgramCacheKey = () => 'dieb'; return m;
-  }
-  const AUGE = .085;
 
   // ================= Bewegungen =================
   // c = Aufnahme (m_/f_ davor), r = Tempo, tool = Gegenstand, two = beidhändig, m = nur diese Knochen
-  const ACT = { idle: {}, screw: { c: 'arbeit', tool: 'wrench' }, repair: { c: 'arbeit', r: 1.45, tool: 'wrench' }, insert: { two: 'card', tool: 'card' }, dust: { tool: 'can' }, tablet: { two: 'tablet', tool: 'tablet' }, gauge: { c: 'text', tool: 'gauge' }, plan: { two: 'plan', tool: 'plan' }, clip: { c: 'notiz', tool: 'clip' }, phone: { c: 'tel', tool: 'phone' }, radio: { c: 'funk', tool: 'radio' }, type: { c: 'tisch' }, drink: { c: 'trink', tool: 'cup' }, inspect: { c: 'denk' }, sleep: { c: 'gaehn' }, sweep: { tool: 'broom' }, carry: { two: 'box', tool: 'box' }, wave: { c: 'wink' }, cheer: { c: 'jubel' }, clap: { c: 'klatsch' }, stretch: { c: 'streck' }, ergeben: { c: 'jubel', r: .8 }, scratch: { c: 'kratz' },
+  const ACT = { idle: {}, screw: { c: 'arbeit', tool: 'wrench' }, repair: { c: 'arbeit', r: 1.45, tool: 'wrench' }, insert: { two: 'card', tool: 'card' }, dust: { tool: 'can' }, tablet: { two: 'tablet', tool: 'tablet' }, gauge: { c: 'text', tool: 'gauge' }, plan: { two: 'plan', tool: 'plan' }, clip: { c: 'notiz', tool: 'clip' }, phone: { c: 'tel', tool: 'phone' }, radio: { c: 'funk', tool: 'radio' }, type: { c: 'tisch' }, drink: { c: 'trink', tool: 'cup' }, inspect: { c: 'denk' }, sleep: { c: 'gaehn' }, sweep: { tool: 'broom' }, carry: { two: 'box', tool: 'box' }, wave: { c: 'wink' }, cheer: { c: 'jubel' }, clap: { c: 'klatsch' }, stretch: { c: 'streck' }, scratch: { c: 'kratz' },
     // base = Grundhaltung statt Stehen, halt = am Ende der Aufnahme stehen bleiben
     setzen: { c: 'setz', halt: 1 }, sitzen: { base: 'sitz' }, sitzschau: { base: 'sitz', c: 'sitzum' }, sitztel: { base: 'sitz', c: 'tel', tool: 'phone', m: 1 }, aufstehen: { c: 'auf', base: 'sitz', halt: 1 },
     hocken: { c: 'hock', halt: 1 }, hockschraub: { base: 'hockt', tool: 'wrench' }, hochkommen: { c: 'hoch', base: 'hockt', halt: 1 },
-    notiz: { c: 'notiz', tool: 'block' }, rede: { c: 'rede' }, umsehen: { c: 'um' }, werk: { c: 'tisch', tool: 'wrench' }, karte: {} };
-  const clipOf = (c, fem) => { const A = FIG.D.bewegung.clips; return A[(fem ? 'f_' : 'm_') + c] || A[(fem ? 'm_' : 'f_') + c]; }, lenOf = C => (C.k == 'e' || C.k == 'p' ? C.n - 1 : C.n) / C.f;
+    notiz: { c: 'notiz', tool: 'block' }, rede: { c: 'rede' }, umsehen: { c: 'um' }, werk: { c: 'tisch', tool: 'wrench' }, karte: {},
+    // Einbruch (Aufnahmen in js/fig/einbruch.js): Tür aufhebeln, mit der Schulter auframmen, an der Tür zerren, Schmiere stehen, Hände hoch, erschrecken
+    hebeln: { tool: 'brech' }, rammen: { c: 'ramm', tool: 'brech1', r: 1.25 }, zerren: { c: 'zerr', r: 1.5 }, ducken: { c: 'hock', r: 2.6, halt: 1 }, lauern: { base: 'hockt', c: 'lauer' }, hoch: { c: 'hoch', base: 'hockt', r: 3, halt: 1 }, ergeben: {}, schreck: {} };
+  const clipOf = (c, fem) => { const A = FIG.D.bewegung.clips, B = FIG.D.einbruch || {}, a = (fem ? 'f_' : 'm_') + c, b = (fem ? 'm_' : 'f_') + c; return A[a] || B[a] || A[b] || B[b]; }, lenOf = C => (C.k == 'e' || C.k == 'p' ? C.n - 1 : C.n) / C.f;
   // Aufnahme C zur Zeit t mit Gewicht w in die Haltung (Q = Drehungen, P = Becken) mischen
   function sample(C, t, w, Q, P, k, mask) {
-    if (w <= .001) return; const d = FIG.D.bewegung.d, L = lenOf(C), n = C.n, sz = 3 + C.b.length * 3; if (C.k == 'e') t = clamp(t, 0, L); else if (C.k == 'p') { t = (t % (2 * L) + 2 * L) % (2 * L); if (t > L) t = 2 * L - t; } else t = (t % L + L) % L;
+    if (w <= .001) return; const d = C.d || FIG.D.bewegung.d, L = lenOf(C), n = C.n, sz = 3 + C.b.length * 3; if (C.k == 'e') t = clamp(t, 0, L); else if (C.k == 'p') { t = (t % (2 * L) + 2 * L) % (2 * L); if (t > L) t = 2 * L - t; } else t = (t % L + L) % L;
     const f = t * C.f, i0 = Math.min(n - 1, Math.floor(f)), i1 = C.k == 'e' || C.k == 'p' ? Math.min(n - 1, i0 + 1) : (i0 + 1) % n, u = f - i0, a = C.o + i0 * sz, b = C.o + i1 * sz, I = 1 / 32767, full = w > .999;
     if (!mask) { const h = k / C.h * 1e-4; v1.set(d[a] + (d[b] - d[a]) * u, d[a + 1] + (d[b + 1] - d[a + 1]) * u, d[a + 2] + (d[b + 2] - d[a + 2]) * u).multiplyScalar(h); full ? P.copy(v1) : P.lerp(v1, w); }
     const put = (j, x, y, z, s) => { const q = Q[j]; if (full) q.set(x, y, z, s).normalize(); else { const g = q.x * x + q.y * y + q.z * z + q.w * s < 0 ? -w : w, e = 1 - w; q.set(q.x * e + x * g, q.y * e + y * g, q.z * e + z * g, q.w * e + s * g).normalize(); } };
@@ -73,11 +69,15 @@ const People = (() => {
   }
 
   // ================= Gegenstände =================
+  // Tasche der Diebe: Rolle quer, oben Reißverschluss und Griffe. Offen (sack1) klafft sie oben auf; sack2 ist der Gurt um die Brust
+  const TA = '#2f3b4d', TB = '#1f2733', rolle = () => { const g = new T.LatheGeometry([[0, -.31], [.1, -.305], [.142, -.27], [.15, -.2], [.156, 0], [.15, .2], [.142, .27], [.1, .305], [0, .31]].map(a => new T.Vector2(...a)), 18); return g; };
   const HOLD = {}; for (const a in ACT) if (ACT[a].tool) HOLD[a] = ACT[a].tool;
   const toolMat = new T.MeshLambertMaterial({ vertexColors: true, color: new T.Color(1.1, 1.1, 1.1) }), toolGeo = {};
   // In der Hand: x = Finger, y = aus der Handfläche heraus, z = zum Daumen. Beidhändige: x = rechts/links, y = oben, z = vorn
   const PARTS = {
     wrench: b => { b.box(.013, .008, .16, '#c3cbd4', 0, 0, .05); b.ring(.019, .007, '#c3cbd4', 0, 0, .145, { arc: PI * 1.5, rx: PI / 2, ry: PI * .75 }); },
+    brech: b => { b.cyl(.013, .013, .62, '#3a6fb0', 0, 0, .0, { seg: 8 }); b.cyl(.0135, .009, .07, '#c9d2da', .012, .335, 0, { rz: -.4, seg: 6 }); b.ring(.045, .0125, '#3a6fb0', -.045, -.31, 0, { arc: PI * 1.1, rz: PI }); b.box(.02, .05, .03, '#c9d2da', -.092, -.3, 0); },
+    brech1: b => { b.cyl(.013, .013, .62, '#3a6fb0', 0, 0, .1, { rx: PI / 2, seg: 8 }); b.ring(.045, .0125, '#3a6fb0', -.045, 0, -.21, { arc: PI * 1.1, rx: PI / 2 }); b.cyl(.009, .0135, .07, '#c9d2da', .012, 0, .44, { rx: PI / 2, seg: 6 }); },
     cup: b => { b.cyl(.037, .03, .09, '#f7f4ee', 0, 0, .01, { rx: PI / 2 }); b.cyl(.032, .032, .004, '#4a2c1c', 0, 0, .0555, { rx: PI / 2 }); b.ring(.022, .005, '#f7f4ee', -.042, 0, .01, { rx: PI / 2 }); },
     phone: b => { b.box(.142, .009, .07, '#1b1e2a', 0, 0, 0); b.box(.128, .002, .062, '#7fd4f0', 0, .0052, 0); },
     radio: b => { b.box(.13, .034, .056, '#16181e', 0, 0, 0); b.cyl(.005, .005, .11, '#16181e', .115, 0, .015, { rz: PI / 2, seg: 6 }); b.box(.03, .003, .03, '#7dffb0', .03, .018, 0); },
@@ -90,15 +90,18 @@ const People = (() => {
     card: b => { b.box(.32, .13, .046, '#2a2d34', 0, 0, 0); for (const s of [-1, 1]) { b.cyl(.05, .05, .006, '#0d0e11', s * .078, 0, .025, { rx: PI / 2 }); b.ring(.05, .005, '#d8544a', s * .078, 0, .028); } b.box(.2, .009, .017, '#d8544a', 0, .069, 0); b.box(.2, .012, .008, '#d9a93a', -.02, -.07, 0); },
     plan: b => { b.box(.46, .004, .31, '#4a82cc', 0, 0, 0); for (const [x, z, w, d] of [[-.1, .05, .12, .06], [.09, 0, .13, .1], [-.08, -.08, .16, .03]]) b.box(w, .003, d, '#e8f2ff', x, .003, z); },
     box: b => { b.box(.36, .25, .27, '#cf9f62', 0, 0, 0); b.box(.055, .253, .273, '#ecd6a6', 0, 0, 0); b.box(.11, .07, .004, '#fbf7ee', .1, .03, .137); },
+    sack: b => { b.geo(rolle(), TA, 0, 0, 0, { rz: PI / 2 }); for (const x of [-.13, .13]) { b.ring(.156, .011, TB, x, 0, 0, { ry: PI / 2 }); for (const z of [-1, 1]) b.ring(.075, .009, TB, x * .0, .13, z * .06, { arc: PI, rx: z * .5 }); } b.box(.44, .008, .016, '#aeb6c2', 0, .154, 0); for (const x of [-1, 1]) b.cyl(.075, .075, .006, TB, x * .309, 0, 0, { rz: PI / 2 }); },
+    sack1: b => { b.geo(rolle(), TA, 0, 0, 0, { rz: PI / 2 }); for (const x of [-.13, .13]) b.ring(.156, .011, TB, x, 0, 0, { ry: PI / 2 }); b.geo(new T.SphereGeometry(1, 18, 6).scale(.25, .022, .098), '#0b0d12', 0, .142, 0); b.geo(new T.TorusGeometry(1, .13, 5, 22).rotateX(PI / 2).scale(.25, .13, .1), '#43526a', 0, .15, 0); for (const z of [-1, 1]) b.ring(.075, .009, TB, 0, .1, z * .135, { arc: PI, rx: z * 1.1 }); },
+    sack2: b => b.geo(new T.TorusGeometry(1, .06, 5, 26).scale(.215, .335, .22), TB, 0, 0, 0),
     broom: b => { b.cyl(.0125, .0125, 1.5, '#c08a50', 0, -.29, 0, { seg: 7 }); b.box(.32, .036, .058, '#c23a30', 0, -1.045, 0); b.box(.31, .08, .052, '#e0b84a', 0, -1.1, 0); }
   };
   function toolOf(n) {
     if (toolGeo[n]) return toolGeo[n]; const P = [], N = [], C = [], I = [], E = new T.Euler(), add = (g, c, x, y, z, o = {}) => { m1.compose(v1.set(x, y, z), q1.setFromEuler(E.set(o.rx || 0, o.ry || 0, o.rz || 0)), ONE); g.applyMatrix4(m1); const s = P.length / 3, k = new T.Color(c); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) C.push(k.r, k.g, k.b); for (const i of g.index.array) I.push(s + i); g.dispose(); };
-    PARTS[n]({ box: (w, h, d, c, ...p) => add(new T.BoxGeometry(w, h, d), c, ...p), cyl: (a, b, h, c, x, y, z, o = {}) => add(new T.CylinderGeometry(a, b, h, o.seg || 12), c, x, y, z, o), ring: (r, t, c, x, y, z, o = {}) => add(new T.TorusGeometry(r, t, 5, 14, o.arc || PI * 2), c, x, y, z, o) });
+    PARTS[n]({ box: (w, h, d, c, ...p) => add(new T.BoxGeometry(w, h, d), c, ...p), cyl: (a, b, h, c, x, y, z, o = {}) => add(new T.CylinderGeometry(a, b, h, o.seg || 12), c, x, y, z, o), geo: (g, c, x, y, z, o) => add(g, c, x, y, z, o), ring: (r, t, c, x, y, z, o = {}) => add(new T.TorusGeometry(r, t, 5, 14, o.arc || PI * 2), c, x, y, z, o) });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); return toolGeo[n] = g;
   }
   // Lage in der Hand: [x, y, z, Drehung um x, y, z] zur Hand; links gilt für clip
-  const INHAND = { wrench: [.088, .034, 0, 0, 0, 0], cup: [.085, .05, 0, 0, 0, 0], phone: [.085, .03, 0, 0, 0, 0], radio: [.085, .04, 0, 0, 0, 0], gauge: [.1, .04, 0, 0, 0, 0], can: [.088, .042, 0, 0, 0, 0], pen: [.105, .04, .02, 0, .5, 0], clip: [.13, .03, 0, 0, 0, 0], block: [.12, .03, 0, 0, 0, 0] };
+  const INHAND = { wrench: [.088, .034, 0, 0, 0, 0], brech1: [.088, .034, 0, 0, 0, 0], cup: [.085, .05, 0, 0, 0, 0], phone: [.085, .03, 0, 0, 0, 0], radio: [.085, .04, 0, 0, 0, 0], gauge: [.1, .04, 0, 0, 0, 0], can: [.088, .042, 0, 0, 0, 0], pen: [.105, .04, .02, 0, .5, 0], clip: [.13, .03, 0, 0, 0, 0], block: [.12, .03, 0, 0, 0, 0] };
   // Beidhändig: Mitte und Neigung im Brustraum (Ruhelage, Meter bei 1,75 m), Handgelenk links/rechts, Fingerrichtung, Richtung der Handfläche (links; rechts gespiegelt)
   const TWO = {
     tablet: { p: [.02, 1.12, .37], rx: .62, L: [.165, 1.07, .27], lf: [-.55, .12, .8], ln: [-.25, .93, -.1], R: [-.14, 1.17, .22], rf: [.42, -.3, .85], rn: [.2, -.95, -.25] },
@@ -107,19 +110,22 @@ const People = (() => {
     box: { p: [0, 1.06, .41], rx: 0, L: [.215, 1.02, .28], lf: [-.1, .0, 1], ln: [-1, .1, 0] }
   };
 
+  const SACK = [.36, .4, .34]; // Öffnung der Tasche neben dem linken Fuß
+  const hebel = t => { const p = t % 1.25; return p < .75 ? smooth(p / .75) * .55 + Math.sin(p * 40) * .02 : p < .9 ? .55 + (p - .75) / .15 * .45 : 1 - smooth((p - .9) / .35); }; // ansetzen, drücken, Ruck, zurück
+
   // ================= Eine Figur =================
   function dur(role, act) { // Länge einmaliger Bewegungen, damit der Aufrufer passend lange wartet
     const c = ACT[act] && ACT[act].c; if (!c || !FIG.D.bewegung) return 0; const C = clipOf(c, FEM[role]); if (!C) return 0; return C.k == 'e' ? lenOf(C) : 0; }
   function make({ role = 1, seed = 0, lod = 0, loc = 0 } = {}) {
-    const group = new T.Group(), fem = FEM[role], name = nameOf(role, loc), SC = role ? (1 + ((seed * 31 + role * 17) % 9 - 4) * .009) * .985 : .985, S = { ph: (seed * .37 + role * .23) % 1, q: (seed * 13.1 + role * 5.7) % 40, act: '', t: 0, tr: [], wk: 0, run: 0, v: 0, om: 0, px: 0, pz: 0, pyaw: 0, ox: 0, oz: 0, first: true, big: 0, tool: '', hy: 0, hp: 0, lw: 0, sq: 0, le: 0, tw: 0, arm: [0, 0], off: false };
+    const group = new T.Group(), fem = FEM[role], name = nameOf(role, loc, seed), SC = role ? (1 + ((seed * 31 + role * 17) % 9 - 4) * .009) * .985 : .985, S = { ph: (seed * .37 + role * .23) % 1, q: (seed * 13.1 + role * 5.7) % 40, act: '', t: 0, tr: [], wk: 0, run: 0, v: 0, om: 0, px: 0, pz: 0, pyaw: 0, ox: 0, oz: 0, first: true, big: 0, tool: '', hy: 0, hp: 0, lw: 0, sq: 0, le: 0, tw: 0, arm: [0, 0], off: false };
     const R = { Q: BONES.map(QN), W: BONES.map(QN), P: BONES.map(V), hip: V(), old: [QN(), QN(), QN()], pole: V(), CQ: QN() }, F = [0, 1].map(i => ({ i, on: false, x: 0, z: 0, yaw: 0, dx: 0, dz: 0, dy: 0, sw: null, a: V(), q: QN(), toe: V(), lx: 0, lz: 0 })); let M = null, mesh = null, prop = null, prop2 = null; const H = [0, 1].map(() => ({ p: V(), q: QN() })), fing = [0, 0];
     const api = { group, get mesh() { return mesh; }, rig: R, state: S, feet: F, scale: SC, update, setLod(l) { l = l ? 1 : 0; if (l != lod) { lod = l; if (mesh) mesh.geometry = M.geo[l]; } }, dispose() { S.off = true; group.parent && group.parent.remove(group); if (mesh) mesh.skeleton.dispose(); } };
     const init = () => {
-      if (S.off || mesh || !FIG.D[src(name)] || !FIG.D.bewegung) return; M = model(name); const bs = BONES.map(() => new T.Bone()), sk = new T.Skeleton(bs, M.inv); mesh = new T.SkinnedMesh(M.geo[lod ? 1 : 0], M.mat); mesh.bindMode = 'detached'; mesh.bind(sk, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.scale.setScalar(SC); mesh.visible = false; group.add(mesh);
+      if (S.off || mesh || !FIG.D[name] || !FIG.D.bewegung) return; M = model(name); const bs = BONES.map(() => new T.Bone()), sk = new T.Skeleton(bs, M.inv); mesh = new T.SkinnedMesh(M.geo[lod ? 1 : 0], M.mat); mesh.bindMode = 'detached'; mesh.bind(sk, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.scale.setScalar(SC); mesh.visible = false; group.add(mesh);
       sk.update = () => { if (sk.boneTexture) sk.boneTexture.needsUpdate = true; }; // die Matrizen schreibt update() selbst
       prop = new T.Mesh(toolOf('cup'), toolMat); prop2 = new T.Mesh(toolOf('pen'), toolMat); for (const p of [prop, prop2]) { p.castShadow = true; p.visible = false; p.matrixAutoUpdate = false; p.frustumCulled = false; mesh.add(p); }
     };
-    FIG.need('bewegung', init); FIG.need(src(name), init);
+    FIG.need('bewegung', init); FIG.need(name, init);
 
     const hand = (i, x, y, z, f, n) => { // Ziel für Hand i im Brustraum; f = Finger, n = Handfläche
       const h = H[i]; h.p.set(x, y * M.k, z); v1.set(...f).normalize(); v2.set(...n); v2.addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v1, v2); h.q.setFromRotationMatrix(m1.makeBasis(v1, v2, v3)); };
@@ -130,8 +136,8 @@ const People = (() => {
       dt = Math.min(dt, .1); if (dt <= 0) return; const act = o.act || 'idle', Y = group.rotation.y, D = ACT[act] || ACT.idle; if (act != S.act) { S.act = act; S.t = 0; S.fresh = 1; } S.t += dt; S.q += dt;
       // ----- tatsächliche Bewegung messen -----
       if (o.tread && o.speed) { S.ox += Math.sin(Y) * o.speed * dt; S.oz += Math.cos(Y) * o.speed * dt; } const X = group.position.x + S.ox, Z = group.position.z + S.oz, jump = S.first || Math.hypot(X - S.px, Z - S.pz) > .7; if (jump) { S.px = X; S.pz = Z; S.pyaw = Y; S.v = o.tread ? o.speed || 0 : 0; }
-      const fest = !!(D.base || act == 'setzen' || act == 'hocken'), vr = fest ? 0 : Math.hypot(X - S.px, Z - S.pz) / dt; S.v += (vr - S.v) * damp(14, dt); S.om += (wrap(Y - S.pyaw) / dt - S.om) * damp(12, dt); S.px = X; S.pz = Z; S.pyaw = Y; if (!mesh) return;
-      if (!mesh.visible && M.ready) mesh.visible = true; const Q = R.Q, k = M.hip, cat = FIG.D.bewegung.clips, G1 = cat[fem ? 'f_geh' : 'm_geh'], G2 = cat[fem ? 'f_renn' : 'm_renn'];
+      const fest = !!(D.base || act == 'setzen' || act == 'hocken' || act == 'ducken'), vr = fest ? 0 : Math.hypot(X - S.px, Z - S.pz) / dt; S.v += (vr - S.v) * damp(14, dt); S.om += (wrap(Y - S.pyaw) / dt - S.om) * damp(12, dt); S.px = X; S.pz = Z; S.pyaw = Y; if (!mesh) return;
+      if (!mesh.visible && M.ready) mesh.visible = true; const Q = R.Q, k = M.hip, cat = FIG.D.bewegung.clips, G1 = cat[fem ? 'f_geh' : 'm_geh'], G2 = o.flucht && FIG.D.einbruch ? FIG.D.einbruch.m_sprint : cat[fem ? 'f_renn' : 'm_renn'];
       // ----- Grundhaltung: Stehen, Gehen, Rennen nach Tempo -----
       const wk0 = smooth(S.v / .62); S.wk += (wk0 - S.wk) * (jump ? 1 : damp(wk0 > S.wk ? 14 : 9, dt)); S.run += (smooth((S.v - 1.75) / .65) - S.run) * (jump ? 1 : damp(8, dt)); const wk = S.wk < .01 ? 0 : S.wk, stride = mixn(G1.v * lenOf(G1) / G1.h, G2.v * lenOf(G2) / G2.h, S.run) * k * SC * mixn(.62, 1, clamp(S.v / 1.15, 0, 1));
       if (wk) S.ph = frac(S.ph + vr * dt / stride); else S.start = 1; if (S.start && wk) { S.start = 0; S.ph = S.q % 2 < 1 ? .52 : .02; }
@@ -162,7 +168,12 @@ const People = (() => {
       else if (act == 'sitztel') { look = .6; hy = s(t * .4) * .5; hp = .05; aL = 1; }
       else if (act == 'hockschraub') { aL = aR = 1; look = .8; hp = .12; }
       else if (act == 'walk' && (hold == 'cup' || hold == 'block')) { aR = hold == 'cup' ? 1 : 0; aL = 1 - aR; hand(1 - aL, aL ? .17 : -.2, 1.05, .3, [aL ? -.35 : .2, .1, 1], aL ? [0, 1, 0] : [1, 0, 0]); }
-      if (KA) { const y = KA.y === undefined ? 1 : KA.y, l = clamp(1.02 - y, 0, .7) * (1 - KA.k) * KA.an; aL = aR = KA.an; sq = l * .42; le = (.09 * (1 - KA.k) + l * .55) * KA.an; hp = .42; hy = 0; look = act == 'walk' ? .25 : .85; }
+      else if (act == 'hebeln') { const h = hebel(t); le = .34 - h * .62; tw = h * .5; sq = .2 - h * .12; hp = .3 + h * .15; look = .8; aL = aR = 1; S.heb = h; }
+      else if (act == 'ergeben') { aL = aR = 1; look = 1; hp = .12; hy = s(t * 1.3) * .25; const z = s(t * 9) * .006; for (const i of [0, 1]) { const g = i ? -1 : 1; hand(i, g * .3, 1.7 + z, .1, [g * .12, 1, .05], [0, 0, 1]); } }
+      else if (act == 'schreck') { const a = smooth(t / .22) * (1 - smooth((t - 1.6) / .7)); aL = aR = a > .02 ? 1 : 0; le = -.16 * a; sq = .05 * a; hp = 0; for (const i of [0, 1]) { const g = i ? -1 : 1; hand(i, g * .21, 1.36, .34, [g * .1, 1, .25], [0, .1, 1]); } }
+      if (o.hoch) { aL = aR = 1; for (const i of [0, 1]) { const g = i ? -1 : 1; hand(i, g * .3, 1.7, .1, [g * .12, 1, .05], [0, 0, 1]); } hp = .25; look = 1; hy = 0; }
+      if (o.leise) { sq = .17 * o.leise; le = .42 * o.leise; look = 1; hp = -.05; hy = s(tm * 1.9) * .55; if (!KA) { const c = s(S.ph * PI * 2) * .07 * wk; aL = aR = 1; hand(0, .2, 1.1 + c * .4, .34 + c, [-.25, .35, 1], [-.5, -.8, .1]); hand(1, -.2, 1.1 - c * .4, .34 - c, [.25, .35, 1], [.5, -.8, .1]); } }
+      if (KA) { const y = KA.y === undefined ? 1 : KA.y, l = clamp(1.02 - y, 0, .7) * (1 - KA.k) * KA.an; aL = aR = KA.an; sq = l * .42; le = (.09 * (1 - KA.k) + l * .55) * KA.an; hp = .42; hy = 0; look = act == 'walk' ? .25 : .85; const z = KA.sack || 0; if (z) { le += .42 * z; sq += .26 * z; tw = .5 * z; hp = .6; hy = .3 * z; } }
       if (hold == 'broom') { const w = act == 'sweep' ? S.br : 0, B = act == 'sweep'; aL = aR = 1; if (!B) aL = 0; const a = B ? [-.13 - w * .05, 1.24, .3] : [-.27, 1.12, .2], b = B ? [.1 + w * .42, .0, .86] : [-.31, .14, .27]; (S.b0 = S.b0 || V()).set(a[0], a[1] * M.k, a[2]); (S.b1 = S.b1 || V()).set(b[0], b[1], b[2]); }
       if (o.look) { const x = o.look[0] + S.ox - X, z = o.look[2] + S.oz - Z, c = Math.cos(Y), n = s(Y); hy = Math.atan2(x * c - z * n, x * n + z * c); hp = -Math.atan2(o.look[1] - 1.55, Math.hypot(x, z)); look = .85; }
       const e = damp(8, dt); S.sq += (sq - S.sq) * (act == 'carry' ? damp(20, dt) : e); S.le += (le - S.le) * (act == 'carry' ? damp(20, dt) : e); S.tw += (tw - S.tw) * e; S.lw += (look - S.lw) * damp(5, dt); if (look) { S.hy += (clamp(hy, -1, 1) - S.hy) * damp(5, dt); S.hp += (clamp(hp, -.5, .65) - S.hp) * damp(5, dt); }
@@ -172,6 +183,9 @@ const People = (() => {
       // ----- Hände an die Gegenstände -----
       R.CQ.copy(R.W[SP2]).multiply(q1.copy(M.W[SP2]).invert()); const tool = show, bq = q3.copy(R.CQ);
       if (hold == 'broom') { chest(S.b0); v5.copy(S.b1); if (act != 'sweep') { v5.y *= M.k; chest(v5); } (S.bb = S.bb || V()).copy(v5); v4.subVectors(S.b0, v5).normalize(); const u = v4.clone(); S.bu = u; for (const i of [1, 0]) { const h = H[i], sg = i ? 1 : -1, L = i ? 0 : .34; h.g = 1; v3.copy(u).multiplyScalar(sg); v1.set(i ? .75 : -.75, 0, .66); v1.addScaledVector(v3, -v1.dot(v3)).normalize(); v2.crossVectors(v3, v1); h.q.setFromRotationMatrix(m1.makeBasis(v1, v2, v3)); h.p.copy(S.b0).addScaledVector(u, -L).addScaledVector(v1, -.085).addScaledVector(v2, -.034); } }
+      else if (hold == 'brech') { // Brecheisen: Spitze im Türspalt, Griff wandert beim Hebeln zum Körper und zur Seite
+        const h = S.heb || 0; (S.b1 = S.b1 || V()).set(-.1, 1.12 * M.k, .66); (S.b0 = S.b0 || V()).set(-.12 + h * .62, 1.04 * M.k + h * .1, .24 + .04 * h).sub(S.b1).setLength(.58).add(S.b1); const u = S.bu = v4.subVectors(S.b1, S.b0).normalize().clone(); (S.bb = S.bb || V()).copy(S.b0);
+        for (const i of [1, 0]) { const H1 = H[i]; H1.g = 1; v3.copy(u); v1.set(i ? .8 : -.55, i ? .1 : -.5, .5); v1.addScaledVector(v3, -v1.dot(v3)).normalize(); v2.crossVectors(v3, v1); H1.q.setFromRotationMatrix(m1.makeBasis(v1, v2, v3)); H1.p.copy(S.b0).addScaledVector(u, i ? .06 : .26).addScaledVector(v1, -.085).addScaledVector(v2, -.034); } }
       else if (KA) kartePose(KA, dt);
       else if (act == 'sitzen' || act == 'sitztel' || act == 'hockschraub') for (let i = 0; i < 2; i++) { // feste Punkte: Tastatur und Maus, oder der Lüfter vor den Knien
         if (!(i ? aR : aL)) continue; const h = H[i], g = i ? -1 : 1; h.g = act == 'sitzen' ? .35 : .9; if (act == 'hockschraub') { const a = t * 2.6; v1.set(g * .05 - .02, .1 * g, 1).normalize(); v2.set(-g, .25, 0); h.p.set(i ? -.06 + s(a) * .035 : .1, (i ? .66 : .72) + (i ? Math.cos(a) * .035 : 0), .3); }
@@ -202,15 +216,21 @@ const People = (() => {
       if (tool != S.tool && (S.big <= .02 || !S.tool)) { S.tool = tool; if (tool) prop.geometry = toolOf(tool); } S.big = clamp(S.big + (tool && tool == S.tool ? dt * 6 : -dt * 7), 0, 1); if (S.first && tool) S.big = 1; prop.visible = S.big > .02; prop2.visible = prop.visible && (S.tool == 'clip' && act == 'clip' || S.tool == 'block' && act == 'notiz');
       if (prop.visible) {
         const n = S.tool, z = Math.max(.01, S.big), T2 = TWO[n]; if (T2 && (S.arm[0] > .05 || S.arm[1] > .05)) { v1.set(T2.p[0], T2.p[1] * M.k - low, T2.p[2] + push); chest(v1); q1.setFromAxisAngle(v2.set(1, 0, 0), T2.rx).premultiply(R.CQ); prop.matrix.compose(v1, q1, v2.setScalar(z)); }
+        else if (n == 'brech' && S.bu) { q1.setFromUnitVectors(UP, S.bu); prop.matrix.compose(v1.copy(S.bb).addScaledVector(S.bu, .27), q1, v2.setScalar(z)); }
         else if (n == 'broom' && S.bu) { q1.setFromUnitVectors(UP, S.bu); prop.matrix.compose(v1.copy(S.bb).addScaledVector(S.bu, 1.14), q1, v2.setScalar(z)); } else if (INHAND[n]) inHand(prop, n, n == 'clip' || n == 'block' ? 0 : 1, z); if (prop2.visible) inHand(prop2, 'pen', 1, z);
       }
-      prop.matrixWorldNeedsUpdate = prop2.matrixWorldNeedsUpdate = true; S.first = false;
+      if (o.sack || S.sack) tasche(mesh.visible && o.sack); prop.matrixWorldNeedsUpdate = prop2.matrixWorldNeedsUpdate = true; S.first = false;
+    }
+    function tasche(o) { // auf dem Rücken (boden 0) oder offen neben dem linken Fuß (boden 1), je voller, desto dicker
+      if (!S.sack) S.sack = ['sack', 'sack1', 'sack2'].map(n => { const m = new T.Mesh(toolOf(n), toolMat); m.matrixAutoUpdate = false; m.castShadow = n != 'sack2'; m.frustumCulled = false; group.add(m); return m; }); const [zu, auf, gurt] = S.sack; if (!o) { zu.visible = auf.visible = gurt.visible = false; return; }
+      const b = smooth(o.boden || 0), f = .55 + .5 * (o.voll || 0); v1.set(-.01, 1.13 * M.k, -.155 - .13 * f); chest(v1); v2.set(SACK[0] + .06, .05 + .12 * f, SACK[2]); v1.lerp(v2, b); v1.y += Math.sin(b * PI) * .1; v1.x += Math.sin(b * PI) * .2; q1.setFromAxisAngle(v2.set(0, 0, 1), .62).premultiply(R.CQ); q2.setFromAxisAngle(v2.set(1, 0, 0), -PI / 2); q1.multiply(q2); q1.slerp(q2.identity(), b);
+      v2.set(.86 + .14 * f, .25 + .75 * f, .6 + .4 * f); auf.visible = b > .9; zu.visible = !auf.visible; for (const m of [zu, auf]) { m.matrix.compose(v1, q1, v2); m.matrixWorldNeedsUpdate = true; } gurt.visible = b < .3; if (gurt.visible) { v1.set(-.0, 1.2 * M.k, -.03); chest(v1); q1.setFromAxisAngle(v2.set(0, 0, 1), -.62).premultiply(R.CQ); gurt.matrix.compose(v1, q1, ONE); gurt.matrixWorldNeedsUpdate = true; }
     }
     // Echte Karte in den Händen: k = 0 steckt noch an ihrem Ort (KA.ort, Raumkoordinaten), k = 1 vor der Brust. Erst gerade heraus, dann zum Körper
     const KQ = QN(), KP = V(), KS = V(), KH = V(), KM = new T.Matrix4(), HQ = QN().setFromRotationMatrix(new T.Matrix4().makeBasis(V(-1, 0, 0), V(0, .83, .56), V(0, .56, -.83)));
     function kartePose(KA, dt) {
       KM.compose(group.position, group.quaternion, KS.copy(group.scale).multiplyScalar(SC)).invert().multiply(KA.ort).decompose(KP, KQ, KS); const k = clamp(KA.k, 0, 1), a = smooth(k / .45), b = smooth((k - .3) / .7);
-      v1.set(0, 0, 1).applyQuaternion(KQ); KP.addScaledVector(v1, a * (KA.weg || .26)); KH.set(0, 1.09 * M.k, .37); chest(KH); KP.lerp(KH, b); q1.copy(R.CQ).multiply(HQ); if (KA.dreh) q1.multiply(q2.setFromAxisAngle(v2.set(0, 1, 0), KA.dreh)); KQ.slerp(q1, b);
+      v1.set(0, 0, 1).applyQuaternion(KQ); KP.addScaledVector(v1, a * (KA.weg || .26)); KH.set(0, 1.09 * M.k, .37); chest(KH); KP.lerp(KH, b); if (KA.sack) { KH.set(...SACK).lerp(KP, 1 - KA.sack); KH.y += Math.sin(KA.sack * PI) * .12; KP.copy(KH); } q1.copy(R.CQ).multiply(HQ); if (KA.dreh) q1.multiply(q2.setFromAxisAngle(v2.set(0, 1, 0), KA.dreh)); KQ.slerp(q1, b);
       KA.obj.matrix.compose(KP, KQ, KS); KA.obj.matrixWorldNeedsUpdate = true;
       for (let i = 0; i < 2; i++) { const h = H[i], g = i ? 1 : -1; h.g = .45; v1.set(-g * .1, 0, -1).normalize(); v2.set(-g, 0, 0); v2.addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v1, v2); h.q.copy(KQ).multiply(q1.setFromRotationMatrix(m1.makeBasis(v1, v2, v3))); h.p.set(g * (KA.b * KS.x + .028), -.02, .1).applyQuaternion(KQ).add(KP); if (KA.an < 1) { h.p.addScaledVector(v3.set(-g, 0, 0), (1 - KA.an) * .1); } }
     }

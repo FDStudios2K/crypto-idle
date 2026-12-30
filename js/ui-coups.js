@@ -55,7 +55,7 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
   const fire = fn => { const ev = [], r = A().act((s, d) => fn(s, d, (n, x) => ev.push([n, x]))); ev.forEach(([n, x]) => A().emit(n, x)); return r; };
 
   // ---------- Überfall: Leiste über dem Raum ----------
-  const ABS = ['Kommt herein', 'Packt ein', 'Flieht', 'Entkommen', 'Gefasst'];
+  const ABS = ['Schleicht herein', 'Packt ein', 'Rennt weg', 'Entkommen', 'Gefasst'], was = (r, q) => r.tor > 0 ? 'An der Tür' : !q.z && q.T[0] - q.t < q.w ? 'Steht Schmiere' : ABS[q.z]; // q.w: so lange wartet er vor der Tür
   function raubAuf(weit) { // weit: angetippt, dann auch in den Raum schalten
     const r = X()?.raid; if (!r) return; if (weit && !A().imRaum()) A().raum(); if (leiste) return; style();
     const e = mk('', `<header><h3></h3><span></span></header><div class="d"></div><p></p>`); e.id = 'raub'; e.setAttribute('role', 'group'); e.setAttribute('aria-label', 'Überfall'); const D = e.querySelector('.d');
@@ -64,20 +64,20 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
   }
   function raubZu() { if (!leiste) return; leiste.e.remove(); leiste = null; document.body.classList.remove('raub'); A().platz(0); }
   function raubZeig() {
-    const l = leiste, r = l?.r; if (!l) return; const s = A().s(), d = A().d(), n = C.da(r); tx(l.h, r.pro ? 'Profibande im Haus!' : 'Einbrecher im Haus!'); tx(l.z, `Zugriff klappt zu ${pc(C.hit(s, d))}`); cl(l.e, 'wart', r.cd > 0);
-    r.th.forEach((q, j) => { const b = l.b[j], T = q.T[0] + q.T[1] + q.T[2], c = 'z' + q.z + (b._m ? ' miss' : ''); if (b.className != c) b.className = c; tx(b.children[1], ABS[q.z]); tx(b.children[2], q.z < 3 ? `noch ${Math.ceil(C.rest(q))} s` : q.z == 3 ? karten(q.k) : ''); b.children[3].style.setProperty('--v', (C.rest(q) / T).toFixed(3)); b.setAttribute('aria-label', `Dieb ${j + 1}: ${ABS[q.z]}`); });
-    tx(l.p, (r.cd > 0 ? `Neuer Zugriff in ${Math.ceil(r.cd)} s.` : 'Tippe einen Dieb an, hier oder im Raum.') + (r.pol > 0 ? ` Polizei da in ${Math.ceil(r.pol)} s.` : r.pro && C.lvl(s, 'ruf') ? ' Die Notrufleitung ist gekappt.' : '')); if (!n) return;
+    const l = leiste, r = l?.r; if (!l) return; const s = A().s(), d = A().d(), n = C.da(r); tx(l.h, (r.pro ? 'Profibande ' : 'Einbrecher ') + (r.tor > 0 ? 'an der Tür!' : 'im Haus!')); tx(l.z, `Zugriff klappt zu ${pc(C.hit(s, d))}`); cl(l.e, 'wart', r.cd > 0 || r.tor > 0);
+    r.th.forEach((q, j) => { const b = l.b[j], T = q.T[0] + q.T[1] + q.T[2], c = 'z' + q.z + (b._m ? ' miss' : ''); if (b.className != c) b.className = c; tx(b.children[1], was(r, q)); tx(b.children[2], q.z < 3 ? `noch ${Math.ceil(C.rest(q))} s` : q.z == 3 ? karten(q.k) : ''); b.children[3].style.setProperty('--v', (C.rest(q) / T).toFixed(3)); b.setAttribute('aria-label', `Dieb ${j + 1}: ${was(r, q)}`); });
+    tx(l.p, (r.tor > 0 ? `Sie brechen die Tür auf, noch ${Math.ceil(r.tor)} s. Danach kannst du zugreifen.` : r.cd > 0 ? `Neuer Zugriff in ${Math.ceil(r.cd)} s.` : 'Tippe einen Dieb an, hier oder im Raum.') + (r.pol > 0 ? ` Polizei da in ${Math.ceil(r.pol)} s.` : r.pro && C.lvl(s, 'ruf') ? ' Die Notrufleitung ist gekappt.' : '')); if (!n) return;
   }
   function greif(j) {
-    const r = X()?.raid; if (!r || r.th[j]?.z > 2) return; if (r.cd > 0) { A().sfx('error'); return; } fire((s, d, emit) => C.grab(s, d, j, emit)); raubZeig();
+    const r = X()?.raid; if (!r || r.th[j]?.z > 2) return; if (r.cd > 0 || r.tor > 0) { A().sfx('error'); return; } fire((s, d, emit) => C.grab(s, d, j, emit)); raubZeig();
   }
   function raubTakt() { // läuft, solange ein Überfall läuft
     const r = X()?.raid; if (leiste && leiste.r !== r) { if (!r) raubZeig(); return; } if (!r) return; const k = C.da(r) + '|' + Math.ceil(Math.max(0, ...r.th.map(C.rest)));
     if (!leiste && A().imRaum()) raubAuf(); else if (leiste && !A().imRaum()) raubZu(); raubZeig(); if (k != chipK) { chipK = k; A().chip('raub', leiste ? null : { text: `Einbrecher: ${C.da(r)}`, icon: ALARM, kind: 'bad', onTap: () => raubAuf(true) }); }
   }
   function raubStart(x) {
-    raubZu(); chipK = ''; const r = X()?.raid; if (!r) return; A().World?.diebe?.(r.th, greif, A().d().top); A().sfx('co_einbruch'); clearInterval(timer); timer = setInterval(raubTakt, 200);
-    if (A().imRaum()) raubAuf(); else A().banner({ title: x?.pro ? 'Eine Profibande bricht ein!' : `${x?.n || C.da(r)} Einbrecher im Haus!`, text: 'Tippe hier, um sie zu fassen', kind: 'bad', icon: ALARM, wichtig: 1, sofort: 1, ms: 9000, onTap: () => raubAuf(true) }); raubTakt();
+    raubZu(); chipK = ''; const r = X()?.raid; if (!r) return; A().World?.diebe?.(r, greif, A().d().top, n => A().sfx(n)); A().sfx('co_einbruch'); clearInterval(timer); timer = setInterval(raubTakt, 200);
+    if (A().imRaum()) raubAuf(); else A().banner({ title: x?.pro ? 'Eine Profibande bricht ein!' : `${x?.n || C.da(r)} Einbrecher an der Tür!`, text: 'Tippe hier, um sie zu fassen', kind: 'bad', icon: ALARM, wichtig: 1, sofort: 1, ms: 9000, onTap: () => raubAuf(true) }); raubTakt();
   }
   function raubEnde(x) {
     clearInterval(timer); timer = 0; raubZeig(); A().chip('raub', null); A().World?.diebe?.(null); const l = leiste; setTimeout(() => { if (leiste == l) raubZu(); }, 1500); if (!x) return raubZu();
@@ -165,7 +165,7 @@ html.pc #raub{left:16px;right:auto;width:min(560px,calc(50% - var(--side)/2 - 11
     badge: s => !!s.x.coups && (C.lostN(s) > 0 && !s.x.coups.cd && !s.x.coups.play),
     onEvent(n, q, a) {
       api = a; if (n == 'state' || n == 'start') { raubEnde(); tisch?.close(); zug = false; if (X()?.raid) raubStart(); chips(); return update(); } if (!n.startsWith('coups:')) return;
-      if (n == 'coups:raid') raubStart(q); else if (n == 'coups:end') raubEnde(q);
+      if (n == 'coups:raid') raubStart(q); else if (n == 'coups:auf') { a.sfx('co_sirene'); raubTakt(); } else if (n == 'coups:end') raubEnde(q);
       else if (n == 'coups:grab') { a.sfx(q.ok ? 'co_treffer' : 'co_daneben'); const b = leiste?.b[q.j]; if (b && !q.ok) { b._m = 1; setTimeout(() => { b._m = 0; }, 480); } if (q.auto) a.toast(q.ok ? 'Security hat einen Dieb gefasst' : 'Security hat danebengegriffen', q.ok ? 'good' : 'info'); raubZeig(); }
       else if (n == 'coups:weg') a.sfx('co_weg'); else if (n == 'coups:look') { a.sfx('co_spaehen'); a.toast(`${C.BY[q.id].name}: ausgekundschaftet`, 'good'); update(); }
     },
