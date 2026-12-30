@@ -847,8 +847,9 @@ const World = (() => {
   }
   // Eingangstür (js/tuer.js) an der offenen Vorderseite, dort, wo dahinter Platz ist und möglichst nah an der üblichen Stelle
   const tuerFrei = () => W.tuer ? [{ x: W.tx, z: W.size[1] / 2 - .75, w: 1.5, d: 1.5 }] : [];
+  const VORNE = { 4: [[-5.8, 2.1], [-1.65, 1.9], [-.5, .5], [.3, .7], [2.8, .4], [4.5, 1.9], [6.85, .7]] }; // was draußen vor der offenen Seite steht: Mitte, Breite
   function tuerBau() {
-    if (!window.Tuer) return; const [w, d] = W.size, rk = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: (s ? W.R.d : W.R.w) + .5, d: (s ? W.R.w : W.R.d) + .5 }; }), bl = [...(W.def.blocks || []), ...rk, ...(W.def.stations || []).map(q => ({ x: q.x, z: q.z, w: .3, d: .3 })), ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : [])]; let best = 1e9, F = null;
+    if (!window.Tuer) return; const [w, d] = W.size, rk = W.racks.map(r => { const s = Math.abs(Math.sin(r.ry)) > .5; return { x: r.x, z: r.z, w: (s ? W.R.d : W.R.w) + .5, d: (s ? W.R.w : W.R.d) + .5 }; }), bl = [...(W.def.blocks || []), ...rk, ...(W.def.stations || []).map(q => ({ x: q.x, z: q.z, w: .3, d: .3 })), ...(W.fus ? [{ ...W.fus, w: 7, d: 7 }] : []), ...(VORNE[W.loc] || []).map(([x, w]) => ({ x, z: d / 2 - .5, w, d: 1 }))]; let best = 1e9, F = null;
     if (w > 30) { // sehr große Räume: der Weg zu den Racks zählt, F = Entfernung jeder Zelle vom nächsten Rack
       grid(); const { nx, nz, g } = W.G, q = []; F = new Float32Array(nx * nz).fill(1e3); for (const s of W.spots) if (s.rack) { F[s.c] = 0; q.push(s.c); } for (let i = 0; i < q.length; i++) { const c = q[i], x = c % nx; for (const e of [x && c - 1, x < nx - 1 && c + 1, c - nx, c + nx]) if (e !== false && e >= 0 && e < nx * nz && !g[e] && F[e] > 999) { F[e] = F[c] + CELL; q.push(e); } }
     }
@@ -1151,7 +1152,7 @@ const World = (() => {
   const RINGE = []; function ring(i) { // roter Kreis am Boden: diesen Dieb kann man antippen
     if (RINGE[i]) return RINGE[i]; const g = new T.PlaneGeometry(1, 1); g.rotateX(-PI / 2); const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: ring.t || (ring.t = K.soft(128, [[0, 255, 60, 50, 40], [.7, 255, 60, 50, 60], [.8, 255, 70, 55, 255], [.93, 255, 70, 55, 255], [1, 255, 60, 50, 0]])), transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 3; scene.add(m); return RINGE[i] = m;
   }
-  const platzVorTuer = j => j ? [W.tx + [-1.25, 1.75, -2.2][j - 1], W.tz + [.85, 1, 1.5][j - 1]] : [W.tx + .34, W.tz + .8], drin = () => [W.tx, W.tz - .55], draussen = () => [W.tx, W.tz + .6], fern = j => [W.tx + 2.4 + j * .5, W.tz + 7.5];
+  const platzVorTuer = j => j ? [W.tx + [-1.25, 1.75, -2.2][j - 1], W.tz + [.85, 1, 1.5][j - 1] + (OVER[W.loc] ? .5 : 0)] : [W.tx + .34, W.tz + .8], drin = () => [W.tx, W.tz - .55], draussen = () => [W.tx, W.tz + .6], fern = j => [W.tx + 2.4 + j * .5, W.tz + 7.5];
   const laenge = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
   function geh(f, path, ry, todo, tempo, o = {}) { const e = path[path.length - 1]; f.path = path.map(p => [...p]); f.spot = { x: e[0], z: e[1], ry }; f.todo = todo; f.act = 'walk'; f.tempo = tempo; f.stuck = f.ghost = 0; f.quer = 1; f.leise = o.leise || 0; f.flucht = !!o.flucht; }
   const tue = (f, a) => { f.act = f.todo = a; f.t = 0; f.dur = 1e9; f.path = []; f.leise = 0; f.flucht = false; f.spot = { x: f.x, z: f.z, ry: f.ry }; };
