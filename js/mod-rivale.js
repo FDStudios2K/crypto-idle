@@ -116,7 +116,7 @@ const Rivale = (() => {
   // ---------- Short-Attacke ----------
   /* Er wettet auf fallende Kurse und macht mit vielen kleinen Orders Unruhe: Der Kurs zittert stärker, aber in beide Richtungen gleich, der Markt bleibt fair.
      Steigt der Kurs auf hi, wird er liquidiert, fällt er auf lo, hat er gewonnen. Bei einem fairen Kurs ist die Chance genau der Abstand zu lo geteilt durch die ganze Strecke */
-  const ziele = s => E.COINS.map((c, i) => i).filter(i => E.tradable(s, i) && !E.COINS[i].shit && !(s.tip?.lvl && s.tip.c == i));
+  const ziele = s => E.COINS.map((c, i) => i).filter(i => E.tradable(s, i) && !(s.tip?.lvl && s.tip.c == i));
   function short(s, d, emit = nichts, rnd = E.zufall, c) {
     const x = X(s), l = ziele(s); if (!l.length || x.sh) return null; const L = (s.x.trade?.pos || []).filter(p => p.dir > 0 && l.includes(p.c)).map(p => p.c), H = l.filter(i => E.holdVal(s, i) > 20 * base(d)).sort((a, b) => E.holdVal(s, b) - E.holdVal(s, a));
     c = c ?? (L.length ? pick(L, rnd) : H[0] ?? (l.includes(s.coin) ? s.coin : pick(l, rnd))); x.sh = { c, wait: Z.short.wait, en: 0, lo: 0, hi: 0, n: 0, m: 0, z: E.COINS[c].tag * Z.short.A * (1 + .5 * x.zorn / 100) }; emit('rivale:short', { c, halt: H.includes(c) || L.includes(c) }); return x.sh;

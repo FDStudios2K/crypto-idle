@@ -9,9 +9,9 @@ const Trade = (() => {
     maxPos: 10, maxOrd: 12,
     fee: .25, maker: .1, spotMaker: .5,            // Gebühren als Anteil von d.fee (Spot-Taker 0,20 %): Futures-Taker 0,05 %, Futures-Maker 0,02 % der Positionsgröße, Spot-Maker 0,10 %
     all: .5,                                       // erhöhtes Limit: Margin aller Positionen zusammen bis zu diesem Anteil des Geldes
-    gross: 10, shit: .4,                           // Positionsgröße höchstens so viel mal das Limit (großer Hebel nur bei kleiner Margin, wie an echten Börsen), Limit der Shitcoins gemessen am normalen
-    spread: .0025, tief: .01,                      // halber Abstand zwischen Kauf- und Verkaufskurs und Kursrutsch einer Order in Höhe von 10 Limits, beides in Tagesschwankungen, bei Shitcoins viermal so viel
-    fund: [.0001, .05, .0075, .02],                // Finanzierung alle 8 Stunden: Grundsatz, Anteil der 24-Stunden-Bewegung, Grenze, Grenze der Shitcoins
+    gross: 10,                                     // Positionsgröße höchstens so viel mal das Limit (großer Hebel nur bei kleiner Margin, wie an echten Börsen)
+    spread: .0025, tief: .01,                      // halber Abstand zwischen Kauf- und Verkaufskurs und Kursrutsch einer Order in Höhe von 10 Limits, beides in Tagesschwankungen
+    fund: [.0001, .05, .0075],                     // Finanzierung alle 8 Stunden: Grundsatz, Anteil der 24-Stunden-Bewegung, Grenze
     levs: [1, 2, 3, 5, 10, 20, 25, 50, 75, 100, 125],
     tiers: { a: [5, 96], b: [60, 120], c: [600, 73], d: [7200, 43], e: [28800, 46], f: [345600, 47] }, // Kerzenlänge in Schritten zu 2 s, Anzahl: 10 s, 2 min, 20 min, 4 Std., 16 Std., 8 Tage. Jede ist ein Vielfaches der davor, damit Hochs und Tiefs genau gleich sind
   };
@@ -19,8 +19,8 @@ const Trade = (() => {
   const empty = () => ({ a: [], b: [], c: [], d: [], e: [], f: [] }), fresh = () => ({ v: 2, pos: [], ord: [], g: {}, risk: false, log: [], st: { n: 0, won: 0, sum: 0, best: 0 }, id: 1, fz: 0, n: 0, k: E.COINS.map(empty) });
 
   // ---------- Kurse, Orderbuch, Gebühren ----------
-  const cap = (d, c) => d.tradeCap * (C(c).shit ? Z.shit : 1);                    // Positionslimit: höchste Margin je Währung
-  const dicke = c => C(c).tag * (C(c).shit ? 4 : 1), half = c => Z.spread * dicke(c);
+  const cap = d => d.tradeCap;                                                    // Positionslimit: höchste Margin je Währung
+  const dicke = c => C(c).tag, half = c => Z.spread * dicke(c);
   const slip = (d, c, e) => half(c) + Z.tief * dicke(c) * Math.sqrt(Math.max(0, e) / (Z.gross * cap(d, c))); // so viel schlechter als der Mittelkurs wird eine Market-Order über e Euro ausgeführt
   const fill1 = (s, d, c, dir, e) => P(s, c) * (1 + dir * slip(d, c, e));
   const feeOf = (d, maker) => d.fee * (maker ? Z.maker : Z.fee), spotFee = (d, maker) => d.fee * (maker ? Z.spotMaker : 1);
@@ -29,13 +29,13 @@ const Trade = (() => {
     const p = P(s, c), step = 1.5 * Z.tief * dicke(c) * .22, side = u => { let sum = 0; return Array.from({ length: n }, (_, j) => { const r = wuerfel(c, u, j, X(s).n)(), x = (j + 1) * step, all = Z.gross * cap(d, c) * (x / (1.5 * Z.tief * dicke(c))) ** 2, e = Math.max(all - sum, 1) * (.55 + .9 * r); sum += e; return [p * (1 + u * (half(c) + j * step)), e, sum]; }); }; return { ask: side(1), bid: side(-1), spread: 2 * half(c) };
   }
   // letzte 24 Stunden: { r Veränderung, hi, lo Kursfaktoren, vol Umsatz in € (erfunden, wächst mit der Bewegung) }
-  const UMSATZ = { DOGE: 1.6e9, RVN: 21e6, LTC: 480e6, ETC: 140e6, XMR: 95e6, ZEC: 230e6, ETH: 17e9, BTC: 31e9, SHIB: 28e6, BONK: 14e6, PEPE: 105e6, WIF: 35e6, FARTCOIN: 25e6 };
+  const UMSATZ = { DOGE: 1.6e9, RVN: 21e6, LTC: 480e6, ETC: 140e6, XMR: 95e6, ZEC: 230e6, ETH: 17e9, BTC: 31e9 };
   function tag(s, c) {
     if (!full(X(s).k[c], 'c')) fill(s); const l = X(s).k[c].c, n = l.length / 3, p = P(s, c), a = l[Math.max(0, n - 73) * 3 + 2] || p; let hi = p, lo = p; for (let j = Math.max(1, n - 72); j < n; j++) { hi = Math.max(hi, l[j * 3]); lo = Math.min(lo, l[j * 3 + 1]); }
     return { r: p / a - 1, hi, lo, vol: (UMSATZ[C(c).id] || 9e6) * (.35 + .4 * Math.log(hi / lo) / C(c).tag) };
   }
   // Finanzierungsrate je 8 Stunden: positiv = Long zahlt an Short. Wer mit der Masse läuft, zahlt
-  const fundRate = (s, c) => lim(Z.fund[0] + Z.fund[1] * tag(s, c).r * .1, -Z.fund[C(c).shit ? 3 : 2], Z.fund[C(c).shit ? 3 : 2]);
+  const fundRate = (s, c) => lim(Z.fund[0] + Z.fund[1] * tag(s, c).r * .1, -Z.fund[2], Z.fund[2]);
   const fundIn = () => H8 - E.jetzt() % H8;                                       // ms bis zur nächsten Finanzierung (0, 8 und 16 Uhr UTC)
 
   // ---------- Futures ----------
