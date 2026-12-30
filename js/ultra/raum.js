@@ -86,7 +86,7 @@
       // Bett
       add(modell('bett', -3.92, 0, .72, { s: 1.12 }), modell('kissen-gelb', -3.75, .56, -.1, { rx: -1.05, ry: .2 }), modell('kissen-muster', -4.05, .52, .18, { rx: -1.25, ry: -.35, s: .9 }));
       // Teppiche, Sitzecke, Fernseher
-      add(modell('teppich', .35, .003, .75, { s: 1.12 }), modell('teppich-rund', 3.0, .002, 2.75, { s: 1.02 }), modell('sitzsack', 2.25, 0, 3.2, { s: .86, ry: 1.1, farbe: '#4a6670', ohneBild: 1 }), modell('sitzsack', 3.65, 0, 3.1, { s: .92, ry: -.6, farbe: '#b8663f', ohneBild: 1 }));
+      add(modell('teppich', 0, .003, .75, { s: 1.12 }), modell('teppich-rund', 3.0, .002, 2.75, { s: 1.02 }), modell('sitzsack', 2.25, 0, 3.2, { s: .86, ry: 1.1, farbe: '#4a6670', ohneBild: 1 }), modell('sitzsack', 3.65, 0, 3.1, { s: .92, ry: -.6, farbe: '#b8663f', ohneBild: 1 }));
       const tv = monitor(.98, .55, abend); tv.scale.setScalar(.92); add(modell('truhe', 2.9, 0, 1.7, { s: 1.12 }), an(tv, 2.9, .45, 1.66, .05));
       // Matte mit Hanteln, Kisten, Kartons
       add(modell('matte', 3.38, .002, .55, { farbe: '#4d5a68', ohneBild: 1 }), modell('hantel', 2.85, .02, .5, { ry: .5 }), modell('hantel', 3.05, .02, .72, { ry: 1.2 }), modell('kiste', 3.95, 0, -1.2, { ry: .3, s: 1.1 }), modell('kissen-blau', 3.95, .2, -1.2, { rx: -1.3, ry: .4 }));
