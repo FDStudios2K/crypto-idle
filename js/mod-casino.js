@@ -18,6 +18,12 @@ const Casino = (() => {
   const sum = a => a.reduce((x, y) => x + y, 0), cents = v => Math.round(v * 100) / 100;
   const ziehe = (w, rnd) => { let r = rnd() * sum(w), i = 0; while (i < w.length - 1 && (r -= w[i]) >= 0) i++; return i; }; // Nummer nach Gewicht
 
+  // ---------- Zufall ----------
+  // Alle Ergebnisse kommen aus dem Sicherheits-Zufall des Geräts (crypto, vom System aus echtem Hardware-Rauschen gespeist), nicht aus Math.random. Jede Zahl hat 53 Bit, wird einmal benutzt und dann gelöscht.
+  // Nichts im Casino darf von früheren Runden, Einsatz oder Kontostand abhängen. Tests geben einen eigenen rnd mit; ohne crypto (nur in Prüfwerkzeugen) gilt Math.random
+  const topf = new Uint32Array(512), quelle = globalThis.crypto; let rest = 0;
+  const zufall = () => { if (!quelle?.getRandomValues) return Math.random(); if (!rest) { quelle.getRandomValues(topf); rest = topf.length; } const a = topf[--rest], b = topf[--rest]; topf[rest] = topf[rest + 1] = 0; return ((a >>> 5) * 67108864 + (b >>> 6)) / 9007199254740992; };
+
   // ---------- Einsätze ----------
   const level = p => Z.vip.filter(v => p >= v).length - 1, stufe = s => level(X(s).p);
   // Runde Beträge 1, 2, 5, 10 … zwischen kleinstem und größtem Einsatz
@@ -65,7 +71,7 @@ const Casino = (() => {
   const goldWerte = (f, rnd) => f.map(c => c.map(v => v == 2 ? wert(rnd) : 0));
   /* Ganze Runde. force: 'frei', 'halt' erzwingen (Kauf, Sandbox). Rückgabe { g, w Gewinn mal Einsatz, f Feld, m Münzwerte, l Linien, frei, halt }
      frei = { n, w, d: [{ f, m, l, sam: gesammelt, x: Faktor, w, plus: neue Drehs }] }, halt = { start: [[Spalte, Reihe, Wert]], d: [[[Spalte, Reihe, Wert, Jackpot]] je Dreh], grand, w } */
-  function gold(rnd = Math.random, force) {
+  function gold(rnd = zufall, force) {
     let f = goldFeld(G.w, rnd), t = 0;
     if (force == 'frei') while (sum(f.map(c => c.includes(1) ? 1 : 0)) < 3) f = goldFeld(G.w, rnd); else if (force == 'halt') while (f.flat().filter(v => v == 2).length < G.halt && t++ < 1e5) f = goldFeld(G.w.map(w => w.map((v, i) => i == 2 ? v * 5 : v)), rnd);
     const m = goldWerte(f, rnd), l = goldLinien(f), o = { g: 'gold', f, m, l, w: sum(l.map(q => q.w)) }, sc = f.flat().filter(v => v == 1).length, mz = f.flat().filter(v => v == 2).length;
@@ -110,7 +116,7 @@ const Casino = (() => {
     }
     q.x = sum(m.flat()); q.sc = f.flat().filter(v => v == 0).length; q.w = q.r * (q.x && q.r ? gesamt == null ? q.x : gesamt + q.x : 1); return q;
   }
-  function bull(rnd = Math.random, force) {
+  function bull(rnd = zufall, force) {
     let st = null; if (force == 'frei') { const w = B.w.slice(); w[0] = 40; do st = Array.from({ length: 5 }, () => { const c = []; for (let r = 0; r < 3; r++) { let v = ziehe(w, rnd); while (v == 0 && c.includes(0) || v > 9) v = ziehe(w, rnd); c.push(v); } return c; }); while (st.flat().filter(v => v == 0).length != 3 || bullWege(st).length); }
     const q = bullDreh(B.w, rnd, st), o = { g: 'bull', ...q }; if (q.sc > 2) { o.scw = B.sc[Math.min(5, q.sc)]; o.w += o.scw; const r = o.frei = { n: B.frei, w: 0, d: [] }; let left = B.frei, ges = 0; while (left-- > 0 && r.d.length < 80) { const k = bullDreh(B.fw, rnd, null, ges); if (k.r && k.x) ges += k.x; k.ges = ges; if (k.sc > 1) { k.plus = B.plus; left += B.plus; } r.d.push(k); r.w += k.w; } o.w += r.w; }
     return deckel(o);
@@ -118,7 +124,7 @@ const Casino = (() => {
   const deckel = o => { o.w = Math.round(o.w * 1e4) / 1e4; if (o.w > Z.max) { o.w = Z.max; o.voll = 1; } return o; };
   const SLOT = { gold, bull }, KAUF = { gold: G.kauf, bull: B.kauf };
   // Drehen: kauf = Freispiele kaufen, gratis = geschenkter Dreh. Rückgabe Runde mit e (Einsatz) oder null
-  function spin(s, d, g, o = {}, rnd = Math.random) {
+  function spin(s, d, g, o = {}, rnd = zufall) {
     const x = X(s); if (!SLOT[g]) return null; kasse(s); const frei = o.gratis && x.gr > 0, e = frei ? +(Z.gsec * base(d)).toPrecision(2) : bet(s, d, g), k = frei ? 0 : e * (o.kauf ? KAUF[g] : 1); if (s.eur < k) return null;
     if (frei) x.gr--; else setze(s, d, k); const ab = { gross: 30, riesig: 160 }[o.force]; let r = SLOT[g](rnd, o.kauf ? 'frei' : o.force), n = 0; if (ab) while (n++ < 3e5 && (r.w < ab || r.frei || r.halt)) { const q = SLOT[g](rnd); if (q.w > r.w && !q.frei && !q.halt) r = q; } r.e = e; r.k = k; x.off = { g, v: r.w * e, e: k }; const S = x.st; if (r.frei) S.frei++; if (r.halt) S.tresor++; if (r.halt?.grand) S.grand++; if (r.w > S.mal) S.mal = r.w; return r;
   }
@@ -136,7 +142,7 @@ const Casino = (() => {
   }
   const zieh = (y, rnd) => { let k; do k = Math.floor(rnd() * 312); while (y.u.includes(k)); y.u.push(k); return k; };
   // Runde beginnen: e Hauptwette, pp Perfect Pairs, tp 21+3. Rückgabe Runde oder null
-  function deal(s, d, e, pp = 0, tp = 0, rnd = Math.random, fest) {
+  function deal(s, d, e, pp = 0, tp = 0, rnd = zufall, fest) {
     const x = X(s), k = e + pp + tp; if (x.bj && x.bj.ph != 'ende' || !(e > 0) || s.eur < k) return null; kasse(s); setze(s, d, k); const y = x.bj = { e, pp, tp, u: [], d: [], h: [], a: 0, ins: 0, ph: 'spiel', set: k, win: 0 }, z = () => fest?.length ? (y.u.push(fest[0]), fest.shift()) : zieh(y, rnd);
     const a = z(), up = z(), b = z(), hole = z(); y.h = [{ c: [a, b], e }]; y.d = [up, hole]; y.s = { pp: pp ? paar(a, b) : '', tp: tp ? drei(a, b, up) : '' }; y.sw = (y.s.pp ? pp * (PP[y.s.pp] + 1) : 0) + (y.s.tp ? tp * (TP[y.s.tp] + 1) : 0);
     if (rang(up) == 0) y.ph = 'vers'; else schau(s, y); return y;
@@ -145,7 +151,7 @@ const Casino = (() => {
   function versichern(s, d, ja) { const y = X(s).bj; if (y?.ph != 'vers') return null; const v = y.e / 2; if (ja) { if (s.eur < v) return null; setze(s, d, v); y.ins = v; y.set += v; } schau(s, y); return y; }
   // Was geht gerade? Liste aus 'karte', 'halten', 'doppelt', 'teilen'
   function kann(s) { const y = X(s).bj, h = y?.h[y.a]; if (y?.ph != 'spiel' || !h) return []; const r = ['karte', 'halten'], zwei = h.c.length == 2; if (zwei && !h.as) r.push('doppelt'); if (zwei && y.h.length < 4 && !h.as && punkte(h.c[0]) == punkte(h.c[1])) r.push('teilen'); return r; }
-  function zug(s, d, was, rnd = Math.random) {
+  function zug(s, d, was, rnd = zufall) {
     const y = X(s).bj; if (!kann(s).includes(was)) return null; const h = y.h[y.a];
     if (was == 'doppelt' || was == 'teilen') { if (s.eur < y.e) return null; setze(s, d, y.e); y.set += y.e; }
     if (was == 'karte') { h.c.push(zieh(y, rnd)); if (zahl(h.c).t >= 21) h.zu = 1; } else if (was == 'halten') h.zu = 1; else if (was == 'doppelt') { h.e += y.e; h.dp = 1; h.c.push(zieh(y, rnd)); h.zu = 1; }
@@ -165,7 +171,7 @@ const Casino = (() => {
   const felder = {}; const feld = k => felder[k] || (felder[k] = AUSSEN[k] ? Array.from({ length: 37 }, (_, n) => n).filter(AUSSEN[k]) : /^n\d+(,\d+)*$/.test(k) ? k.slice(1).split(',').map(Number).filter(n => n < 37) : []);
   const quote = k => { const n = feld(k).length; return n ? 36 / n - 1 : 0; }, grenze = (s, d, k) => { const m = Z.tisch * base(d) * Z.lim[stufe(s)]; return AUSSEN[k] ? m : m * Math.min(1, 6 / (quote(k) + 1)); }; // auf einzelne Zahlen darf man weniger setzen, wie an echten Tischen
   // Drehen mit den Einsätzen w = { Feld: Betrag }. Rückgabe { n Zahl, v Auszahlung, e Einsatz, l: [gewonnene Felder] }
-  function dreh(s, d, w, rnd = Math.random, fest) {
+  function dreh(s, d, w, rnd = zufall, fest) {
     const l = Object.entries(w).filter(([k, v]) => v > 0 && feld(k).length), e = sum(l.map(q => q[1])); if (!l.length || s.eur < e || e > Z.tisch * base(d) * Z.lim[stufe(s)] * 1.001) return null; const x = X(s); kasse(s); setze(s, d, e);
     const n = fest ?? Math.floor(rnd() * 37), g = l.filter(([k]) => feld(k).includes(n)), v = sum(g.map(([k, q]) => q * (quote(k) + 1))); x.off = { g: 'ro', v: cents(v), e }; x.zahl = [n, ...x.zahl].slice(0, 20); if (g.some(([k]) => feld(k).length == 1)) x.st.plein++; return { n, v: cents(v), e, l: g.map(q => q[0]) };
   }
@@ -185,7 +191,7 @@ const Casino = (() => {
   [['cas1', 'Glückspilz', 'Eine Slotrunde mit mindestens dem 100-Fachen gewonnen', x => x.st.mal >= 100], ['cas3', 'Alles auf eine Zahl', 'Beim Roulette eine einzelne Zahl getroffen', x => x.st.plein >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
-    id: 'casino', Z, VIP, RTP, G, B, SLOT, KAUF, PP, TP, PPN, TPN, RAD, ROT, fresh, load, isOpen, bets, bet, setBet, base, level, stufe, kasse, spin, gold, bull, deal, versichern, kann, zug, zahl, isBJ, farbe, rang, punkte, rot, paar, drei, dreh, feld, quote, grenze, aufstieg, state: X,
+    id: 'casino', zufall, Z, VIP, RTP, G, B, SLOT, KAUF, PP, TP, PPN, TPN, RAD, ROT, fresh, load, isOpen, bets, bet, setBet, base, level, stufe, kasse, spin, gold, bull, deal, versichern, kann, zug, zahl, isBJ, farbe, rang, punkte, rot, paar, drei, dreh, feld, quote, grenze, aufstieg, state: X,
     revalue(x, n) { for (const k of ['plus', 'hoch']) x[k] = n(x[k]); for (const k in x.bet) x.bet[k] = n(x.bet[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.bj = null; },
     fork(a) { const f = fresh(); if (a) { Object.assign(f, { p: a.p, l: a.l, gr: a.gr, st: { ...a.st }, zahl: a.zahl.slice(), neu: a.neu }); } return f; }, // Treuestufe bleibt, das Geld nicht
   });
