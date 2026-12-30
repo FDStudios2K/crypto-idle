@@ -132,7 +132,7 @@ window.Exchange = (() => {
 .ex-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--x-bg)}
 .ex-root .ex-tabs button{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border-radius:11px;text-align:center;color:var(--x-mute);font-weight:600;font-size:15px;white-space:nowrap}
 .ex-root .ex-tabs button[aria-pressed=true]{background:var(--x-panel2);color:var(--x-ink)}
-.ex-tabs.ex-sm{background:none;padding:0;margin-top:6px}.ex-root .ex-tabs.ex-sm button{min-height:40px;font-size:14px;font-weight:500}.ex-tabs.ex-sm{gap:2px}.ex-root .ex-tabs.ex-sm [data-iv],.ex-root .ex-tabs.ex-sm [data-ivk]{padding:0}
+.ex-tabs.ex-sm{background:none;padding:0;margin-top:6px}.ex-root .ex-tabs.ex-sm button{min-height:40px;font-size:14px;font-weight:500}.ex-tabs.ex-sm{gap:2px}@media (max-width:480px){.ex-root .ex-tabs.ex-sm [aria-label="Gesamter Verlauf"]{flex:0 0 auto;padding:0 4px}.ex-root .ex-tabs.ex-sm [data-ivk]{font-size:13px}}.ex-root .ex-tabs.ex-sm [data-iv],.ex-root .ex-tabs.ex-sm [data-ivk]{padding:0}
 .ex-tip2{flex:1.3 1 0;min-width:0;align-self:center;text-align:center;font-size:13px;line-height:1.2;color:var(--x-mute)}.ex-root .ex-tabs.ex-sm .ex-jetzt{flex:1.3 1 0;background:var(--x-gold);color:#2a1c05;font-weight:600}
 html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-head.ex-lang{flex-wrap:wrap}.ex-head.ex-lang .ex-p{flex:1 0 100%;display:flex;align-items:baseline;justify-content:space-between}
 .ex-form{display:flex;flex-direction:column;gap:12px}
@@ -181,10 +181,10 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   const gross = v => v >= 1e9 ? `${E.fmt(+(v / 1e9).toFixed(2))} Mrd. €` : v >= 1e6 ? `${E.fmt(+(v / 1e6).toFixed(1))} Mio. €` : eur(v), uhrz = ms => { const m = Math.max(0, Math.floor(ms / 6e4)); return m >= 1440 ? `${Math.floor(m / 1440)} T ${Math.floor(m % 1440 / 60)} Std.` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, 0)} Std.`; };
   const change = (s, i, dur = 86400) => { const w = dur / STEP, von = s.x.trade.n - w, t = Object.keys(Trade.LEN).find(t => w / Trade.LEN[t] <= 800) || 'f'; return s.market[i].p / Trade.reihe(s, i, t, 1, von, von + 1)[0].o - 1; }; // Veränderung in dur Sekunden, ohne Angabe in 24 Stunden
   // Linie: Der Knopf wählt den gezeigten Zeitraum. [Name, Dauer in Sekunden, Reihe (Trade.reihe), wie viele zusammengefasst, Vorlesetext]
-  const IV = [['1m', 60, 's', 1, '1 Minute'], ['5m', 300, 's', 1, '5 Minuten'], ['15m', 900, 'a', 2, '15 Minuten'], ['1h', 3600, 'b', 1, '1 Stunde'], ['4h', 14400, 'b', 3, '4 Stunden'], ['1T', 86400, 'c', 1, '1 Tag'], ['1W', 604800, 'd', 1, '1 Woche'], ['1M', 2592e3, 'e', 1, '1 Monat'], ['1J', 31536e3, 'f', 1, '1 Jahr'], ['AT', 0, '', 0, 'Gesamter Verlauf']], ALL = 9;
+  const IV = [['1m', 60, 's', 1, '1 Minute'], ['5m', 300, 's', 1, '5 Minuten'], ['15m', 900, 'a', 2, '15 Minuten'], ['1h', 3600, 'b', 1, '1 Stunde'], ['4h', 14400, 'b', 3, '4 Stunden'], ['1T', 86400, 'c', 1, '1 Tag'], ['1W', 604800, 'd', 1, '1 Woche'], ['1M', 2592e3, 'e', 1, '1 Monat'], ['1J', 31536e3, 'f', 1, '1 Jahr'], ['Alles', 0, '', 0, 'Gesamter Verlauf']], ALL = 9;
   // Kerzen: wie an der Börse wählt der Knopf die Dauer einer Kerze, zu sehen sind immer KN Stück. [Name, Dauer, Reihe für Hoch und Tief, Text]. Der Kurs ändert sich alle 2 s, darum ist 10 s die kürzeste
-  const IK = [['10s', 10, 's', '10 Sekunden'], ['30s', 30, 's', '30 Sekunden'], ['1m', 60, 's', '1 Minute'], ['5m', 300, 'a', '5 Minuten'], ['15m', 900, 'a', '15 Minuten'], ['1h', 3600, 'b', '1 Stunde'], ['4h', 14400, 'b', '4 Stunden'], ['1T', 86400, 'c', '1 Tag'], ['1W', 604800, 'd', '1 Woche'], ['1M', 2592e3, 'e', '1 Monat']], KN = 40, TAG1 = 7, WOCHE = 8, MONAT1 = 9;
-  const kerzen = () => art == 'kerzen', alles = () => !kerzen() && iv == ALL;
+  const IK = [['10s', 10, 's', '10 Sekunden'], ['30s', 30, 's', '30 Sekunden'], ['1m', 60, 's', '1 Minute'], ['5m', 300, 'a', '5 Minuten'], ['15m', 900, 'a', '15 Minuten'], ['1h', 3600, 'b', '1 Stunde'], ['4h', 14400, 'b', '4 Stunden'], ['1T', 86400, 'c', '1 Tag'], ['1W', 604800, 'd', '1 Woche'], ['1M', 2592e3, 'e', '1 Monat'], ['Alles', 0, '', 'Gesamter Verlauf']], KN = 40, TAG1 = 7, WOCHE = 8, MONAT1 = 9, ALLK = 10;
+  const kerzen = () => art == 'kerzen', alles = () => kerzen() ? ivK == ALLK : iv == ALL;
   // Uhrzeit eines Schritts (x.n = jetzt). T0 bleibt zwischen zwei Schritten stehen, sonst zittert die Zeitachse. Für Kerzen je Dauer eigen und nur um ganze Kerzen (höchstens 1 min) nachgestellt, sonst würden sich fertige Kerzen nachträglich ändern
   let T0 = 0, TK = {}; const basis = s => {
     const t = Date.now() - s.x.trade.n * STEP * 1e3; if (!kerzen()) { if (Math.abs(t - T0) > 3e3) T0 = Math.round(t / 1e3) * 1e3; return T0; }
@@ -205,14 +205,15 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
       const von = grenze(j), bis = grenze(j + 1), a = schritt(s, von), b = schritt(s, bis); if (a >= F.r - .01 || a >= F.n) return r;
       const q = { ...(Trade.buendel(s, sel, t, Math.round(a / len), Math.round(b / len)) || { o: p, h: p, l: p, c: p }), a, b, von, bis }; if (b >= F.n) { q.c = p; q.h = Math.max(q.h, p); q.l = Math.min(q.l, p); } r.push(q); }
   }
-  // Schnitt des gezeigten Ausschnitts l bis r in Schritten (nach Dauer gewichtet) mit den Grenzen für teuer und günstig.
-  // Die Zonen sind so breit wie die übliche Abweichung im Ausschnitt, bei ruhigem Kurs mindestens so breit, wie er sich in dieser Zeit normal bewegt. Nur Anzeige: Preisalarm, Bot und Ertrag rechnen weiter mit E.avg
-  const mitteln = (k, l, r) => { let g = 0, a = 0; const q = k.map(q => [(q.o + q.c) / 2, Math.min(r, q.b) - Math.max(l, q.a)]).filter(q => q[1] > 0); for (const [p, d] of q) { a += p * d; g += d; } a /= g; return [a, Math.sqrt(q.reduce((x, [p, d]) => x + Math.log(p / a) ** 2 * d, 0) / g)]; };
-  function schnitt(s, l, r) {
-    let a, w; if (alles()) [a, w] = mitteln(gesamt(s), -Infinity, 0); else { r = Math.min(r, s.x.trade.n); const t = Object.keys(Trade.LEN).find(t => (r - l) / Trade.LEN[t] <= 600) || 'f'; [a, w] = mitteln(Trade.reihe(s, sel, t, 1, l, r), l, r); }
-    const z = E.zones(s, sel), eng = Math.min(Math.log(z.hi / z.avg), alles() ? 9 : E.schritt(sel) * Math.sqrt(r - l) * .5); w = Math.max(eng, w); return { lo: a * Math.exp(-w), avg: a, hi: a * Math.exp(w) };
-  }
+  // Schnitt des gezeigten Ausschnitts l bis r in Schritten, nach Dauer gewichtet, in der Gesamtansicht über alles. Nur Anzeige: Preisalarm, Bot und Ertrag rechnen weiter mit E.avg
+  const mitteln = (k, l, r) => { let g = 0, a = 0; for (const q of k) { const d = Math.min(r, q.b) - Math.max(l, q.a); if (d > 0) { a += (q.o + q.c) / 2 * d; g += d; } } return a / g; };
+  function schnitt(s, l, r) { if (alles()) return mitteln(gesamt(s), -Infinity, 0); r = Math.min(r, s.x.trade.n); const t = Object.keys(Trade.LEN).find(t => (r - l) / Trade.LEN[t] <= 600) || 'f'; return mitteln(Trade.reihe(s, sel, t, 1, l, r), l, r); }
   const gesamt = s => Trade.all(s, sel).map(q => ({ ...q, a: -q.ago - q.len, b: -q.ago })); // Zeiten in Sekunden vor jetzt
+  // Gesamter Verlauf als Kerzen aus je MK Monaten, höchstens KN + 5 Stück, die laufende reicht bis zu ihrem Ende
+  let MK = 6; function kerzenAlle(s) {
+    const t = Date.now(), nr = ms => { const d = new Date(ms); return d.getFullYear() * 12 + d.getMonth(); }, k = gesamt(s), r = []; MK = [1, 2, 3, 6].find(v => (nr(t) - nr(t + k[0].a * 1e3)) / v < KN + 4) || 12;
+    for (const q of k) { const j = Math.floor(nr(t + (q.a + q.b) * 500) / MK), l = r[r.length - 1]; if (l && l.j == j) { l.h = Math.max(l.h, q.h); l.l = Math.min(l.l, q.l); l.c = q.c; } else r.push({ j, o: q.o, h: q.h, l: q.l, c: q.c, von: +new Date(Math.floor(j * MK / 12), j * MK % 12, 1), bis: +new Date(Math.floor((j + 1) * MK / 12), (j + 1) * MK % 12, 1) }); } return r;
+  }
   // Linie über die Schlusskurse: [Schritt, Kurs]. Wo eine Kerze höher oder tiefer reicht als ihre Nachbarn, geht sie bis dorthin: gleiche Hochs und Tiefs wie bei den Kerzen, aber kein Gezappel
   const linie = k => { const r = [[k[0].a, k[0].o]], top = (q, a, b) => [a, b].every(n => !n || q.h >= n.h), low = (q, a, b) => [a, b].every(n => !n || q.l <= n.l); k.forEach((q, j) => { const a = k[j - 1], b = k[j + 1], e = []; if (top(q, a, b) && q.h > Math.max(q.o, q.c)) e.push(q.h); if (low(q, a, b) && q.l < Math.min(q.o, q.c)) e.push(q.l); if (e.length > 1 && q.c > q.o) e.reverse(); e.forEach((p, n) => r.push([q.a + (q.b - q.a) * (n + 1) / (e.length + 1), p])); r.push([q.b, q.c]); }); return r; };
   const MON = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'], datum = (t, tag) => { const d = new Date(t); return `${tag ? d.getUTCDate() + '. ' : ''}${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
@@ -423,7 +424,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   const ticks = {}; function tick(m) { const h = m.h, t = ticks[sel] || (ticks[sel] = { p: h.length > 1 ? h[h.length - 2] : m.p, up: true }); if (t.p != m.p) { t.up = m.p > t.p; t.p = m.p; el.dot.classList.toggle('ex-b'); } // der Wechsel der Klasse startet das Aufblinken neu
     return t.up; }
   const platz = (g, m) => { g.font = '600 14px Rubik,system-ui,sans-serif'; return 34 + Math.ceil(g.measureText(kurs(m.p * E.COINS[sel].base)).width / 8) * 8; }; // rechts frei für den Livekurs
-  function live(g, x, y, m, good, bad, h) { el.dot.classList.toggle('ex-hide', bis != null && iv != ALL);
+  function live(g, x, y, m, good, bad, h) { el.dot.classList.toggle('ex-hide', bis != null && !alles());
     const c = tick(m) ? good : bad, t = kurs(m.p * E.COINS[sel].base); el.dot.style.setProperty('--live', c); el.dot.style.transform = `translate(${x}px,${y}px)`; g.font = '600 14px Rubik,system-ui,sans-serif'; const b = g.measureText(t).width + 14, ty = Math.max(12, Math.min(h - 12, y));
     g.beginPath(); if (g.roundRect) g.roundRect(x + 11, ty - 11, b, 22, 7); else g.rect(x + 11, ty - 11, b, 22); g.fillStyle = c; g.fill(); g.fillStyle = '#1d1420'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x + 18, ty + 1); g.textBaseline = 'alphabetic';
   }
@@ -439,25 +440,45 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     for (const [t, name, neu] of l) { const x = X(t), b = g.measureText(name).width / 2; g.globalAlpha = neu ? .3 : .14; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); if (x - b < frei || x + b > w - 4) continue; g.globalAlpha = 1; g.fillStyle = neu ? ink : mute; g.fillText(name, x, h + 17); }
     g.restore();
   }
+  // Kursachse rechts mit runden Kursen. Erst gleich große Schritte (1, 2 oder 5 mal Zehnerpotenz). Geht es im Bild um ein Vielfaches auf und ab, wären die unten zu weit auseinander, dann Stufen wie 1, 2, 5, 10
+  function runde(lo, hi, Y, min) {
+    const eng = r => r.every((p, j) => !j || Y(r[j - 1]) - Y(p) >= min); let l = [], st = 10 ** Math.floor(Math.log10((hi - lo) / 50)); for (let j = 0; ; j++) { const v = st * [1, 2, 5][j % 3] * 10 ** Math.floor(j / 3), r = []; for (let n = Math.ceil(lo / v); n * v <= hi; n++) r.push(n * v); if (eng(r)) { l = r; st = v; break; } }
+    if (!lo) { l = l.filter(p => p); for (let p = l[0], q; p && (q = p / (/^5/.test(p.toExponential()) ? 2.5 : 2), Y(q) - Y(p) >= min); p = q) { l.unshift(q); st = q; } } // Gesamtansicht beginnt bei 0 und staucht oben, darum unten feiner: 500, 1.000, 2.000, 4.000
+    if (lo > 0 && hi / lo > 2.2) for (const f of [[1, 1.5, 2, 3, 5, 7], [1, 2, 5], [1, 3], [1]]) { const r = []; for (let e = Math.floor(Math.log10(lo)); 10 ** e <= hi; e++) for (const q of f) { const p = q * 10 ** e; if (p >= lo && p <= hi) r.push(p); } if (eng(r)) { if (r.length > l.length) { l = r; st = r[0]; } break; } }
+    let n = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); if (st * 10 ** n % 1 > .01 && st * 10 ** n % 1 < .99) n++; if (n == 1) n = 2; return l.map(p => [p, p.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n })]); // so viele Stellen, wie der Schritt braucht
+  }
+  function kursachse(g, w, h, R, lo, hi, Y, p, mute) { // lo, hi und p (jetzt) als Kursfaktoren
+    const B = E.COINS[sel].base, x = w - R, jetzt = Math.max(12, Math.min(h - 12, Y(p))); g.save(); g.strokeStyle = g.fillStyle = mute; g.lineWidth = 1; g.globalAlpha = .3; g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, h); g.stroke();
+    g.font = '600 14px Rubik,system-ui,sans-serif'; const re = x + 18 + g.measureText(kurs(p * B).slice(0, -2)).width; g.font = '500 13px Rubik,system-ui,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const [q, name] of runde(lo * B, hi * B, q => Y(q / B), h > 260 ? 44 : 24)) { const y = Y(q / B); g.globalAlpha = .16; g.beginPath(); g.moveTo(0, y); g.lineTo(x, y); g.stroke(); if (Math.abs(y - jetzt) < 19 || y < 8 || y > h - 7) continue; g.globalAlpha = 1; g.fillText(name, Math.min(w - 6, Math.max(re, x + 8 + g.measureText(name).width)), y + 1); }
+    g.restore();
+  }
+  // Durchgezogene Linie für den Schnitt, Text darüber oder darunter, wo er keine andere Beschriftung trifft (belegt: [links, Grundlinie])
+  function schnittLinie(g, x, h, y, a, farbe, panel, belegt = []) {
+    g.save(); g.strokeStyle = g.fillStyle = farbe; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(x, y); g.stroke(); g.font = '600 13px Rubik,system-ui,sans-serif'; g.textAlign = 'left';
+    const t = `${alles() ? 'Gesamtschnitt' : kerzen() ? 'Schnitt' : 'Schnitt ' + IV[iv][0]}: ${kurs(a * E.COINS[sel].base)}`, b = 18 + g.measureText(t).width, geht = v => v > 13 && v < h - 4 && belegt.every(([l, u]) => l > b || Math.abs(u - v) > 16), v = [y - 7, y + 17].find(geht) ?? (y > 24 ? y - 7 : y + 17); g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, 12, v); g.fillText(t, 12, v); g.restore();
+  }
   // Gesamtansicht: vom echten Starttag der Währung bis heute, das letzte Jahr wie in 1J, davor erfunden
   function drawAll(s) {
     const w = el.chart.clientWidth, h = el.chart.clientHeight - AX; if (!w) return false;
-    const c = E.COINS[sel], g = fit(el.cv, w, h + AX), css = getComputedStyle(root), mute = css.getPropertyValue('--x-mute').trim(), panel = css.getPropertyValue('--x-panel').trim(), t1 = Date.now(), k = gesamt(s), v = linie(k).map(([a, p]) => [t1 + a * 1e3, p]), t0 = v[0][0], hi = Math.max(...v.map(q => q[1])) * 1.08;
-    const R = platz(g, s.market[sel]), X = t => 12 + (w - 12 - R) * (t - t0) / (t1 - t0), Y = p => h - 4 - Math.sqrt(p / hi) * (h - 34); pts = v.map(([t, p]) => [X(t), Y(p), p, t]); box = { w, h, sp: 0, x1: w }; achse(g, w, h, t0, t1, X, css.getPropertyValue('--x-ink').trim(), mute); g.lineJoin = g.lineCap = 'round';
-    const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); }, [x, y] = pts[pts.length - 1], label = (t, x, y, al) => { g.textAlign = al; g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, x, y); g.fillStyle = mute; g.fillText(t, x, y); };
-    path(); g.lineTo(x, h); g.lineTo(pts[0][0], h); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill(); path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke();
-    g.font = '500 13px Rubik,system-ui,sans-serif';
-    { const a = schnitt(s).avg, y = Y(a); g.save(); g.globalAlpha = .6; g.strokeStyle = mute; g.lineWidth = 1.5; g.setLineDash([2, 6]); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.restore(); label('Schnitt ' + kurs(a * c.base), 12, Math.max(38, y - 6), 'left'); }
-    label(`Start am ${datum(t0, 1)} mit ${kurs(v[0][1] * c.base)}`, 12, 20, 'left'); live(g, x, y, s.market[sel], css.getPropertyValue('--x-good').trim(), css.getPropertyValue('--x-bad').trim(), h); return true;
+    const c = E.COINS[sel], m = s.market[sel], g = fit(el.cv, w, h + AX), css = getComputedStyle(root), col = v => css.getPropertyValue(v).trim(), mute = col('--x-mute'), panel = col('--x-panel'), good = col('--x-good'), bad = col('--x-bad'), K = kerzen(), jetzt = Date.now();
+    const k = K ? kerzenAlle(s) : [], v = K ? [] : linie(gesamt(s)).map(([a, p]) => [jetzt + a * 1e3, p]), t0 = K ? k[0].von : v[0][0], t1 = K ? k[k.length - 1].bis : jetzt, hi = Math.max(...(K ? k.map(q => q.h) : v.map(q => q[1]))) * 1.08, a = schnitt(s);
+    const R = platz(g, m), l = K ? 0 : 12, X = t => l + (w - l - R) * (t - t0) / (t1 - t0), Y = p => h - 4 - Math.sqrt(p / hi) * (h - 34); pts = K ? k.map(q => [X((q.von + q.bis) / 2), Y(q.c), q.c, q.bis, { ...q, x1: X(q.bis) }]) : v.map(([t, p]) => [X(t), Y(p), p, t]); box = { w, h, sp: 0, x1: w };
+    achse(g, w, h, t0, t1, X, col('--x-ink'), mute); kursachse(g, w, h, R, 0, hi, Y, m.p, mute); g.lineJoin = g.lineCap = 'round';
+    if (K) bars(g, k.map(q => [X(q.von), X(q.bis), Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), good, bad); else {
+      const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); };
+      path(); g.lineTo(w - R, h); g.lineTo(pts[0][0], h); g.closePath(); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c.color + '55'); f.addColorStop(1, c.color + '00'); g.fillStyle = f; g.fill(); path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke(); }
+    g.font = '500 13px Rubik,system-ui,sans-serif'; g.textAlign = 'left'; { const t = `Start am ${datum(Date.parse(c.born), 1)} mit ${kurs(c.p0 * c.base)}`; g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, 12, 20); g.fillStyle = mute; g.fillText(t, 12, 20); }
+    schnittLinie(g, w - R, h, Y(a), a, col('--x-cool'), panel, [[12, 20]]); live(g, w - R, Y(m.p), m, good, bad, h); return true;
   }
-  function drawChart(s) { // Linie in Coinfarbe, oben grün = teuer, unten blau = günstig
+  function drawChart(s) { // Linie in Coinfarbe oder Kerzen, dazu der Schnitt des gezeigten Zeitraums, rechts die Kursachse
     const w = el.chart.clientWidth, h = el.chart.clientHeight - AX; if (!w) return false;
     const c = E.COINS[sel], m = s.market[sel], g = fit(el.cv, w, h + AX), css = getComputedStyle(root), col = v => css.getPropertyValue(v).trim(), K = kerzen();
     const good = col('--x-good'), bad = col('--x-bad'), ink = col('--x-ink'), mute = col('--x-mute'), panel = col('--x-panel'), cool = col('--x-cool'), gold = col('--x-gold');
     const F = fenster(s), alt = bis != null, R = platz(g, m), X = q => (w - R) * (q - F.l) / F.span, [, , t, g1] = IV[iv], G = K ? 0 : Trade.LEN[t] * g1, k = K ? kerzenIn(s, F) : Trade.reihe(s, sel, t, g1, F.l - 2 * G, F.r + 2 * G); { const q = k[k.length - 1]; if (!K && q.b >= F.n) { q.c = m.p; q.h = Math.max(q.h, m.p); q.l = Math.min(q.l, m.p); } }
     const v = K ? [] : linie(k), ps = K ? k.flatMap(q => [q.h, q.l]) : v.filter(([q], j) => (v[j + 1] || v[j])[0] >= F.l && (v[j - 1] || v[j])[0] <= F.r).map(q => q[1]), z = schnitt(s, F.l, F.r);
     let lo = Math.min(...ps), hi = Math.max(...ps); const nah = !alt || hi > m.p * .4 && lo < m.p * 2.5; // lag der Kurs damals ganz woanders, zählt nur er für die Skala, ohne Marken von heute
-    if (nah) { lo = Math.min(z.lo, lo); hi = Math.max(z.hi, hi); } { const e = 1 + 1.2 * E.schritt(sel) * Math.sqrt(F.span); if (hi / lo < e) { const q = Math.sqrt(e * lo / hi); lo /= q; hi *= q; } } // nie so nah heran, dass kleinstes Zittern wie ein Absturz aussieht
+    { const e = 1 + 1.2 * E.schritt(sel) * Math.sqrt(F.span); if (hi / lo < e) { const q = Math.sqrt(e * lo / hi); lo /= q; hi *= q; } } // nie so nah heran, dass kleinstes Zittern wie ein Absturz aussieht
     // Marken: Einstieg, offene Positionen, Orders. Sie weiten die Skala nur, wenn sie in der Nähe liegen
     const en = entry(s, sel), marks = [], kos = [], hot = col('--x-hot'); if (en) marks.push([en, 'Dein Einstieg ' + kurs(en * c.base), ink]); for (const p of s.x.trade.pos) if (p.c == sel) { marks.push([p.en, `${p.dir > 0 ? 'Long' : 'Short'} ${p.lev}×`, p.dir > 0 ? good : bad]); if (Trade.liqAt(p)) kos.push([Trade.liqAt(p), 'Liquidation ' + kurs(Trade.liqAt(p) * c.base), hot]); if (Trade.trailAt(p)) marks.push([Trade.trailAt(p), 'Trailing-Stop', bad]); else if (p.on) marks.push([p.on, 'Trailing-Stop startet', gold]); if (p.sl) marks.push([p.sl, 'Stop-Loss', bad]); if (p.tp) marks.push([p.tp, 'Take-Profit', good]); }
     { const q = s.x.trade.g[sel]; if (q && s.wallet[sel] > 0) { if (q.sl) marks.push([Trade.stopAt(q), 'Stop-Loss', bad]); if (q.tp) marks.push([Trade.goalAt(q), 'Take-Profit', good]); if (q.tr) { if (q.top) marks.push([Trade.trailAt(q), 'Trailing-Stop', bad]); else if (q.on) marks.push([q.on, 'Trailing-Stop startet', gold]); } } }
@@ -469,9 +490,8 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     for (const q of kos) { if (q[0] < lo) { q[1] += ' ↓'; q[0] = lo * pad ** .3; } else if (q[0] > hi) { q[1] += ' ↑'; q[0] = hi / pad ** .3; } marks.push(q); } // liegt die Schwelle weit weg, steht sie am Rand mit Pfeil
     const Y = p => h - Math.log(p / lo) / Math.log(hi / lo) * h; // logarithmisch: gleiche Prozente sehen überall gleich groß aus
     pts = K ? k.map(q => [X((q.a + q.b) / 2), Y(q.c), q.c, q.bis, { ...q, x1: X(q.b) }]) : v.map(([q, p]) => [X(q), Y(p), p, uhr(s, q)]); box = { w, h, sp: F.span / (w - R), x1: alt ? w - R : w };
-    const y1 = Math.max(0, Y(z.hi)), y2 = Math.min(h, Y(z.lo)); g.globalAlpha = .13; g.fillStyle = good; g.fillRect(0, 0, w, y1); g.fillStyle = cool; g.fillRect(0, y2, w, h - y2); g.globalAlpha = 1; achse(g, w, h, uhr(s, F.l), uhr(s, F.r), t => X(schritt(s, t)), ink, mute); g.lineJoin = g.lineCap = 'round';
-    const dash = (y, color, ds) => { g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash(ds); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); };
-    g.globalAlpha = .6; dash(Y(z.avg), mute, [2, 6]); g.globalAlpha = 1;
+    achse(g, w, h, uhr(s, F.l), uhr(s, F.r), t => X(schritt(s, t)), ink, mute); kursachse(g, w, h, R, lo, hi, Y, m.p, mute); g.lineJoin = g.lineCap = 'round';
+    const dash = (y, color, ds) => { g.strokeStyle = color; g.lineWidth = 1.5; g.setLineDash(ds); g.beginPath(); g.moveTo(0, y); g.lineTo(w - R, y); g.stroke(); g.setLineDash([]); };
     const path = () => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); }, [x, y] = pts[pts.length - 1];
     g.save(); g.beginPath(); g.rect(0, 0, alt ? w - R : w, h); g.clip(); // zurückgeblättert endet der Verlauf vor dem Feld mit dem Livekurs
     if (K) bars(g, k.map(q => [X(q.a), X(q.b), Y(q.o), Y(q.h), Y(q.l), Y(q.c)]), good, bad); else {
@@ -479,11 +499,11 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     path(); g.strokeStyle = c.color; g.lineWidth = 2.5; g.stroke(); } g.restore();
     const vis = marks.filter(q => q[0] >= lo && q[0] <= hi).sort((a, b) => b[0] - a[0]); for (const [p, , color] of vis) dash(Y(p), color, color == hot ? [] : [7, 5]);
     g.font = '500 13px Rubik,system-ui,sans-serif'; const label = (t, x, y, color, al) => { g.textAlign = al; g.lineWidth = 4; g.strokeStyle = panel; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };
-    if (y1 > 18) label('teuer', 12, Math.min(y1 - 6, 17), good, 'left'); if (h - y2 > 18) label('günstig', 12, h - 7, cool, 'left'); label('Schnitt ' + kurs(z.avg * c.base), 12, Y(z.avg) - 6, mute, 'left');
     // Beschriftungen nie übereinander und nie auf dem Livekurs: was über ihm liegt, weicht nach oben aus, der Rest nach unten
     const ys = [], ly = Math.max(12, Math.min(h - 12, Y(m.p))); let up = ly - 15, dn = ly + 25; const below = []; for (let j = vis.length - 1; j >= 0; j--) { const t = Y(vis[j][0]) - 6; if (vis[j][0] < m.p || Math.min(up, t) < 14) below.push(j); else { ys[j] = Math.min(up, t); up = ys[j] - 18; } }
     for (const j of below.sort((a, b) => a - b)) { ys[j] = Math.max(dn, Y(vis[j][0]) - 6); dn = ys[j] + 18; } for (let k = below.length - 1, m = h - 6; k >= 0; k--, m -= 18) ys[below[k]] = Math.min(ys[below[k]], m);
-    vis.forEach(([, t, color], j) => { const ty = ys[j]; if (color == hot) { const b = g.measureText(t).width; g.fillStyle = hot; g.beginPath(); g.rect(w - 15 - b, ty - 13, b + 10, 18); g.fill(); g.textAlign = 'right'; g.fillStyle = '#2b0d0d'; g.fillText(t, w - 10, ty); } else label(t, w - 10, ty, color, 'right'); });
+    const re = w - R - 8; schnittLinie(g, w - R, h, Y(z), z, cool, panel, vis.map(([, t], j) => [re - 12 - g.measureText(t).width, ys[j]]));
+    vis.forEach(([, t, color], j) => { const ty = ys[j]; if (color == hot) { const b = g.measureText(t).width; g.fillStyle = hot; g.beginPath(); g.rect(re - 5 - b, ty - 13, b + 10, 18); g.fill(); g.textAlign = 'right'; g.fillStyle = '#2b0d0d'; g.fillText(t, re, ty); } else label(t, re, ty, color, 'right'); });
     live(g, alt || K ? w - R : x, Y(m.p), m, good, bad, h); return true;
   }
   // ---------- Verlauf ansehen: Maus zeigt den Kurs, Ziehen blättert. Mit dem Finger: Tippen oder Halten zeigt den Kurs, Wischen blättert ----------
@@ -491,7 +511,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
   function scrub(e) { clearTimeout(zeigT); scrubX = e.clientX - el.chart.getBoundingClientRect().left; drawScrub(); }
   function zeichne() { const s = api.s(); alles() ? drawAll(s) : drawChart(s); knopf(); drawScrub(); }
   function knopf() {
-    const a = bis != null && !alles(), K = kerzen(); el.jetzt.classList.toggle('ex-hide', !a); el.tipp.classList.toggle('ex-hide', a); el.tipp.style.visibility = alles() ? 'hidden' : ''; set(el.tipp, K ? `1 Kerze = ${IK[ivK][3].replace('Sekunden', 'Sek.')}` : 'Ziehen zeigt früher');
+    const a = bis != null && !alles(), K = kerzen(); el.jetzt.classList.toggle('ex-hide', !a); el.tipp.classList.toggle('ex-hide', a); el.tipp.style.visibility = alles() && !K ? 'hidden' : ''; set(el.tipp, K ? `1 Kerze = ${alles() ? MK == 1 ? '1 Monat' : MK + ' Monate' : IK[ivK][3].replace('Sekunden', 'Sek.')}` : 'Ziehen zeigt früher');
     el.chart.classList.toggle('ex-fest', alles()); el.ivL.classList.toggle('ex-hide', K); el.ivB.classList.toggle('ex-hide', !K);
   }
   function blaettern(b) { bis = b; if (!rz) rz = requestAnimationFrame(() => { rz = 0; if (root) zeichne(); }); }
@@ -521,7 +541,7 @@ html:not(.pc) .ex-head .ex-t .ex-s:last-child{display:block;margin-top:2px}.ex-h
     else { let k = pts.findIndex(a => a[0] >= gx); if (k < 0) k = n; const b = pts[k], a = pts[Math.max(0, k - 1)], f = b[0] > a[0] ? Math.max(0, Math.min(1, (gx - a[0]) / (b[0] - a[0]))) : 1; x = a[0] + (b[0] - a[0]) * f; y = a[1] + (b[1] - a[1]) * f; p = a[2] * (b[2] / a[2]) ** f; t = a[3] + (b[3] - a[3]) * f; } // genau auf der Linie, auch zwischen zwei Punkten
     el.line.style.transform = `translateX(${x}px)`; el.line.style.height = box.h + 'px'; el.pin.style.transform = `translate(${x}px,${Math.min(box.h - 6, Math.max(6, y))}px)`; set(el.bubP, kurs(p * B));
     const alter = (Date.now() - t) / 1e3, fern = iv >= ALL - 1, sek = q ? ivK < 2 : iv < 2, d = new Date(t); let z;
-    if (alles()) z = datum(t, alter < 4e7); else if (q) { const a = new Date(q.von), l = new Date(q.bis - 6e4 * 60 * 12), v = tagNr(new Date()) - tagNr(a); z = ivK < TAG1 ? `${wann(q.von, sek).replace(' Uhr', '')} bis ${zeit(d, sek)} Uhr` : ivK == TAG1 ? v == 0 ? 'Heute' : v == 1 ? 'Gestern' : tag(a) : ivK == WOCHE ? `${tag(a, a.getFullYear() != l.getFullYear())} bis ${tag(l)}` : `${MON[a.getMonth()]} ${a.getFullYear()}`; }
+    if (alles()) { const a = q && new Date(q.von), l = q && new Date(q.bis - 432e5); z = !q ? datum(t, alter < 4e7) : MK == 1 ? `${MON[a.getMonth()]} ${a.getFullYear()}` : `${MON[a.getMonth()]} bis ${MON[l.getMonth()]} ${l.getFullYear()}`; } else if (q) { const a = new Date(q.von), l = new Date(q.bis - 6e4 * 60 * 12), v = tagNr(new Date()) - tagNr(a); z = ivK < TAG1 ? `${wann(q.von, sek).replace(' Uhr', '')} bis ${zeit(d, sek)} Uhr` : ivK == TAG1 ? v == 0 ? 'Heute' : v == 1 ? 'Gestern' : tag(a) : ivK == WOCHE ? `${tag(a, a.getFullYear() != l.getFullYear())} bis ${tag(l)}` : `${MON[a.getMonth()]} ${a.getFullYear()}`; }
     else z = fern ? tag(d, true) : alter < 3 ? 'Jetzt' : wann(t, sek) + (alter < 172800 ? `, vor ${ago(alter)}` : '');
     set(el.bubT, z); set(el.bubO, q ? `Eröffnung ${kurs(q.o * B)}` : ''); set(el.bubH, q ? `Hoch ${kurs(q.h * B)}, Tief ${kurs(q.l * B)}` : '');
     el.scrub.classList.add('ex-on'); const bw = el.bub.offsetWidth, bh = el.bub.offsetHeight; el.bub.style.transform = `translate(${Math.max(6, Math.min(box.w - bw - 6, x - bw / 2))}px,${y < bh + 14 ? box.h - bh - 6 : 0}px)`;
@@ -621,7 +641,7 @@ ${p.id == edit ? `<div class="ex-form ex-edit">${wunsch('sl', 'Stop-Loss bei', p
     if (key != k) {
       const q = alles() ? 0 : change(s, sel, cs[1]);
       set(el.price, kurs(E.price(s, sel))); el.head.classList.toggle('ex-lang', kurs(E.price(s, sel)).length > 9 && root.clientWidth < 560); set(el.chg, `${perc(q, 2)} in ${!kerzen() && iv > 5 ? ['7 Tagen', '30 Tagen', '1 Jahr'][iv - 6] : ago(cs[1])}`); if (alles()) set(el.chg, `seit ${datum(Date.parse(c.born))}`); tone(el.chg, Math.abs(q) < .00005 ? 0 : q);
-      const f = fenster(s, true), zs = schnitt(s, f.l, f.r), r = m.p / zs.avg - 1, zo = m.p < zs.lo ? -1 : m.p > zs.hi ? 1 : 0, md = E.mood(s, sel), t = m.p >= m.ath * .9995 ? 'Allzeithoch' : zo ? `${zo < 0 ? 'Günstig' : 'Teuer'}, ${(Math.abs(r) * 100).toFixed(Math.abs(r) < .1 ? 1 : 0).replace('.', ',')} % ${r < 0 ? 'unter' : 'über'} Schnitt` : md.name; set(el.mood, t); set(el.vola, `±${Math.round(c.tag * 100)} % am Tag üblich`); { const q = Trade.tag(s, sel); set(el.hi24, kurs(q.hi * c.base)); set(el.lo24, kurs(q.lo * c.base)); set(el.vol24, gross(q.vol)); } tone(el.mood, zo ? -zo : md.id == 'ruhig' ? 0 : md.dir);
+      const md = E.mood(s, sel), x = alles() ? m.p / schnitt(s) : 0, t = m.p >= m.ath * .9995 ? 'Allzeithoch' : x >= 2 ? `${x.toFixed(1).replace('.', ',')}× Gesamtschnitt` : x ? `${proz(Math.abs(x - 1) < .1 ? Math.round(Math.abs(x - 1) * 1e3) / 1e3 : Math.round(Math.abs(x - 1) * 100) / 100)} % ${x < 1 ? 'unter' : 'über'} Schnitt` : md.name; set(el.mood, t); set(el.vola, `±${Math.round(c.tag * 100)} % am Tag üblich`); { const q = Trade.tag(s, sel); set(el.hi24, kurs(q.hi * c.base)); set(el.lo24, kurs(q.lo * c.base)); set(el.vol24, gross(q.vol)); } tone(el.mood, x ? 0 : md.id == 'ruhig' ? 0 : md.dir);
       press('iv', iv); press('ivk', ivK); press('art', art);
       attr(el.chart, 'aria-label', `Kursverlauf ${c.name}, aktuell ${kurs(E.price(s, sel))}, ${t}`); if (alles() ? drawAll(s) : drawChart(s)) key = k; knopf(); drawScrub();
     }
