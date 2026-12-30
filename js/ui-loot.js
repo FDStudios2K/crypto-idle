@@ -135,7 +135,7 @@
   function gone(api) { clearInterval(gt); gt = 0; if (guest) { try { guest.leave && guest.leave(); } catch (e) { } guest = null; } if (api.chip) api.chip('loot', null); }
   function courier(api) {
     gone(api); const go = () => accept(api), W = api.World; let ok = false; if (W && typeof W.visitor == 'function') try { guest = W.visitor({ kind: 'courier', site: api.d().top, onTap: go }) || null; ok = !!guest; } catch (e) { }
-    const gross = document.body.classList.contains('gross'); api.sfx('bote'); if ((!ok || gross) && api.banner) api.banner({ wichtig: 1, title: 'Der Paketbote ist da', text: 'Antippen, bevor er weiterfährt. Kostet nichts.', kind: 'good', icon: I.box, ms: 8000, onTap: go }); else if (ok) api.toast('Paketbote vor der Tür', 'good');
+    const gross = document.body.classList.contains('gross'); if ((!ok || gross) && api.banner) api.banner({ wichtig: 1, title: 'Der Paketbote ist da', text: 'Antippen, bevor er weiterfährt. Kostet nichts.', kind: 'good', icon: I.box, ms: 8000, onTap: go }); else if (ok) api.toast('Paketbote vor der Tür', 'good');
     const chip = () => { const n = api.s().x.loot.here; if (!(n > 0)) return gone(api); if (api.chip) api.chip('loot', { text: `Paketbote ${Math.ceil(n)} s`, icon: I.box, kind: 'boost', onTap: go }); }; chip(); gt = setInterval(chip, 500);
   }
 
