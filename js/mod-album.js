@@ -73,6 +73,7 @@
   const zero = () => E.CARDS.map(() => 0), fresh = () => ({ st: {}, star: zero(), best: zero(), done: {}, ms: {} });
   let ref = null, paid = [], wins = 0, acc = 0, queue = [];
   E.use({
+    voll(s) { const a = s.x.album; for (const p of pages()) { a.done[p.id] = 1; for (const k of [1, 2, 3]) a.ms[p.id + k] = 1; for (const it of p.items) a.st[it.id] = 2; } a.best = E.CARDS.map(() => Z.steps.length); a.star = [...a.best]; a.ms.star = Math.floor(stars(s) / Z.starStep); }, // Sandbox: alles eingeklebt
     id: 'album', fresh,
     load(o) { const f = fresh(), num = (v, m) => Math.min(m, Math.max(0, Math.floor(+v || 0))); for (const k in o.st || {}) if (o.st[k] == 1 || o.st[k] == 2) f.st[k] = o.st[k]; for (const k of ['star', 'best']) f[k] = f[k].map((_, i) => num(o[k] && o[k][i], Z.steps.length)); for (const k in o.done || {}) if (o.done[k]) f.done[k] = 1; for (const k in o.ms || {}) f.ms[k] = num(o.ms[k], 99); return f; },
     pre(s, d) { const a = s.x.album; if (!a) return; for (const k in Z.bonus) if (a.done[k]) d[Z.bonus[k][0]] *= Z.bonus[k][1]; },

@@ -268,7 +268,7 @@ const E = (() => {
   const newMarket = () => COINS.map((c, i) => ({ p: 1, g: 0, v: 0, q: 0, f: 0, pu: 0, pt: 0, sag: 0, tr: 0, h: [], a: 1, ath: athAb(i) })), newMk = () => ({ t: 0, v: 0 });
   const fresh = () => ({
     v: 4, eco: 3, orte: 14, eur: 0, coin: 0, auto: true, wallet: COINS.map(() => 0), paid: COINS.map(() => 0), market: newMarket(), mk: newMk(), news: null, newsIn: 60, tip: null, tipIn: 300, alarmed: {},
-    sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, // own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
+    sites: SITES.map((_, i) => ({ own: i ? 0 : 1, cool: 0 })), home: 0, homes: 0, ort: 0, // ort: nur in der Sandbox, Standort + 1, an dem man gerade ist, obwohl es schon höhere gibt. own: 0 nie bezogen, 1 gemietet, 2 gekauft. Genutzt wird immer nur das neueste, frühere sind verkauft (own 1). home: Kaufpreis des aktuellen, homes: je gekaufte Gebäude
     cards: CARDS.map(() => 0), bought: CARDS.map(() => 0), pack: PACK, cardB: 1, ups: {}, plants: PLANTS.map(() => 0), plots: Array(PLOTS).fill(null), // Bauplatz: {b: Index in BUILDS, l: Stufe}
     staff: STAFF.map(() => 0), train: STAFF.map(() => 0), teamV: 1, shitV: 2, autoBuy: false, autoTrade: true,
     ach: {}, gen: 0, genAll: 0, perks: {}, run: 0, free: 0, life: 0, taps: 0, buys: 0, swaps: 0, blocks: 0, legs: 0, golds: 0, fevers: 0, wins: 0, tradeSum: 0,
@@ -363,7 +363,7 @@ const E = (() => {
     for (const k in f) if (typeof f[k] == 'number' && k != 'tops') r[k] = lim(r[k], 0, BIG, false); r.v = f.v; r.tradeSum = ts; r.free = Math.min(r.run, o.free === undefined && !r.forks ? Math.max(0, ts) : r.free); r.tops = lim(r.tops, -1, CARDS.length - 1);
     r.coin = lim(r.coin, 0, COINS.length - 1); r.turbo = Math.min(1, r.turbo); r.own = Math.min(1, r.own); r.ownH = Math.min(10, r.ownH); r.block = Math.min(20, r.block); r.combo = Math.min(99, r.combo); for (const k of ['fever', 'bull', 'hold', 'fault']) r[k] = Math.min(600, r[k]); for (const k of ['goldIn', 'faultIn', 'newsIn']) r[k] = Math.min(300, r[k]);
     r.wallet = r.wallet.map(x => lim(x, 0, 1e24, false)); /* bei Kursen unter einem Euro darf die Stückzahl über MAX liegen */ r.paid = r.paid.map(x => lim(x, 0, BIG, false));
-    r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5) })); { // Stände aus der Zeit, als man mehrere Gebäude nutzen konnte: frühere werden verkauft, alle Karten ziehen um und bleiben erhalten
+    r.ort = lim(r.ort, 0, SITES.length); r.sites = r.sites.map((x, i) => ({ own: lim(x.own, i ? 0 : 1, 2), cool: lim(x.cool, 0, 5) })); { // Stände aus der Zeit, als man mehrere Gebäude nutzen konnte: frühere werden verkauft, alle Karten ziehen um und bleiben erhalten
       const t = topSite(r), paid = o.x?.immo?.paid, was = i => lim(paid?.[i], 0, BIG, false) || (SITES[i].cost || 400) * B.buy; r.homes = Math.max(r.homes, r.sites.filter(x => x.own == 2).length); if (r.sites[t].own == 2) r.home = r.home || was(t); else r.home = 0;
       r.sites.forEach((x, i) => { if (i < t) { if (x.own == 2) r.eur = Math.min(BIG, r.eur + was(i) * B.back); x.own = Math.min(1, x.own); x.cool = 0; } }); }
     r.maxLoc = lim(Math.max(r.maxLoc, topSite(r)), 0, SITES.length - 1);
@@ -403,7 +403,8 @@ const E = (() => {
   }
 
   // ---------- Abgeleitete Werte ----------
-  const topSite = s => { let t = 0; s.sites.forEach((x, i) => { if (x.own) t = i; }); return t; };
+  const hoechst = s => { let t = 0; s.sites.forEach((x, i) => { if (x.own) t = i; }); return t; };   // höchster bezogener Standort, danach richten sich Freischaltungen
+  const topSite = s => s.ort > 0 && s.sites[s.ort - 1]?.own ? s.ort - 1 : hoechst(s);                // hier ist man gerade. Unterschied nur in der Sandbox (ort)
   const inUse = (s, i) => i == topSite(s);                                          // hier stehen die Karten
   const internRate = (l, t) => l ? B.clickA * (1 + l) * (1 + B.clickT * t) : 0; // Klicks je Sekunde
   function derive(s) {
@@ -524,7 +525,7 @@ const E = (() => {
   const siteOpen = (s, i) => !s.sites[i].own && s.sites[i - 1]?.own > 0;                     // der Reihe nach
   // Umzug: das alte Gebäude wird automatisch verkauft, alle Karten ziehen mit um
   const umzugVerkauf = (s, i) => s.cards.reduce((r, n, a) => n && !passt(s, a, i) ? { n: r.n + n, e: r.e + n * CARDS[a].cost * B.used } : r, { n: 0, e: 0 }); // Karten, die am neuen Standort nicht erlaubt sind, werden beim Umzug verkauft
-  function rentSite(s, d, i, free) { if (!siteOpen(s, i) && !free || s.sites[i].own || !pay(s, siteCost(s, d, i), free)) return false; const t = topSite(s), v = saleValue(s); if (i > t) { s.eur = Math.min(MAX, s.eur + v + umzugVerkauf(s, i).e); s.cards = s.cards.map((n, a) => passt(s, a, i) ? n : 0); s.sites[t].own = 1; s.sites[t].cool = s.home = 0; } s.sites[i].own = 1; s.maxLoc = Math.max(s.maxLoc, i); return true; }
+  function rentSite(s, d, i, free) { if (!siteOpen(s, i) && !free || s.sites[i].own || !pay(s, siteCost(s, d, i), free)) return false; const t = topSite(s), v = saleValue(s); if (i > t) { s.eur = Math.min(MAX, s.eur + v + umzugVerkauf(s, i).e); s.cards = s.cards.map((n, a) => passt(s, a, i) ? n : 0); s.sites[t].own = 1; s.sites[t].cool = s.home = 0; } s.ort = 0; s.sites[i].own = 1; s.maxLoc = Math.max(s.maxLoc, i); return true; }
   function buySite(s, d, i, free) { const c = siteBuyCost(s, d, i); if (s.sites[i].own != 1 || !inUse(s, i) || !pay(s, c, free)) return false; s.sites[i].own = 2; s.home = c; s.homes++; return true; }
   const coolCost = (s, i) => nice((SITES[i].cost ? SITES[i].cost * .06 : 60) * B.coolMul ** s.sites[i].cool);
   function buyCool(s, i, free) { const x = s.sites[i]; if (!inUse(s, i) || x.cool >= 5 || !pay(s, coolCost(s, i), free)) return false; x.cool++; return true; }
@@ -542,7 +543,7 @@ const E = (() => {
 
   // ---------- Imperium verkaufen (Neustart mit dauerhaftem Bonus) ----------
   const FORK_LOC = 4;
-  const genGain = s => s.maxLoc < FORK_LOC || topSite(s) < FORK_LOC ? 0 : Math.max(0, Math.floor(B.genMul * (s.run / B.genBase) ** B.genExp - B.genLoss * s.genAll)); // Abzug: ganz kurze Durchgänge bringen später nichts mehr
+  const genGain = s => s.maxLoc < FORK_LOC || hoechst(s) < FORK_LOC ? 0 : Math.max(0, Math.floor(B.genMul * (s.run / B.genBase) ** B.genExp - B.genLoss * s.genAll)); // Abzug: ganz kurze Durchgänge bringen später nichts mehr
   const forkNeed = s => Math.max(B.genFirst, Math.ceil(s.genAll * B.genMin)), forkOk = s => genGain(s) >= forkNeed(s), forkRun = s => B.genBase * ((forkNeed(s) + B.genLoss * s.genAll) / B.genMul) ** (1 / B.genExp) * 1.000001; // forkRun = nötiger Verdienst im Durchlauf; ab so viel Genesis geht der nächste Neustart
   function fork(s) { // gibt den neuen Spielstand zurück oder null
     const g = Math.floor(genGain(s) * derive(s).genM); if (!g || !forkOk(s)) return null; const f = fresh();
@@ -595,7 +596,7 @@ const E = (() => {
   function makeNews(s, { sh, dir, n } = {}, emit = () => {}, rnd = E.zufall) {
     s.newsIn = 90 + rnd() * 150; const o = COINS.map((_, i) => i).filter(i => tradable(s, i)), any = o[Math.floor(rnd() * o.length)], old = s.x.news?.last || [];
     if (sh == null) sh = n ? SHOCK.includes(n) : rnd() < B.shockP; if (sh && !n && s.tip && s.tip.c == any) sh = false; // während einer Absprache der Großanleger gibt es dort keinen Schock, sonst wären Insider-Tipps weniger verlässlich
-    if (!n) { const l = (sh ? SHOCK : NEWS).filter(n => (!dir || n[0] == dir) && topSite(s) >= (n[2]?.min || 0) && (!n[2]?.c || o.some(i => COINS[i].id == n[2].c))), neu = l.filter(n => !old.includes(n[1])), L = neu.length ? neu : l, W = n => n[2]?.w || 1; let r = rnd() * sum(L.map(W)); n = L.find(n => (r -= W(n)) < 0) || L[0]; }
+    if (!n) { const l = (sh ? SHOCK : NEWS).filter(n => (!dir || n[0] == dir) && hoechst(s) >= (n[2]?.min || 0) && (!n[2]?.c || o.some(i => COINS[i].id == n[2].c))), neu = l.filter(n => !old.includes(n[1])), L = neu.length ? neu : l, W = n => n[2]?.w || 1; let r = rnd() * sum(L.map(W)); n = L.find(n => (r -= W(n)) < 0) || L[0]; }
     const q = n[2] || {}, c = q.c ? COINS.findIndex(x => x.id == q.c) : q.fx?.mine && !sh && tradable(s, s.coin) && rnd() < .35 ? s.coin : any, x = rnd(), k = q.k ?? 1; // was das Schürfen betrifft, trifft öfter die eigene Währung
     for (const i of q.all ? o : [c]) { const m = s.market[i]; if (k) m.p = clampP(m.p * Math.exp(n[0] * k * (sh ? COINS[i].tag * (B.shock[0] + B.shock[1] * rnd()) : COINS[i].tag * (x < .15 ? -.05 : x < .35 ? 0 : B.news[0] + B.news[1] * rnd())))); if (sh || q.v) m.v = Math.min(1.8, m.v + (q.v || .8)); }
     s.news = { c, dir: n[0], text: n[1].replace('{c}', COINS[c].name), in: sh ? 25 : 15, hit: 1, ...(sh && { shock: 1 }), ...(q.all && { all: 1 }) }; hook('news', s, s.news, n); emit('news', s.news); return s.news;
@@ -685,8 +686,8 @@ const E = (() => {
   }
   const newAch = s => ACH.filter(a => !s.ach[a.id] && a.ok(s)).map(a => (s.ach[a.id] = 1, a));
 
-  return { B, MAX, ext, zufall, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
-    fresh, load, derive, topSite, turboMult, handMult, internRate, boost, flow, unit, tapVal, cash, mine, price, kurs, jetzt, nachholen, markt: market, schritt, holdVal, past, history, coinOpen, minable, setCoin, starte, buyRoom, buyCoin, sellCoin, tap, passt, umzugVerkauf, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
+  return { B, DICHT, MAX, ext, zufall, inUse, cardMax, fmt, watt, clampP, trend, avg, zones, zone, mood, mineRate, tradable, holds, volName, tipInfo, makeTip, makeNews, NEWS, SHOCK, SITES, CARDS, MILE, COOL, COINS, PLANTS, PLANT_MAX, plantMax, use, MODS, PLOTS, BUILD_LOC, BUILD_MAX, BUILDS, STAFF, STAFF_MAX, TRAIN_MAX, TRAIN_AT, UPS, PERKS, RAR, ACH, FORK_LOC,
+    fresh, load, derive, topSite, hoechst, turboMult, handMult, internRate, boost, flow, unit, tapVal, cash, mine, price, kurs, jetzt, nachholen, markt: market, schritt, holdVal, past, history, coinOpen, minable, setCoin, starte, buyRoom, buyCoin, sellCoin, tap, passt, umzugVerkauf, cardOpen, cardVisible, cardCost, room, maxBuy, swapPlan, netCost, buyCard, siteCards,
     open, upCost, buyUp, siteCost, siteBuyCost, saleValue, siteOpen, rentSite, buySite, coolCost, buyCool, plantOpen, plantCost, buyPlant, plantSave, buildOpen, buildCost, build, upgradeBuild, razeBuild, staffOpen, staffCost, hire, trainOpen, trainCost, trainStaff,
     genGain, forkNeed, forkOk, forkRun, fork, perkCost, perkCash, buyPerk, tick, repair, gold, offline, newAch };
 })();

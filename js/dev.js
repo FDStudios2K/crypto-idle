@@ -1,12 +1,12 @@
 /* Entwicklermodus: Sandbox mit eigenem Spielstand. Im echten Spielstand ist alles gesperrt bis auf den Wechsel in die Sandbox. */
 window.Dev = (() => {
-  let root = null, api = null, free = false, reveal = false, pins = null, pinTimer = 0, amount = 10, away = true, opened = { live: 1, geld: 1 }, live = [], lastSlot = '', armed = null;
+  let root = null, api = null, free = false, reveal = false, pins = null, pinTimer = 0, amount = 10, away = true, opened = { alles: 1 }, live = [], lastSlot = '', armed = null;
   const sand = () => window.Save && Save.slot == 'sandbox';
   const S = () => api.s(), D = () => api.d(), num = n => E.fmt(+n || 0), x2 = n => '×' + (n >= 1000 ? num(n) : (+n).toFixed(2).replace('.', ',')), pct = n => Math.round(n * 100) + ' %';
   const say = (t, k) => api.toast && api.toast(t, k);
   const snd = n => { try { api.sfx && api.sfx.play(n); } catch (e) { } };
   function act(fn, note) { if (!sand()) return; api.act(() => fn(S(), D())); if (note) say(note, 'good'); refresh(); }
-  function setState(s, note) { if (!sand()) return; api.setState(s); try { Save.now(); } catch (e) { } if (note) say(note, 'good'); render(); if (api.refresh) api.refresh(); }
+  function setState(s, note) { if (!sand()) return; s.seen.voll = 1; api.setState(s); try { Save.now(); } catch (e) { } if (note) say(note, 'good'); render(); if (api.refresh) api.refresh(); }
   function refresh() { if (api.refresh) api.refresh(); sync(); update(); }
 
   // ---------- Bausteine ----------
@@ -33,7 +33,7 @@ window.Dev = (() => {
     i.addEventListener('input', () => { v.textContent = show(+i.value); set(+i.value); });
     syncs.push(() => { if (document.activeElement != i || !i.matches(':active')) { const a = get(); i.value = a; v.textContent = show(a); } }); return h('div', 'dev-rg', row(h('span', 'dev-name', name), v), i);
   }
-  function seg(names, get, set) { const bs = names.map((n, i) => btn(n, () => set(i))); syncs.push(() => { const a = get(); bs.forEach((b, i) => { b.classList.toggle('dev-on', i === a); b.setAttribute('aria-pressed', i === a); }); }); return grid(names.length, bs); }
+  function seg(names, get, set, spalten = names.length) { const bs = names.map((n, i) => btn(n, () => set(i))); syncs.push(() => { const a = get(); bs.forEach((b, i) => { b.classList.toggle('dev-on', i === a); b.setAttribute('aria-pressed', i === a); }); }); return grid(spalten, bs); }
   function toggle(name, info, get, set) {
     const b = btn('', () => { set(!get()); sync(); }, 'dev-tg'); b.append(h('span', '', h('b', '', name), h('small', '', info)), h('i', 'dev-sw')); b.setAttribute('role', 'switch');
     syncs.push(() => { b.classList.toggle('dev-on', get()); b.setAttribute('aria-checked', get()); }); return b;
@@ -76,7 +76,22 @@ window.Dev = (() => {
     s.buys = s.bought.reduce((a, b) => a + b, 0);
   }
   const top = () => Math.max(E.SITES.at(-1).cost, ...E.CARDS.map(c => c.cost), ...E.UPS.map(u => u.cost), ...E.PLANTS.map(p => p.cost)); // teuerster Einzelpreis im Spiel
+  // Alles freigeschaltet: jedes Gebäude, jede Karte, jeder Bereich. Neue Bereiche melden sich selbst an: voll(s, d) in E.use schaltet frei, leer(s) nimmt Gekauftes wieder weg
+  function alles(s) {
+    const last = E.SITES.length - 1, hier = E.SITES.findLastIndex(l => !l.nur), max = (k, v) => { s[k] = Math.max(s[k], v); }; s.maxLoc = last; s.sites.forEach(x => { x.own = 1; }); s.homes = Math.max(s.homes, E.SITES.length);
+    for (const [k, v] of Object.entries({ eur: top() * 100, run: top() * 15, life: top() * 25, forks: 6, gen: 1000, genAll: 1260, taps: 32000, blocks: 4200, legs: 14, golds: 80, fevers: 90, swaps: 420, fixes: 90, wins: 70, cat: 12, play: 90 * 3600, won: 1 })) max(k, v);
+    E.PERKS.forEach(p => { s.perks[p.id] = p.max; }); s.staff = s.staff.map(() => E.STAFF_MAX); s.train = s.train.map(() => E.TRAIN_MAX); s.plants = s.plants.map((_, i) => E.plantMax(i)); s.plots = s.plots.map((x, i) => ({ b: i < E.BUILDS.length ? i : 0, l: E.BUILD_MAX }));
+    E.CARDS.forEach((_, i) => { s.bought[i] = Math.max(s.bought[i], 75 * E.DICHT); }); upsOf().forEach(u => { s.ups[u.id] = 1; if (u.req.card != null) s.bought[u.req.card] = Math.max(s.bought[u.req.card], u.req.n || 0); }); max('upsN', upsOf().length); s.tops = E.CARDS.length - 1;
+    E.ACH.forEach(a => { s.ach[a.id] = 1; }); s.seen.tut = 4; max('buys', s.bought.reduce((a, b) => a + b, 0)); einzug(s, hier); /* größtes Gebäude, in dem alle Karten laufen, im Alpenbunker sind es nur drei */ for (const m of E.MODS) m.voll?.(s, E.derive(s)); s.seen.voll = 1; return s;
+  }
+  function nackt(s) { // alles offen, aber nichts gekauft: zum Durchprobieren der Käufe
+    alles(s); s.ups = {}; s.perks = {}; s.staff.fill(0); s.train.fill(0); s.plants.fill(0); s.plots.fill(null); s.bought.fill(0); s.cards.fill(0); s.upsN = 0; for (const m of E.MODS) m.leer?.(s); s.sites[E.topSite(s)].cool = 0; s.cards[0] = s.bought[0] = 30; s.run = s.free = 0; /* sonst erdrückt die Schwierigkeit jeden Ertrag */ return s;
+  }
+  // In ein bezogenes Gebäude gehen, ohne dass etwas anderes wieder zugeht. Die Karten werden passend zu den Plätzen dort neu verteilt
+  function einzug(s, i) { s.ort = i == E.SITES.length - 1 ? 0 : i + 1; s.sites.forEach((x, k) => { if (x.own) x.own = 1; x.cool = 0; }); Object.assign(s.sites[i], { own: 2, cool: 5 }); s.home = E.siteBuyCost(s, E.derive(s), i); s.cards.fill(0); fillCards(s, E.CARDS.length, 25, [.02, .1, .3]); fixTop(s); }
+  function hin(i) { if (!sand() || !S().sites[i].own) return false; if (!E.inUse(S(), i)) { act(s => einzug(s, i)); try { Save.now(); } catch (e) { } } return true; }
   const SCEN = {
+    voll: () => alles(E.fresh()), nackt: () => nackt(E.fresh()),
     // Stand kurz nach dem ersten Einzug in ein Gebäude, abgelesen aus einem Testlauf: Stunden, Geld, Verdienst im Durchgang, Genesis, Neustarts, gekaufte Karten, Mitarbeiter, Kraftwerke
     at(top) {
       const [h, eur, run, G, forks, cards, staff, plants] = [, [.1, 200, 3405, 0, 0, [15, 3], [], []], [.2, 500, 39e3, 0, 0, [21, 21, 27], [], []], [.3, 7900, 288e3, 0, 0, [33, 33, 36, 48], [3], []], [.4, 8900, 1.77e6, 0, 0, [33, 33, 39, 48, 75], [5, 2], [5]],
@@ -127,10 +142,14 @@ window.Dev = (() => {
   }
 
   // ---------- Aufbau ----------
-  function go(slot) { free = reveal = false; pin(false); if (api.textures) api.textures(false); if (api.speed) api.speed(1); Save.useSlot(slot); if (api.refresh) api.refresh(); render(); }
+  // seen.voll: Dieser Stand wurde schon einmal freigeschaltet oder bewusst anders gewählt (Kopie, Szenario). Sonst beim Betreten alles öffnen, auch bei Sandboxen von früher
+  function go(slot, wieEsIst) { free = false; reveal = slot == 'sandbox'; pin(false); if (api.textures) api.textures(false); if (api.speed) api.speed(1); Save.useSlot(slot); if (sand()) { if (wieEsIst) S().seen.voll = 1; else if (!S().seen.voll) return setState(alles(S())); } if (api.refresh) api.refresh(); render(); }
   function groups() {
     const all = (list, max, set) => grid(3, [0, .5, 1].map(q => btn(q ? q == 1 ? 'Alle voll' : 'Alle halb' : 'Alle auf 0', () => act(s => list.forEach((_, i) => set(s, i, Math.round(max * q)))))));
     return [
+      group('alles', 'Alles freigeschaltet', () => [note('Alle Gebäude, Karten, Upgrades, Mitarbeiter und Bereiche sind offen. Tippe ein Gebäude an, um hineinzugehen, auf der Karte geht das auch.'),
+        seg(E.SITES.map(l => l.name), () => D().top, i => { if (!S().sites[i].own) act(s => { s.sites[i].own = 1; }); hin(i); api.raum(); sync(); }, 2),
+        sub('Neu aufsetzen'), grid(2, sure('Wieder alles freischalten', () => setState(alles(S()), 'Alles freigeschaltet'), 'dev-gold'), sure('Offen, aber nichts gekauft', () => setState(SCEN.nackt(), 'Alles offen, nichts gekauft')))]),
       group('live', 'Live-Werte', () => [liveBox()]),
       group('geld', 'Geld und Zeit', () => {
         const i = h('input', 'dev-in'); i.type = 'text'; i.inputMode = 'numeric'; i.placeholder = 'z. B. 2.500.000'; i.addEventListener('input', e => { if (e.isComposing || /[^\d.]/.test(i.value)) return; const d = i.value.replace(/\D/g, '').slice(0, 18), end = i.selectionStart == i.value.length; if (!end) return; i.value = d.replace(/\B(?=(\d{3})+$)/g, '.'); }); i.autocomplete = 'off'; i.setAttribute('aria-label', 'Geldbetrag');
@@ -162,15 +181,15 @@ window.Dev = (() => {
         syncs.push(() => { const x = S().plots[i]; if (x) sel.value = x.b; }); return h('div', 'dev-card', row(h('b', 'dev-t', 'Platz ' + (i + 1)), sel), stepper('Stufe', () => S().plots[i] ? S().plots[i].l : 0, (s, v) => setPlot(s, i, +sel.value, v), () => E.BUILD_MAX)); })]),
       group('team', 'Mitarbeiter', () => [all(E.STAFF, E.STAFF_MAX, (s, i, v) => { s.staff[i] = v; s.train[i] = v == E.STAFF_MAX ? E.TRAIN_MAX : 0; }), E.STAFF.map((m, i) => h('div', 'dev-card', h('b', 'dev-t', m.name), stepper('Stufe', () => S().staff[i], (s, v) => { s.staff[i] = v; }, () => E.STAFF_MAX), stepper('Schulung', () => S().train[i], (s, v) => { s.train[i] = v; }, () => E.TRAIN_MAX)))]),
       ...(window.MODUI || []).filter(m => m.dev && m.dev.length).map(m => group('mod-' + m.id, m.title || m.id, () => [grid(2, m.dev.map(x => btn(x.label, () => { if (!sand()) return; try { x.run(api); } catch (e) { console.error(e); say('Das hat nicht geklappt', 'bad'); } refresh(); })))])),
-      group('scen', 'Szenarien und Neustart', () => [grid(3, sure('Anfang', () => setState(E.fresh(), 'Szenario Anfang')), sure('Büroetage', () => setState(SCEN.mid(), 'Szenario Büroetage')), sure('Endgame', () => setState(SCEN.end(), 'Szenario Endgame'))), sub('Direkt in ein Gebäude'), grid(2, E.SITES.slice(1).map((x, i) => sure(x.name, () => setState(SCEN.at(i + 1), x.name)))), note('Typischer Stand kurz nach dem Einzug, mit passenden Karten, Mitarbeitern und Neustarts.'), note('Ersetzt den Stand der Sandbox. Dein echter Spielstand bleibt unberührt.'),
-      grid(2, sure('Neustart auslösen', fork), sure('Sandbox leeren', () => { Save.reset(); pin(false); free = reveal = false; api.speed(1); render(); if (api.refresh) api.refresh(); say('Sandbox geleert', 'good'); }, 'dev-red')), btn('Zustand als JSON kopieren', copy)]),
+      group('scen', 'Szenarien und Neustart', () => [grid(3, sure('Anfang', () => setState(E.fresh(), 'Szenario Anfang')), sure('Büroetage', () => setState(SCEN.mid(), 'Szenario Büroetage')), sure('Endgame', () => setState(SCEN.end(), 'Szenario Endgame'))), sub('Typischer Stand in einem Gebäude'), grid(2, E.SITES.slice(1).map((x, i) => sure(x.name, () => setState(SCEN.at(i + 1), x.name)))), note('So steht man kurz nach dem Einzug im echten Spiel da, mit passenden Karten, Mitarbeitern und Neustarts. Späteres ist dann noch gesperrt.'), note('Ersetzt den Stand der Sandbox. Dein echter Spielstand bleibt unberührt.'),
+      grid(2, sure('Neustart auslösen', fork), sure('Sandbox zurücksetzen', () => { Save.reset(); pin(false); free = false; reveal = true; api.speed(1); setState(SCEN.voll(), 'Sandbox zurückgesetzt, alles freigeschaltet'); }, 'dev-red')), btn('Zustand als JSON kopieren', copy)]),
     ];
   }
   function render() {
     if (!root) return; syncs = []; live = []; armed = null; lastSlot = window.Save ? Save.slot : ''; const y = root.scrollTop; root.replaceChildren();
     const box = h('div', 'dev-root'); root.append(box);
-    const take = () => { if (!Save.copyToSandbox()) return say('Noch kein echter Spielstand da', 'bad'); if (!sand()) return go('sandbox'), say('Echter Stand kopiert', 'good'); if (api.refresh) api.refresh(); render(); say('Echter Stand kopiert', 'good'); };
-    if (!sand()) return void box.append(h('div', 'dev-intro', h('h3', '', 'Sandbox'), h('p', '', 'Hier kannst du alles ausprobieren: Geld, Zeit, Karten, Ereignisse. Die Sandbox hat einen eigenen Spielstand, dein echter bleibt unberührt.'), btn('Sandbox starten', () => go('sandbox'), 'dev-gold'), btn('Mit Kopie meines Stands starten', take)));
+    const take = () => { if (!Save.copyToSandbox()) return say('Noch kein echter Spielstand da', 'bad'); if (!sand()) return go('sandbox', true), say('Echter Stand kopiert', 'good'); S().seen.voll = 1; if (api.refresh) api.refresh(); render(); say('Echter Stand kopiert', 'good'); };
+    if (!sand()) return void box.append(h('div', 'dev-intro', h('h3', '', 'Sandbox'), h('p', '', 'Hier ist alles sofort freigeschaltet: jedes Gebäude, jede Karte, jeder Bereich, dazu Geld, Zeit und Ereignisse zum Ausprobieren. Die Sandbox hat einen eigenen Spielstand, dein echter bleibt unberührt.'), btn('Sandbox starten', () => go('sandbox'), 'dev-gold'), btn('Mit Kopie meines Stands starten', take)));
     box.append(h('div', 'dev-top', row(h('b', 'dev-tag', 'SANDBOX'), h('span', 'dev-name', 'Eigener Teststand'), btn('Zurück zum Spiel', () => { go('main'); say('Dein echter Spielstand läuft wieder', 'good'); }, 'dev-gold'))), sure('Echten Stand in die Sandbox kopieren', take), ...groups());
     sync(); root.scrollTop = y;
   }
@@ -196,7 +215,7 @@ window.Dev = (() => {
 @media (prefers-reduced-motion:reduce){.dev-root *{transition:none!important}}`;
 
   return {
-    get free() { return free && !!sand(); }, get reveal() { return reveal && !!sand(); }, scenario: k => SCEN[k] && SCEN[k](),
+    get sand() { return !!(api && sand()); }, hin: i => !!api && hin(i), alles, nackt, get free() { return free && !!sand(); }, get reveal() { return reveal && !!sand(); }, scenario: k => SCEN[k] && SCEN[k](),
     mount(el, a) { api = a; root = el; if (!document.getElementById('dev-css')) { const st = h('style', '', CSS); st.id = 'dev-css'; document.head.append(st); } render(); },
     update,
   };

@@ -231,6 +231,7 @@ const Contacts = (() => {
   [['kon1', 'Eine Hand wäscht die andere', 'Erster Deal mit einem Kontakt', x => x.st.n >= 1], ['kon50', 'Gut vernetzt', '50 Deals gemacht', x => x.st.n >= 50], ['konZ', 'Laut Papieren sind es Toaster', 'Eine Schmuggelfahrt bis ans Ziel gebracht', x => x.st.goal >= 1], ['konF', 'Aktenkundig', 'Zum ersten Mal erwischt worden', x => x.st.bust >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
+    voll(s) { for (const p of LIST) Object.assign(person(s, p.id), { t: Math.max(person(s, p.id).t, Z.lvl.at(-1)), cd: 0, off: 0 }); }, // Sandbox: volles Vertrauen
     id: 'contacts', Z, LIST, BY, MAL, CASES, WAYS, CREW, fresh, load, deal, level, trust, isOpen, perk, effects, price, risk, fine, why, make, drive, reroute, sell, pick, more, launch, aim, meet: person, optsOf, optCost, choose, start, notice, chance, blick, state: X,
     revalue(x, n) { x.debt = n(x.debt); for (const e of [...(x.due || []), x.case]) if (e) e.F = n(e.F); if (x.play) for (const k of ['e', 'v']) if (x.play[k]) x.play[k] = n(x.play[k]); },
     pre(s, d) { const f = effects(s); for (const k in f) if (k == 'warn') d.warn = live(s) ? 1 : 0; else if (k != 'guard') d[k] = (d[k] ?? 1) * f[k]; },

@@ -79,6 +79,7 @@ const Research = (() => {
   function block(s, d, r) { const v = (Z.rare[r] || 0) * rate(s, d).mul; add(s, v); return v; }
 
   return E.use({
+    voll(s) { for (let i = 0; i < NODES.length; i++) for (const n of NODES) if (ready(state(s), n)) buy(s, n.id, true); state(s).p = Math.max(state(s).p, 1e5); }, leer(s) { state(s).got = {}; state(s).sp = 0; }, // Sandbox: ganzer Baum, Punkte zum Umlernen
     id: 'research', Z, BRANCH, NODES, by, fresh, load, count, rival, ready, costOf, on, rate, add, buy, relearn, block,
     pre(s, d) {
       const x = state(s); if (!x) return;

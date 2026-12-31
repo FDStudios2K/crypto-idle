@@ -29,7 +29,7 @@ const Coups = (() => {
 
   // ---------- Ausrüstung ----------
   const lvl = (s, id) => X(s).lv[id], gearCost = (s, d, id) => { const l = lvl(s, id); return l < 3 ? Math.max(50, GB[id].sec[l] * base(d)) : 0; };
-  const gearWhy = (s, d, id) => { const l = lvl(s, id); return l >= 3 ? 'voll' : E.topSite(s) < GB[id].loc[l] ? 'zu' : s.eur < gearCost(s, d, id) ? 'geld' : ''; };
+  const gearWhy = (s, d, id) => { const l = lvl(s, id); return l >= 3 ? 'voll' : E.hoechst(s) < GB[id].loc[l] ? 'zu' : s.eur < gearCost(s, d, id) ? 'geld' : ''; };
   function buyGear(s, d, id) { if (!GB[id] || gearWhy(s, d, id)) return false; s.eur -= gearCost(s, d, id); X(s).lv[id]++; return true; }
 
   // ---------- Überfall ----------
@@ -79,6 +79,7 @@ const Coups = (() => {
   [['cou1', 'Schönen Gruß an die Wache', 'Einen Überfall ohne Verlust abgewehrt', x => x.st.sauber >= 1], ['cou2', 'Sammelstelle', '25 Diebe gefasst', x => x.st.dieb >= 25], ['cou3', 'Alles wieder da', 'Alle gestohlenen Karten zurückbekommen', x => x.st.all >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
+    voll(s) { for (const g of GEAR) X(s).lv[g.id] = 3; }, leer(s) { for (const g of GEAR) X(s).lv[g.id] = 0; }, // Sandbox
     id: 'coups', Z, GEAR, fresh, load, state: X, lvl, gearCost, gearWhy, buyGear, open, hit, pause, secu, starte, grab, da, rest, lostN, zurueck, tick, get warten() { return warten; }, set warten(f) { warten = f; }, get halt() { return halt; }, set halt(f) { halt = f; },
     revalue(x, n) { if (x.gut) x.gut = n(x.gut); },
     offline(s, d, sec) { const x = X(s); x.raid = null; x.in = Math.max(x.in, 90); }, // wer weg war, wird nicht sofort überfallen

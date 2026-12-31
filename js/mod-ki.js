@@ -112,7 +112,7 @@ const KI = (() => {
   // ---------- Hilfen ----------
   const X = s => s.x.ki, num = (v, lo, hi, z = 0) => typeof v == 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : z, span = ([a, b], rnd) => a + rnd() * (b - a), pick = (l, rnd) => l[Math.floor(rnd() * l.length)];
   const fresh = () => ({ k: 1, ph: 'normal', t: 900, nx: Z.first, id: 1, off: [], con: [], call: null, share: .5, r: 0, know: {}, st: { n: 0, late: 0, broke: 0, eur: 0, poker: 0, hype: 0, mak: 0 }, msg: [], auto: 1 });
-  const isOpen = s => s.maxLoc >= Z.loc && E.topSite(s) >= Z.loc, level = s => Z.lvl.filter(n => X(s).r >= n).length, extra = s => E.UPS.reduce((a, u) => a + (s.ups[u.id] && u.eff.ki || 0), 0), SLOTS = 3 + E.UPS.reduce((a, u) => a + (u.eff.ki || 0), 0), slots = s => 1 + (level(s) >= 2) + (level(s) >= 4) + extra(s); // Aufträge gleichzeitig: Ruf und Upgrades
+  const isOpen = s => s.maxLoc >= Z.loc && E.hoechst(s) >= Z.loc, level = s => Z.lvl.filter(n => X(s).r >= n).length, extra = s => E.UPS.reduce((a, u) => a + (s.ups[u.id] && u.eff.ki || 0), 0), SLOTS = 3 + E.UPS.reduce((a, u) => a + (u.eff.ki || 0), 0), slots = s => 1 + (level(s) >= 2) + (level(s) >= 4) + extra(s); // Aufträge gleichzeitig: Ruf und Upgrades
   const ruf = (s, v) => { const x = X(s); x.r = Math.max(0, Math.min(999, x.r + v)); }, bonus = c => c.B * c.bm;
   const active = s => { let a = null; for (const c of X(s).con) if (c.P > 0 && (!a || c.left < a.left)) a = c; return a; }; // Auftrag, dessen Frist zuerst endet
   const need = c => (c.W - c.done) * c.P / Math.max(c.left, 1), want = s => X(s).con.reduce((a, c) => a + need(c), 0), power = (s, d, share = X(s).share) => d.sites * share * d.kiV * E.boost(s, d); // nötige Leistung für die Frist, für alle Fristen, und was der Anteil gerade schafft
@@ -237,6 +237,7 @@ const KI = (() => {
   }
   [['ki1', 'Rechenknecht', 'Ersten KI-Auftrag abgeliefert', x => x.st.n >= 1], ['ki25', 'Hoflieferant der Maschinen', '25 KI-Aufträge abgeliefert', x => x.st.n >= 25], ['kiP', 'Eiskalt', 'Beim Verhandeln alles auf eine Karte gesetzt und gewonnen', x => x.st.poker >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
   return E.use({
+    voll(s) { const x = X(s); x.r = Math.max(x.r, Z.lvl.at(-1)); }, // Sandbox: alles freigeschaltet
     id: 'ki', Z, PH, ARG, LIST, BY, CALLS, DEAL, fresh, load, isOpen, level, slots, extra, active, need, want, power, split, plan, total, sum, bonus, versus, agent, auto, TM, hand, offer, find, drop, pokerP, talk, sign, quit, optsOf, choose, phase, state: X, tick, offline,
     call: (s, id, emit = () => {}) => { const c = active(s); if (c) call(s, c, id, emit); return !!c; },
     revalue(x, n) { for (const c of x.con || []) { c.P = 0; c.eur = n(c.eur); c.B = n(c.B); } if (x.st) x.st.eur = n(x.st.eur); },

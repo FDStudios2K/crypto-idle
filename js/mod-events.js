@@ -160,7 +160,7 @@
     if (!k) return; const c = k[0] == 'mine' ? cur.c ?? s.coin : k[0] == 'one' ? cur.c : -1, a = Z.drift;
     E.COINS.forEach((q, i) => { if (q.fix || c >= 0 && i != c) return; const m = s.market[i], w = k[1] * q.tag * (c < 0 ? Z.kurs[0] : Z.kurs[1]), end = w * (a[0] + (a[1] - a[0]) * rnd()); m.p = E.clampP(m.p * Math.exp(w * Z.jump)); m.tr += (end - w * Z.jump) * Z.decay + end * Z.hold; cur.k.push([i, end]); });
   }
-  const can = (s, e) => E.topSite(s) >= e.min && (!e.need || e.need(s));
+  const can = (s, e) => E.hoechst(s) >= e.min && (!e.need || e.need(s));
   function pick(s, rnd) {
     const x = X(s), l = L.filter(e => can(s, e) && e.id != x.last), w = l.map(e => Z.weight[e.r] * (e.id == 'frieden' ? (x.seen.krieg || 0) > (x.seen.frieden || 0) ? 4 : .3 : 1)); // Frieden folgt meist auf Krieg
     let r = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i].id; return l[0].id;
@@ -194,6 +194,7 @@
   const num = (v, lo, hi, z) => isFinite(v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : z;
   const fresh = () => ({ cur: null, next: Z.first, last: null, seen: {}, choice: null, plan: null, log: [] });
   E.use({
+    voll(s) { for (const e of L) X(s).seen[e.id] = X(s).seen[e.id] || 1; }, // Sandbox: alles freigeschaltet
     id: 'events', fresh,
     revalue(x, n) { for (const l of [x.cur, ...(x.log || [])]) if (l) l.got = n(l.got); if (x.choice && Array.isArray(x.choice.cost)) x.choice.cost = x.choice.cost.map(v => n(v)); },
     load(o) {

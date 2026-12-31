@@ -283,6 +283,7 @@ const Casino = (() => {
   [['cas1', 'Glückspilz', 'Eine Slotrunde mit mindestens dem 100-Fachen gewonnen', x => x.st.mal >= 100], ['cas3', 'Alles auf eine Zahl', 'Beim Roulette eine einzelne Zahl getroffen', x => x.st.plein >= 1]].forEach(([id, name, text, ok]) => E.ACH.push({ id, name, text, ok: s => !!X(s) && ok(X(s)) }));
 
   return E.use({
+    voll(s) { const x = X(s); x.p = Math.max(x.p, Z.vip.at(-1)); aufstieg(s); }, // Sandbox: höchste Treuestufe samt Gratisdrehs
     id: 'casino', Z, VIP, RTP, G, B, BU, FA, MO, SLOTS, linienW, SLOT, KAUF, PP, TP, PPN, TPN, RAD, ROT, fresh, load, isOpen, bets, bet, setBet, base, level, stufe, kasse, spin, risiko, RISIKO, gold, bull, buch, falke, mond, deal, summe, hauptw, grund, versichern, kann, zug, zahl, isBJ, farbe, rang, punkte, rot, paar, drei, dreh, feld, quote, grenze, aufstieg, geschenk, state: X,
     revalue(x, n) { x.plus = n(x.plus); for (const k in x.bet) x.bet[k] = n(x.bet[k]); if (x.off) for (const k of ['v', 'e']) x.off[k] = n(x.off[k]); x.ri = null; x.bj = null; },
     fork(a) { const f = fresh(); if (a) { Object.assign(f, { p: a.p, l: a.l, gr: a.gr, gl: a.gl.slice(), st: { ...a.st }, zahl: a.zahl.slice(), neu: a.neu }); } return f; }, // Treuestufe bleibt, das Geld nicht

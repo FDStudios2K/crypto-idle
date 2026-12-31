@@ -64,6 +64,7 @@
 
   const fresh = () => ({ box: [], heat: [0, 0, 0, 0], pity: 0, opened: 0, count: [0, 0, 0, 0], nextIn: 240, here: 0, ht: 0 });
   E.use({
+    voll(s, d) { TIERS.forEach((_, t) => { for (let k = s.x.loot.box.filter(b => b.t == t).length; k < 3 && room(s); k++) s.x.loot.box.push({ t, v: base(d, t) }); }); }, // Sandbox: von jedem Paket drei
     id: 'loot', fresh,
     load(o) {
       const f = fresh(), num = (v, m) => { v = +v; return isFinite(v) ? Math.min(m, Math.max(0, v)) : 0; };
